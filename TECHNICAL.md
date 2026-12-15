@@ -174,6 +174,35 @@ dotnet test --no-build --filter-class '*SeasonTests'
 
 Summer adds one point to hourly thirst: three in the valley, five in hot scrub and badlands. Winter fruit grows on multiples of twice the patch's usual `regrowHours`. `--no-regrowth` stays finite year-round. Spring and autumn use ordinary rates. Seasonal changes never refresh a person's distant sightings.
 
+### Genesis exit check
+
+Run the [seasonal comparison](ROADMAP.md#genesis-exit-at-low-orchard) after building. Count meals through the first hour of the next spring and check who can still walk at that hour.
+
+```powershell
+dotnet test --no-build --filter-class '*SeasonTests' '*WorldStoreTests'
+$renewing = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --seasons --ticks 672 | ConvertFrom-Json
+$finite = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --seasons --ticks 672 --no-regrowth | ConvertFrom-Json
+foreach ($world in $renewing, $finite) {
+    [pscustomobject]@{
+        Regrowth = $world.patches[0].regrowHours -gt 0
+        Meals = @($world.events | Where-Object kind -eq Ate).Count
+        Mobile = @($world.people | Where-Object hunger -lt 100).Count
+        Incidents = $world.events.Count
+    }
+}
+```
+
+To inspect the stale memories, create a disposable save with an unused name:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new orchard --seed 1407 --seasons --ticks 625 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open orchard
+```
+
+In the [viewer](http://127.0.0.1:5080/), find Dara and Kira. Compare **Last seen** with the actual stock at Low orchard. Resume for one hour, then pause. If you pass 626, open each person's history and select the **Empty** entry at 626.
+
+The automated recovery case reopens a paused SQLite checkpoint at 625 and compares the result after another 60 hours, across the change of season. In the separate live trial we started at 624, resumed, terminated the disposable host while running at 625 and relaunched with `--open NAME --boot`. For the [full replay comparison](#run-alder-vale), include `--seasons` and use the actual recovered hour.
+
 ### Investigate a decision
 
 ```powershell
