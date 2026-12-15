@@ -9,7 +9,7 @@ public class ValleyTests
     [Fact]
     public void LastPortionGoesToOnePersonAndTheOtherReplans()
     {
-        var world = new World();
+        var world = new World(firstWeek: true);
         for (int i = 0; i < 4; i++) world.Advance();
         var atBank = world.Observe();
         var claims = atBank.Events.Where(e => e.Tick == 4 && e.PatchId == 0).ToArray();
@@ -23,7 +23,7 @@ public class ValleyTests
         world.Advance();
         Assert.Equal(1, world.Observe().People[lost.PersonId].Goal.PatchId);
 
-        var other = new World(World.DemoSeed + 1);
+        var other = new World(World.DemoSeed + 1, firstWeek: true);
         for (int i = 0; i < 4; i++) other.Advance();
         Assert.NotEqual(atBank.Terrain, other.Observe().Terrain);
         Assert.Equal("Ate", other.Observe().People[lost.PersonId].Goal.Action);
@@ -32,7 +32,7 @@ public class ValleyTests
     [Fact]
     public void AnaLearnsAboutDepletionOnlyWhenSheCanSeeIt()
     {
-        var world = new World();
+        var world = new World(firstWeek: true);
         for (int i = 0; i < 5; i++) world.Advance();
         var stale = world.Observe();
         var ana = stale.People[0];
@@ -67,11 +67,13 @@ public class ValleyTests
         Assert.True(ana.Hunger < World.Hungry);
     }
 
-    [Fact]
-    public void ReadingOrEditingSnapshotsCannotChangeTheFuture()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReadingOrEditingSnapshotsCannotChangeTheFuture(bool firstWeek)
     {
-        var watched = new World();
-        var alone = new World();
+        var watched = new World(firstWeek: firstWeek);
+        var alone = new World(firstWeek: firstWeek);
         for (int i = 0; i < 120; i++)
         {
             var view = watched.Observe();
@@ -87,7 +89,7 @@ public class ValleyTests
     [Fact]
     public void MealsStopWhenBothPatchesRunOut()
     {
-        var world = new World(regrowth: false);
+        var world = new World(regrowth: false, firstWeek: true);
         int supply = world.Observe().Patches.Sum(p => p.Portions);
         for (int i = 0; i < 800; i++) world.Advance();
         var exhausted = world.Observe();

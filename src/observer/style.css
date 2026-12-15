@@ -280,6 +280,9 @@ meter::-webkit-meter-optimum-value {
 meter::-moz-meter-bar {
   background: var(--fill);
 }
+#habit {
+  margin-top: 14px;
+}
 article {
   background: #e9ebd4;
   margin: 22px 0;

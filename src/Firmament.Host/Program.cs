@@ -5,10 +5,14 @@ int seed = World.DemoSeed;
 int? ticks = null;
 bool paused = false;
 bool regrowth = true;
+bool firstWeek = false;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
+        case "--first-week":
+            firstWeek = true;
+            break;
         case "--paused":
             paused = true;
             break;
@@ -21,12 +25,12 @@ for (int i = 0; i < args.Length; i++)
             i++;
             break;
         default:
-            Console.Error.WriteLine("Usage: Firmament.Host [--seed N] [--ticks N | --paused] [--no-regrowth] (nonnegative integers)");
+            Console.Error.WriteLine("Usage: Firmament.Host [--seed N] [--ticks N | --paused] [--first-week] [--no-regrowth] (nonnegative integers)");
             return 2;
     }
 }
 
-var world = new World(seed, regrowth);
+var world = new World(seed, regrowth, firstWeek);
 if (ticks is int count)
 {
     for (int i = 0; i < count; i++)

@@ -7,6 +7,7 @@ public sealed class World
     private const int Thirsty = 48;
     private const int Tired = 24;
     private const int RevisitHours = 24;
+    private readonly string rules;
     private readonly int seed;
     private readonly string[] terrain;
     private readonly Patch[] patches;
@@ -14,19 +15,20 @@ public sealed class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    public World(int seed = DemoSeed, bool regrowth = true)
+    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         this.seed = seed;
+        rules = firstWeek ? "valley-2" : "valley-3";
         terrain = Valley.Landscape(seed);
-        patches = Valley.Food(seed, regrowth);
-        people = Valley.Founders(patches);
+        patches = Valley.Food(seed, regrowth, firstWeek);
+        people = Valley.Founders(patches, firstWeek);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
-    public Snapshot Observe() => new("valley-2", seed, tick, [.. terrain], [.. patches],
+    public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(p => p with { Memory = [.. p.Memory] }).ToArray(), [.. events]);
 
     public void Advance()
@@ -89,8 +91,7 @@ public sealed class World
         if (bank.Distance == 0)
             return SetGoal(person with { Thirst = 0 }, "Drank", $"Drank at the river. Thirst fell from {person.Thirst} to 0.");
 
-        string distance = bank.Distance == 1 ? "one step" : $"{bank.Distance} steps";
-        string reason = $"Thirst reached {person.Thirst}. The nearest familiar riverbank is {distance} away.";
+        string reason = $"Thirst reached {person.Thirst}. The nearest familiar riverbank is {Steps(bank.Distance)} away.";
         person = SetGoal(person, "Seeking water", reason);
         return person with { At = bank.Step };
     }
@@ -122,22 +123,34 @@ public sealed class World
     private (Person Person, int? Claim) SeekFood(Person person)
     {
         // An old empty sighting is a reason to check again, never evidence of new fruit.
-        var choice = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
+        var routes = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
             .Select(m => (Sight: m, Patch: patches[m.PatchId],
                 Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1)))
             .Where(c => c.Walk.HasValue)
-            .OrderBy(c => c.Walk!.Value.Distance)
+            .Select(c => (c.Sight, c.Patch, Walk: c.Walk!.Value))
+            .OrderBy(c => c.Walk.Distance)
             .ThenBy(c => c.Sight.PatchId)
-            .FirstOrDefault();
-        if (choice.Walk is not { } walk)
+            .ToArray();
+        if (routes.Length == 0)
             return (SetGoal(person, "Waiting for fruit", "The familiar patches were empty too recently to check again."), null);
+
+        var nearest = routes[0];
+        int shortest = nearest.Walk.Distance;
+        var choice = person.Detour == 0 || person.Hunger == 100 ? nearest : routes
+            .TakeWhile(c => c.Walk.Distance <= shortest + person.Detour)
+            .MaxBy(c => c.Sight.Portions);
+        var walk = choice.Walk;
         if (walk.Distance == 0)
             return (person, choice.Patch.Id);
 
         bool checking = choice.Sight.Portions == 0;
         string reason = checking
             ? $"Hungry. The patch was empty at hour {choice.Sight.Tick}. A day has passed; checking for new fruit."
-            : $"Hungry. {Evidence(choice.Patch, choice.Sight)} Shortest known walk to food: {walk.Distance} steps.";
+            : choice.Patch.Id == nearest.Patch.Id
+                ? $"Hungry. {Evidence(choice.Patch, choice.Sight)} Shortest known walk to food: {Steps(walk.Distance)}."
+                : $"Hungry. {Evidence(choice.Patch, choice.Sight)} " +
+                  $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
+                  $"Walking {Steps(walk.Distance)} for the better prospect.";
         string action = checking ? "Checking" : "Seeking";
         person = SetGoal(person, $"{action} {choice.Patch.Name}", reason, choice.Patch.Id);
         return (person with { At = walk.Step }, null);
@@ -189,6 +202,7 @@ public sealed class World
         events.Add(new(tick, person.Id, kind, detail, patchId));
 
     private static string Portions(int n) => n == 1 ? "1 portion" : $"{n} portions";
+    private static string Steps(int n) => n == 1 ? "one step" : $"{n} steps";
     private static string Evidence(Patch patch, Sighting sight) =>
         $"Saw {Portions(sight.Portions)} at {patch.Name} at hour {sight.Tick}.";
 }

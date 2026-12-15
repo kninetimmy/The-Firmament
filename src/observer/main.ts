@@ -14,6 +14,9 @@ function inspect({ world }: Frame, id: number) {
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
   element("portrait").replaceChildren(figure(id));
+  element("habit").textContent = person.detour
+    ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
+    : "Takes the shortest familiar route to food.";
   for (const need of ["hunger", "thirst", "fatigue"] as const) {
     element(`${need}-amount`).textContent = String(person[need]);
     (element(need) as HTMLMeterElement).value = person[need];
@@ -79,7 +82,11 @@ async function start() {
 
   function render(next: Frame) {
     const { world, paused } = next;
-    if (world.seed !== frame.world.seed || world.tick < frame.world.tick) {
+    if (
+      world.rules !== frame.world.rules ||
+      world.seed !== frame.world.seed ||
+      world.tick < frame.world.tick
+    ) {
       location.reload();
       return;
     }
@@ -127,6 +134,7 @@ async function start() {
       if (
         next.world.tick !== frame.world.tick ||
         next.paused !== frame.paused ||
+        next.world.rules !== frame.world.rules ||
         next.world.seed !== frame.world.seed
       )
         render(next);
