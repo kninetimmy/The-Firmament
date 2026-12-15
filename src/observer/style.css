@@ -195,7 +195,7 @@ aside {
   color: var(--ink);
 }
 #number,
-#amount,
+.needs span,
 time {
   font:
     13px Consolas,
@@ -241,9 +241,23 @@ label,
   background: #2b5748;
   color: var(--paper);
 }
+.needs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
 label {
   justify-content: space-between;
   font-weight: 600;
+}
+#hunger {
+  --fill: #c57a41;
+}
+#thirst {
+  --fill: #327a8c;
+}
+#fatigue {
+  --fill: #746287;
 }
 meter {
   width: 100%;
@@ -260,11 +274,11 @@ meter::-webkit-meter-bar {
   height: 8px;
 }
 meter::-webkit-meter-optimum-value {
-  background: #c57a41;
+  background: var(--fill);
   border-radius: 5px;
 }
 meter::-moz-meter-bar {
-  background: #c57a41;
+  background: var(--fill);
 }
 article {
   background: #e9ebd4;

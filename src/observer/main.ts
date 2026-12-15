@@ -14,9 +14,11 @@ function inspect({ world }: Frame, id: number) {
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
   element("portrait").replaceChildren(figure(id));
-  element("amount").textContent = `${person.hunger} / 100`;
-  (element("hunger") as HTMLMeterElement).value = person.hunger;
-  const outcome = goal.action === "Ate" || goal.action === "Missed out";
+  for (const need of ["hunger", "thirst", "fatigue"] as const) {
+    element(`${need}-amount`).textContent = String(person[need]);
+    (element(need) as HTMLMeterElement).value = person[need];
+  }
+  const outcome = ["Ate", "Missed out", "Drank", "Rested"].includes(goal.action);
   element("decision").textContent = `${outcome ? "Outcome" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;

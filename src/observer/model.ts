@@ -5,6 +5,8 @@ export type Person = {
   home: Cell;
   at: Cell;
   hunger: number;
+  thirst: number;
+  fatigue: number;
   goal: { action: string; reason: string; since: number; patchId: number | null };
   memory: { patchId: number; portions: number; tick: number }[];
 };
