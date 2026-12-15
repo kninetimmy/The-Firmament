@@ -99,7 +99,7 @@ function saved(name: string, tick: number) {
     text("code", `.\\Firmament.Host.exe --open ${name}${port}`),
   );
   panel.hidden = false;
-  for (const id of ["inspector", "journal", "clock", "suspend"]) element(id).hidden = true;
+  for (const id of ["inspector", "journal", "playback"]) element(id).hidden = true;
   element("hour").textContent = `Hour ${tick}`;
   element("day").textContent = `Day ${1 + Math.floor(tick / 24)}`;
 }
@@ -115,6 +115,7 @@ async function start() {
   let past: Frame | undefined;
   let selected = 0;
   const clock = element("clock") as HTMLButtonElement;
+  const speed = element("speed") as HTMLSelectElement;
   const suspend = element("suspend") as HTMLButtonElement;
   const back = element("return-live");
   const inspector = element("inspector");
@@ -136,8 +137,9 @@ async function start() {
     const next = past ?? live;
     const { world, paused } = next;
     back.hidden = !past;
-    clock.hidden = !!past;
-    suspend.hidden = !!past || !live.saveName;
+    element("playback").hidden = !!past;
+    suspend.hidden = !live.saveName;
+    speed.value = String(live.secondsPerDay);
     element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
     element("seed").title = element("seed").textContent ?? "";
     element("day").textContent = `Day ${1 + Math.floor(world.tick / 24)}`;
@@ -195,14 +197,14 @@ async function start() {
   };
   render();
   report(live.failure ?? "");
-  clock.disabled = suspend.disabled = !!live.failure;
+  clock.disabled = speed.disabled = suspend.disabled = !!live.failure;
   element("next").onclick = () => select((selected + 1) % live.world.people.length);
   element("prev").onclick = () =>
     select((selected + live.world.people.length - 1) % live.world.people.length);
   element("journal").onclick = () => show(!!inspector.hidden);
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || element("journal").hidden) return;
-    if (e.target instanceof Element && e.target.closest("dialog")) return;
+    if (e.target instanceof Element && e.target.closest("dialog, select")) return;
     if (e.key === "j") show(!!inspector.hidden);
     if (e.key === "/") {
       e.preventDefault();
@@ -210,22 +212,31 @@ async function start() {
     }
   });
 
-  let pending: number;
+  function poll() {
+    const delay = live.paused || past ? 400 : Math.min(400, Math.max(100, live.tickMs / 3));
+    return window.setTimeout(refresh, delay);
+  }
+  let pending = poll();
   let generation = 0;
-  async function refresh(command?: "pause" | "suspend") {
+  async function refresh(command?: "pause" | "pace" | "suspend") {
     if (command && past) return;
+    const editingPace = command === "pace" && document.activeElement === speed;
     const request = ++generation;
     clearTimeout(pending);
     try {
       if (command) {
-        clock.disabled = suspend.disabled = true;
-        const exiting = command === "suspend";
-        const response = await fetch(exiting ? "/api/suspend" : `/api/paused/${!live.paused}`, {
+        clock.disabled = speed.disabled = suspend.disabled = true;
+        const url = {
+          pause: `/api/paused/${!live.paused}`,
+          pace: `/api/pace/${speed.value}`,
+          suspend: "/api/suspend",
+        }[command];
+        const response = await fetch(url, {
           method: "POST",
           headers: { "X-Observer": "clock" },
         });
         if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
-        if (exiting && live.saveName) {
+        if (command === "suspend" && live.saveName) {
           const { tick } = await response.json();
           generation++;
           stop();
@@ -247,6 +258,7 @@ async function start() {
       if (
         next.world.tick !== live.world.tick ||
         next.paused !== live.paused ||
+        next.secondsPerDay !== live.secondsPerDay ||
         next.failure !== live.failure
       ) {
         live = next;
@@ -258,14 +270,16 @@ async function start() {
       report(`${err} · Retrying the view…`);
     } finally {
       if (request === generation) {
-        clock.disabled = suspend.disabled = !!live.failure;
-        pending = window.setTimeout(refresh, 400);
+        if (command === "pace") speed.value = String(live.secondsPerDay);
+        clock.disabled = speed.disabled = suspend.disabled = !!live.failure;
+        if (editingPace && document.activeElement === document.body) speed.focus();
+        pending = poll();
       }
     }
   }
   clock.onclick = () => refresh("pause");
+  speed.onchange = () => refresh("pace");
   suspend.onclick = () => refresh("suspend");
-  pending = window.setTimeout(refresh, 400);
 }
 
 start().catch((error) => report(`Cannot open the valley: ${error}`));

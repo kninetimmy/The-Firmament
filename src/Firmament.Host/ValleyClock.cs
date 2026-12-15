@@ -12,6 +12,21 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public string? Failure { get; private set; }
     private Snapshot? recent;
 
+    // Pace belongs to the running host. Each timer signal still buys exactly one hour.
+    public int SecondsPerDay { get; private set; } = 60;
+    public int TickMs => (int)Math.Round(SecondsPerDay * 1000d / 24);
+    public TimeSpan TimerPeriod => Mode == ClockMode.Running && Failure == null
+        ? TimeSpan.FromMilliseconds(TickMs)
+        : Timeout.InfiniteTimeSpan;
+
+    public bool TrySetPace(int secondsPerDay)
+    {
+        if (secondsPerDay is not (60 or 10 or 1) || Mode == ClockMode.Suspended || Failure != null)
+            return false;
+        SecondsPerDay = secondsPerDay;
+        return true;
+    }
+
     // The journal shows six entries per person. Keep the full history available
     // for replay without sending an entire night's events on every browser poll.
     public Snapshot Recent()

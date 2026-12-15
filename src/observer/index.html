@@ -32,8 +32,15 @@
         <span id="hour"></span>
       </div>
       <button type="button" id="return-live" hidden>Return to live</button>
-      <button id="clock" type="button" disabled><span id="play"></span><span id="pace">Starting</span></button>
-      <button id="suspend" type="button" hidden title="Save and stop the host until you launch it again">Save &amp; exit</button>
+      <div id="playback">
+        <select id="speed" aria-label="Simulation pace" title="Real seconds per simulated day" disabled>
+          <option value="60">Intimate · 60 s/day</option>
+          <option value="10">Observation · 10 s/day</option>
+          <option value="1">Historical · 1 s/day</option>
+        </select>
+        <button id="clock" type="button" disabled><span id="play"></span><span id="pace">Starting</span></button>
+        <button id="suspend" type="button" hidden title="Save and stop the host until you launch it again">Save &amp; exit</button>
+      </div>
       <button id="journal" type="button" aria-label="Field journal" aria-controls="inspector" aria-expanded="true" title="Field journal (J)">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" /></svg>
       </button>
