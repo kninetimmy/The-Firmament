@@ -1,0 +1,178 @@
+using System.Text.Json;
+using Firmament.Core;
+using Microsoft.Data.Sqlite;
+
+namespace Firmament.Host;
+
+public enum ClockMode { Running = 0, Paused = 1, Suspended = 2 }
+
+// One connection owns the save for the lifetime of the host. Each checkpoint
+// includes the whole causal state, but only this hour's incidents are appended.
+public sealed class WorldStore : IDisposable
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict);
+    private readonly SqliteConnection db;
+    private int hour = -1;
+    private int eventCount;
+
+    public WorldStore(string path, bool create)
+    {
+        if (create) File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None).Dispose();
+        db = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWrite,
+            Pooling = false,
+            DefaultTimeout = 1
+        }.ToString());
+        try
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = """
+                PRAGMA trusted_schema = OFF;
+                PRAGMA synchronous = FULL;
+                PRAGMA locking_mode = EXCLUSIVE;
+                BEGIN EXCLUSIVE;
+                COMMIT;
+                """;
+            command.ExecuteNonQuery();
+        }
+        catch
+        {
+            db.Dispose();
+            throw;
+        }
+    }
+
+    public void Dispose() => db.Dispose();
+
+    public void Initialize(Snapshot start, ClockMode mode)
+    {
+        if (start.Tick != 0) throw new ArgumentException("A new world must start at hour zero.");
+        using var transaction = db.BeginTransaction();
+        Execute(transaction, """
+            PRAGMA user_version = 1;
+            CREATE TABLE checkpoint (
+                id INTEGER PRIMARY KEY CHECK (id = 1), world_id TEXT NOT NULL,
+                state BLOB NOT NULL, event_count INTEGER NOT NULL, input_id INTEGER NOT NULL
+            ) STRICT;
+            CREATE TABLE history (hour INTEGER PRIMARY KEY, events BLOB NOT NULL) STRICT;
+            CREATE TABLE inputs (id INTEGER PRIMARY KEY, hour INTEGER NOT NULL, mode INTEGER NOT NULL) STRICT;
+            INSERT INTO inputs VALUES (1, 0, $mode);
+            INSERT INTO checkpoint VALUES (1, $world, X'', 0, 1);
+            """, ("$mode", (int)mode), ("$world", Guid.NewGuid().ToString("D")));
+        Commit(transaction, start);
+    }
+
+    public void Save(Snapshot next)
+    {
+        using var transaction = db.BeginTransaction();
+        Commit(transaction, next);
+    }
+
+    private void Commit(SqliteTransaction transaction, Snapshot next)
+    {
+        if (next.Tick != hour + 1 || next.Events.Length < eventCount)
+            throw new InvalidOperationException("The checkpoint must follow the last committed hour.");
+        byte[] state = JsonSerializer.SerializeToUtf8Bytes(next with { Events = [] }, Json);
+        byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events[eventCount..], Json);
+        int written = Execute(transaction, """
+            INSERT INTO history VALUES ($hour, $events);
+            UPDATE checkpoint SET state = $state, event_count = $count WHERE id = 1;
+            """, ("$hour", next.Tick), ("$events", batch), ("$state", state), ("$count", next.Events.Length));
+        if (written != 2) throw new IOException("Could not commit both history and checkpoint.");
+        transaction.Commit();
+        hour = next.Tick;
+        eventCount = next.Events.Length;
+    }
+
+    public void Record(ClockMode mode)
+    {
+        using var transaction = db.BeginTransaction();
+        int written = Execute(transaction, """
+            INSERT INTO inputs (hour, mode) VALUES ($hour, $mode);
+            UPDATE checkpoint SET input_id = last_insert_rowid() WHERE id = 1;
+            """, ("$hour", hour), ("$mode", (int)mode));
+        if (written != 2) throw new IOException("Could not commit the clock input and cursor.");
+        transaction.Commit();
+    }
+
+    private int Execute(SqliteTransaction transaction, string sql, params (string Key, object Value)[] args)
+    {
+        using var command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var (key, value) in args) command.Parameters.AddWithValue(key, value);
+        return command.ExecuteNonQuery();
+    }
+
+    public (World World, ClockMode Mode) Load()
+    {
+        using var command = db.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        if (command.ExecuteScalar() is not 1L)
+            throw new InvalidDataException("Missing or unsupported save format. Expected version 1.");
+        command.CommandText = "PRAGMA quick_check";
+        if (command.ExecuteScalar() is not "ok")
+            throw new InvalidDataException("SQLite integrity check failed.");
+
+        command.CommandText = "SELECT world_id, state, event_count, input_id FROM checkpoint WHERE id = 1";
+        Snapshot state;
+        long cursor;
+        long count;
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read() || !Guid.TryParseExact(reader.GetString(0), "D", out _))
+                throw new InvalidDataException("Missing checkpoint or world identity.");
+            state = JsonSerializer.Deserialize<Snapshot>((byte[])reader[1], Json)
+                ?? throw new InvalidDataException("Empty checkpoint.");
+            count = reader.GetInt64(2);
+            cursor = reader.GetInt64(3);
+            if (state.Events.Length != 0 || state.Tick < 0 || count < 0 || cursor < 1)
+                throw new InvalidDataException("Invalid checkpoint metadata.");
+        }
+
+        var history = new List<Incident>();
+        command.CommandText = "SELECT hour, events FROM history ORDER BY hour";
+        using (var reader = command.ExecuteReader())
+        {
+            int expected = 0;
+            while (reader.Read())
+            {
+                if (reader.GetInt64(0) != expected || expected > state.Tick)
+                    throw new InvalidDataException($"Unexpected history at hour {expected}.");
+                var batch = JsonSerializer.Deserialize<Incident[]>((byte[])reader[1], Json);
+                if (batch is null || batch.Any(e => e is null || e.Tick != expected))
+                    throw new InvalidDataException($"Invalid incidents at hour {expected}.");
+                history.AddRange(batch);
+                expected++;
+            }
+            if (expected - 1 != state.Tick || history.Count != count)
+                throw new InvalidDataException("Missing history at the checkpoint.");
+        }
+
+        var mode = ClockMode.Paused;
+        command.CommandText = "SELECT id, hour, mode FROM inputs ORDER BY id";
+        using (var reader = command.ExecuteReader())
+        {
+            long lastId = 0;
+            long lastHour = 0;
+            while (reader.Read())
+            {
+                long tick = reader.GetInt64(1);
+                long value = reader.GetInt64(2);
+                if (reader.GetInt64(0) != ++lastId || tick < lastHour || tick > state.Tick ||
+                    (lastId == 1 && tick != 0) || value is < 0 or > 2)
+                    throw new InvalidDataException($"Invalid clock input {lastId}.");
+                mode = (ClockMode)value;
+                lastHour = tick;
+            }
+            if (lastId != cursor) throw new InvalidDataException("Incomplete clock journal.");
+        }
+        var world = World.Restore(state with { Events = [.. history] });
+        hour = state.Tick;
+        eventCount = history.Count;
+        return (world, mode);
+    }
+}
