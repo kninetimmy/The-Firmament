@@ -56,8 +56,24 @@ function report(message = "") {
   element("status").textContent = message;
 }
 
+function saved(name: string, tick: number) {
+  const panel = element("status");
+  element("view").replaceChildren(panel);
+  element("view").classList.add("saved");
+  const port = location.port === "5080" ? "" : ` --port ${location.port}`;
+  panel.replaceChildren(
+    text("h2", `Saved ${name} at hour ${tick}.`),
+    text("p", "You can close this tab. To resume, run this from the host folder:"),
+    text("code", `.\\Firmament.Host.exe --open ${name}${port}`),
+  );
+  panel.hidden = false;
+  for (const id of ["inspector", "journal", "clock", "suspend"]) element(id).hidden = true;
+  element("hour").textContent = `Hour ${tick}`;
+  element("day").textContent = `Day ${1 + Math.floor(tick / 24)}`;
+}
+
 async function read(): Promise<Frame> {
-  const reply = await fetch("/api/world", { cache: "no-store" });
+  const reply = await fetch("/api/world?recent=true", { cache: "no-store" });
   if (!reply.ok) throw new Error(`World unavailable (${reply.status})`);
   return reply.json();
 }
@@ -66,6 +82,8 @@ async function start() {
   let frame = await read();
   let selected = 0;
   const clock = element("clock") as HTMLButtonElement;
+  const suspend = element("suspend") as HTMLButtonElement;
+  suspend.hidden = !frame.saveName;
   const inspector = element("inspector");
   function show(open: boolean) {
     inspector.hidden = !open;
@@ -78,11 +96,12 @@ async function start() {
     update(frame, selected);
     inspect(frame, selected);
   }
-  const update = await openMap(frame, select);
+  const { update, stop } = await openMap(frame, select);
 
   function render(next: Frame) {
     const { world, paused } = next;
     if (
+      next.saveName !== frame.saveName ||
       world.rules !== frame.world.rules ||
       world.seed !== frame.world.seed ||
       world.tick < frame.world.tick
@@ -91,7 +110,8 @@ async function start() {
       return;
     }
     frame = next;
-    element("seed").textContent = `Seed ${world.seed}`;
+    element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
+    element("seed").title = element("seed").textContent ?? "";
     element("day").textContent = `Day ${1 + Math.floor(world.tick / 24)}`;
     element("hour").textContent = `Hour ${world.tick}`;
     element("play").classList.toggle("stopped", paused);
@@ -105,50 +125,62 @@ async function start() {
   }
 
   render(frame);
-  report();
-  clock.disabled = false;
+  report(frame.failure ?? "");
+  clock.disabled = suspend.disabled = !!frame.failure;
   element("next").onclick = () => select((selected + 1) % frame.world.people.length);
   element("prev").onclick = () =>
     select((selected + frame.world.people.length - 1) % frame.world.people.length);
   element("journal").onclick = () => show(!!inspector.hidden);
   window.addEventListener("keydown", (e) => {
-    if (e.key === "j" && !e.ctrlKey && !e.metaKey && !e.altKey) show(!!inspector.hidden);
+    if (!clock.hidden && e.key === "j" && !e.ctrlKey && !e.metaKey && !e.altKey)
+      show(!!inspector.hidden);
   });
 
   let pending: number;
   let generation = 0;
-  async function refresh(changeClock = false) {
+  async function refresh(command?: "pause" | "suspend") {
     const request = ++generation;
     clearTimeout(pending);
     try {
-      if (changeClock) {
-        clock.disabled = true;
-        const response = await fetch(`/api/paused/${!frame.paused}`, {
+      if (command) {
+        clock.disabled = suspend.disabled = true;
+        const exiting = command === "suspend";
+        const response = await fetch(exiting ? "/api/suspend" : `/api/paused/${!frame.paused}`, {
           method: "POST",
           headers: { "X-Observer": "clock" },
         });
         if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
+        if (exiting && frame.saveName) {
+          const { tick } = await response.json();
+          generation++;
+          stop();
+          saved(frame.saveName, tick);
+          return;
+        }
       }
       const next = await read();
       if (request !== generation) return;
       if (
         next.world.tick !== frame.world.tick ||
         next.paused !== frame.paused ||
+        next.saveName !== frame.saveName ||
+        next.failure !== frame.failure ||
         next.world.rules !== frame.world.rules ||
         next.world.seed !== frame.world.seed
       )
         render(next);
-      report();
+      report(next.failure ?? "");
     } catch (err) {
       report(`${err} · Retrying the view…`);
     } finally {
       if (request === generation) {
-        clock.disabled = false;
+        clock.disabled = suspend.disabled = !!frame.failure;
         pending = window.setTimeout(refresh, 400);
       }
     }
   }
-  clock.onclick = () => refresh(true);
+  clock.onclick = () => refresh("pause");
+  suspend.onclick = () => refresh("suspend");
   pending = window.setTimeout(refresh, 400);
 }
 

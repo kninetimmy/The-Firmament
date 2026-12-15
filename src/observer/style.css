@@ -125,6 +125,10 @@ h1 {
 .place span {
   color: #bbcbb7;
   font-size: 10px;
+  max-width: 33ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .time {
   margin-left: auto;
@@ -149,6 +153,12 @@ h1 {
 }
 #clock:hover {
   background: #ffe3a6;
+}
+#suspend {
+  border: 1px solid #eee4cc75;
+  padding: 0 10px;
+  white-space: nowrap;
+  font-size: 14px;
 }
 #play {
   width: 10px;
@@ -347,6 +357,29 @@ ol p {
   grid-column: 2;
   color: #526054;
 }
+.saved {
+  background: radial-gradient(ellipse, #305647, var(--ink));
+}
+.saved #status {
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 540px);
+  padding: 32px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.saved h2 {
+  color: var(--gold);
+}
+.saved p {
+  margin: 18px 0 10px;
+}
+.saved code {
+  display: block;
+  padding: 12px;
+  background: var(--ink);
+  border-radius: 6px;
+}
 @media (min-width: 1900px) {
   aside {
     zoom: 1.22;
@@ -355,7 +388,7 @@ ol p {
     zoom: 1.2;
   }
 }
-@media (max-width: 840px) {
+@media (max-width: 1030px) {
   .place,
   .time svg {
     display: none;
@@ -395,6 +428,10 @@ ol p {
   #clock {
     min-width: 80px;
     font-size: 13px;
+  }
+  #suspend {
+    padding: 0 5px;
+    font-size: 12px;
   }
   .compass {
     display: none;
