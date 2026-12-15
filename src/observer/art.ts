@@ -62,6 +62,12 @@ function tree(g: Brush, x: number, y: number, kind: number) {
   }
 }
 
+export function sapling(kind: number) {
+  const g = surface(36, 44);
+  tree(g, 18, 37, kind);
+  return g.canvas;
+}
+
 function stone(g: Brush, x: number, y: number) {
   oval(g, "#54684e", x, y, 5, 3);
   oval(g, "#909883", x, y - 2, 4, 3);
@@ -74,6 +80,13 @@ export function landscape(world: World) {
   const height = world.terrain.length * tile;
   const g = surface(width + 2 * margin, height + 2 * margin);
   g.translate(margin, margin);
+  const frontier = world.rules === "frontier-1";
+  if (frontier) {
+    g.save();
+    g.beginPath();
+    g.roundRect(0, 0, width, height, 64);
+    g.clip();
+  }
   let pattern = world.seed;
   const rand = (max: number) => {
     pattern = (Math.imul(1664525, pattern) + 1013904223) >>> 0;
@@ -140,6 +153,7 @@ export function landscape(world: World) {
   }
 
   // Forest borders, clear ground in the familiar walking corridors, and a tree at each home.
+  if (frontier) g.restore();
   for (let y = -margin; y < height + margin; y += 15) {
     for (let x = -margin; x < width + margin; x += 18) {
       const px = x + rand(13);
@@ -147,6 +161,7 @@ export function landscape(world: World) {
       const row = Math.min(banks.length - 1, Math.max(0, Math.floor(py / tile)));
       if (px > banks[row] - 20 && px < banks[row] + 68) continue;
       const border = Math.min(px, width - px, py, height - py);
+      if (frontier && border < 16 * Math.sin(px / 38 + py / 41) - 5) continue;
       if (border < 36 || (border < 74 && rand(3)) || (py > 340 && rand(4))) {
         tree(g, px, py, rand(6));
       } else if (rand(10) === 0) {
