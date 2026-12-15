@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) has reached [the first week of Genesis](#the-first-week). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -63,13 +63,24 @@ Keep a short record alongside the milestone when it passes: commit, seed or fixt
 
 **Verified · `0501d26` · seed `1407` · rules `valley-2`.** [Run the two conditions](TECHNICAL.md#a-week-in-the-valley). Watch Cora. At hour 7 she leaves her route home for water, drinks at hour 9 and sleeps at cover from hour 24 through 26. The currants return at hour 24. Her last sighting still says **empty**.
 
-At hour 44 she checks the bank again in **both** runs. The walk is the same because her evidence is the same. At hour 47 she eats in the renewing valley. With `--no-regrowth`, she records another empty bank and heads for the pears.
+At [hour 44](docs/cora-at-hour-44.png) she checks the bank again in **both** runs. The walk is the same because her evidence is the same. At hour 47 she eats in the renewing valley. With `--no-regrowth`, she records another empty bank and heads for the pears.
 
 All four founders ate, drank and rested during the first 168 hours with regrowth. None of their three needs reached 100. At hour 800 the valley had provided 66 meals; in the control the four had consumed all 41 initial portions and become too hungry to travel.
 
 Nine simulation tests passed. Chrome showed the three meters and Cora's decisions; the complete state and event history matched headless replay at hours 7, 9, 24, 26, 44 and 47.
 
-**Next unfinished gate:** establish a viable group of 30–60 with individual differences. These four start with familiar ground, have a reliable river and return to their own cover. Reaching 100 hunger limits movement; it does not model death. Seasons, hazards, learning by observation, wider observer controls and durable restore are still ahead.
+#### Thirty founders
+
+**Verified · `cb25265` · seed `1407` · rules `valley-3`.** [Run the comparison](TECHNICAL.md#thirty-founders). At [hour 1](docs/thirty-founders.png) Cora and Finn remember the same stocks and face the same three-step walk to the bank or four-step walk to Hill pears. Finn takes the last currants at hour 4. Cora walks the extra step and eats at hour 5. At hour 27 Jori heads for Low orchard in both runs. He remembers six portions. With regrowth there are six; without it there is one.
+
+| Condition | Evidence through hour 800 |
+|---|---|
+| Five renewing patches | 517 meals. Peak hunger 57, thirst 67, fatigue 69. All 30 ate, drank and rested. |
+| Same 24 starting portions, no regrowth | Bram ate the last portion at hour 45. By hour 145 all 30 were too hungry to walk. |
+
+Sixteen tests passed, including 800 hours of needs checks on seeds `1407`, `1408` and `1409`. Chrome matched the complete headless state and event trail at hours 0, 1, 4 and 5 on `1407`. Two headless runs matched at hour 800 for each condition.
+
+**Next unfinished gate:** give a local hazard a cost the observer can trace. The river is reliable, cover is familiar and hunger at 100 stops travel rather than causing death. Seasons, learning by observation, wider observer controls and durable restore are still ahead.
 
 ### 2 · The first settlement
 
