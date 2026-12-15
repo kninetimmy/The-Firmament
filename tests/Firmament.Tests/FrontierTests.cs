@@ -24,6 +24,26 @@ public class FrontierTests
     }
 
     [Fact]
+    public void TheWorldOverviewSamplesTheSameTerrainUpToBothEdges()
+    {
+        var land = new Frontier(1407);
+        foreach (int step in new[] { 2, 8, 32, 64 })
+        {
+            int edge = Frontier.Radius / (128 * step);
+            var corner = land.Region(-edge, edge - 1, step);
+            Assert.Equal(128, corner.Length);
+            Assert.Equal(128, corner[0].Length);
+            Assert.Equal(land.Terrain(new Cell(-Frontier.Radius + step / 2, Frontier.Radius - step / 2)), corner[^1][0]);
+            var origin = land.Region(0, -1, step);
+            Assert.Equal(land.Terrain(new Cell(step / 2, -step / 2)), origin[^1][0]);
+            Assert.False(Frontier.HasRegion(-edge - 1, 0, step));
+            Assert.False(Frontier.HasRegion(0, edge, step));
+        }
+        foreach (int invalid in new[] { 0, -1, 3, int.MaxValue })
+            Assert.Throws<ArgumentOutOfRangeException>(() => land.Region(0, 0, invalid));
+    }
+
+    [Fact]
     public void CaiFindsFoodOnlyOnArrivalAndIvoMustSeeItForHimself()
     {
         var world = new World(explore: true);

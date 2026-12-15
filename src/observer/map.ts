@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { food, landscape, margin, stoneRing, tile } from "./art";
 import { walker } from "./forager";
 import { extent, openFrontier } from "./frontier";
+import { openGroups } from "./groups";
 import { type Camp, type Cell, element, type Frame } from "./model";
 
 function sprite(canvas: HTMLCanvasElement) {
@@ -16,6 +17,8 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n
 export async function openMap(initial: Frame, select: (id: number) => void) {
   const root = element("map");
   const labels = element("markers");
+  const groups = element("groups");
+  const scales = element("scales").querySelectorAll("button");
   labels.classList.toggle("crowded", initial.world.people.length > 4);
   const app = new Application();
   await app.init({ resizeTo: root, background: "#244c3d", preference: "webgl" });
@@ -32,10 +35,21 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   let following = false;
   let focus = { x: width / 2, y: height / 2 };
   const fit = frontier ? 0.75 : 1;
+  // Zero fits the entire frontier on resize while retaining the previous local focus.
   let zoom = fit;
   let movedAt = 0;
-  const scale = () =>
-    zoom * Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
+  const base = () =>
+    Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
+  const minimum = () =>
+    frontier ? (0.8 * Math.min(app.screen.width, app.screen.height)) / (2 * extent * base()) : 0.8;
+  const scale = () => Math.max(zoom, minimum()) * base();
+  const level = () =>
+    zoom < 0.1 ? "world" : zoom < 0.55 ? "region" : zoom < 1.4 ? "town" : "person";
+  const drawGroups = openGroups((at) => {
+    follow(false);
+    focus = { x: center(at.x), y: center(at.y) };
+    zoom = level() === "world" ? 0.2 : fit;
+  });
   const ring = scene
     .addChild(new Graphics())
     .ellipse(0, 0, 15, 7)
@@ -82,9 +96,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     return { shapes, label };
   }
   const patches = initial.world.patches.map(addPatch);
+  const people = scene.addChild(new Container());
   const walkers = initial.world.people.map((p) => {
     const figure = walker(p.id);
-    scene.addChild(figure.body);
+    people.addChild(figure.body);
     const tag = document.createElement("button");
     tag.type = "button";
     tag.className = "tag";
@@ -156,6 +171,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     walkers.forEach(({ tag, body }, i) => {
       const others = occupants(i).length - 1;
       tag.children[0].textContent = frame.world.people[i].name + (others ? ` +${others}` : "");
+      tag.children[0].setAttribute("data-action", frame.world.people[i].goal.action);
       tag.setAttribute("aria-pressed", String(i === selected));
       body.zIndex = i === selected ? 1 : 0;
     });
@@ -170,8 +186,12 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
+    if (zoom === 0 && factor <= 1) return;
     const before = scale();
-    zoom = clamp(zoom * factor, frontier ? 0.1 : 0.8, 3.5);
+    const min = minimum();
+    if (zoom === 0) focus = { x: 0, y: 0 };
+    zoom = clamp(Math.max(zoom, min) * factor, min, 3.5);
+    if (frontier && zoom === min) zoom = 0;
     if (!following) {
       focus.x += (x - app.screen.width / 2) * (1 / before - 1 / scale());
       focus.y += (y - app.screen.height / 2) * (1 / before - 1 / scale());
@@ -179,6 +199,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   function pan(x: number, y: number) {
+    if (zoom === 0) return;
     follow(false);
     focus.x += x / scale();
     focus.y += y / scale();
@@ -187,17 +208,35 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   element("follow").onclick = () => follow(!following);
   element("plus").onclick = () => magnify(1.25);
   element("minus").onclick = () => magnify(0.8);
+  element("world").hidden = !frontier;
+  element("world").onclick = () => {
+    follow(false);
+    zoom = 0;
+  };
   element("region").hidden = !frontier;
   element("region").onclick = () => {
     follow(false);
-    zoom = 0.14;
+    zoom = 0.2;
   };
+  element("town").onclick = () => {
+    follow(false);
+    zoom = fit;
+  };
+  element("person").onclick = () => follow(true);
   element("fit").onclick = () => {
     follow(false);
     focus = { x: width / 2, y: height / 2 };
     zoom = fit;
   };
   root.onpointerdown = (e) => root.setPointerCapture(e.pointerId);
+  root.ondblclick = (e) => {
+    if (level() !== "world") return;
+    const x = (e.offsetX - scene.x) / scale();
+    const y = (e.offsetY - scene.y) / scale();
+    if (x < -extent || y < -extent || x >= extent || y >= extent) return;
+    focus = { x, y };
+    element("region").click();
+  };
   root.onpointermove = (e) => {
     if (root.hasPointerCapture(e.pointerId)) pan(-e.movementX, -e.movementY);
   };
@@ -220,8 +259,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       case "Home":
         element("fit").click();
         break;
+      case "w":
       case "r":
-        if (frontier) element("region").click();
+      case "t":
+      case "p":
+        for (const button of scales) {
+          if (!button.hidden && button.id.startsWith(e.key)) button.click();
+        }
         break;
       case "ArrowLeft":
         pan(-60, 0);
@@ -254,35 +298,46 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   app.ticker.add(() => {
     const progress = Math.min(1, (performance.now() - movedAt) / (frame.tickMs * 0.8));
     const s = scale();
-    const positions = frame.world.people.map((p) => position(p.id, progress));
-    if (following) focus = positions[selected];
-    if (frontier) {
-      const maxX = extent - app.screen.width / (2 * s);
-      const maxY = extent - app.screen.height / (2 * s);
-      focus.x = clamp(focus.x, -maxX, maxX);
-      focus.y = clamp(focus.y, -maxY, maxY);
-    }
+    if (following) focus = position(selected, progress);
     const offset = (size: number, extent: number, coordinate: number) => {
-      if (frontier) return Math.round(size / 2 - coordinate * s);
+      if (frontier) return zoom === 0 ? size / 2 : Math.round(size / 2 - coordinate * s);
       const range = Math.max(0, (extent / 2 + margin) * s - size / 2);
       return Math.round(
         (size - extent * s) / 2 + clamp((extent / 2 - coordinate) * s, -range, range),
       );
     };
+    if (frontier && zoom > 0) {
+      const maxX = Math.max(0, extent - app.screen.width / (2 * s));
+      const maxY = Math.max(0, extent - app.screen.height / (2 * s));
+      focus = { x: clamp(focus.x, -maxX, maxX), y: clamp(focus.y, -maxY, maxY) };
+    }
     scene.scale.set(s);
     scene.position.set(
       offset(app.screen.width, width, focus.x),
       offset(app.screen.height, height, focus.y),
     );
     frontier?.(app.screen.width, app.screen.height, s);
-    const wide = frontier != null && zoom < 0.55;
-    labels.classList.toggle("wide", wide);
-    ring.scale.set(wide ? Math.max(1, 0.65 / s) : 1);
+    const current = level();
+    const wide = current === "world" || current === "region";
+    if (root.dataset.level !== current) {
+      root.dataset.level = current;
+      app.renderer.background.color = current === "world" ? "#132e29" : "#244c3d";
+      for (const button of scales)
+        button.setAttribute("aria-pressed", String(button.id === current));
+      labels.hidden = wide;
+      groups.hidden = !wide;
+      people.visible = ring.visible = groves.visible = sites.visible = !wide;
+      land.visible = current !== "world";
+    }
+    if (wide) {
+      drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
+      return;
+    }
+    const positions = frame.world.people.map((p) => position(p.id, progress));
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
     for (const patch of frame.world.patches) {
-      if (wide) break;
       const { label } = patches[patch.id];
       const site = center(patch.site.x);
       const y = center(patch.site.y);
@@ -307,7 +362,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const { body, pose, tag, from } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
-      pose(moving ? progress : 1, wide ? Math.max(1, 0.44 / s) : 1);
+      pose(moving ? progress : 1, 1);
       body.position.set(x, y);
       if (selected === p.id) ring.position.set(x, y + 5);
       tag.style.setProperty("--body", `${32 * s}px`);

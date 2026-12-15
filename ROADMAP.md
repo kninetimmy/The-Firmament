@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours) and [three clock speeds](#one-summer-at-three-speeds). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds) and [four map scales](#the-forest-and-the-forager). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -130,7 +130,13 @@ All 47 tests passed. After reopening the save, the journal returned Dina's 73 in
 
 All 51 tests passed. Each pace matched headless replay on both sides of the summer boundary. The live run matched the complete state and ordered history at hours 167, 172, 251 and 258. Reopening restored hour 258 and all 2,477 incidents. The three speeds are targets; uncapped Geological pace remains a design goal.
 
-**Next unfinished gate:** make the world, region, town and person views distinct and legible at ordinary desktop sizes and 4K.
+#### The forest and the forager
+
+**Verified · `22dc3bd` · seed `1407` · rules `frontier-3`.** [Follow Dina through four scales](TECHNICAL.md#map-scales). At hour 516 the [World view](docs/map-scales.png) showed 30 foragers. Region counted the same 30 and two stone rings. Town showed the wild pears beside the stones. At Person scale Dina was still scouting. She had found a ruin, not a meal.
+
+All 52 tests passed. Chrome at 1440 × 900 and 3840 × 2160 loaded the full survey in 16 terrain requests. A distant square with 17 of 64 samples forested opened at the same coordinates in cool pine forest. Both rings disappeared at hour 0 and returned at 516. After resuming, the world and all 4,802 incidents at 517 matched headless replay.
+
+**Next unfinished gate:** check the Genesis exit criteria together under seasonal rules: survival, failure, stale information and the same future after an interruption.
 
 ### 2 · The first settlement
 

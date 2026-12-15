@@ -96,7 +96,7 @@ dotnet run --project src/Firmament.Host --no-build -- --new expedition --frontie
 dotnet run --project src/Firmament.Host --no-build -- --open expedition --port 51094
 ```
 
-Open <http://127.0.0.1:51094/>. From Ana, press **Previous** three times to select Cai, then **Follow** and **Resume**. Use **R** or the mountain button for the regional view, drag to explore and press **Home** to return. The map reports the biome and coordinates under the pointer, or at the center when the pointer is away.
+Open <http://127.0.0.1:51094/>. From Ana, press **Previous** three times to select Cai, then **Follow** and **Resume**. Use **R** or **Region** for the [regional view](#map-scales), drag to explore and press **Home** to return. The map reports terrain and coordinates under the pointer, or at the center when the pointer is away.
 
 ```powershell
 dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1407 --ticks 199
@@ -107,6 +107,21 @@ dotnet test --no-build --filter-class '*FrontierTests'
 - **Home and climate.** `--frontier` selects `frontier-3` for a fresh world. The original 28 × 18 valley anchors 32,768 × 32,768 cells. Absolute coordinates and the seed determine temperature and rainfall, with woodland, grassland, pine forest, uplands, scrub, badlands and river marsh. Hot scrub and badlands double hourly thirst. This fixture has a fixed climate; use [the seasonal run](#a-year-in-alder-vale) to vary conditions over time.
 - **Why leave?** Bend pears renew every 12 hours instead of five. When all familiar patches were seen empty too recently to recheck, a hungry forager can scout outward. Only the current cell and four neighbors reveal fruit. Each person can use their own newly walked ground to get back. Wild pear patches hold two portions, or four in woodland, and gain one every 24 hours when regrowth is enabled.
 - **Persistence.** The browser requests visible 32 × 32 regions at `/api/regions/{x}/{y}` (indices −512 through 511). Looking never creates a patch in the simulation. The first local sighting brings it into the shared stock records. The save retains those stocks and private trails; unloaded terrain is regenerated from `frontier-1` and the seed. Open a saved world without `--frontier`. The default valley and `--first-week` keep their own rules.
+
+### Map scales
+
+Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
+
+| Key | View | What to look for |
+|---|---|---|
+| `W` | World | The whole frontier. Darker squares have more pine forest or woodland among 64 samples. Double-click the map to visit a region, or select the population marker. |
+| `R` | Region | Numbers count nearby foragers. The outlined group includes the selected person. Look for the two stone rings east of the ford. Select a marker to zoom closer. |
+| `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
+| `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
+
+The wheel zooms around the pointer when the camera is free. **Home** fits Alder Vale. The small valley fixtures offer Town and Person. Regional counts group nearby markers on screen, so a larger display can show more groups. People and sites come from the hour on display, including when revisiting history.
+
+At a distance, `/api/regions/{x}/{y}?step=N` returns 128 × 128 samples spaced `2`, `8`, `32` or `64` cells apart. The two widest spacings use an 8 × 8 forest tally per square. At full extent, 16 requests cover the frontier. Zoom in for exact ground: `step=1` or an omitted step returns the original 32 × 32 cells.
 
 ### A witnessed crossing
 

@@ -66,10 +66,10 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
         var land = new Frontier(clock.Published.Seed);
-        app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y) =>
+        app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1) =>
         {
-            if (!Frontier.HasRegion(x, y)) return Results.NotFound();
-            return Results.Ok(land.Region(x, y));
+            if (!Frontier.HasRegion(x, y, step)) return Results.NotFound();
+            return Results.Ok(land.Region(x, y, step));
         });
     }
 
