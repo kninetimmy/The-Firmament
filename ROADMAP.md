@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds) and [four map scales](#the-forest-and-the-forager). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager) and [the first shelter](#the-missing-fork). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -149,8 +149,6 @@ Ana took the last portion at Low orchard at 624. One hour later Dara and Kira st
 
 All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot and backup checks](#the-same-hour-twice) remain open.
 
-**Next unfinished gate:** show a practical method passing from an older forager to a younger one, and a comparison where the opportunity to learn it is missed.
-
 ### 2 · The first settlement
 
 **Question:** Can a place and a practice outlive their founders?
@@ -159,6 +157,23 @@ All 20 season and save tests passed. The recovered world matched uninterrupted h
 - Introduce fire, simple tools, shelter and storage as attainable practices with distinct prerequisites. Test the gap between finding something and reliably reproducing it.
 - Introduce physical decay, extinction handling and **Begin a New Age**. Exercise the transition on a small fixture before attempting a thousand-year run.
 - **Exit:** follow a method across generations, demonstrate its loss when transmission fails, and show a settlement arising from behavior. In an extinction fixture, age the same landscape 1,000 years, retain a surviving ruin and its original record, and establish distant founders who know nothing about it. A retry cannot create two new ages.
+
+#### The missing fork
+
+**Verified · `ca81044` · seed `1429` · rules `frontier-5` · save format `1`.** [Follow Zev](TECHNICAL.md#the-first-shelter). On his way to water at hour 35 he watched Yara, his parent, lean a leafy bough on a beam between two tree forks. His own bed had only one fork.
+
+| Hour | Zev's journal |
+|---|---|
+| 51 | Stood a post in the northwest corner opposite the northeast fork. |
+| 53 | Raised a beam between them. The bed was still open. |
+| 54 | Left for Pear grove. |
+| 60 | [Laid the roof](docs/zev-shelter.png). One bough remained. |
+
+Starting one step farther away, Zev came within sight too late to learn. In a second comparison, removing only the observation left his bed unbuilt at 60. On seed `1407`, Oren learned the method but ran out of wood after two posts. He recovered eight fatigue the next hour. On `1414`, Dina resumed work after reopening with a gathered bough at 40, laid her roof at 77 and recovered twelve fatigue at 78.
+
+All 59 tests passed. Chrome showed the lesson, beam and roof at 35, 53 and 60. At 71 the live state and all 755 incidents matched headless replay.
+
+**Next unfinished gate:** show people choosing to return to a shared place because of work done there. The shelter trial uses two existing adult generations, each building at their own home.
 
 ### 3 · Civilization
 

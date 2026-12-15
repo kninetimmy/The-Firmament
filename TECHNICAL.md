@@ -203,6 +203,27 @@ In the [viewer](http://127.0.0.1:5080/), find Dara and Kira. Compare **Last seen
 
 The automated recovery case reopens a paused SQLite checkpoint at 625 and compares the result after another 60 hours, across the change of season. In the separate live trial we started at 624, resumed, terminated the disposable host while running at 625 and relaunched with `--open NAME --boot`. For the [full replay comparison](#run-alder-vale), include `--seasons` and use the actual recovered hour.
 
+### The first shelter
+
+After [building](#run-alder-vale), start a temporary seasonal world with construction:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --shelters --seed 1429 --paused
+```
+
+Open <http://127.0.0.1:5080/>, press `/` and find **Zev**. Choose Historical, resume and pause after hour 60. Under **Shelter at home**, select **Locate** to see the bed. Select **H35** to watch the lesson, then **Return** and try **H53** and **H60** to compare the [open frame and the roof](ROADMAP.md#the-missing-fork). Each link revisits the world at that hour.
+
+```powershell
+dotnet test --no-build --filter-class '*ShelterTests'
+dotnet run --project src/Firmament.Host --no-build -- --shelters --seed 1429 --ticks 60
+dotnet run --project src/Firmament.Host --no-build -- --shelters --seed 1407 --ticks 39
+```
+
+- **Learning.** A tired forager can study a fallen limb caught between two forks at home. An awake witness within one step at both ends of the roofing hour can use the method from the next hour. Finding a finished roof or being the builder's child conveys no lesson.
+- **Work.** Each bed has zero to two tree forks and two to four fallen boughs. Builders prefer the edge with the most supports. They supply missing posts, raise a beam, then lean a leafy bough on it. Gathering and placing each cost one hour and two fatigue. Hunger, thirst or exhaustion can interrupt the job. Gathered wood stays at the bed.
+- **Rest.** A roof needs a beam on the same edge with support at both ends. It increases recovery from eight to twelve fatigue per hour, down to zero. A partial frame gives no benefit.
+- **Recovery.** `--shelters` selects `frontier-5` for new worlds. Reopen a named world with `--open NAME` alone. The host checks the recorded lessons, local stock and placements against the journal. `--seasons` still selects `frontier-4`.
+
 ### Investigate a decision
 
 ```powershell
