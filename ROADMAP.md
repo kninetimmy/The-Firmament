@@ -94,7 +94,13 @@ On `1413` with regrowth disabled, Yara enters hot badlands at hour 55. Thirst ri
 
 All 34 tests passed. Chrome unloaded and revisited the home region without changing the simulation. Reopening hour 199 matched headless state and all 1,889 incidents. Across 800 hours with regrowth, the counts too hungry to walk at the end were `1407`: 0, `1408`: 2, `1409`: 1 and `1413`: 2. Reaching 100 hunger stops travel; it does not model death.
 
-**Next unfinished gate:** let one person learn from another's trip. Today the climate is fixed, and people explore in search of food and return to their own cover. Seasons, migration, settlements, decay and rediscovery by later generations are still ahead.
+#### A witnessed crossing
+
+**Verified · `3aa7017` · seed `1407` · rules `frontier-2` · no regrowth.** [Compare Dina and Wren](TECHNICAL.md#a-witnessed-crossing). Dina saw Yara walk south at hour 52, then kept going for water. Wren missed the crossing. At hour 72 Dina found Bend pears empty and turned south. Removing just the observation sent her east. She found no meal before turning back for water at 81.
+
+All 36 tests passed. Chrome at hour 72 matched the headless state and 685 incidents after reopening. A `frontier-1` snapshot restored at hour 51 matched its original replay at 150.
+
+**Next unfinished gate:** leave a physical trace that can outlive knowledge of its origin.
 
 ### 2 · The first settlement
 
