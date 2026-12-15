@@ -136,7 +136,20 @@ All 51 tests passed. Each pace matched headless replay on both sides of the summ
 
 All 52 tests passed. Chrome at 1440 × 900 and 3840 × 2160 loaded the full survey in 16 terrain requests. A distant square with 17 of 64 samples forested opened at the same coordinates in cool pine forest. Both rings disappeared at hour 0 and returned at 516. After resuming, the world and all 4,802 incidents at 517 matched headless replay.
 
-**Next unfinished gate:** check the Genesis exit criteria together under seasonal rules: survival, failure, stale information and the same future after an interruption.
+#### Genesis exit at Low orchard
+
+**Verified · `63520a3` · seed `1407` · rules `frontier-4` · save format `1`.** [Compare the two seasonal runs](TECHNICAL.md#genesis-exit-check). At the start of the second spring, 26 of 30 could still travel with regrowth. All 26 ate, drank and rested during winter. Hunger stopped Dara, Bela, Dina and Esme. The fixture models loss of mobility, not death.
+
+| Condition | Meals through hour 672 | Evidence |
+|---|---:|---|
+| Seasonal regrowth | 392 | Kira ate at the currant bank at 648. Dara reached it empty at 652 and became too hungry to walk at 669. |
+| Same seed, no regrowth | 34 | The five home patches supplied 24 portions and five wild trees supplied ten. Una ate the last at 141. All 30 were stranded by 202 and still in the same places at 672. |
+
+Ana took the last portion at Low orchard at 624. One hour later Dara and Kira stood together beside it. [Dara remembered four portions. Kira remembered one.](docs/low-orchard.png) We terminated the running host there. The boot command restored hour 625, both memories and all 5,709 incidents. At 626 both saw the empty orchard. Dara turned east toward Pear grove. Kira turned west toward Hill pears.
+
+All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot and backup checks](#the-same-hour-twice) remain open.
+
+**Next unfinished gate:** show a practical method passing from an older forager to a younger one, and a comparison where the opportunity to learn it is missed.
 
 ### 2 · The first settlement
 
