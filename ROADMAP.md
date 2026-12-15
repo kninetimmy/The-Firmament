@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale) and [investigating a decision](#the-last-four-hours). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours) and [three clock speeds](#one-summer-at-three-speeds). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -124,7 +124,13 @@ All 42 tests passed. Chrome matched headless replay at hours 167, 168, 172 and 5
 
 All 47 tests passed. After reopening the save, the journal returned Dina's 73 incidents out of 11,454. Chrome revisited hours 250 and 0, then returned to the same paused state. On a second visit the host advanced to 1,345 while the viewer stayed at 250. The complete live state and history still matched headless replay.
 
-**Next unfinished gate:** let the observer change the pace of a run and verify that faster viewing produces the same history.
+#### One summer at three speeds
+
+**Verified · `fc98193` · seed `1407` · rules `frontier-4`.** [Change pace](TECHNICAL.md#change-pace) while following Pia. We paused at hour 167 on Intimate and resumed on Observation. [At hour 172](docs/observation-pace.png) Pia still turned for water at thirst 49. Chrome held that page of her journal while the live clock reached 177 on Historical.
+
+All 51 tests passed. Each pace matched headless replay on both sides of the summer boundary. The live run matched the complete state and ordered history at hours 167, 172, 251 and 258. Reopening restored hour 258 and all 2,477 incidents. The three speeds are targets; uncapped Geological pace remains a design goal.
+
+**Next unfinished gate:** make the world, region, town and person views distinct and legible at ordinary desktop sizes and 4K.
 
 ### 2 · The first settlement
 
