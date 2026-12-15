@@ -374,6 +374,33 @@ time {
   color: var(--muted);
   font-size: 12px;
 }
+#locate-bed {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  margin: 10px 0;
+  gap: 12px;
+  font-size: 14px;
+}
+#bed-art {
+  border-radius: 6px;
+  background: #cbd3aa;
+}
+#bed-art canvas {
+  width: 84px;
+}
+#bed-stock {
+  display: block;
+  color: var(--muted);
+}
+ul:where(#bed-parts) > li {
+  padding: 0;
+}
+#shelter button[data-hour] {
+  min-height: 26px;
+  color: #315f54;
+  text-decoration: underline;
+}
 #camp-records {
   margin: 0 0 22px;
   border-block: 1px solid var(--line);

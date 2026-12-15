@@ -1,0 +1,95 @@
+import { block, oval, surface } from "./art";
+import { type Corner, element, type ShelterPlot, type World } from "./model";
+
+const corners: Corner[] = ["NW", "NE", "SE", "SW"];
+
+export function drawBed(bed: ShelterPlot) {
+  const g = surface(28, 28);
+  oval(g, "#24393866", 14, 17, 13, 9);
+  oval(g, "#bb8954", 14, 16, 12, 8);
+  oval(g, "#dfb568", 13, 15, 10, 6);
+  for (const [i, corner] of corners.entries()) {
+    const fork = bed.forks.includes(corner);
+    if (!fork && !bed.parts.some((p) => p.kind === "Post" && p.from === corner)) continue;
+    const x = i === 0 || i === 3 ? 5 : 22;
+    const y = i < 2 ? 5 : 22;
+    block(g, "#493629", x - 1, y, 3, 5);
+    block(g, "#e1a14c", x, y, 1, 4);
+    block(g, "#493629", x - 2, y - 1, 5, 2);
+    if (fork) {
+      oval(g, "#38543a", x, y - 1, 3, 2);
+      block(g, "#a3ba5a", x - 2, y - 2, 3, 1);
+    } else block(g, "#ffda85", x - 1, y - 1, 3, 1);
+  }
+
+  // Draw from the high edge down the slope, then expose the supporting beam.
+  const beam = bed.parts.find((p) => p.kind === "Beam");
+  if (beam) {
+    g.save();
+    g.translate(14, 14);
+    g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
+    if (bed.covered) {
+      block(g, "#314735", -11, -8, 22, 17);
+      for (let row = 2; row >= 0; row--) {
+        const y = row * 5 - 8;
+        for (let x = -10; x < 10; x += 2) {
+          const offset = (x + 10 + row * 2) % 3;
+          block(g, "#334834", x, y, 2, 7 + offset);
+          block(g, row === 2 ? "#668042" : "#829344", x, y, 2, 6 + offset);
+          block(g, "#c1bd55", x, y, 1, 4 + offset);
+        }
+      }
+    }
+    block(g, "#482f24", -11, -10, 22, 3);
+    block(g, "#d38540", -10, -10, 19, 1);
+    for (const x of [-9, 8]) block(g, "#f4d286", x, -11, 1, 5);
+    g.restore();
+  }
+  if (bed.gathered) {
+    block(g, "#573b29", 9, 18, 12, 3);
+    block(g, "#f0b262", 10, 18, 10, 1);
+    oval(g, "#557540", 8, 18, 4, 2);
+    block(g, "#aec94f", 6, 17, 4, 1);
+  }
+  return g.canvas;
+}
+
+export function inspectBed(world: World, id: number) {
+  const bed = world.shelters?.[id];
+  element("shelter").hidden = !bed;
+  if (!bed) return;
+  const { lesson } = world.people[id];
+  const state = bed.covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";
+  element("bed-art").replaceChildren(drawBed(bed));
+  element("bed-name").textContent = `${state} · Locate (${bed.site.x}, ${bed.site.y})`;
+  const forks = bed.forks.length ? `Tree forks: ${bed.forks.join(", ")}` : "No tree forks";
+  const stock = `${bed.branches} ${bed.branches === 1 ? "bough" : "boughs"} left`;
+  element("bed-stock").textContent = `${forks} · ${stock}${bed.gathered ? " · 1 gathered" : ""}`;
+  const when = element("lesson-hour");
+  when.hidden = !lesson;
+  if (lesson) {
+    when.dataset.hour = String(lesson.tick);
+    when.textContent = `H${lesson.tick}`;
+    element("bed-lesson").textContent =
+      lesson.teacherId === null
+        ? "Noticed a limb caught between two tree forks."
+        : `Watched ${world.people[lesson.teacherId].name} lay a roof.`;
+  } else {
+    delete when.dataset.hour;
+    element("bed-lesson").textContent = "Has yet to learn how to support a roof.";
+  }
+
+  const rows = bed.parts.map(({ kind, from, to, builderId, tick }) => {
+    const row = document.createElement("li");
+    const label = document.createElement("b");
+    label.textContent = `${kind} · ${from === to ? from : `${from}–${to}`}`;
+    const hour = document.createElement("button");
+    hour.type = "button";
+    hour.dataset.hour = String(tick);
+    hour.textContent = `H${tick}`;
+    hour.setAttribute("aria-label", `Revisit ${kind.toLowerCase()} at hour ${tick}`);
+    row.append(label, world.people[builderId].name, hour);
+    return row;
+  });
+  element("bed-parts").replaceChildren(...rows);
+}

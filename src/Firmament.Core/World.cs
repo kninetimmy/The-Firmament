@@ -16,15 +16,16 @@ public sealed partial class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal;
+    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters;
     private bool CanWatch => rules == Frontier.Watching || HasCamps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
-        bool seasons = false)
-        : this(seed, regrowth, seasons ? Frontier.Seasonal : explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
+        bool seasons = false, bool shelters = false)
+        : this(seed, regrowth, shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
+            explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
-        if ((explore || seasons) && firstWeek) throw new ArgumentException("The first week has no frontier.");
+        if (frontier != null && firstWeek) throw new ArgumentException("The first week has no frontier.");
     }
 
     private World(int seed, bool regrowth, string rules)
@@ -39,6 +40,7 @@ public sealed partial class World
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (HasCamps) Valley.LinkFamilies(people);
+        if (rules == Frontier.Shelters) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -47,7 +49,8 @@ public sealed partial class World
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(CopyPerson).ToArray(), [.. events])
     {
-        Camps = HasCamps ? [.. camps] : null
+        Camps = HasCamps ? [.. camps] : null,
+        Shelters = shelters?.Select(s => s with { Forks = [.. s.Forks], Parts = [.. s.Parts] }).ToArray()
     };
 
     private static Person CopyPerson(Person p) =>
@@ -64,6 +67,7 @@ public sealed partial class World
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
         if (CanWatch) WatchDepartures(plans);
+        if (shelters != null) WatchRoofing(plans);
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -140,23 +144,33 @@ public sealed partial class World
             person.Fatigue >= Tired && !Frontier.InVale(person.At))
             return MakeCamp(person);
 
+        var bed = shelters?[person.Id];
+        bool covered = bed?.Covered == true;
         if (person.At != person.Home)
         {
             var home = Valley.Route(terrain, person, person.Home, 0)
                 ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
             string reason = person.Fatigue >= Tired
-                ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the trees."
+                ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the {(covered ? "roof" : "trees")}."
                 : "Food and water can wait. Walking back to familiar shelter.";
             person = SetGoal(person, "Returning to cover", reason);
             return person with { At = home.Step };
         }
 
         if (person.Fatigue < Tired && person.Goal.Action != "Resting")
-            return SetGoal(person, "At cover", "Awake under the trees. Food and water can wait.");
+            return SetGoal(person, "At cover", covered
+                ? "Awake under the roof. Food and water can wait."
+                : "Awake under the trees. Food and water can wait.");
 
-        // Rest offsets this hour's effort and recovers eight more points.
-        int fatigue = Math.Max(0, person.Fatigue - 9);
+        if (bed != null && person.Goal.Action != "Resting" && person.Fatigue < 2 * Tired &&
+            WorkOnShelter(person, bed) is { } working) return working;
+
+        // Rest offsets this hour's effort before recovering fatigue.
+        int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
+        if (covered)
+            return SetGoal(rested, fatigue == 0 ? "Rested" : "Resting",
+                $"Under the supported roof at home. Recovered {person.Fatigue - 1 - fatigue} fatigue.");
         return fatigue == 0
             ? SetGoal(rested, "Rested", "Woke under the trees with no fatigue.")
             : SetGoal(rested, "Resting", $"Fatigue reached {person.Fatigue}. Sleeping at familiar cover.");

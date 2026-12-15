@@ -3,6 +3,7 @@ import { portrait } from "./forager";
 import { openJournal } from "./history";
 import { openMap } from "./map";
 import { element, type Frame } from "./model";
+import { inspectBed } from "./shelters";
 
 function text(tag: string, content: string) {
   const item = document.createElement(tag);
@@ -33,6 +34,7 @@ function inspect({ world }: Frame, id: number) {
   element("decision").textContent = `${outcome ? "Outcome" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  inspectBed(world, id);
 
   const { lead } = person;
   element("lead").hidden = !lead;
@@ -191,7 +193,7 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
-  element("trail").onclick = (event) => {
+  inspector.onclick = (event) => {
     if (event.target instanceof HTMLElement && event.target.dataset.hour)
       journal.jump(Number(event.target.dataset.hour));
   };

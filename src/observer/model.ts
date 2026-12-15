@@ -1,4 +1,19 @@
 export type Cell = { x: number; y: number };
+export type Corner = "NW" | "NE" | "SE" | "SW";
+export type ShelterPlot = {
+  site: Cell;
+  forks: Corner[];
+  branches: number;
+  gathered: boolean;
+  covered: boolean;
+  parts: {
+    kind: "Post" | "Beam" | "Roof";
+    from: Corner;
+    to: Corner;
+    builderId: number;
+    tick: number;
+  }[];
+};
 export type Camp = {
   site: Cell;
   builderId: number;
@@ -20,6 +35,7 @@ export type Person = {
   memory: { patchId: number; portions: number; tick: number }[];
   lead?: { personId: number; tick: number; from: Cell; to: Cell };
   parentId?: number;
+  lesson?: { tick: number; teacherId: number | null };
   sites?: { site: Cell; tick: number; ruins: boolean }[];
 };
 export type World = {
@@ -31,6 +47,7 @@ export type World = {
   patches: { id: number; name: string; site: Cell; portions: number; regrowHours: number }[];
   people: Person[];
   camps?: Camp[];
+  shelters?: ShelterPlot[];
   events: { tick: number; personId: number; kind: string; detail: string }[];
 };
 export type Frame = {
