@@ -2,7 +2,43 @@
 
 [Creative brief](README.md) · [Build order and release criteria](ROADMAP.md) · [Contributor handoff](AGENTS.md)
 
-**Design baseline, not an inventory of working software.** The product choices below come from the founding conversation. Toolchain, layout and numeric defaults are recommendations to confirm at bootstrap. Keep only the pieces needed by the current milestone.
+**Design baseline.** The disposable valley is playable. The [roadmap](ROADMAP.md#tonight) records what has been demonstrated; later systems below are design targets.
+
+## Run Alder Vale
+
+From the repository root in PowerShell, use the .NET 10 SDK and Node 24 with npm. Restore from both lockfiles, then build in this order: Vite replaces the generated `wwwroot` that ASP.NET Core reads during its build.
+
+```powershell
+dotnet restore --locked-mode
+npm --prefix src/observer ci --ignore-scripts --no-fund
+npm --prefix src/observer run build
+dotnet build --no-restore -warnaserror
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
+```
+
+Open <http://127.0.0.1:5080/> and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Every launch starts fresh.
+
+Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
+
+```powershell
+dotnet test --no-build
+dotnet test --no-build --filter-method '*LastPortionGoesToOnePersonAndTheOtherReplans'
+dotnet format --verify-no-changes --no-restore
+npm --prefix src/observer run format
+npm --prefix src/observer run lint
+npm --prefix src/observer run typecheck
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
+```
+
+To check that watching has no effect, follow a person, zoom, then pause. Compare the complete `world` object, including the ordered event trail, with the headless run at that exact hour. In a second PowerShell terminal:
+
+```powershell
+$view = Invoke-RestMethod http://127.0.0.1:5080/api/world
+$replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks $view.world.tick
+($view.world | ConvertTo-Json -Depth 20 -Compress) -ceq ($replay | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
+```
+
+`valley-1` uses one hour per tick, 2.5 seconds per hour, and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Each tick raises hunger, refreshes sightings within one orthogonal step, then chooses the shortest familiar walk to remembered food at hunger 40 or more. Claimants spend the hour gathering instead of moving. A portion relieves up to 60 hunger. Everyone who claimed a portion learns the remaining stock; others must look for themselves.
 
 ## Decisions that constrain the design
 
@@ -13,7 +49,7 @@
 - Separate spontaneous phenomena, experiments, Oracle responses, intentional interventions and new ages in the record. Reopening a save never repeats an external action.
 - Original top-down pixel art. A world worth watching before an artist spends a month drawing it.
 
-## Proposed stack
+## Stack and later choices
 
 | Job | Recommendation | Why it earns its place |
 |---|---|---|
@@ -22,13 +58,13 @@
 | History | SQLite with `Microsoft.Data.Sqlite`, once saves land | Local transactions, searchable records, consistent backups, simple distribution. No separate database installation. |
 | Observer | TypeScript, PixiJS, HTML/CSS; Vite for local development and static bundling | One accelerated pixel-art surface with accessible HTML inspectors and controls. Same built files served by the host. |
 | Transport | HTTP for a current snapshot, detail and history; WebSocket for live changes | A reconnect can always rebuild from a known snapshot. Start with snapshot polling if that's enough for Tonight. |
-| Verification | `dotnet test` with one test framework (proposed xUnit), TypeScript checks, browser smoke checks | Exercise the world through public behavior. Add a browser automation dependency only when a real interaction justifies it. |
+| Verification | `dotnet test` with xUnit v3 on Microsoft Testing Platform, `dotnet format`, TypeScript, Biome and browser smoke checks | Exercise the world through public behavior. |
 | Instruments | Local import first; optional Oulu feed and PathOn phone stream | Live hardware and data can be replaced by captured observations without rewriting the science. |
 | Language | Templates first; optional local inference or approved DeepSeek Flash | Narrative quality and rare suggestions can improve without turning the simulation into a paid inference loop. |
 
 **Reference workstation:** Windows 11 Pro, Ryzen 7 5700X3D (8 cores / 16 threads), 64 GB RAM, RX 9070 XT (16 GB), 3840 × 2160 display. .NET 10 SDK, Node 24, Git and Ollama were present at design time. Ollama installation is not evidence of a running model or GPU support. No GPU compute requirement. No Mac, printer or rover expected for the desktop release.
 
-Bring proposed packages, the test framework and the bundler to the initial stack decision. Check current support, license and compatible versions; commit the chosen lockfiles with the scaffold. Prefer built-in .NET facilities over a framework for scheduling, event dispatch or dependency injection inside the simulation.
+Commit changes to `packages.lock.json` and `package-lock.json` with their manifests. Prefer built-in .NET facilities over a framework for scheduling, event dispatch or dependency injection inside the simulation.
 
 ## One world, two directions of information
 
@@ -51,13 +87,11 @@ A model that describes a recorded council vote is downstream. A model that offer
 
 ### Start small
 
-Proposed layout once implementation begins. These paths do not exist yet.
-
 ```text
 src/Firmament.Core/       Rules, state, decisions, time and read projections
-src/Firmament.Host/       Local executable, storage and external adapters
+src/Firmament.Host/       Local clock, snapshot endpoint, static files and headless runner
 src/observer/             Browser viewer, original art and inspectors
-tests/Firmament.Tests/    Behavioral scenarios, recovery and replay
+tests/Firmament.Tests/    Behavioral scenarios and replay
 ```
 
 Use one solution and one web package. A headless run is a mode of the same host. Keep integrations in the host until their complexity warrants a split. Keep saves, personal data, keys, build outputs and imported datasets outside tracked source. A clean checkout needs no private fixtures.
