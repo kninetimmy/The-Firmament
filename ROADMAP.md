@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice) and [the first expedition](#the-first-expedition). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing) and [forgotten camps](#a-forgotten-camp). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -100,7 +100,15 @@ All 34 tests passed. Chrome unloaded and revisited the home region without chang
 
 All 36 tests passed. Chrome at hour 72 matched the headless state and 685 incidents after reopening. A `frontier-1` snapshot restored at hour 51 matched its original replay at 150.
 
-**Next unfinished gate:** leave a physical trace that can outlive knowledge of its origin.
+#### A forgotten camp
+
+**Verified · `0b0bcfa` · seed `1407` · rules `frontier-3` · save format `1`.** [Visit the stone ring](TECHNICAL.md#a-forgotten-camp). Cai cleared a bed in the pines at hour 200. Ivo reused it at 218. By 268 nobody remembered it. At 290 only the stones remained.
+
+[Dina found the ring at hour 516](docs/dina-at-hour-516.png). She knew Cai was her parent. She had no idea who cleared the ground. At 519 she cleared it again. The observer's ledger still credits Cai.
+
+All 39 tests passed. After reopening, unloading the region and locating the ring again, Chrome matched the full headless state and history at hours 290 and 516. All 12 seeds from `1407` through `1418` restored at hour 950. Two had no camps. Older `frontier-1` and `frontier-2` snapshots matched their original futures.
+
+**Limit:** the fixture starts with two adult generations. Camps demonstrate reuse, decay and rediscovery. Births, deaths and village migration are still ahead. **Next unfinished gate:** make seasons change a forager's choices.
 
 ### 2 · The first settlement
 

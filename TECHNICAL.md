@@ -96,7 +96,7 @@ dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1413 --n
 dotnet test --no-build --filter-class '*FrontierTests'
 ```
 
-- **Home and climate.** `--frontier` selects `frontier-2` for a fresh world. The original 28 × 18 valley anchors 32,768 × 32,768 cells. Absolute coordinates and the seed determine temperature and rainfall, with woodland, grassland, pine forest, uplands, scrub, badlands and river marsh. Hot scrub and badlands double hourly thirst. Climate does not yet vary with time.
+- **Home and climate.** `--frontier` selects `frontier-3` for a fresh world. The original 28 × 18 valley anchors 32,768 × 32,768 cells. Absolute coordinates and the seed determine temperature and rainfall, with woodland, grassland, pine forest, uplands, scrub, badlands and river marsh. Hot scrub and badlands double hourly thirst. Climate does not yet vary with time.
 - **Why leave?** Bend pears renew every 12 hours instead of five. When all familiar patches were seen empty too recently to recheck, a hungry forager can scout outward. Only the current cell and four neighbors reveal fruit. Each person can use their own newly walked ground to get back. Wild pear patches hold two portions, or four in woodland, and gain one every 24 hours when regrowth is enabled.
 - **Persistence.** The browser requests visible 32 × 32 regions at `/api/regions/{x}/{y}` (indices −512 through 511). Looking never creates a patch in the simulation. The first local sighting brings it into the shared stock records. The save retains those stocks and private trails; unloaded terrain is regenerated from `frontier-1` and the seed. Open a saved world without `--frontier`. The default valley and `--first-week` keep their own rules.
 
@@ -110,6 +110,25 @@ dotnet test --no-build --filter-class '*ObservationTests'
 To watch, add `--new crossing --paused` to the first command, then reopen with `--open crossing`. Press **Previous** twice from Ana. Compare Dina's **A possible route** with Wren's journal.
 
 An awake witness on familiar ground must be within one step of the traveler both before and after the crossing. They remember one departure into unwalked ground for up to 24 hours. When scouting, they walk to the departure point and try the observed step. A crossing gives no stocks, destination or private trail. The first possible response is the following hour. Opening a `frontier-1` save retains the original independent scouting rules.
+
+### A forgotten camp
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new stones --frontier --seed 1407 --ticks 516 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open stones
+```
+
+Press **Previous** twice from Ana. In Dina's journal, compare **Remembered sites** and **Found ruins** with **Observer’s camp records**. Select **Locate** for the ring at `(28, 8)`. Resume for three hours. To see the same stones before Dina arrives, use a separate save name and `--ticks 290`.
+
+- A tired forager who just ate outside the valley may spend the next hour bedding down. Hunger and thirst take priority. Clearing a bed recovers four fatigue; reusing one recovers eight.
+- The bed grows over after 48 hours without use in marsh or woodland, 120 in hot scrub or badlands, 72 elsewhere. Its stone edge survives. The clock and last use determine the condition, including while the region is unloaded. Reuse preserves the first builder and date.
+- Each person remembers the condition last seen within one step for 48 hours. Family ties grant no site knowledge. A forgotten camp can survive in the observer's records even when nobody remembers sleeping there.
+- Save format 1 includes the camps and personal sightings for `frontier-3`. Restore checks the sites against recorded stays. Opening `frontier-2` keeps the witnessed crossings without introducing camps.
+
+```powershell
+dotnet test --no-build --filter-class '*CampTests'
+dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1407 --ticks 516
+```
 
 ### Thirty founders
 
