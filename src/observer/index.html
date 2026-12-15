@@ -64,8 +64,20 @@
             <span>Follow</span>
           </button>
         </div>
-        <label for="hunger">Hunger <span id="amount"></span></label>
-        <meter id="hunger" min="0" max="100" value="0"></meter>
+        <div class="needs">
+          <div>
+            <label for="hunger">Hunger <span id="hunger-amount" aria-hidden="true"></span></label>
+            <meter id="hunger" min="0" max="100" value="0"></meter>
+          </div>
+          <div>
+            <label for="thirst">Thirst <span id="thirst-amount" aria-hidden="true"></span></label>
+            <meter id="thirst" min="0" max="100" value="0"></meter>
+          </div>
+          <div>
+            <label for="fatigue">Fatigue <span id="fatigue-amount" aria-hidden="true"></span></label>
+            <meter id="fatigue" min="0" max="100" value="0"></meter>
+          </div>
+        </div>
         <article>
           <div class="eyebrow" id="decision">Current goal</div>
           <h3 id="action">Observing…</h3>

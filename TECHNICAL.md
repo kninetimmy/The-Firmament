@@ -2,7 +2,7 @@
 
 [Creative brief](README.md) · [Build order and release criteria](ROADMAP.md) · [Contributor handoff](AGENTS.md)
 
-**Design baseline.** The disposable valley is playable. The [roadmap](ROADMAP.md#tonight) records what has been demonstrated; later systems below are design targets.
+**Design baseline.** The disposable valley is playable. The [roadmap](ROADMAP.md#the-first-week) records what has been demonstrated; later systems below are design targets.
 
 ## Run Alder Vale
 
@@ -38,7 +38,22 @@ $replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ti
 ($view.world | ConvertTo-Json -Depth 20 -Compress) -ceq ($replay | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
 ```
 
-`valley-1` uses one hour per tick, 2.5 seconds per hour, and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Each tick raises hunger, refreshes sightings within one orthogonal step, then chooses the shortest familiar walk to remembered food at hunger 40 or more. Claimants spend the hour gathering instead of moving. A portion relieves up to 60 hunger. Everyone who claimed a portion learns the remaining stock; others must look for themselves.
+### A week in the valley
+
+`valley-2` uses one hour per tick, 2.5 seconds per hour and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Compare the same starting conditions with and without new fruit:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 168
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 800
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 800 --no-regrowth
+```
+
+Use `--no-regrowth` on both the live host and its replay to watch the finite control. The snapshot records each patch's capacity and renewal interval (`regrowHours`, zero in the control).
+
+- **Before anyone looks**, the bank gains one portion at each multiple of 24 hours and the grove one every 12, up to their starting stocks. A person sees only their own cell and its four immediate neighbors. Everyone who claimed a portion learns the remaining stock.
+- **Thirst** rises by two each hour. At 48 it takes priority over ordinary foraging. Walk to the nearest familiar edge of the river, then spend one hour there drinking to reset thirst. A dry crossing alone does not count.
+- **Hunger** rises by one. At 40, choose the shortest familiar walk to remembered food. An empty sighting at least a day old is worth another look, even in the control. A meal costs an hour and relieves up to 60 hunger. At 100 a person can still gather within reach but is too hungry to walk.
+- **Fatigue** rises by one while awake. When food and water can wait, return to familiar cover. At 24 fatigue or more, sleep there to recover eight points per hour until rested or interrupted by another need.
 
 ## Decisions that constrain the design
 

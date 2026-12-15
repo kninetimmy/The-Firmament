@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Starting point:** [Alder Vale](TECHNICAL.md#run-alder-vale) is the first playable fixture. The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) has reached [the first week of Genesis](#the-first-week). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -21,7 +21,7 @@
 
 All four simulation tests passed. In Chrome, selection, follow, pan, zoom and pause/resume left the complete state and event sequence identical to headless replay at hours 5, 9 and 21. Pause held through a clock interval. After the last tab closed, the host continued from hour 22 to 25 and still matched replay.
 
-**Next gate: Genesis.** This valley starts with familiar routes and prior sightings. Food runs out; the host has no durable save. Establish survival and failure with renewable food and other needs before scaling up. The permanent world has not been founded.
+**Limit of the [first build](docs/alder-vale.png):** the food supply was finite. The [Genesis fixture](#the-first-week) now supports a comparison with regrowth.
 
 ### Acceptance criteria
 
@@ -58,6 +58,18 @@ Keep a short record alongside the milestone when it passes: commit, seed or fixt
 - Establish world, region, town and person zoom thresholds, even while an empty town layer has little to show. Keep the palette legible at the owner's 4K resolution and at ordinary desktop sizes.
 - Add the first durable checkpoint, ordered input journal and inspectable history. Give the observer follow, search, pace controls and a way back to significant events.
 - **Exit:** show survival and failure under different documented conditions. A person can seek a patch that has since been exhausted and change course on arrival. An interruption and restore reach the same future as an uninterrupted run. No one has to point out lunch.
+
+#### The first week
+
+**Verified · `0501d26` · seed `1407` · rules `valley-2`.** [Run the two conditions](TECHNICAL.md#a-week-in-the-valley). Watch Cora. At hour 7 she leaves her route home for water, drinks at hour 9 and sleeps at cover from hour 24 through 26. The currants return at hour 24. Her last sighting still says **empty**.
+
+At hour 44 she checks the bank again in **both** runs. The walk is the same because her evidence is the same. At hour 47 she eats in the renewing valley. With `--no-regrowth`, she records another empty bank and heads for the pears.
+
+All four founders ate, drank and rested during the first 168 hours with regrowth. None of their three needs reached 100. At hour 800 the valley had provided 66 meals; in the control the four had consumed all 41 initial portions and become too hungry to travel.
+
+Nine simulation tests passed. Chrome showed the three meters and Cora's decisions; the complete state and event history matched headless replay at hours 7, 9, 24, 26, 44 and 47.
+
+**Next unfinished gate:** establish a viable group of 30–60 with individual differences. These four start with familiar ground, have a reliable river and return to their own cover. Reaching 100 hunger limits movement; it does not model death. Seasons, hazards, learning by observation, wider observer controls and durable restore are still ahead.
 
 ### 2 · The first settlement
 

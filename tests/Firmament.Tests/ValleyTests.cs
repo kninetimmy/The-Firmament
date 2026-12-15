@@ -87,7 +87,7 @@ public class ValleyTests
     [Fact]
     public void MealsStopWhenBothPatchesRunOut()
     {
-        var world = new World();
+        var world = new World(regrowth: false);
         int supply = world.Observe().Patches.Sum(p => p.Portions);
         for (int i = 0; i < 800; i++) world.Advance();
         var exhausted = world.Observe();
