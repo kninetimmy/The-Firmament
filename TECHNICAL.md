@@ -151,6 +151,24 @@ dotnet test --no-build --filter-class '*SeasonTests'
 
 Summer adds one point to hourly thirst: three in the valley, five in hot scrub and badlands. Winter fruit grows on multiples of twice the patch's usual `regrowHours`. `--no-regrowth` stays finite year-round. Spring and autumn use ordinary rates. Seasonal changes never refresh a person's distant sightings.
 
+### Investigate a decision
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new journal --seasons --seed 1407 --ticks 1344 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open journal
+```
+
+1. In the [viewer](http://127.0.0.1:5080/), press `/` or use the field journal's magnifying glass. Search by name or activity. **Stranded** filters to people who are too hungry to walk and have no food within reach. Choose Dina to follow her.
+2. Select **Search full history**, type `H250` and choose **Seeking water**. Search also matches an event's name and explanation. The hours beside recent incidents jump directly to that hour.
+3. Compare Dina's needs, remembered patches and map. The header shows the historical hour. **Return** brings back the latest published hour. The live clock keeps its own setting while you look back.
+
+`GET /api/people/{id}/events` reads one person's events through the stated live hour. `GET /api/history/{hour}` replays a separate world from the recorded seed, rules and regrowth setting outside the clock lock. It checks the ordered incidents against the published history through that hour. Unknown people and unavailable hours return 404; conflicting histories return 409. The map receives the same six recent incidents per person as the live view. Replay work grows with the requested hour. These rules have no outside simulation inputs.
+
+```powershell
+dotnet test --no-build --filter-class '*HistoryTests'
+dotnet run --project src/Firmament.Host --no-build -- --seasons --seed 1407 --ticks 250
+```
+
 ### Thirty founders
 
 The default `valley-3` starts 15 people on each bank. Hover, focus or select a person to see their name. A `+1` means another person shares the cell; click again to cycle through its occupants. The journal shows how far that person will go for a better prospect.

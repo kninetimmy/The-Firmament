@@ -65,7 +65,6 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const history = document.createElement("span");
     button.append(heading, origin, history);
     element("camp-list").append(button);
-    element("camp-records").hidden = false;
     return { shapes, heading, history, button };
   }
 
@@ -116,10 +115,19 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     frame = next;
     if (frame.paused) movedAt = -Infinity;
+    // Camps and patches are appended in discovery order. A past frame may
+    // predate some of the sprites already allocated for the live world.
+    const campCount = frame.world.camps?.length ?? 0;
+    element("camp-records").hidden = campCount === 0;
+    for (const record of records.slice(campCount)) {
+      record.button.hidden = true;
+      for (const sprite of record.shapes) sprite.visible = false;
+    }
     frame.world.camps?.forEach((camp, i) => {
       const { site, lastUsed, uses, decayHours } = camp;
       records[i] ??= addCamp(camp);
       const { shapes, heading, history, button } = records[i];
+      button.hidden = false;
       const ruins = frame.world.tick - lastUsed >= decayHours;
       shapes[0].visible = !ruins;
       shapes[1].visible = ruins;
@@ -133,9 +141,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         `${uses} ${uses === 1 ? "stay" : "stays"} · Last used H${lastUsed} · ` +
         (names ? `Remembered by ${names}` : "Nobody remembers");
     });
+    for (const patch of patches.slice(frame.world.patches.length)) {
+      patch.label.hidden = true;
+      for (const sprite of patch.shapes) sprite.visible = false;
+    }
     for (const patch of frame.world.patches) {
       if (!patches[patch.id]) patches[patch.id] = addPatch(patch);
       const { shapes, label } = patches[patch.id];
+      label.hidden = false;
       shapes[0].visible = patch.portions === 0;
       shapes[1].visible = patch.portions > 0;
       label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
@@ -194,6 +207,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     magnify(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - box.left, e.clientY - box.top);
   };
   window.addEventListener("keydown", (e) => {
+    if (e.target instanceof Element && e.target.closest("dialog")) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     switch (e.key) {
       case "+":
@@ -300,5 +314,5 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       place(tag, x, y - 21);
     }
   });
-  return { update, stop: () => app.stop() };
+  return { update, follow, stop: () => app.stop() };
 }

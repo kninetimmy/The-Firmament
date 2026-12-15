@@ -1,0 +1,147 @@
+import { element, type World } from "./model";
+
+type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
+
+export function openJournal(locate: (id: number) => void, revisit: (world: World) => void) {
+  const dialog = element("lookup") as HTMLDialogElement;
+  const title = element("lookup-title");
+  const query = element("query") as HTMLInputElement;
+  const stranded = element("stranded");
+  const results = element("matches");
+  const count = element("match-count");
+  let request: AbortController | undefined;
+
+  element("dismiss").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    if (!dialog.open) request?.abort();
+  };
+
+  function show(heading: string, hint: string) {
+    title.textContent = heading;
+    query.value = "";
+    query.oninput = null;
+    query.onkeydown = null;
+    query.placeholder = hint;
+    query.setAttribute("aria-label", hint);
+    results.replaceChildren();
+    count.textContent = "";
+    stranded.hidden = true;
+    stranded.setAttribute("aria-pressed", "false");
+    element("filters").hidden = !hint;
+    dialog.showModal();
+    if (hint) query.focus();
+  }
+
+  function list(entries: Entry[], through: number) {
+    function filter() {
+      const term = query.value.trim().toLowerCase();
+      const onlyStranded = stranded.getAttribute("aria-pressed") === "true";
+      const matches = entries.filter(
+        (entry) =>
+          (!onlyStranded || entry.stranded) &&
+          `${entry.title} ${entry.detail}`.toLowerCase().includes(term),
+      );
+      const label = matches.length === 1 ? "1 match" : `${matches.length} matches`;
+      count.textContent = `Through H${through} · ${label}`;
+      results.replaceChildren();
+      results.scrollTop = 0;
+      function append(start: number) {
+        const batch = matches.slice(start, start + 40);
+        for (const entry of batch) {
+          const button = document.createElement("button");
+          button.type = "button";
+          const name = document.createElement("strong");
+          name.textContent = entry.title;
+          const detail = document.createElement("span");
+          detail.textContent = entry.detail;
+          button.append(name, detail);
+          button.onclick = entry.choose;
+          results.append(button);
+        }
+        if (start + batch.length < matches.length) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.textContent = "Show more";
+          more.onclick = () => {
+            more.remove();
+            append(start + batch.length);
+          };
+          results.append(more);
+        }
+      }
+      append(0);
+    }
+    query.oninput = filter;
+    query.onkeydown = (event) => {
+      if (event.key === "Enter") results.querySelector("button")?.click();
+    };
+    stranded.onclick = () => {
+      stranded.setAttribute(
+        "aria-pressed",
+        String(stranded.getAttribute("aria-pressed") !== "true"),
+      );
+      filter();
+    };
+    filter();
+  }
+
+  function find(world: World) {
+    show("Find a forager", "Name or activity");
+    stranded.hidden = false;
+    const entries = world.people.map((person) => ({
+      title: person.name,
+      stranded: person.goal.action === "Out of leads",
+      detail: `${person.goal.action} · Hunger ${person.hunger} · Thirst ${person.thirst}`,
+      choose() {
+        dialog.close();
+        locate(person.id);
+      },
+    }));
+    list(entries, world.tick);
+  }
+
+  async function load<T>(path: string, message: string, display: (value: T) => void) {
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    count.textContent = message;
+    try {
+      const response = await fetch(path, { cache: "no-store", signal });
+      if (response.status === 409) throw new Error("Replay disagrees with the recorded history.");
+      if (!response.ok) throw new Error(`History unavailable (${response.status}).`);
+      const data: T = await response.json();
+      if (dialog.open && !signal.aborted) display(data);
+    } catch (error) {
+      if (!signal.aborted) count.textContent = String(error);
+    }
+  }
+
+  function jump(hour: number) {
+    if (!dialog.open) show("Revisit an hour", "");
+    element("filters").hidden = true;
+    element("dismiss").focus();
+    results.replaceChildren();
+    void load<World>(`/api/history/${hour}`, `Replaying hour ${hour}…`, (world) => {
+      revisit(world);
+      dialog.close();
+    });
+  }
+
+  function history(world: World, id: number) {
+    show(`${world.people[id].name} · History`, "Hour, event or detail");
+    void load<{ tick: number; events: World["events"] }>(
+      `/api/people/${id}/events`,
+      "Reading the journal…",
+      ({ tick, events }) => {
+        const entries = events.reverse().map((event) => ({
+          title: `H${event.tick} · ${event.kind}`,
+          detail: event.detail,
+          choose: () => jump(event.tick),
+        }));
+        list(entries, tick);
+      },
+    );
+  }
+
+  return { find, history, jump };
+}

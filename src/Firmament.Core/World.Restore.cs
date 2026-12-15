@@ -2,6 +2,22 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    // These rules have no external simulation inputs. Replay a separate world
+    // and check every incident, including ordering within the requested hour.
+    public static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation = default)
+    {
+        if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
+        var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0, published.Rules);
+        while (replay.tick < hour)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            replay.Advance();
+        }
+        if (!published.Events.TakeWhile(e => e.Tick <= hour).SequenceEqual(replay.events))
+            throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
+        return replay.Observe();
+    }
+
     public static World Restore(Snapshot saved)
     {
         if (saved.Rules is not ("valley-2" or "valley-3") && !Frontier.IsFrontier(saved.Rules))

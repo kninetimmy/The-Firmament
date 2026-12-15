@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp) and [seasons](#a-year-in-alder-vale). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale) and [investigating a decision](#the-last-four-hours). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -118,7 +118,13 @@ Finn checked the currants at hour 523. In a comparison starting from the same ho
 
 All 42 tests passed. Chrome matched headless replay at hours 167, 168, 172 and 523, including a live season change after reopening. At hour 1,344 the counts too hungry to travel were `1407`: 5, `1408`: 1, `1409`: 7, `1410`: 5, `1411`: 4 and `1412`: 7. These are snapshots of hunger, not deaths.
 
-**Next unfinished gate:** let the observer find a forager and revisit the decision that left them stranded.
+#### The last four hours
+
+**Verified · `acdf9c2` · seed `1407` · rules `frontier-4`.** [Find the five stranded foragers](docs/stranded-foragers.png) at hour 1,344 and [revisit Dina's trip](TECHNICAL.md#investigate-a-decision). She saw an empty Bend pears at 247. At [hour 250](docs/dina-at-hour-250.png) hunger was 96 and summer thirst reached 48. She turned for water, drank at 253 and was too hungry to take another step at 254.
+
+All 47 tests passed. After reopening the save, the journal returned Dina's 73 incidents out of 11,454. Chrome revisited hours 250 and 0, then returned to the same paused state. On a second visit the host advanced to 1,345 while the viewer stayed at 250. The complete live state and history still matched headless replay.
+
+**Next unfinished gate:** let the observer change the pace of a run and verify that faster viewing produces the same history.
 
 ### 2 · The first settlement
 

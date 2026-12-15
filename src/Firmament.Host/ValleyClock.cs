@@ -16,19 +16,24 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     // for replay without sending an entire night's events on every browser poll.
     public Snapshot Recent()
     {
-        if (recent?.Tick == Published.Tick) return recent;
-        var counts = new int[Published.People.Length];
+        if (recent?.Tick != Published.Tick) recent = Recent(Published);
+        return recent;
+    }
+
+    public static Snapshot Recent(Snapshot state)
+    {
+        var counts = new int[state.People.Length];
         var trail = new List<Incident>();
         int remaining = counts.Length;
-        for (int i = Published.Events.Length - 1; i >= 0 && remaining > 0; i--)
+        for (int i = state.Events.Length - 1; i >= 0 && remaining > 0; i--)
         {
-            var e = Published.Events[i];
+            var e = state.Events[i];
             int seen = ++counts[e.PersonId];
             if (seen <= 6) trail.Add(e);
             if (seen == 6) remaining--;
         }
         trail.Reverse();
-        return recent = Published with { Events = [.. trail] };
+        return state with { Events = [.. trail] };
     }
 
     public void Advance()
