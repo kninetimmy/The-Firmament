@@ -8,6 +8,7 @@ internal sealed class Launch
     public bool Paused { get; private set; }
     public bool Regrowth { get; private set; } = true;
     public bool FirstWeek { get; private set; }
+    public bool Explore { get; private set; }
     public string? Name { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
@@ -28,6 +29,9 @@ internal sealed class Launch
                 case "--first-week":
                     options.FirstWeek = true;
                     break;
+                case "--frontier":
+                    options.Explore = true;
+                    break;
                 case "--boot":
                     options.Boot = true;
                     break;
@@ -44,14 +48,15 @@ internal sealed class Launch
                     break;
                 default:
                     throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
-                        "[--seed N] [--ticks N | --paused] [--first-week] [--no-regrowth] [--port N]");
+                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier] [--no-regrowth] [--port N]");
             }
         }
         bool opening = options.Name != null && !options.Create;
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
         if (options.Boot && (!opening || options.Paused))
             throw new ArgumentException("--boot requires --open without --paused.");
-        if (opening && (options.Seed != null || options.Ticks != null || options.FirstWeek || !options.Regrowth))
+        if (options.FirstWeek && options.Explore) throw new ArgumentException("Choose --first-week or --frontier.");
+        if (opening && (options.Seed != null || options.Ticks != null || options.FirstWeek || options.Explore || !options.Regrowth))
             throw new ArgumentException("--open uses the saved seed, hour and rules.");
         return options;
     }

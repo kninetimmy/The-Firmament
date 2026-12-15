@@ -10,18 +10,21 @@ public sealed partial class World
     private readonly string rules;
     private readonly int seed;
     private readonly string[] terrain;
-    private readonly Patch[] patches;
+    private Patch[] patches;
+    private readonly Frontier? frontier;
     private readonly Person[] people;
     private readonly List<Incident> events = [];
     private int tick;
 
-    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false)
+    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
+        if (explore && firstWeek) throw new ArgumentException("The first week has no frontier.");
         this.seed = seed;
-        rules = firstWeek ? "valley-2" : "valley-3";
+        frontier = explore ? new Frontier(seed) : null;
+        rules = explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3";
         terrain = Valley.Landscape(seed);
-        patches = Valley.Food(seed, regrowth, firstWeek);
+        patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         foreach (var p in people)
             foreach (var sight in p.Memory)
@@ -29,18 +32,22 @@ public sealed partial class World
     }
 
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
-        people.Select(p => p with { Memory = [.. p.Memory] }).ToArray(), [.. events]);
+        people.Select(p => p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray() }).ToArray(), [.. events]);
 
     public void Advance()
     {
         tick++;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick);
+        if (frontier != null) RevealPatches(frontier);
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
         foreach (var plan in plans)
-            people[plan.Person.Id] = plan.Person;
+        {
+            int id = plan.Person.Id;
+            people[id] = frontier == null ? plan.Person : Arrive(frontier, people[id], plan.Person);
+        }
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
@@ -51,7 +58,7 @@ public sealed partial class World
         var person = previous with
         {
             Hunger = Math.Min(100, previous.Hunger + 1),
-            Thirst = Math.Min(100, previous.Thirst + 2),
+            Thirst = Math.Min(100, previous.Thirst + Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.')),
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
         foreach (var patch in patches)
@@ -86,12 +93,14 @@ public sealed partial class World
 
     private Person SeekWater(Person person)
     {
-        var bank = Valley.ToWater(terrain, person)
+        var bank = Valley.ToWater(terrain, person, frontier)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
         if (bank.Distance == 0)
             return SetGoal(person with { Thirst = 0 }, "Drank", $"Drank at the river. Thirst fell from {person.Thirst} to 0.");
 
-        string reason = $"Thirst reached {person.Thirst}. The nearest familiar riverbank is {Steps(bank.Distance)} away.";
+        string heat = frontier != null && Frontier.ThirstCost(frontier.Terrain(person.At)) > 2
+            ? "Heat doubled the cost of an hour here. " : "";
+        string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar riverbank is {Steps(bank.Distance)} away.";
         person = SetGoal(person, "Seeking water", reason);
         return person with { At = bank.Step };
     }
@@ -122,6 +131,10 @@ public sealed partial class World
 
     private (Person Person, int? Claim) SeekFood(Person person)
     {
+        if (frontier != null && person.Memory.All(m => m.Portions == 0) &&
+            (person.Goal.Action == "Scouting" || person.Memory.All(m => tick - m.Tick < RevisitHours)))
+            return (Scout(frontier, person), null);
+
         // An old empty sighting is a reason to check again, never evidence of new fruit.
         var routes = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
             .Select(m => (Sight: m, Patch: patches[m.PatchId],

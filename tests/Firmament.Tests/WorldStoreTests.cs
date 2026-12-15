@@ -13,6 +13,32 @@ public class WorldStoreTests : IDisposable
 
     public void Dispose() => directory.Delete(recursive: true);
 
+    [Fact]
+    public void AHarvestOutsideTheValeSurvivesReopeningAndAgesWithoutAViewer()
+    {
+        var control = new World(explore: true);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(control.Observe(), ClockMode.Running);
+            for (int hour = 1; hour <= 199; hour++)
+            {
+                control.Advance();
+                store.Save(control.Observe());
+            }
+        }
+
+        using var reopened = new WorldStore(FileName, create: false);
+        var (resumed, _) = reopened.Load();
+        var wild = Assert.Single(resumed.Observe().Patches, p => p.Site == new Cell(29, 8));
+        Assert.Equal(1, wild.Portions);
+        for (int hour = 200; hour <= 260; hour++)
+        {
+            control.Advance();
+            resumed.Advance();
+        }
+        Assert.Equal(JsonSerializer.Serialize(control.Observe()), JsonSerializer.Serialize(resumed.Observe()));
+    }
+
     [Theory]
     [InlineData(false, true, 27)]
     [InlineData(false, false, 44)]

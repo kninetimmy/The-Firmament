@@ -20,7 +20,7 @@ try
     }
     else
     {
-        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek);
+        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek, options.Explore);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -61,6 +61,17 @@ static async Task Run(Launch options, ValleyClock clock)
     await using var app = builder.Build();
     app.UseDefaultFiles();
     app.UseStaticFiles();
+
+    if (clock.Published.Rules == Frontier.Rules)
+    {
+        // Browsing the immutable landscape never runs discovery or updates the save.
+        var land = new Frontier(clock.Published.Seed);
+        app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y) =>
+        {
+            if (!Frontier.HasRegion(x, y)) return Results.NotFound();
+            return Results.Ok(land.Region(x, y));
+        });
+    }
 
     app.MapGet("/api/world", (bool recent = false) =>
     {
