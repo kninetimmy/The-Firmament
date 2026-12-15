@@ -24,10 +24,11 @@ export type Person = {
 };
 export type World = {
   rules: string;
+  season?: "Spring" | "Summer" | "Autumn" | "Winter";
   seed: number;
   tick: number;
   terrain: string[];
-  patches: { id: number; name: string; site: Cell; portions: number }[];
+  patches: { id: number; name: string; site: Cell; portions: number; regrowHours: number }[];
   people: Person[];
   camps?: Camp[];
   events: { tick: number; personId: number; kind: string; detail: string }[];

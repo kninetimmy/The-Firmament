@@ -17,6 +17,21 @@
 #map:active {
   cursor: grabbing;
 }
+#map[data-season]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#map[data-season="Summer"]::after {
+  background: #ffbc4420;
+}
+#map[data-season="Autumn"]::after {
+  background: #bc59242b;
+}
+#map[data-season="Winter"]::after {
+  background: #c2e6fa38;
+}
 canvas {
   display: block;
   image-rendering: pixelated;

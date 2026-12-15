@@ -16,10 +16,15 @@ public sealed partial class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false)
-        : this(seed, regrowth, explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
+    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal;
+    private bool CanWatch => rules == Frontier.Watching || HasCamps;
+    private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
+
+    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
+        bool seasons = false)
+        : this(seed, regrowth, seasons ? Frontier.Seasonal : explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
-        if (explore && firstWeek) throw new ArgumentException("The first week has no frontier.");
+        if ((explore || seasons) && firstWeek) throw new ArgumentException("The first week has no frontier.");
     }
 
     private World(int seed, bool regrowth, string rules)
@@ -33,7 +38,7 @@ public sealed partial class World
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
-        if (rules == Frontier.Rules) Valley.LinkFamilies(people);
+        if (HasCamps) Valley.LinkFamilies(people);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -42,7 +47,7 @@ public sealed partial class World
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(CopyPerson).ToArray(), [.. events])
     {
-        Camps = rules == Frontier.Rules ? [.. camps] : null
+        Camps = HasCamps ? [.. camps] : null
     };
 
     private static Person CopyPerson(Person p) =>
@@ -51,13 +56,14 @@ public sealed partial class World
     public void Advance()
     {
         tick++;
+        bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
-            patches[i] = patches[i].Grow(tick);
+            patches[i] = patches[i].Grow(tick, winter);
         if (frontier != null) RevealPatches(frontier);
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
-        if (rules is Frontier.Watching or Frontier.Rules) WatchDepartures(plans);
+        if (CanWatch) WatchDepartures(plans);
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -66,16 +72,20 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
-        if (rules == Frontier.Rules) VisitCamps();
+        if (HasCamps) VisitCamps();
     }
+
+    private int HourlyThirst(char terrainHere) =>
+        Frontier.ThirstCost(terrainHere) + (CurrentSeason == Season.Summer ? 1 : 0);
 
     private (Person Person, int? Claim) Decide(Person previous)
     {
+        int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
         var person = previous with
         {
             Lead = previous.Lead is { } lead && tick - lead.Tick < RevisitHours ? lead : null,
             Hunger = Math.Min(100, previous.Hunger + 1),
-            Thirst = Math.Min(100, previous.Thirst + Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.')),
+            Thirst = Math.Min(100, previous.Thirst + thirstCost),
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
         foreach (var patch in patches)
@@ -102,21 +112,23 @@ public sealed partial class World
             return (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
 
         if (person.Thirst >= Thirsty && person.Hunger < 100)
-            return (SeekWater(person), null);
+            return (SeekWater(person, thirstCost), null);
         if (person.Hunger >= Hungry)
             return SeekFood(person);
         return (SeekCover(person), null);
     }
 
-    private Person SeekWater(Person person)
+    private Person SeekWater(Person person, int thirstCost)
     {
         var bank = Valley.ToWater(terrain, person, frontier)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
+        string heat = CurrentSeason == Season.Summer
+            ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "
+            : bank.Distance > 0 && thirstCost > 2 ? "Heat doubled the cost of an hour here. " : "";
         if (bank.Distance == 0)
-            return SetGoal(person with { Thirst = 0 }, "Drank", $"Drank at the river. Thirst fell from {person.Thirst} to 0.");
+            return SetGoal(person with { Thirst = 0 }, "Drank",
+                $"{heat}Drank at the river. Thirst fell from {person.Thirst} to 0.");
 
-        string heat = frontier != null && Frontier.ThirstCost(frontier.Terrain(person.At)) > 2
-            ? "Heat doubled the cost of an hour here. " : "";
         string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar riverbank is {Steps(bank.Distance)} away.";
         person = SetGoal(person, "Seeking water", reason);
         return person with { At = bank.Step };
@@ -124,7 +136,7 @@ public sealed partial class World
 
     private Person SeekCover(Person person)
     {
-        if (rules == Frontier.Rules && person.Goal.Action == "Ate" &&
+        if (HasCamps && person.Goal.Action == "Ate" &&
             person.Fatigue >= Tired && !Frontier.InVale(person.At))
             return MakeCamp(person);
 
@@ -229,7 +241,7 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(rules == Frontier.Rules && action == "Ate"))
+            !(HasCamps && action == "Ate"))
             return person;
         Record(person, action, reason, patchId, campSite);
         return person with { Goal = new(action, reason, tick, patchId) };

@@ -87,8 +87,8 @@ public sealed partial class World
             if (e.Kind == "Camped" || e.CampSite != null)
                 world.RestoreCampUse(e, goals[e.PersonId]);
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
-                (world.rules is Frontier.Watching or Frontier.Rules && e.Kind == "Watched") ||
-                (world.rules == Frontier.Rules && e.Kind is "Saw camp" or "Found ruins")) continue;
+                (world.CanWatch && e.Kind == "Watched") ||
+                (world.HasCamps && e.Kind is "Saw camp" or "Found ruins")) continue;
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         world.CheckCamps(saved);
@@ -97,7 +97,7 @@ public sealed partial class World
         foreach (var p in world.people)
         {
             if (p.Lead is not { } lead) continue;
-            if (world.rules is not (Frontier.Watching or Frontier.Rules) ||
+            if (!world.CanWatch ||
                 lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
                 lead.PersonId == p.Id || lead.Tick <= 0 || saved.Tick - lead.Tick is < 0 or >= RevisitHours ||
                 !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||

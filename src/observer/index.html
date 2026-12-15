@@ -25,7 +25,11 @@
           <circle cx="12" cy="12" r="5" />
           <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
         </svg>
-        <strong id="day"></strong><span id="hour"></span>
+        <div class="date">
+          <strong id="day"></strong>
+          <span id="season" class="eyebrow" hidden></span>
+        </div>
+        <span id="hour"></span>
       </div>
       <button id="clock" type="button" disabled><span id="play"></span><span id="pace">Starting</span></button>
       <button id="suspend" type="button" hidden title="Save and stop the host until you launch it again">Save &amp; exit</button>
@@ -83,6 +87,7 @@
             <meter id="fatigue" min="0" max="100" value="0"></meter>
           </div>
         </div>
+        <p id="conditions" hidden></p>
         <p class="role" id="habit"></p>
         <article>
           <div class="eyebrow" id="decision">Current goal</div>

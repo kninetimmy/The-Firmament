@@ -1,0 +1,81 @@
+using System.Text.Json;
+using Firmament.Core;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class SeasonTests
+{
+    [Fact]
+    public void SummerThirstInterruptsPiasTripToTheOrchard()
+    {
+        var year = new World(1407, seasons: true);
+        var mild = new World(1407, explore: true);
+        Person Pia(World world) => world.Observe().People.Single(p => p.Name == "Pia");
+        for (int hour = 1; hour <= 171; hour++)
+        {
+            year.Advance();
+            mild.Advance();
+        }
+        Assert.Equal(Pia(mild).At, Pia(year).At);
+        Assert.Equal(Pia(mild).Goal, Pia(year).Goal);
+        Assert.Equal("Seeking Low orchard", Pia(year).Goal.Action);
+
+        year.Advance();
+        mild.Advance();
+        Assert.Equal("Seeking water", Pia(year).Goal.Action);
+        Assert.Contains("Summer", Pia(year).Goal.Reason);
+        Assert.Equal("Seeking Low orchard", Pia(mild).Goal.Action);
+        Assert.Equal(Pia(mild).Thirst + 5, Pia(year).Thirst);
+        Assert.NotEqual(Pia(mild).At, Pia(year).At);
+    }
+
+    [Fact]
+    public void FinnLearnsThatWinterDelayedTheCurrantsOnlyWhenHeGetsThere()
+    {
+        var winter = new World(1407, seasons: true);
+        for (int i = 0; i < 503; i++) winter.Advance();
+        // Compare identical autumn stocks, needs and memories, including the same summer.
+        var mild = World.Restore(winter.Observe() with { Rules = Frontier.Rules });
+        for (int hour = 504; hour <= 522; hour++)
+        {
+            winter.Advance();
+            mild.Advance();
+        }
+        var cold = winter.Observe();
+        var warm = mild.Observe();
+        var finn = cold.People.Single(p => p.Name == "Finn");
+        Assert.Equal(0, cold.Patches[0].Portions);
+        Assert.Equal(1, warm.Patches[0].Portions);
+        Assert.Equal(warm.People[finn.Id].Memory, finn.Memory);
+        Assert.Equal(warm.People[finn.Id].Goal, finn.Goal);
+        Assert.Equal(1, finn.At.Distance(cold.Patches[0].Site));
+
+        winter.Advance();
+        mild.Advance();
+        var found = winter.Observe();
+        Assert.Contains(found.Events, e => e.Tick == 523 && e.PersonId == finn.Id && e.Kind == "Empty");
+        Assert.Equal("Seeking Hill pears", found.People[finn.Id].Goal.Action);
+        Assert.Equal("Ate", mild.Observe().People[finn.Id].Goal.Action);
+    }
+
+    [Fact]
+    public void AYearWrapsOnTheSameHourAfterRestoreAndNeverRevivesFiniteFruit()
+    {
+        var world = new World(1407, regrowth: false, seasons: true);
+        Assert.Equal("Spring", world.Observe().Season);
+        foreach (string next in new[] { "Summer", "Autumn", "Winter", "Spring" })
+        {
+            for (int i = 0; i < 167; i++) world.Advance();
+            var last = world.Observe();
+            var resumed = World.Restore(last);
+            Assert.NotEqual(next, last.Season);
+            resumed.Advance();
+            world.Advance();
+            var state = resumed.Observe();
+            Assert.Equal(next, state.Season);
+            Assert.Equal(JsonSerializer.Serialize(world.Observe()), JsonSerializer.Serialize(state));
+            Assert.All(state.Patches.Take(5), patch => Assert.Equal(0, patch.Portions));
+        }
+    }
+}

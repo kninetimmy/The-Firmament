@@ -84,7 +84,7 @@ public sealed partial class World
         string place = Frontier.Name(terrainHere);
         if (place != Frontier.Name(land.Terrain(before.At)))
             Record(after, "Entered", $"Entered {place} at ({after.At.X}, {after.At.Y}). " +
-                $"Thirst rises by {Frontier.ThirstCost(terrainHere)} per hour here.", null);
+                $"Thirst rises by {HourlyThirst(terrainHere)} per hour here.", null);
         return after;
     }
 }
