@@ -1,4 +1,5 @@
 @import "./map.css";
+@import "./history.css";
 
 :root {
   font:
@@ -388,9 +389,6 @@ ol li {
   gap: 4px 9px;
   grid-template-columns: 43px 1fr;
   margin: 15px 0;
-}
-ol time {
-  padding-top: 4px;
 }
 ol p {
   grid-column: 2;

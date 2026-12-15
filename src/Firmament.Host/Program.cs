@@ -86,6 +86,35 @@ static async Task Run(Launch options, ValleyClock clock)
             };
     });
 
+    // Take a stable reference under the clock lock; filtering and replay must
+    // never hold up a tick or open a second connection to the save.
+    Snapshot Published()
+    {
+        lock (gate) return clock.Published;
+    }
+
+    app.MapGet("/api/people/{id:int}/events", (int id) =>
+    {
+        var state = Published();
+        if (id < 0 || id >= state.People.Length) return Results.NotFound();
+        return Results.Ok(new { state.Tick, events = state.Events.Where(e => e.PersonId == id) });
+    });
+
+    app.MapGet("/api/history/{hour:int}", (int hour, CancellationToken cancellation) =>
+    {
+        var state = Published();
+        if (hour < 0 || hour > state.Tick) return Results.NotFound();
+        try
+        {
+            var past = World.Revisit(state, hour, cancellation);
+            return Results.Ok(ValleyClock.Recent(past));
+        }
+        catch (InvalidDataException error)
+        {
+            return Results.Conflict(error.Message);
+        }
+    });
+
     IResult ChangeClock(HttpRequest request, ClockMode next)
     {
         // A cross-origin form cannot supply the observer's custom header.

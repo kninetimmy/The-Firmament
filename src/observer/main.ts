@@ -1,5 +1,6 @@
 import { food } from "./art";
 import { portrait } from "./forager";
+import { openJournal } from "./history";
 import { openMap } from "./map";
 import { element, type Frame } from "./model";
 
@@ -71,7 +72,10 @@ function inspect({ world }: Frame, id: number) {
     .reverse()
     .map((event) => {
       const row = document.createElement("li");
-      row.append(text("time", `H${event.tick}`), text("b", event.kind));
+      const hour = text("button", `H${event.tick}`);
+      hour.dataset.hour = String(event.tick);
+      hour.setAttribute("aria-label", `Revisit ${event.kind} at hour ${event.tick}`);
+      row.append(hour, text("b", event.kind));
       if (event.tick !== goal.since || event.kind !== goal.action)
         row.append(text("p", event.detail));
       return row;
@@ -107,37 +111,33 @@ async function read(): Promise<Frame> {
 }
 
 async function start() {
-  let frame = await read();
+  let live = await read();
+  let past: Frame | undefined;
   let selected = 0;
   const clock = element("clock") as HTMLButtonElement;
   const suspend = element("suspend") as HTMLButtonElement;
-  suspend.hidden = !frame.saveName;
+  const back = element("return-live");
   const inspector = element("inspector");
   function show(open: boolean) {
     inspector.hidden = !open;
     element("journal").setAttribute("aria-expanded", String(open));
   }
   function select(id: number) {
+    const frame = past ?? live;
     selected = id;
     show(true);
     inspector.scrollTop = 0;
     update(frame, selected);
     inspect(frame, selected);
   }
-  const { update, stop } = await openMap(frame, select);
+  const { update, follow, stop } = await openMap(live, select);
 
-  function render(next: Frame) {
+  function render() {
+    const next = past ?? live;
     const { world, paused } = next;
-    if (
-      next.saveName !== frame.saveName ||
-      world.rules !== frame.world.rules ||
-      world.seed !== frame.world.seed ||
-      world.tick < frame.world.tick
-    ) {
-      location.reload();
-      return;
-    }
-    frame = next;
+    back.hidden = !past;
+    clock.hidden = !!past;
+    suspend.hidden = !!past || !live.saveName;
     element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
     element("seed").title = element("seed").textContent ?? "";
     element("day").textContent = `Day ${1 + Math.floor(world.tick / 24)}`;
@@ -154,7 +154,7 @@ async function start() {
       else if (season === "Winter") note = "Fruit takes twice as long to regrow.";
       conditions.textContent = `${season} · ${note}`;
     }
-    element("hour").textContent = `Hour ${world.tick}`;
+    element("hour").textContent = past ? `History · H${world.tick}` : `Hour ${world.tick}`;
     element("play").classList.toggle("stopped", paused);
     element("pace").textContent = paused ? "Resume" : "Pause";
     const last = world.events[world.events.length - 1];
@@ -165,57 +165,100 @@ async function start() {
     inspect(next, selected);
   }
 
-  render(frame);
-  report(frame.failure ?? "");
-  clock.disabled = suspend.disabled = !!frame.failure;
-  element("next").onclick = () => select((selected + 1) % frame.world.people.length);
+  function returnLabel() {
+    back.textContent = `Return to ${live.paused ? "paused" : "live"} · H${live.world.tick}`;
+  }
+  const journal = openJournal(
+    (id) => {
+      select(id);
+      follow(true);
+    },
+    (world) => {
+      if (world.seed !== live.world.seed || world.rules !== live.world.rules)
+        throw new Error("The world changed. Refresh the viewer.");
+      past = { ...live, world, paused: true };
+      inspector.scrollTop = 0;
+      follow(true);
+      returnLabel();
+      render();
+    },
+  );
+  back.onclick = () => {
+    past = undefined;
+    render();
+  };
+  element("find").onclick = () => journal.find((past ?? live).world);
+  element("history").onclick = () => journal.history(live.world, selected);
+  element("trail").onclick = (event) => {
+    if (event.target instanceof HTMLElement && event.target.dataset.hour)
+      journal.jump(Number(event.target.dataset.hour));
+  };
+  render();
+  report(live.failure ?? "");
+  clock.disabled = suspend.disabled = !!live.failure;
+  element("next").onclick = () => select((selected + 1) % live.world.people.length);
   element("prev").onclick = () =>
-    select((selected + frame.world.people.length - 1) % frame.world.people.length);
+    select((selected + live.world.people.length - 1) % live.world.people.length);
   element("journal").onclick = () => show(!!inspector.hidden);
   window.addEventListener("keydown", (e) => {
-    if (!clock.hidden && e.key === "j" && !e.ctrlKey && !e.metaKey && !e.altKey)
-      show(!!inspector.hidden);
+    if (e.altKey || e.ctrlKey || e.metaKey || element("journal").hidden) return;
+    if (e.target instanceof Element && e.target.closest("dialog")) return;
+    if (e.key === "j") show(!!inspector.hidden);
+    if (e.key === "/") {
+      e.preventDefault();
+      element("find").click();
+    }
   });
 
   let pending: number;
   let generation = 0;
   async function refresh(command?: "pause" | "suspend") {
+    if (command && past) return;
     const request = ++generation;
     clearTimeout(pending);
     try {
       if (command) {
         clock.disabled = suspend.disabled = true;
         const exiting = command === "suspend";
-        const response = await fetch(exiting ? "/api/suspend" : `/api/paused/${!frame.paused}`, {
+        const response = await fetch(exiting ? "/api/suspend" : `/api/paused/${!live.paused}`, {
           method: "POST",
           headers: { "X-Observer": "clock" },
         });
         if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
-        if (exiting && frame.saveName) {
+        if (exiting && live.saveName) {
           const { tick } = await response.json();
           generation++;
           stop();
-          saved(frame.saveName, tick);
+          saved(live.saveName, tick);
           return;
         }
       }
       const next = await read();
       if (request !== generation) return;
       if (
-        next.world.tick !== frame.world.tick ||
-        next.paused !== frame.paused ||
-        next.saveName !== frame.saveName ||
-        next.failure !== frame.failure ||
-        next.world.rules !== frame.world.rules ||
-        next.world.seed !== frame.world.seed
-      )
-        render(next);
+        next.saveName !== live.saveName ||
+        next.world.rules !== live.world.rules ||
+        next.world.seed !== live.world.seed ||
+        next.world.tick < live.world.tick
+      ) {
+        location.reload();
+        return;
+      }
+      if (
+        next.world.tick !== live.world.tick ||
+        next.paused !== live.paused ||
+        next.failure !== live.failure
+      ) {
+        live = next;
+        if (past) returnLabel();
+        else render();
+      }
       report(next.failure ?? "");
     } catch (err) {
       report(`${err} · Retrying the view…`);
     } finally {
       if (request === generation) {
-        clock.disabled = suspend.disabled = !!frame.failure;
+        clock.disabled = suspend.disabled = !!live.failure;
         pending = window.setTimeout(refresh, 400);
       }
     }
