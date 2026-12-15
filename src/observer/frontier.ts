@@ -1,11 +1,9 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { sapling, tile } from "./art";
+import { sapling, surface, tile } from "./art";
 import { type Cell, element } from "./model";
 
 const size = 32;
-const span = size * tile;
-const limit = 512;
-export const extent = limit * span;
+export const extent = 512 * size * tile;
 
 // Region codes are part of frontier-1. Decorative pixels never feed the simulation.
 const colors: Record<string, [string, string, string, string]> = {
@@ -20,6 +18,48 @@ const colors: Record<string, [string, string, string, string]> = {
   s: ["#c5b75e", "#937437", "#ecdb84", "Scrub · Hot"],
   m: ["#7eaa82", "#3d8270", "#b3cf75", "River marsh"],
 };
+
+// The largest samples are farther apart than many groves. Count forest sightings
+// instead of implying that a single tree or clearing covers a whole district.
+const survey = 8;
+const cover = ["#e0cb8a", "#c6c779", "#a2ba72", "#79a66a", "#568d65", "#36725a", "#215849"];
+const thresholds = [16, 19, 22, 25, 28, 31];
+
+function forests(rows: string[], x: number, y: number) {
+  const left = Math.floor(x / survey) * survey;
+  const top = Math.floor(y / survey) * survey;
+  let count = 0;
+  for (let j = top; j < top + survey; j++) {
+    for (let i = left; i < left + survey; i++) {
+      if (rows[j][i] === "p" || rows[j][i] === "f") count++;
+    }
+  }
+  return count;
+}
+
+function overview(rows: string[], broad: boolean) {
+  const g = surface(rows.length, rows.length);
+  if (broad) {
+    for (let y = 0; y < rows.length; y += survey) {
+      for (let x = 0; x < rows.length; x += survey) {
+        const count = forests(rows, x, y);
+        g.fillStyle = cover[thresholds.filter((min) => count >= min).length];
+        g.fillRect(x, y, survey, survey);
+      }
+    }
+    g.fillStyle = "#183e3144";
+    g.fillRect(0, 0, rows.length, 1);
+    g.fillRect(0, 0, 1, rows.length);
+    return g.canvas;
+  }
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      g.fillStyle = colors[row[x]][0];
+      g.fillRect(x, y, 1, 1);
+    }
+  });
+  return g.canvas;
+}
 
 function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[]) {
   const canvas = document.createElement("canvas");
@@ -73,12 +113,7 @@ function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[])
     const w = Math.round(h * 0.82);
     g.drawImage(tree, cx - Math.floor(w / 2), cy - h + 2, w, h);
   }
-  const texture = Texture.from(canvas);
-  texture.source.scaleMode = "nearest";
-  const sprite = new Sprite(texture);
-  sprite.scale.set(tile / unit);
-  sprite.position.set(x * span, y * span);
-  return sprite;
+  return canvas;
 }
 
 type Region = { request: AbortController; rows?: string[]; sprite?: Sprite; failed?: boolean };
@@ -88,6 +123,12 @@ export function openFrontier(scene: Container) {
   const trees = [0, 1, 2].map(sapling);
   const regions = new Map<string, Region>();
   const note = element("terrain-note");
+  const surveyKey = element("survey-key");
+  for (const color of cover) {
+    const swatch = document.createElement("span");
+    swatch.style.background = color;
+    element("swatches").append(swatch);
+  }
   note.hidden = false;
   let previous = "";
   let cursor: Cell | undefined;
@@ -100,15 +141,21 @@ export function openFrontier(scene: Container) {
     cursor = undefined;
   };
 
-  async function load(key: string, x: number, y: number) {
+  async function load(key: string, x: number, y: number, step: number, span: number) {
     const entry: Region = { request: new AbortController() };
     regions.set(key, entry);
     try {
-      const response = await fetch(`/api/regions/${x}/${y}`, { signal: entry.request.signal });
+      const path = `/api/regions/${x}/${y}?step=${step}`;
+      const response = await fetch(path, { signal: entry.request.signal });
       if (!response.ok) throw new Error(`Region ${key}: ${response.status}`);
       const rows: string[] = await response.json();
       if (entry.request.signal.aborted) return;
-      entry.sprite = layer.addChild(paint(rows, x, y, trees));
+      const canvas = step === 1 ? paint(rows, x, y, trees) : overview(rows, step >= 32);
+      const texture = Texture.from(canvas);
+      texture.source.scaleMode = "nearest";
+      entry.sprite = layer.addChild(new Sprite(texture));
+      entry.sprite.scale.set(span / canvas.width);
+      entry.sprite.position.set(x * span, y * span);
       entry.rows = rows;
     } catch (error) {
       if (entry.request.signal.aborted) return;
@@ -118,17 +165,25 @@ export function openFrontier(scene: Container) {
   }
 
   return (width: number, height: number, scale: number) => {
+    // Bound terrain requests by visible cells, including on ultrawide displays.
+    const across = Math.max(width, height) / (scale * tile);
+    const step =
+      across <= 256 ? 1 : across <= 512 ? 2 : across <= 2048 ? 8 : across <= 8192 ? 32 : 64;
+    const span = (step === 1 ? size : 128 * step) * tile;
+    const limit = extent / span;
+    const keyAt = (x: number, y: number) => `${step}:${x},${y}`;
     const column = (x: number) => Math.floor((x - scene.x) / (scale * span));
     const row = (y: number) => Math.floor((y - scene.y) / (scale * span));
-    const bounds = [column(0), row(0), column(width), row(height)].join();
+    const bounds = [step, column(0), row(0), column(width), row(height)].join();
     if (previous !== bounds) {
       previous = bounds;
+      surveyKey.hidden = step < 32;
       const visible = new Set<string>();
       for (let y = Math.max(-limit, row(0)); y <= Math.min(limit - 1, row(height)); y++) {
         for (let x = Math.max(-limit, column(0)); x <= Math.min(limit - 1, column(width)); x++) {
-          const key = `${x},${y}`;
+          const key = keyAt(x, y);
           visible.add(key);
-          if (!regions.has(key)) void load(key, x, y);
+          if (!regions.has(key)) void load(key, x, y, step, span);
         }
       }
       for (const [key, entry] of regions) {
@@ -141,12 +196,23 @@ export function openFrontier(scene: Container) {
     const point = cursor ?? { x: width / 2, y: height / 2 };
     const x = Math.floor((point.x - scene.x) / (scale * tile));
     const y = Math.floor((point.y - scene.y) / (scale * tile));
-    const rx = Math.floor(x / size);
-    const ry = Math.floor(y / size);
-    const region = regions.get(`${rx},${ry}`);
-    const code = region?.rows?.[y - ry * size][x - rx * size];
-    const label = code ? colors[code][3] : region?.failed ? "Region unavailable" : "Frontier";
-    const text = `${label}  ·  ${x}, ${y}`;
+    const rx = column(point.x);
+    const ry = row(point.y);
+    const region = regions.get(keyAt(rx, ry));
+    const sample = (cell: number, chunk: number) =>
+      Math.floor((cell - (chunk * span) / tile) / step);
+    const i = sample(x, rx);
+    const j = sample(y, ry);
+    const code = region?.rows?.[j]?.[i];
+    let label = region?.failed ? "Region unavailable" : "Frontier";
+    if (code && region?.rows) {
+      label =
+        step >= 32
+          ? `${forests(region.rows, i, j)} of ${survey * survey} samples forested`
+          : `${step > 1 ? "Sample · " : ""}${colors[code][3]}`;
+    }
+    const outside = rx < -limit || ry < -limit || rx >= limit || ry >= limit;
+    const text = outside ? "Beyond the frontier" : `${label}  ·  ${x}, ${y}`;
     if (note.textContent !== text) note.textContent = text;
   };
 }

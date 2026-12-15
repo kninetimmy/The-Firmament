@@ -16,6 +16,7 @@ public sealed class Frontier
         rules == Seasonal ? (Season)(hour / (7 * 24) % 4) : null;
 
     public const int RegionSize = 32;
+    private const int OverviewSize = 128;
     public const int Radius = 16_384;
     private readonly int seed;
     private readonly string[] home;
@@ -33,22 +34,27 @@ public sealed class Frontier
     public static bool InVale(Cell at) =>
         at.X is >= 0 and < Valley.Width && at.Y is >= 0 and < Valley.Height;
 
-    public static bool HasRegion(int x, int y)
+    public static bool HasRegion(int x, int y, int step = 1)
     {
-        const int limit = Radius / RegionSize;
-        return x is >= -limit and < limit && y is >= -limit and < limit;
+        if (step is not (1 or 2 or 8 or 32 or 64)) return false;
+        int limit = Radius / (step == 1 ? RegionSize : OverviewSize * step);
+        return x >= -limit && x < limit && y >= -limit && y < limit;
     }
 
-    public string[] Region(int x, int y)
+    // At a distance sample the middle cell of each square, never a second terrain generator.
+    public string[] Region(int x, int y, int step = 1)
     {
-        if (!HasRegion(x, y))
+        if (!HasRegion(x, y, step))
             throw new ArgumentOutOfRangeException(nameof(x), "Region outside the frontier.");
-        var rows = new string[RegionSize];
-        var row = new char[RegionSize];
-        for (int j = 0; j < RegionSize; j++)
+        int size = step == 1 ? RegionSize : OverviewSize;
+        int left = x * size * step + step / 2;
+        int top = y * size * step + step / 2;
+        var rows = new string[size];
+        var row = new char[size];
+        for (int j = 0; j < size; j++)
         {
-            for (int i = 0; i < RegionSize; i++)
-                row[i] = Terrain(new Cell(x * RegionSize + i, y * RegionSize + j));
+            for (int i = 0; i < size; i++)
+                row[i] = Terrain(new Cell(left + i * step, top + j * step));
             rows[j] = new string(row);
         }
         return rows;

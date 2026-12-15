@@ -49,14 +49,24 @@
       <section id="view" aria-label="Alder Vale. Drag to pan and scroll to zoom. Use arrow keys to pan, plus or minus to zoom.">
         <div id="map"></div>
         <div id="markers"></div>
+        <div id="groups" hidden></div>
         <div id="terrain-note" hidden></div>
+        <div id="survey-key" hidden>
+          <strong>Forest survey</strong>
+          <div id="swatches" aria-hidden="true"></div>
+          <div>≤15 of 64 <span>≥31 of 64</span></div>
+          <p>Double-click to inspect a region.</p>
+        </div>
         <div class="compass" aria-hidden="true">N
           <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#ffe3a1" d="M16 1 20 16 16 13 12 16Z"/><path d="M16 29 20 16 16 19 12 16ZM3 16h6m14 0h6" /></svg>
         </div>
+        <fieldset id="scales" aria-label="Map scale">
+          <button type="button" id="world" title="Fit the whole frontier (W)" hidden>World</button>
+          <button type="button" id="region" title="See nearby groups and camps (R)" hidden>Region</button>
+          <button type="button" id="town" title="See local activity (T)">Town</button>
+          <button type="button" id="person" title="Follow the selected forager (P)">Person</button>
+        </fieldset>
         <div class="camera">
-          <button type="button" id="region" aria-label="Region view" title="Region view (R)" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 19 7-12 7 12Zm11-6 4-7 6 13h-7"/><circle cx="5" cy="5" r="2"/></svg>
-          </button>
           <button type="button" id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
           <button type="button" id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
           <button type="button" id="fit" aria-label="Fit valley" title="Fit valley (Home)">

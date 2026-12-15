@@ -5,6 +5,7 @@
   isolation: isolate;
 }
 #map,
+#groups,
 #markers,
 #view::after {
   position: absolute;
@@ -41,10 +42,12 @@ canvas {
   box-shadow: inset 0 0 70px #23351e47;
 }
 #markers,
+#groups,
 #view::after {
   pointer-events: none;
 }
-#markers {
+#markers,
+#groups {
   z-index: 1;
 }
 #terrain-note {
@@ -59,6 +62,40 @@ canvas {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+#survey-key {
+  position: absolute;
+  left: 22px;
+  top: 18%;
+  width: 150px;
+  padding: 14px;
+  border: 1px solid #efda9d6b;
+  border-radius: 8px;
+  color: var(--paper);
+  background: #132e29ed;
+  pointer-events: none;
+  font-size: 12px;
+}
+#survey-key strong {
+  font:
+    18px Georgia,
+    serif;
+}
+#survey-key div {
+  display: flex;
+  justify-content: space-between;
+}
+#swatches {
+  margin: 9px 0 3px;
+  height: 12px;
+}
+:where(#swatches) span {
+  flex: 1;
+}
+#survey-key p {
+  margin-top: 12px;
+  color: #c5d7c8;
+  font-size: 12px;
 }
 .tag,
 .patch {
@@ -203,7 +240,107 @@ canvas {
   transform: translateX(-50%);
   padding: 10px 14px;
 }
-#markers.wide .patch,
-#markers.wide .tag:not([aria-pressed="true"]) {
-  display: none;
+#scales {
+  position: absolute;
+  margin: 0;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  color: var(--paper);
+  background: #132e29f5;
+  border: 1px solid #efda9d6b;
+  box-shadow: 0 2px 5px #132b2540;
+  font-size: 13px;
+  font-weight: 600;
+}
+#scales button {
+  padding: 0 12px;
+}
+#scales [aria-pressed="true"],
+.group.selected {
+  color: var(--ink);
+  background: var(--gold);
+}
+.group {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  border-radius: 20px;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px #132b2599;
+}
+.group small {
+  font-size: 12px;
+}
+.group.selected {
+  outline: 2px solid var(--ink);
+}
+.group:hover,
+.group:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: 3px solid #da8128;
+}
+#map[data-level="person"] + #markers .tag[aria-pressed="true"] span::after {
+  content: " · " attr(data-action);
+  font-weight: 400;
+}
+@media (min-width: 1900px) {
+  #scales,
+  #survey-key,
+  #terrain-note,
+  .camera {
+    zoom: 1.2;
+  }
+  .group {
+    font-size: 18px;
+  }
+}
+@media (max-width: 1050px) {
+  #survey-key {
+    display: none;
+  }
+  #scales {
+    top: 12px;
+    right: 12px;
+  }
+  #scales button {
+    padding: 0 8px;
+  }
+  #terrain-note {
+    top: 66px;
+    left: 12px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .compass {
+    top: 8px;
+    left: 12px;
+    width: 50px;
+    height: 50px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) {
+  #scales {
+    top: 8px;
+    right: 8px;
+  }
+  #terrain-note {
+    top: 58px;
+    left: 8px;
+  }
 }
