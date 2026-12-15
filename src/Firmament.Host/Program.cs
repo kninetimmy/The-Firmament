@@ -52,8 +52,8 @@ catch (Exception ex) when (ex is SqliteException or IOException or InvalidDataEx
 
 static async Task Run(Launch options, ValleyClock clock)
 {
-    const int tickMs = 2500;
     var gate = new Lock();
+    using var timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
     var builder = WebApplication.CreateBuilder();
     builder.WebHost.UseUrls($"http://127.0.0.1:{options.Port}");
     builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
@@ -79,7 +79,8 @@ static async Task Run(Launch options, ValleyClock clock)
             return new
             {
                 paused = clock.Mode != ClockMode.Running || clock.Failure != null,
-                tickMs,
+                clock.TickMs,
+                clock.SecondsPerDay,
                 saveName = options.Name,
                 failure = clock.Failure,
                 world = recent ? clock.Recent() : clock.Published
@@ -115,14 +116,19 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     });
 
-    IResult ChangeClock(HttpRequest request, ClockMode next)
+    IResult ChangeClock(HttpRequest request, ClockMode? next = null, int secondsPerDay = 0)
     {
         // A cross-origin form cannot supply the observer's custom header.
         if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();
         lock (gate)
         {
-            if (clock.Mode == ClockMode.Suspended) return Results.Conflict();
-            clock.Set(next);
+            if (clock.Mode == ClockMode.Suspended || app.Lifetime.ApplicationStopping.IsCancellationRequested)
+                return Results.Conflict();
+            if (clock.Failure != null) return Results.Problem(clock.Failure);
+            if (next is ClockMode mode) clock.Set(mode);
+            else if (!clock.TrySetPace(secondsPerDay)) return Results.BadRequest();
+
+            if (timer.Period != clock.TimerPeriod) timer.Period = clock.TimerPeriod;
             if (clock.Failure != null) return Results.Problem(clock.Failure);
             if (next != ClockMode.Suspended) return Results.NoContent();
 
@@ -133,6 +139,8 @@ static async Task Run(Launch options, ValleyClock clock)
 
     app.MapPost("/api/paused/{value:bool}", (bool value, HttpRequest request) =>
         ChangeClock(request, value ? ClockMode.Paused : ClockMode.Running));
+    app.MapPost("/api/pace/{secondsPerDay:int}", (int secondsPerDay, HttpRequest request) =>
+        ChangeClock(request, secondsPerDay: secondsPerDay));
     if (options.Name != null)
         app.MapPost("/api/suspend", (HttpRequest request) => ChangeClock(request, ClockMode.Suspended));
 
@@ -142,12 +150,20 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         if (options.Paused) clock.Set(ClockMode.Paused);
         else if (clock.Mode == ClockMode.Suspended) clock.Set(ClockMode.Running);
+        timer.Period = clock.TimerPeriod;
     }
-    using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(tickMs));
-    using var stop = app.Lifetime.ApplicationStopping.Register(timer.Dispose);
+    using var stop = app.Lifetime.ApplicationStopping.Register(() =>
+    {
+        lock (gate) timer.Dispose();
+    });
     while (await timer.WaitForNextTickAsync())
     {
-        lock (gate) clock.Advance();
+        lock (gate)
+        {
+            if (app.Lifetime.ApplicationStopping.IsCancellationRequested) break;
+            clock.Advance();
+            if (clock.Failure != null) timer.Period = clock.TimerPeriod;
+        }
     }
     await app.StopAsync();
 }

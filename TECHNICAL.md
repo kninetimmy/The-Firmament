@@ -16,7 +16,7 @@ dotnet build --no-restore -warnaserror
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
 ```
 
-Open <http://127.0.0.1:5080/> and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
+Open <http://127.0.0.1:5080/>, [choose a pace](#change-pace) and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
 
 Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
 
@@ -37,6 +37,14 @@ $view = Invoke-RestMethod http://127.0.0.1:5080/api/world
 $replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks $view.world.tick
 ($view.world | ConvertTo-Json -Depth 20 -Compress) -ceq ($replay | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
 ```
+
+### Change pace
+
+Use the selector beside **Pause** or **Resume**. **Intimate** targets one simulated day per minute, **Observation** one per ten seconds and **Historical** one per second. Changing pace while paused leaves the hour where it is. All tabs share the host's pace. Restarting the host selects Intimate.
+
+Try the [seasonal fixture](#a-year-in-alder-vale). Follow Pia at hour 167, choose Observation and resume. At 172 she turns for water. Switch to Historical, let a few days pass, then pause. Revisit 172 in Pia's journal. **Return** brings you back to the live clock. For the [replay comparison](#run-alder-vale), add `--seasons` to the headless command and compare at the paused live hour.
+
+`POST /api/pace/{secondsPerDay}` accepts `60`, `10` or `1` with `X-Observer: clock`. `GET /api/world` reports `secondsPerDay` and the rounded `tickMs` interval outside `world`. The host advances one hour per tick, saving each hour in a named world. A busy host can run slower. At high speeds the map can skip intermediate frames; the journal retains every incident.
 
 ### Save and resume
 
@@ -147,7 +155,7 @@ dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1407 --t
 dotnet test --no-build --filter-class '*SeasonTests'
 ```
 
-`--seasons` selects `frontier-4` and includes the frontier, witnessed crossings and camps. The saved rules and hour determine the season. Seven days per season make a 672-hour year (28 minutes at normal speed). Spring starts at hour 0, summer at 168, autumn at 336 and winter at 504. The cycle repeats at 672.
+`--seasons` selects `frontier-4` and includes the frontier, witnessed crossings and camps. The saved rules and hour determine the season. Seven days per season make a 672-hour year (28 minutes at Intimate pace). Spring starts at hour 0, summer at 168, autumn at 336 and winter at 504. The cycle repeats at 672.
 
 Summer adds one point to hourly thirst: three in the valley, five in hot scrub and badlands. Winter fruit grows on multiples of twice the patch's usual `regrowHours`. `--no-regrowth` stays finite year-round. Spring and autumn use ordinary rates. Seasonal changes never refresh a person's distant sightings.
 
@@ -186,7 +194,7 @@ Use the same flags on the live host and its replay, changing `--paused` to `--ti
 
 ### A week in the valley
 
-Add `--first-week` to run the original four-person fixture (`valley-2`). Both fixtures use one hour per tick, 2.5 seconds per hour and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Compare the same starting conditions with and without new fruit:
+Add `--first-week` to run the original four-person fixture (`valley-2`). Both fixtures use one hour per tick, 2.5 seconds per hour by default and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Compare the same starting conditions with and without new fruit:
 
 ```powershell
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --first-week --ticks 168

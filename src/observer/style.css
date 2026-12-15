@@ -53,11 +53,13 @@ button {
 button:hover {
   background-color: #8883;
 }
-button:focus-visible {
+button:focus-visible,
+select:focus-visible {
   outline: 3px solid #da8128;
   outline-offset: 2px;
 }
-button:disabled {
+button:disabled,
+select:disabled {
   cursor: wait;
   opacity: 0.7;
 }
@@ -71,6 +73,7 @@ svg {
   stroke-linecap: round;
 }
 header,
+:where(#playback),
 .identity,
 .heading,
 .time,
@@ -151,6 +154,19 @@ h1 {
 #hour {
   color: #c5d7c8;
   min-width: 65px;
+}
+#playback {
+  gap: inherit;
+}
+#speed {
+  height: 37px;
+  border-radius: 7px;
+  border: 1px solid #eee4cc75;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 14px;
+  background: var(--ink);
+  color: var(--paper);
 }
 #clock {
   min-width: 106px;
@@ -425,7 +441,7 @@ ol p {
     zoom: 1.2;
   }
 }
-@media (max-width: 1030px) {
+@media (max-width: 1200px) {
   .place,
   .time svg {
     display: none;
@@ -445,15 +461,7 @@ ol p {
     min-width: auto;
   }
 }
-@media (max-width: 700px) {
-  main {
-    flex-direction: column;
-  }
-  aside {
-    width: 100%;
-    max-height: 45dvh;
-    padding-top: 6px;
-  }
+@media (max-width: 840px) {
   h1 {
     font-size: 0;
   }
@@ -466,9 +474,20 @@ ol p {
     min-width: 80px;
     font-size: 13px;
   }
+  #speed,
   #suspend {
     padding: 0 5px;
     font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  main {
+    flex-direction: column;
+  }
+  aside {
+    width: 100%;
+    max-height: 45dvh;
+    padding-top: 6px;
   }
   .compass {
     display: none;
@@ -493,5 +512,31 @@ ol p {
   }
   .heading {
     padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    flex-wrap: wrap;
+  }
+  #playback {
+    order: 1;
+    width: 100%;
+  }
+  #speed {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  header {
+    padding: 6px;
+    gap: 5px;
+  }
+  #speed {
+    padding: 0 2px;
+  }
+  #clock {
+    padding: 0 5px;
+    font-size: 12px;
   }
 }

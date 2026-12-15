@@ -113,8 +113,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         person.face(person.from, p.at);
       }
     }
+    if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
-    if (frame.paused) movedAt = -Infinity;
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
     const campCount = frame.world.camps?.length ?? 0;
@@ -207,7 +207,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     magnify(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - box.left, e.clientY - box.top);
   };
   window.addEventListener("keydown", (e) => {
-    if (e.target instanceof Element && e.target.closest("dialog")) return;
+    if (e.target instanceof Element && e.target.closest("dialog, select")) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     switch (e.key) {
       case "+":

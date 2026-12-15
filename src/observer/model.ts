@@ -37,6 +37,7 @@ export type Frame = {
   world: World;
   paused: boolean;
   tickMs: number;
+  secondsPerDay: number;
   saveName: string | null;
   failure: string | null;
 };
