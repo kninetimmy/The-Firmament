@@ -221,14 +221,13 @@ time {
   box-shadow:
     0 0 0 2px var(--paper),
     0 0 0 3px #cabd91;
-  background: linear-gradient(#9db988, #c9d293);
+  background: linear-gradient(#90b59a, #dfd399);
   overflow: hidden;
   width: 60px;
   height: 60px;
 }
 #portrait canvas {
   width: 100%;
-  transform: scale(1.55) translateY(14%);
 }
 h2 {
   font-size: 32px;

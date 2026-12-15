@@ -4,7 +4,7 @@ export const tile = 24;
 export const margin = 6 * tile;
 type Brush = CanvasRenderingContext2D;
 
-function surface(width: number, height: number) {
+export function surface(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -13,13 +13,13 @@ function surface(width: number, height: number) {
   return brush;
 }
 
-function block(g: Brush, color: string, x: number, y: number, w = 1, h = 1) {
+export function block(g: Brush, color: string, x: number, y: number, w = 1, h = 1) {
   g.fillStyle = color;
   g.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
 // Horizontal runs keep the outlines stepped at every zoom level.
-function oval(g: Brush, color: string, x: number, y: number, rx: number, ry: number) {
+export function oval(g: Brush, color: string, x: number, y: number, rx: number, ry: number) {
   for (let i = -ry; i <= ry; i++) {
     const half = Math.round(rx * Math.sqrt(1 - (i / (ry + 0.4)) ** 2));
     block(g, color, x - half, y + i, 2 * half + 1);
@@ -28,30 +28,40 @@ function oval(g: Brush, color: string, x: number, y: number, rx: number, ry: num
 
 function crown(g: Brush, x: number, y: number, size: number, warm: boolean) {
   const [shade, mid, light, tip] = warm
-    ? ["#435e38", "#77933e", "#aec34b", "#d2d96c"]
-    : ["#204f42", "#37734c", "#629d44", "#9cc554"];
-  oval(g, shade, x, y, size, size - 1);
-  oval(g, mid, x, y - 2, size - 1, size - 2);
-  oval(g, light, x - 2, y - 4, size - 3, size - 4);
-  block(g, tip, x - 4, y - size + 1, 4, 2);
-  block(g, tip, x - 5, y - size + 3, 2);
-  block(g, mid, x + 2, y - 3, 2, 2);
-  block(g, light, x + size - 3, y, 2);
+    ? ["#364e39", "#687e3b", "#a5b84e", "#e4d478"]
+    : ["#193e3d", "#30674f", "#609452", "#b6c974"];
+  // Overlapping cut planes, with the top left edge catching the light.
+  for (let j = -size; j < size; j++) {
+    const half = size - Math.floor(Math.abs(j) * (j < 0 ? 0.74 : 0.62));
+    const notch = j === 3 || j === -4 ? 2 : 0;
+    const left = x - half + notch;
+    block(g, shade, left, y + j, half * 2 - notch);
+    if (j < size - 2) block(g, mid, left + 1, y + j, half * 2 - notch - 3);
+    if (j < 2) block(g, light, left + 1, y + j, half + Math.floor(-j / 2));
+    if (j < -2) block(g, tip, left + 1, y + j, j % 3 ? 1 : 3);
+  }
+  block(g, tip, x - 4, y - 3, 3);
+  block(g, tip, x - 2, y - 4, 2);
+  block(g, light, x + 2, y + 2, 3);
+  block(g, light, x + 4, y + 1, 2);
+  block(g, shade, x - 2, y + 4, 2);
 }
 
 function tree(g: Brush, x: number, y: number, kind: number) {
-  oval(g, "#294f3645", x + 4, y + 2, 14, 5);
-  block(g, "#513e2b", x - 2, y - 12, 5, 14);
-  block(g, "#946138", x - 1, y - 9, 2, 10);
-  block(g, "#67492b", x - 4, y, 9, 2);
+  oval(g, "#243e3e52", x + 4, y + 2, 14, 5);
+  block(g, "#45343a", x - 2, y - 12, 5, 14);
+  block(g, "#946044", x - 1, y - 9, 2, 10);
+  block(g, "#694438", x - 4, y, 9, 2);
   if (kind === 0) {
     for (let layer = 0; layer < 3; layer++) {
       const top = y - 21 - layer * 7;
       for (let i = 0; i < 15; i++) {
         const w = Math.floor((i * (10 - layer * 2)) / 14);
-        block(g, "#194f43", x - w, top + i, 2 * w + 1);
-        if (i < 12) block(g, "#307754", x - w, top + i, w + 2);
-        if (i % 5 < 3) block(g, "#75a955", x - w, top + i, 2);
+        block(g, "#173e3e", x - w, top + i, 2 * w + 1);
+        if (i < 12) block(g, "#266551", x - w, top + i, w + 2);
+        if (i < 12) block(g, "#72a765", x - w, top + i, Math.ceil(w / 2));
+        if (i % 5 === 3) block(g, "#acc36e", x - w, top + i, 2);
+        if (i === 12) block(g, "#214e44", x - 2, top + i, 4, 2);
       }
     }
   } else {
@@ -69,10 +79,10 @@ export function sapling(kind: number) {
 }
 
 function stone(g: Brush, x: number, y: number) {
-  oval(g, "#54684e", x, y, 5, 3);
-  oval(g, "#909883", x, y - 2, 4, 3);
-  block(g, "#d4cda4", x - 3, y - 4, 5, 2);
-  block(g, "#b8bc98", x - 4, y - 2, 3);
+  oval(g, "#415756", x, y, 5, 3);
+  oval(g, "#889989", x, y - 2, 4, 3);
+  block(g, "#e6d7ab", x - 3, y - 4, 5, 2);
+  block(g, "#c9c59b", x - 4, y - 2, 3);
 }
 
 export function landscape(world: World) {
@@ -93,21 +103,25 @@ export function landscape(world: World) {
     return Math.floor((pattern / 4294967296) * max);
   };
 
-  block(g, "#9cbf62", -margin, -margin, g.canvas.width, g.canvas.height);
+  block(g, "#a7bb70", -margin, -margin, g.canvas.width, g.canvas.height);
   for (let i = 0; i < 760; i++) {
     const x = rand(g.canvas.width) - margin;
     const y = rand(g.canvas.height) - margin;
-    const tint = ["#d8dc7044", "#67985544", "#97b44966", "#c8cf6566"][rand(4)];
+    const tint = ["#f1d9834d", "#648a6040", "#95ae6266", "#cfc9765c"][rand(4)];
     oval(g, tint, x, y, 15 + rand(32), 8 + rand(15));
   }
   for (let i = 0; i < 12500; i++) {
     const x = rand(g.canvas.width) - margin;
     const y = rand(g.canvas.height) - margin;
-    block(g, rand(2) ? "#bed26b" : "#81ab53", x, y, 1 + rand(4));
+    block(g, rand(2) ? "#c6cf80" : "#87a55f", x, y, 1 + rand(4));
     if (i % 7 === 0) {
-      block(g, "#668f42", x, y - 2, 1, 3);
-      block(g, "#719c46", x + 2, y - 1, 1, 2);
-      if (!rand(5)) block(g, rand(2) ? "#fff1b4" : "#ffbd52", x - 1, y - 3, 2, 2);
+      block(g, "#577f51", x, y - 2, 1, 3);
+      block(g, "#719851", x + 2, y - 1, 1, 2);
+      block(g, "#759855", x - 1, y - 1);
+      if (!rand(5)) {
+        block(g, rand(2) ? "#fff1bb" : "#eea355", x - 1, y - 3, 3, 1);
+        block(g, "#ffdc83", x, y - 4);
+      }
     }
   }
 
@@ -122,18 +136,22 @@ export function landscape(world: World) {
       bank(shift - 1) * (1 - bend) + bank(shift) * bend + Math.sin(y * 0.15) * 2,
     );
     const w = 48 + Math.round(3 * Math.cos(y * 0.21));
-    block(g, "#7ca353", x - 7, y, w + 14);
-    block(g, "#cdb573", x - 4, y, w + 8);
-    block(g, "#92714a", x - 2, y, w + 4);
-    block(g, "#78cbb0", x, y, w);
-    block(g, "#41a9a4", x + 2, y, w - 4);
-    block(g, "#328fa0", x + 7 + rand(2), y, w - 15);
-    block(g, "#2d8398", x + 14 + rand(4), y, w - 28);
-    if (!rand(3)) block(g, "#8ad5c6", x + 5 + rand(w - 14), y, 2 + rand(7));
-    if (!rand(6)) block(g, "#e0f3c7", x + rand(w - 4), y, 3);
+    block(g, "#789a5a", x - 7, y, w + 14);
+    block(g, "#d8b879", x - 4, y, w + 8);
+    block(g, "#895e46", x - 2, y, w + 4);
+    block(g, "#8fcfb0", x, y, w);
+    block(g, "#4cafa4", x + 2, y, w - 4);
+    block(g, "#318d94", x + 7 + rand(2), y, w - 15);
+    block(g, "#296f82", x + 14 + rand(4), y, w - 28);
+    block(g, "#e8d59d", x - 3, y, 2);
+    block(g, "#557147", x + w + 3, y, 2);
+    if ((y & 7) < 5) block(g, "#c4e4bc", x + 1, y, 1);
+    if ((y & 15) === 3) block(g, "#56b8ad", x + 18, y, 8);
+    if (!rand(3)) block(g, "#a3e2c9", x + 5 + rand(w - 14), y, 2 + rand(7));
+    if (!rand(6)) block(g, "#fcf4c9", x + rand(w - 4), y, 3);
     if (world.terrain[row]?.includes("=")) {
-      block(g, "#8ebcab", x - 2, y, w + 4);
-      block(g, "#bad7af", x + rand(w - 6), y, 5);
+      block(g, "#87ae9b", x - 2, y, w + 4);
+      block(g, "#b6cfaa", x + rand(w - 6), y, 5);
     }
   }
   for (let row = 0; row < banks.length; row++) {
@@ -146,8 +164,10 @@ export function landscape(world: World) {
       if (rand(2)) stone(g, edge, y + 2);
       for (let i = 0; i < 6; i++) {
         const rx = edge + rand(10) - 5;
-        block(g, "#577d39", rx, y - 4, 1, 6 + rand(5));
-        block(g, "#ae7236", rx, y - 7, 1, 4);
+        block(g, "#406946", rx, y - 4, 1, 6 + rand(5));
+        block(g, "#ab6234", rx, y - 7, 1, 4);
+        block(g, "#efbd64", rx, y - 7);
+        block(g, "#7c9a50", rx - 1, y - 2, 1, 3);
       }
     }
   }
@@ -173,7 +193,7 @@ export function landscape(world: World) {
   for (const p of world.people) {
     const x = (p.home.x + 0.5) * tile;
     const y = (p.home.y + 0.5) * tile;
-    oval(g, "#d0ba70", x, y, 17, 8);
+    oval(g, "#cfaf70", x, y, 17, 8);
     tree(g, x - 15, y - 5, 0);
     tree(g, x + 13, y - 6, 1);
   }
@@ -200,56 +220,23 @@ export function food(id: number, full: boolean) {
       [10, 24],
     ]) {
       const cy = y + (id === 0 ? 6 : -3);
-      oval(g, id === 0 ? "#902e37" : "#a46723", x, cy, 3, 3);
-      oval(g, id === 0 ? "#ec4842" : "#ffbf32", x, cy - 1, 2, 2);
-      block(g, "#fff3aa", x - 1, cy - 2, 2);
+      block(g, "#533839", x, cy - 4, 1, 3);
+      block(g, "#c7db6c", x + 1, cy - 4, 2);
+      if (id === 0) {
+        for (const dx of [-2, 1]) {
+          oval(g, "#76293a", x + dx, cy, 2, 2);
+          block(g, "#eb4942", x + dx - 1, cy - 1, 3, 2);
+          block(g, "#ffc78e", x + dx - 1, cy - 1);
+        }
+        oval(g, "#aa2b3d", x, cy + 2, 1, 1);
+      } else {
+        oval(g, "#85432a", x, cy + 1, 3, 3);
+        block(g, "#ec872b", x - 2, cy, 5, 3);
+        block(g, "#ffbd38", x - 1, cy - 2, 3, 4);
+        block(g, "#ffcf47", x - 2, cy, 3, 2);
+        block(g, "#fff1a1", x - 1, cy - 1, 1, 2);
+      }
     }
   }
-  return g.canvas;
-}
-
-export function figure(id: number, stride = false) {
-  const g = surface(24, 24);
-  const style = id % 4;
-  const [hair, skin] = [
-    ["#733921", "#ffcc89"],
-    ["#302529", "#b87046"],
-    ["#422633", "#e79d69"],
-    ["#9e5732", "#f1bc80"],
-  ][style];
-  const [coat, fold] = [
-    ["#e55531", "#a42d26"],
-    ["#579aca", "#2f517e"],
-    ["#bf81d4", "#713f8b"],
-    ["#ffbb3c", "#ae6026"],
-    ["#69c2b1", "#287265"],
-    ["#f0e6ba", "#ac8757"],
-    ["#e97796", "#943e5d"],
-    ["#8282dc", "#404179"],
-  ][(style + Math.floor(id / 4)) % 8];
-  const ink = "#33282a";
-  oval(g, "#263d3059", 12, 21, 8, 2);
-  block(g, ink, 8, 17, 3, stride ? 4 : 5);
-  block(g, ink, 13, 17, 3, stride ? 6 : 5);
-  block(g, ink, 6, 11, 12, 8);
-  block(g, fold, 7, 12, 10, 6);
-  block(g, coat, 7, 12, 8, 5);
-  block(g, "#ffe39a", 9, 12, 6, 2);
-  block(g, skin, 6, 15, 2, 2);
-  block(g, skin, 16, 15, 2, 2);
-  oval(g, ink, 11, 7, 7, 6);
-  oval(g, hair, 11, 7, 6, 5);
-  block(g, skin, 8, 6, 9, 5);
-  block(g, skin, 10, 11, 5);
-  block(g, hair, 7, 5, 5, 3);
-  block(g, hair, 12, 5, 4, 2);
-  block(g, ink, 11, 8, 1, 2);
-  block(g, ink, 15, 8, 1, 2);
-  if (style === 0 || style === 2) {
-    oval(g, hair, style === 0 ? 5 : 9, style === 0 ? 9 : 3, 3, 3);
-    block(g, coat, 5, 5, 3, 2);
-  }
-  if (style === 1) block(g, hair, 9, 11, 7, 2);
-  if (style === 3) block(g, "#ffe192", 5, 4, 14, 2);
   return g.canvas;
 }

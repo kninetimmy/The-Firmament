@@ -42,7 +42,11 @@ Somewhere between learning how to keep a fire alive and constructing an instrume
 
 Imagine the warmth, legibility and seasonal detail of a small pixel-art farming town, seen from **almost directly overhead**. Keep the ground square to the screen. North is up. A roof has a narrow strip of south-facing wall beneath it, just enough to find the door. Trees have crowns and short shadows. Roads bend around wet ground. Nobody has to draw every building from eight angles.
 
-Take the cozy, lived-in quality of *Stardew Valley* as a mood reference. Give this world its own silhouettes, palette, proportions, tiles and people. Spend the art budget on the things you notice from across a room: a fire in the dark, a path appearing between two houses, a group gathering somewhere it never has before.
+**A field guide in motion.** Give people an ink-dark outline, a mantle shaped like a folded leaf and a small flash of ochre. Cut the tree crowns into overlapping planes of moss and sage. Let the same pale light catch a pear, a strand of hair and the lip of the riverbank. From across the room you should be able to tell which way someone is walking. Up close you should recognize them when they turn their back.
+
+![Walk study: Ana, Bram, Cora and Ivo turn, walk and come to rest beside the ford.](docs/field-guide.gif)
+
+This is a movement study using the observer's sprites. In the valley, the simulation decides where people go. The observer fits their footfalls to the ground they actually cover.
 
 **The landscape gets the screen.** A narrow clock and playback strip, a collapsible inspector, a quiet ribbon of recent events. Close the panels and it's a living map on a 4K monitor. A chart only appears when you ask a question that needs one.
 
