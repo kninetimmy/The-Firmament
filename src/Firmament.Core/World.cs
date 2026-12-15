@@ -33,13 +33,20 @@ public sealed partial class World
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
+        if (rules == Frontier.Rules) Valley.LinkFamilies(people);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
-        people.Select(p => p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray() }).ToArray(), [.. events]);
+        people.Select(CopyPerson).ToArray(), [.. events])
+    {
+        Camps = rules == Frontier.Rules ? [.. camps] : null
+    };
+
+    private static Person CopyPerson(Person p) =>
+        p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray(), Sites = p.Sites?.ToArray() };
 
     public void Advance()
     {
@@ -50,7 +57,7 @@ public sealed partial class World
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
-        if (rules == Frontier.Rules) WatchDepartures(plans);
+        if (rules is Frontier.Watching or Frontier.Rules) WatchDepartures(plans);
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -59,6 +66,7 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
+        if (rules == Frontier.Rules) VisitCamps();
     }
 
     private (Person Person, int? Claim) Decide(Person previous)
@@ -116,6 +124,10 @@ public sealed partial class World
 
     private Person SeekCover(Person person)
     {
+        if (rules == Frontier.Rules && person.Goal.Action == "Ate" &&
+            person.Fatigue >= Tired && !Frontier.InVale(person.At))
+            return MakeCamp(person);
+
         if (person.At != person.Home)
         {
             var home = Valley.Route(terrain, person, person.Home, 0)
@@ -212,16 +224,19 @@ public sealed partial class World
         return person with { Memory = [.. known] };
     }
 
-    private Person SetGoal(Person person, string action, string reason, int? patchId = null)
+    private Person SetGoal(Person person, string action, string reason, int? patchId = null, Cell? campSite = null)
     {
-        if (person.Goal.Action == action && person.Goal.PatchId == patchId)
+        // A second meal at the same tree is a new outcome. Camping needs
+        // the actual hour of that meal, even when the goal didn't change.
+        if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
+            !(rules == Frontier.Rules && action == "Ate"))
             return person;
-        Record(person, action, reason, patchId);
+        Record(person, action, reason, patchId, campSite);
         return person with { Goal = new(action, reason, tick, patchId) };
     }
 
-    private void Record(Person person, string kind, string detail, int? patchId) =>
-        events.Add(new(tick, person.Id, kind, detail, patchId));
+    private void Record(Person person, string kind, string detail, int? patchId, Cell? campSite = null) =>
+        events.Add(new Incident(tick, person.Id, kind, detail, patchId) { CampSite = campSite });
 
     private static string Portions(int n) => n == 1 ? "1 portion" : $"{n} portions";
     private static string Steps(int n) => n == 1 ? "one step" : $"{n} steps";

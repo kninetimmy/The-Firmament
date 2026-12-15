@@ -343,6 +343,32 @@ time {
   color: var(--muted);
   font-size: 12px;
 }
+#camp-records {
+  margin: 0 0 22px;
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 14px;
+}
+#camp-records summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#camp-list button {
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  text-align: left;
+  background: #e9ebd4;
+}
+#camp-list .ruin {
+  background: #eee3c9;
+}
+#camp-list button:hover {
+  background: #fbdf9c;
+}
 ol li {
   display: grid;
   gap: 4px 9px;

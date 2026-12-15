@@ -14,6 +14,12 @@ function inspect({ world }: Frame, id: number) {
   const { goal } = person;
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
+  const child = world.people.find((p) => p.parentId === id);
+  const kin =
+    person.parentId !== undefined
+      ? `Adult child of ${world.people[person.parentId].name}`
+      : child && `Parent of ${child.name}`;
+  element("kin").textContent = kin ? `Forager · ${kin}` : "Forager";
   element("portrait").replaceChildren(portrait(id));
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
@@ -46,6 +52,18 @@ function inspect({ world }: Frame, id: number) {
     return row;
   });
   element("memory").replaceChildren(...memories);
+
+  const sites = (person.sites ?? []).map(({ site, tick, ruins }) => {
+    const row = document.createElement("li");
+    row.append(
+      text("b", ruins ? "Stone ring" : "Sleeping place"),
+      text("span", `(${site.x}, ${site.y})`),
+      text("time", `H${tick}`),
+    );
+    return row;
+  });
+  element("sites").hidden = !sites.length;
+  element("sightings").replaceChildren(...sites);
 
   const trail = world.events
     .filter((e) => e.personId === id)

@@ -5,8 +5,9 @@ namespace Firmament.Core;
 public sealed class Frontier
 {
     public const string FirstExpedition = "frontier-1";
-    public const string Rules = "frontier-2";
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Rules;
+    public const string Watching = "frontier-2";
+    public const string Rules = "frontier-3";
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules;
     public const int RegionSize = 32;
     public const int Radius = 16_384;
     private readonly int seed;

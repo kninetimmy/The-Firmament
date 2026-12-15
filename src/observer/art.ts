@@ -200,6 +200,26 @@ export function landscape(world: World) {
   return g.canvas;
 }
 
+export function stoneRing(ruins: boolean) {
+  const g = surface(28, 20);
+  oval(g, "#233d3955", 14, 12, 13, 7);
+  oval(g, ruins ? "#738754" : "#895c3c", 14, 10, 11, 6);
+  if (!ruins) {
+    oval(g, "#d9a25c", 14, 10, 8, 4);
+    block(g, "#f5cd80", 10, 8, 8, 2);
+    block(g, "#b97d43", 8, 11, 6);
+  }
+  for (let i = 0; i < 10; i++) {
+    if (ruins && (i === 2 || i === 8)) continue;
+    const x = 14 + Math.round(10 * Math.cos((i * Math.PI) / 5));
+    const y = 10 + Math.round(6 * Math.sin((i * Math.PI) / 5));
+    oval(g, "#343a36", x, y, 3, 2);
+    block(g, ruins ? "#899376" : "#aaa58c", x - 2, y - 1, 4, 2);
+    block(g, "#e4dab7", x - 1, y - 2, 2);
+  }
+  return g.canvas;
+}
+
 export function food(id: number, full: boolean) {
   const g = surface(44, 44);
   if (id === 0) {
