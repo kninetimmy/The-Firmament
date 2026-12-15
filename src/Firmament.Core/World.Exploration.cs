@@ -8,7 +8,7 @@ public sealed partial class World
     {
         foreach (var person in people)
         {
-            foreach (var site in Valley.Neighbors(person.At).Append(person.At))
+            foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
                 if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0);
@@ -51,7 +51,7 @@ public sealed partial class World
 
     private Person Scout(Frontier land, Person person)
     {
-        if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0) is { } walk)
+        if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0, Wraps) is { } walk)
         {
             person = SetGoal(person, "Following a lead",
                 $"{Crossing(lead)} My patches were empty. Trying that way.");
@@ -62,10 +62,14 @@ public sealed partial class World
 
         // Head out via the nearest end of familiar ground or away from the river.
         // Only the four adjacent cells are visible. Nothing scores distant fruit.
-        int DistanceToEdge(Cell c) => Math.Min(Math.Min(c.Y - 2, 14 - c.Y),
-            person.Home.X < 13 ? c.X - 4 : 24 - c.X);
-        var step = Valley.Neighbors(person.At)
-            .Where(c => Frontier.Contains(c) && land.Terrain(c) != '~')
+        int DistanceToEdge(Cell c)
+        {
+            // Compare local steps, not the jump in coordinates at the date line.
+            int x = Wraps ? person.At.X + Frontier.Longitude(c.X - person.At.X) : c.X;
+            return Math.Min(Math.Min(c.Y - 2, 14 - c.Y), person.Home.X < 13 ? x - 4 : 24 - x);
+        }
+        var step = land.Neighbors(person.At)
+            .Where(c => !Frontier.Water(land.Terrain(c)))
             .OrderBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
@@ -78,7 +82,16 @@ public sealed partial class World
     {
         if (before.At == after.At) return after;
         if (!Valley.Familiar(after.Home, after.At) && after.Trail?.Contains(after.At) != true)
+        {
             after = after with { Trail = [.. after.Trail ?? [], after.At] };
+            if (Wraps && !Frontier.InVale(after.At) && land.Shore(after.At) is { } water &&
+                before.Trail?.Any(c => c.Distance(water.Site, true) <= 1) != true)
+            {
+                string use = Frontier.Fresh(water.Code) ? "Fresh water." : "Too salty to drink.";
+                Record(after, "Saw water",
+                    $"Saw a {Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y}). {use}", null);
+            }
+        }
 
         char terrainHere = land.Terrain(after.At);
         string place = Frontier.Name(terrainHere);

@@ -76,7 +76,7 @@ public sealed partial class World
                     sight.Portions > world.patches[sight.PatchId].Capacity)
                     throw new InvalidDataException($"Invalid sighting for {p.Name}.");
                 var site = world.patches[sight.PatchId].Site;
-                if (!Frontier.InVale(site) && p.Trail?.Any(c => c.Distance(site) <= 1) != true)
+                if (!Frontier.InVale(site) && p.Trail?.Any(c => c.Distance(site, world.Wraps) <= 1) != true)
                     throw new InvalidDataException($"Wild fruit outside {p.Name}'s trail.");
                 seen.Add(sight.PatchId);
                 previous = sight.PatchId;
@@ -110,6 +110,7 @@ public sealed partial class World
             if (e.Kind == "Camped" || e.CampSite != null)
                 world.RestoreCampUse(e, goals[e.PersonId]);
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
+                (world.Wraps && e.Kind == "Saw water") ||
                 (world.CanWatch && e.Kind == "Watched") ||
                 (world.HasCamps && e.Kind is "Saw camp" or "Found ruins")) continue;
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
@@ -125,8 +126,8 @@ public sealed partial class World
                 lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
                 lead.PersonId == p.Id || lead.Tick <= 0 || saved.Tick - lead.Tick is < 0 or >= RevisitHours ||
                 !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||
-                !Frontier.Contains(lead.To) || lead.From.Distance(lead.To) != 1 ||
-                world.frontier!.Terrain(lead.From) == '~' || world.frontier.Terrain(lead.To) == '~' ||
+                !Frontier.Contains(lead.To, world.Wraps) || lead.From.Distance(lead.To, world.Wraps) != 1 ||
+                Frontier.Water(world.frontier!.Terrain(lead.From)) || Frontier.Water(world.frontier.Terrain(lead.To)) ||
                 !saved.Events.Contains(new Incident(lead.Tick, p.Id, "Watched", world.Crossing(lead))))
                 throw new InvalidDataException($"Invalid witnessed crossing for {p.Name}.");
         }
@@ -144,8 +145,8 @@ public sealed partial class World
         var known = new HashSet<Cell>();
         foreach (var c in person.Trail)
         {
-            if (!Frontier.Contains(c) || FamiliarLand(c) || frontier.Terrain(c) == '~' ||
-                !Valley.Neighbors(c).Any(n => FamiliarLand(n) || known.Contains(n)) || !known.Add(c))
+            if (!Frontier.Contains(c, Wraps) || FamiliarLand(c) || Frontier.Water(frontier.Terrain(c)) ||
+                !Valley.Neighbors(c, Wraps).Any(n => FamiliarLand(n) || known.Contains(n)) || !known.Add(c))
                 return false;
         }
         return FamiliarLand(person.At) || known.Contains(person.At);

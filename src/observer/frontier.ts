@@ -4,6 +4,9 @@ import { type Cell, element } from "./model";
 
 const size = 32;
 export const extent = 512 * size * tile;
+export const circumference = 4 * extent;
+export const longitude = (x: number, period = circumference) =>
+  x - Math.floor(x / period + 0.5) * period;
 
 // Region codes are part of frontier-1. Decorative pixels never feed the simulation.
 const colors: Record<string, [string, string, string, string]> = {
@@ -17,6 +20,13 @@ const colors: Record<string, [string, string, string, string]> = {
   d: ["#d99757", "#ad6744", "#f5c678", "Badlands · Hot"],
   s: ["#c5b75e", "#937437", "#ecdb84", "Scrub · Hot"],
   m: ["#7eaa82", "#3d8270", "#b3cf75", "River marsh"],
+  O: ["#214461", "#183957", "#315874", "Open ocean · Salt"],
+  o: ["#347588", "#265c77", "#519999", "Coastal sea · Salt"],
+  l: ["#55baba", "#337e91", "#a2ebdb", "Lake · Fresh"],
+  w: ["#83e4d2", "#389c98", "#d5f8e7", "Spring · Fresh"],
+  b: ["#e1cb94", "#bf986d", "#f4dda2", "Shore"],
+  h: ["#a98972", "#735e58", "#f6ebcf", "Mountain ridge"],
+  i: ["#d4e4dd", "#8fa6a7", "#f2f4e6", "Polar tundra"],
 };
 
 // The largest samples are farther apart than many groves. Count forest sightings
@@ -95,11 +105,14 @@ function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[])
           const kind = code === "p" ? (rand(5) ? 0 : 2) : 1 + rand(2);
           forest.push([trees[kind], left + rand(unit), top + rand(unit), 11 + rand(12)]);
         }
-      } else if ((code === "r" || code === "d") && !rand(3)) {
+      } else if (code === "h" || ((code === "r" || code === "d") && !rand(3))) {
         rect(shade, cx - 4, cy - 2, 9, 3);
         rect(shade, cx - 2, cy - 4, 5, 3);
         rect(light, cx - 3, cy - 3, 4, 2);
         rect(light, cx - 1, cy - 5, 3, 2);
+      } else if (code === "w") {
+        rect(shade, cx - 3, cy - 2, 6, 2);
+        rect(light, cx - 2, cy - 3, 4, 1);
       } else if (code === "m" || (code === "s" && !rand(2))) {
         rect(shade, cx - 3, cy, 6, 1);
         rect("#597146", cx - 1, cy - 4, 1, 4);
@@ -118,15 +131,26 @@ function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[])
 
 type Region = { request: AbortController; rows?: string[]; sprite?: Sprite; failed?: boolean };
 
-export function openFrontier(scene: Container) {
+export function openFrontier(scene: Container, planet: boolean) {
   const layer = scene.addChild(new Container());
   const trees = [0, 1, 2].map(sapling);
   const regions = new Map<string, Region>();
   const note = element("terrain-note");
   const surveyKey = element("survey-key");
-  for (const color of cover) {
+  if (planet) {
+    element("survey-title").textContent = "World waters";
+    element("survey-hint").textContent = "East joins west. Double-click to explore.";
+    element("survey-labels").replaceChildren();
+    element("swatches").classList.add("waters");
+    element("swatches").removeAttribute("aria-hidden");
+  }
+  const palette = planet ? ["O", "l", "w", "~"] : cover;
+  for (const color of palette) {
     const swatch = document.createElement("span");
-    swatch.style.background = color;
+    if (planet) {
+      swatch.style.borderColor = colors[color][0];
+      swatch.textContent = colors[color][3].split(" · ")[0];
+    } else swatch.style.background = color;
     element("swatches").append(swatch);
   }
   note.hidden = false;
@@ -145,12 +169,14 @@ export function openFrontier(scene: Container) {
     const entry: Region = { request: new AbortController() };
     regions.set(key, entry);
     try {
-      const path = `/api/regions/${x}/${y}?step=${step}`;
+      const column = planet ? longitude(x, circumference / span) : x;
+      const path = `/api/regions/${column}/${y}?step=${step}`;
       const response = await fetch(path, { signal: entry.request.signal });
       if (!response.ok) throw new Error(`Region ${key}: ${response.status}`);
       const rows: string[] = await response.json();
       if (entry.request.signal.aborted) return;
-      const canvas = step === 1 ? paint(rows, x, y, trees) : overview(rows, step >= 32);
+      const canvas =
+        step === 1 ? paint(rows, column, y, trees) : overview(rows, !planet && step >= 32);
       const texture = Texture.from(canvas);
       texture.source.scaleMode = "nearest";
       entry.sprite = layer.addChild(new Sprite(texture));
@@ -164,23 +190,27 @@ export function openFrontier(scene: Container) {
     }
   }
 
-  return (width: number, height: number, scale: number) => {
+  return (width: number, height: number, scale: number, fitted: boolean) => {
     // Bound terrain requests by visible cells, including on ultrawide displays.
     const across = Math.max(width, height) / (scale * tile);
     const step =
       across <= 256 ? 1 : across <= 512 ? 2 : across <= 2048 ? 8 : across <= 8192 ? 32 : 64;
     const span = (step === 1 ? size : 128 * step) * tile;
     const limit = extent / span;
+    const stop = planet ? 2 * limit : limit;
+    const wrap = planet && !fitted && width < circumference * scale;
     const keyAt = (x: number, y: number) => `${step}:${x},${y}`;
     const column = (x: number) => Math.floor((x - scene.x) / (scale * span));
     const row = (y: number) => Math.floor((y - scene.y) / (scale * span));
-    const bounds = [step, column(0), row(0), column(width), row(height)].join();
+    const bounds = [step, column(0), row(0), column(width), row(height), wrap].join();
     if (previous !== bounds) {
       previous = bounds;
       surveyKey.hidden = step < 32;
       const visible = new Set<string>();
       for (let y = Math.max(-limit, row(0)); y <= Math.min(limit - 1, row(height)); y++) {
-        for (let x = Math.max(-limit, column(0)); x <= Math.min(limit - 1, column(width)); x++) {
+        const first = wrap ? column(0) : Math.max(-stop, column(0));
+        const last = wrap ? column(width) : Math.min(stop - 1, column(width));
+        for (let x = first; x <= last; x++) {
           const key = keyAt(x, y);
           visible.add(key);
           if (!regions.has(key)) void load(key, x, y, step, span);
@@ -207,12 +237,17 @@ export function openFrontier(scene: Container) {
     let label = region?.failed ? "Region unavailable" : "Frontier";
     if (code && region?.rows) {
       label =
-        step >= 32
+        !planet && step >= 32
           ? `${forests(region.rows, i, j)} of ${survey * survey} samples forested`
           : `${step > 1 ? "Sample · " : ""}${colors[code][3]}`;
     }
-    const outside = rx < -limit || ry < -limit || rx >= limit || ry >= limit;
-    const text = outside ? "Beyond the frontier" : `${label}  ·  ${x}, ${y}`;
+    const outside = (!wrap && (rx < -stop || rx >= stop)) || ry < -limit || ry >= limit;
+    const east = planet ? longitude(x, circumference / tile) : x;
+    const text = outside
+      ? planet
+        ? "Beyond the map"
+        : "Beyond the frontier"
+      : `${label}  ·  ${east}, ${y}`;
     if (note.textContent !== text) note.textContent = text;
   };
 }
