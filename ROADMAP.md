@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders) and [recovery after interruption](#the-same-hour-twice). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice) and [the first expedition](#the-first-expedition). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -86,7 +86,15 @@ Sixteen tests passed, including 800 hours of needs checks on seeds `1407`, `1408
 
 All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration, an actual reboot before sign-in and recovery from a separate backup remain unverified.
 
-**Next unfinished gate:** give a local hazard a cost the observer can trace. The river is reliable, cover is familiar and hunger at 100 stops travel rather than causing death. Seasons, learning by observation and wider observer controls are still ahead.
+#### The first expedition
+
+**Verified · `8065690` · rules `frontier-1` · save format `1`.** [Run both trips](TECHNICAL.md#beyond-alder-vale). On seed `1407`, Vale wins the last pear at [hour 188](docs/frontier.png). Cai scouts east at 189, enters pine forest at 198 and [eats at 199](docs/cai-at-hour-199.png). The remaining portion survives a restart. At 216 the tree has two again. Ivo discovers it independently at 217.
+
+On `1413` with regrowth disabled, Yara enters hot badlands at hour 55. Thirst rises by four per hour instead of two. At 62 Yara turns back along known ground and reaches water to drink at 76.
+
+All 34 tests passed. Chrome unloaded and revisited the home region without changing the simulation. Reopening hour 199 matched headless state and all 1,889 incidents. Across 800 hours with regrowth, the counts too hungry to walk at the end were `1407`: 0, `1408`: 2, `1409`: 1 and `1413`: 2. Reaching 100 hunger stops travel; it does not model death.
+
+**Next unfinished gate:** let one person learn from another's trip. Today the climate is fixed, and people explore in search of food and return to their own cover. Seasons, migration, settlements, decay and rediscovery by later generations are still ahead.
 
 ### 2 · The first settlement
 

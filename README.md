@@ -12,11 +12,11 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
-> **Thirty founders in Alder Vale.** [Run the valley](TECHNICAL.md#run-alder-vale), [save and resume](TECHNICAL.md#save-and-resume) or see [what passed](ROADMAP.md#the-same-hour-twice). The longer histories below are possible futures, not scheduled events.
+> **The first expedition.** [Follow a scout](TECHNICAL.md#beyond-alder-vale), [save and resume](TECHNICAL.md#save-and-resume) or see [what passed](ROADMAP.md#the-first-expedition). The longer histories below are possible futures, not scheduled events.
 
-![At hour 1, Cora sets out for Hill pears. Her journal explains why she passed up the closer currants. Finn has just set out for the currants.](docs/thirty-founders.png)
+![The regional view at hour 188. Alder Vale sits between the uplands and a pine forest. Both groves in Cai's journal are empty.](docs/frontier.png)
 
-Cora and Finn are equally hungry. Both remember one portion of currants three steps away and five portions of pears four steps away. Finn takes the shorter walk. Cora thinks the pears are worth an extra hour. At hour eight, Hale learns that the bank is empty. He has no idea who got there first.
+Vale got the last pear. Cai knows two groves, both empty. From up here you can see a whole forest to the east. Cai has to walk there.
 
 ## The deal
 
