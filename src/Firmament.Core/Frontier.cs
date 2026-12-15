@@ -4,7 +4,9 @@ namespace Firmament.Core;
 // No allocated region, observation or discovery order participates in generation.
 public sealed class Frontier
 {
-    public const string Rules = "frontier-1";
+    public const string FirstExpedition = "frontier-1";
+    public const string Rules = "frontier-2";
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Rules;
     public const int RegionSize = 32;
     public const int Radius = 16_384;
     private readonly int seed;

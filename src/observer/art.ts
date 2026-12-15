@@ -90,7 +90,7 @@ export function landscape(world: World) {
   const height = world.terrain.length * tile;
   const g = surface(width + 2 * margin, height + 2 * margin);
   g.translate(margin, margin);
-  const frontier = world.rules === "frontier-1";
+  const frontier = world.rules.startsWith("frontier-");
   if (frontier) {
     g.save();
     g.beginPath();

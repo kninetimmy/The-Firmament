@@ -17,8 +17,49 @@ public sealed partial class World
         }
     }
 
+    // Both ends of the step must be visible. All walks are already decided:
+    // a witness can act on the crossing no earlier than the following hour.
+    private void WatchDepartures((Person Person, int? Claim)[] plans)
+    {
+        foreach (var traveler in people)
+        {
+            var from = traveler.At;
+            var to = plans[traveler.Id].Person.At;
+            if (from == to || !Frontier.InVale(from)) continue;
+            foreach (var before in people)
+            {
+                if (before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
+                var witness = plans[before.Id].Person;
+                if (witness.Lead != null || witness.Goal.Action is "Resting" or "Rested" ||
+                    witness.At.Distance(to) > 1 || !Valley.Familiar(witness.Home, witness.At) ||
+                    !Valley.Familiar(witness.Home, from) || Valley.Familiar(witness.Home, to) ||
+                    witness.Trail?.Contains(to) == true) continue;
+
+                var lead = new Lead(traveler.Id, tick, from, to);
+                plans[before.Id].Person = witness with { Lead = lead };
+                Record(witness, "Watched", Crossing(lead), null);
+            }
+        }
+    }
+
+    private string Crossing(Lead lead)
+    {
+        var (x, y) = lead.From;
+        string direction = lead.To.X > x ? "east" : lead.To.X < x ? "west" : lead.To.Y > y ? "south" : "north";
+        return $"Saw {people[lead.PersonId].Name} head {direction} from ({x}, {y}) at hour {lead.Tick}.";
+    }
+
     private Person Scout(Frontier land, Person person)
     {
+        if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0) is { } walk)
+        {
+            person = SetGoal(person, "Following a lead",
+                $"{Crossing(lead)} My patches were empty. Trying that way.");
+            return walk.Distance == 0
+                ? person with { At = lead.To, Lead = null }
+                : person with { At = walk.Step };
+        }
+
         // Head out via the nearest end of familiar ground or away from the river.
         // Only the four adjacent cells are visible. Nothing scores distant fruit.
         int DistanceToEdge(Cell c) => Math.Min(Math.Min(c.Y - 2, 14 - c.Y),

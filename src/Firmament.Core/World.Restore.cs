@@ -4,7 +4,7 @@ public sealed partial class World
 {
     public static World Restore(Snapshot saved)
     {
-        if (saved.Rules is not ("valley-2" or "valley-3" or Frontier.Rules))
+        if (saved.Rules is not ("valley-2" or "valley-3") && !Frontier.IsFrontier(saved.Rules))
             throw new InvalidDataException($"Unsupported valley rules: {saved.Rules}.");
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||
             saved.Patches[0] is null)
@@ -12,7 +12,7 @@ public sealed partial class World
 
         // Reconstruct the immutable geography and identities from the recorded rules.
         bool regrowth = saved.Patches[0].RegrowHours != 0;
-        var world = new World(saved.Seed, regrowth, saved.Rules == "valley-2", saved.Rules == Frontier.Rules);
+        var world = new World(saved.Seed, regrowth, saved.Rules);
         if (world.frontier != null)
         {
             var sites = new HashSet<Cell>();
@@ -83,12 +83,24 @@ public sealed partial class World
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
-            if (e.Kind is not ("Saw" or "Empty") && !(world.frontier != null && e.Kind == "Entered"))
+            if (e.Kind is not ("Saw" or "Empty") && !(world.frontier != null && e.Kind == "Entered") &&
+                !(world.rules == Frontier.Rules && e.Kind == "Watched"))
                 goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
             hour = e.Tick;
         }
         if (!world.people.Select(p => p.Goal).SequenceEqual(goals))
             throw new InvalidDataException("Saved goals disagree with the last recorded decisions.");
+        foreach (var p in world.people)
+        {
+            if (p.Lead is not { } lead) continue;
+            if (world.rules != Frontier.Rules || lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
+                lead.PersonId == p.Id || lead.Tick <= 0 || saved.Tick - lead.Tick is < 0 or >= RevisitHours ||
+                !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||
+                !Frontier.Contains(lead.To) || lead.From.Distance(lead.To) != 1 ||
+                world.frontier!.Terrain(lead.From) == '~' || world.frontier.Terrain(lead.To) == '~' ||
+                !saved.Events.Contains(new Incident(lead.Tick, p.Id, "Watched", world.Crossing(lead))))
+                throw new InvalidDataException($"Invalid witnessed crossing for {p.Name}.");
+        }
         world.events.AddRange(saved.Events.AsSpan(world.events.Count));
         world.tick = saved.Tick;
         return world;
