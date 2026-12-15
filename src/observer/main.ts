@@ -27,6 +27,15 @@ function inspect({ world }: Frame, id: number) {
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
 
+  const { lead } = person;
+  element("lead").hidden = !lead;
+  if (lead) {
+    const { from, to, tick, personId } = lead;
+    element("crossing").textContent =
+      `H${tick} · Saw ${world.people[personId].name} walk from (${from.x}, ${from.y}) ` +
+      `to (${to.x}, ${to.y}). Is there food that way?`;
+  }
+
   const memories = person.memory.map((m) => {
     const patch = world.patches[m.patchId];
     const icon = food(m.patchId, m.portions > 0);

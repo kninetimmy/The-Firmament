@@ -62,7 +62,7 @@ static async Task Run(Launch options, ValleyClock clock)
     app.UseDefaultFiles();
     app.UseStaticFiles();
 
-    if (clock.Published.Rules == Frontier.Rules)
+    if (Frontier.IsFrontier(clock.Published.Rules))
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
         var land = new Frontier(clock.Published.Seed);

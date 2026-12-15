@@ -17,12 +17,19 @@ public sealed partial class World
     private int tick;
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false)
+        : this(seed, regrowth, explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
+    {
+        if (explore && firstWeek) throw new ArgumentException("The first week has no frontier.");
+    }
+
+    private World(int seed, bool regrowth, string rules)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
-        if (explore && firstWeek) throw new ArgumentException("The first week has no frontier.");
+        bool explore = Frontier.IsFrontier(rules);
+        bool firstWeek = rules == "valley-2";
         this.seed = seed;
         frontier = explore ? new Frontier(seed) : null;
-        rules = explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3";
+        this.rules = rules;
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
@@ -43,6 +50,7 @@ public sealed partial class World
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
+        if (rules == Frontier.Rules) WatchDepartures(plans);
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -57,6 +65,7 @@ public sealed partial class World
     {
         var person = previous with
         {
+            Lead = previous.Lead is { } lead && tick - lead.Tick < RevisitHours ? lead : null,
             Hunger = Math.Min(100, previous.Hunger + 1),
             Thirst = Math.Min(100, previous.Thirst + Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.')),
             Fatigue = Math.Min(100, previous.Fatigue + 1)
@@ -132,7 +141,7 @@ public sealed partial class World
     private (Person Person, int? Claim) SeekFood(Person person)
     {
         if (frontier != null && person.Memory.All(m => m.Portions == 0) &&
-            (person.Goal.Action == "Scouting" || person.Memory.All(m => tick - m.Tick < RevisitHours)))
+            (person.Goal.Action is "Scouting" or "Following a lead" || person.Memory.All(m => tick - m.Tick < RevisitHours)))
             return (Scout(frontier, person), null);
 
         // An old empty sighting is a reason to check again, never evidence of new fruit.

@@ -10,6 +10,7 @@ export type Person = {
   detour: number;
   goal: { action: string; reason: string; since: number; patchId: number | null };
   memory: { patchId: number; portions: number; tick: number }[];
+  lead?: { personId: number; tick: number; from: Cell; to: Cell };
 };
 export type World = {
   rules: string;

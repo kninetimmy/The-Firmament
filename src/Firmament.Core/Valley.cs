@@ -15,12 +15,16 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
             : this;
 }
 public record Sighting(int PatchId, int Portions, int Tick);
+public record Lead(int PersonId, int Tick, Cell From, Cell To);
 public record Goal(string Action, string Reason, int Since, int? PatchId = null);
 public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
     Sighting[] Memory, Goal Goal, int Detour)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell[]? Trail { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Lead? Lead { get; init; }
 }
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null);
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,

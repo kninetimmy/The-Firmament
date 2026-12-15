@@ -22,7 +22,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   root.append(app.canvas);
   new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
-  const frontier = initial.world.rules === "frontier-1" ? openFrontier(scene) : null;
+  const frontier = initial.world.rules.startsWith("frontier-") ? openFrontier(scene) : null;
   const land = scene.addChild(sprite(landscape(initial.world)));
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
