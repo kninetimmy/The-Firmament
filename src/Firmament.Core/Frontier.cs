@@ -1,5 +1,7 @@
 namespace Firmament.Core;
 
+internal enum Season { Spring, Summer, Autumn, Winter }
+
 // Frontier-1: every sample depends only on the world seed and absolute cell.
 // No allocated region, observation or discovery order participates in generation.
 public sealed class Frontier
@@ -7,7 +9,12 @@ public sealed class Frontier
     public const string FirstExpedition = "frontier-1";
     public const string Watching = "frontier-2";
     public const string Rules = "frontier-3";
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules;
+    public const string Seasonal = "frontier-4";
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal;
+
+    internal static Season? SeasonAt(string rules, int hour) =>
+        rules == Seasonal ? (Season)(hour / (7 * 24) % 4) : null;
+
     public const int RegionSize = 32;
     public const int Radius = 16_384;
     private readonly int seed;

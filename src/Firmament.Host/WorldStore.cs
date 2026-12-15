@@ -10,7 +10,8 @@ public enum ClockMode { Running = 0, Paused = 1, Suspended = 2 }
 // includes the whole causal state, but only this hour's incidents are appended.
 public sealed class WorldStore : IDisposable
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict);
+    // Derived observer fields such as the season are reconstructed from the rules and hour.
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict) { IgnoreReadOnlyProperties = true };
     private readonly SqliteConnection db;
     private int hour = -1;
     private int eventCount;

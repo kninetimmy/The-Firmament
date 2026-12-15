@@ -96,7 +96,7 @@ dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1413 --n
 dotnet test --no-build --filter-class '*FrontierTests'
 ```
 
-- **Home and climate.** `--frontier` selects `frontier-3` for a fresh world. The original 28 × 18 valley anchors 32,768 × 32,768 cells. Absolute coordinates and the seed determine temperature and rainfall, with woodland, grassland, pine forest, uplands, scrub, badlands and river marsh. Hot scrub and badlands double hourly thirst. Climate does not yet vary with time.
+- **Home and climate.** `--frontier` selects `frontier-3` for a fresh world. The original 28 × 18 valley anchors 32,768 × 32,768 cells. Absolute coordinates and the seed determine temperature and rainfall, with woodland, grassland, pine forest, uplands, scrub, badlands and river marsh. Hot scrub and badlands double hourly thirst. This fixture has a fixed climate; use [the seasonal run](#a-year-in-alder-vale) to vary conditions over time.
 - **Why leave?** Bend pears renew every 12 hours instead of five. When all familiar patches were seen empty too recently to recheck, a hungry forager can scout outward. Only the current cell and four neighbors reveal fruit. Each person can use their own newly walked ground to get back. Wild pear patches hold two portions, or four in woodland, and gain one every 24 hours when regrowth is enabled.
 - **Persistence.** The browser requests visible 32 × 32 regions at `/api/regions/{x}/{y}` (indices −512 through 511). Looking never creates a patch in the simulation. The first local sighting brings it into the shared stock records. The save retains those stocks and private trails; unloaded terrain is regenerated from `frontier-1` and the seed. Open a saved world without `--frontier`. The default valley and `--first-week` keep their own rules.
 
@@ -129,6 +129,27 @@ Press **Previous** twice from Ana. In Dina's journal, compare **Remembered sites
 dotnet test --no-build --filter-class '*CampTests'
 dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1407 --ticks 516
 ```
+
+### A year in Alder Vale
+
+Start just before summer, then open the paused save. Use a new name for each trial.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new summer --seasons --seed 1407 --ticks 167 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open summer
+```
+
+In the [viewer](http://127.0.0.1:5080/), select Pia (16 of 30), follow and resume. Compare her hour-172 decision with the fixed-climate run. The winter test starts both alternatives at hour 503 so their summers are identical.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --seasons --seed 1407 --ticks 172
+dotnet run --project src/Firmament.Host --no-build -- --frontier --seed 1407 --ticks 172
+dotnet test --no-build --filter-class '*SeasonTests'
+```
+
+`--seasons` selects `frontier-4` and includes the frontier, witnessed crossings and camps. The saved rules and hour determine the season. Seven days per season make a 672-hour year (28 minutes at normal speed). Spring starts at hour 0, summer at 168, autumn at 336 and winter at 504. The cycle repeats at 672.
+
+Summer adds one point to hourly thirst: three in the valley, five in hot scrub and badlands. Winter fruit grows on multiples of twice the patch's usual `regrowHours`. `--no-regrowth` stays finite year-round. Spring and autumn use ordinary rates. Seasonal changes never refresh a person's distant sightings.
 
 ### Thirty founders
 

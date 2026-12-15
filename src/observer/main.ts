@@ -141,6 +141,19 @@ async function start() {
     element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
     element("seed").title = element("seed").textContent ?? "";
     element("day").textContent = `Day ${1 + Math.floor(world.tick / 24)}`;
+    const { season } = world;
+    element("season").hidden = !season;
+    element("season").textContent = season ?? "";
+    element("map").dataset.season = season ?? "";
+    const conditions = element("conditions");
+    conditions.hidden = !season;
+    if (season) {
+      let note = "Fruit and thirst follow their usual rhythms.";
+      if (season === "Summer") note = "Heat adds one point of thirst each hour.";
+      else if (!world.patches[0].regrowHours) note = "Fruit cannot regrow in this valley.";
+      else if (season === "Winter") note = "Fruit takes twice as long to regrow.";
+      conditions.textContent = `${season} · ${note}`;
+    }
     element("hour").textContent = `Hour ${world.tick}`;
     element("play").classList.toggle("stopped", paused);
     element("pace").textContent = paused ? "Resume" : "Pause";

@@ -9,6 +9,7 @@ internal sealed class Launch
     public bool Regrowth { get; private set; } = true;
     public bool FirstWeek { get; private set; }
     public bool Explore { get; private set; }
+    public bool Seasons { get; private set; }
     public string? Name { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
@@ -32,6 +33,10 @@ internal sealed class Launch
                 case "--frontier":
                     options.Explore = true;
                     break;
+                case "--seasons":
+                    options.Explore = true;
+                    options.Seasons = true;
+                    break;
                 case "--boot":
                     options.Boot = true;
                     break;
@@ -48,14 +53,14 @@ internal sealed class Launch
                     break;
                 default:
                     throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
-                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier] [--no-regrowth] [--port N]");
+                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons] [--no-regrowth] [--port N]");
             }
         }
         bool opening = options.Name != null && !options.Create;
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
         if (options.Boot && (!opening || options.Paused))
             throw new ArgumentException("--boot requires --open without --paused.");
-        if (options.FirstWeek && options.Explore) throw new ArgumentException("Choose --first-week or --frontier.");
+        if (options.FirstWeek && options.Explore) throw new ArgumentException("--first-week cannot use --frontier or --seasons.");
         if (opening && (options.Seed != null || options.Ticks != null || options.FirstWeek || options.Explore || !options.Regrowth))
             throw new ArgumentException("--open uses the saved seed, hour and rules.");
         return options;

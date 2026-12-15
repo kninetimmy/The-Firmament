@@ -20,7 +20,7 @@ try
     }
     else
     {
-        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek, options.Explore);
+        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek, options.Explore, options.Seasons);
         store?.Initialize(world.Observe(), mode);
     }
 

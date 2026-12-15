@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing) and [forgotten camps](#a-forgotten-camp). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp) and [seasons](#a-year-in-alder-vale). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -108,7 +108,17 @@ All 36 tests passed. Chrome at hour 72 matched the headless state and 685 incide
 
 All 39 tests passed. After reopening, unloading the region and locating the ring again, Chrome matched the full headless state and history at hours 290 and 516. All 12 seeds from `1407` through `1418` restored at hour 950. Two had no camps. Older `frontier-1` and `frontier-2` snapshots matched their original futures.
 
-**Limit:** the fixture starts with two adult generations. Camps demonstrate reuse, decay and rediscovery. Births, deaths and village migration are still ahead. **Next unfinished gate:** make seasons change a forager's choices.
+**Limit:** the fixture starts with two adult generations. Camps demonstrate reuse, decay and rediscovery. Births, deaths and village migration are still ahead.
+
+#### A year in Alder Vale
+
+**Verified · `fecafe6` · seed `1407` · rules `frontier-4` · save format `1`.** [Run the seasonal comparison](TECHNICAL.md#a-year-in-alder-vale). Pia headed for Low orchard in both runs. At [hour 172](docs/pia-at-hour-172.png) summer heat pushed her thirst to 49 and she turned for water. In the fixed climate it was 44 and she kept walking toward the pears.
+
+Finn checked the currants at hour 523. In a comparison starting from the same hour-503 autumn state, he ate under ordinary regrowth. In winter the bank was still empty. Only when he saw that did he turn toward Hill pears.
+
+All 42 tests passed. Chrome matched headless replay at hours 167, 168, 172 and 523, including a live season change after reopening. At hour 1,344 the counts too hungry to travel were `1407`: 5, `1408`: 1, `1409`: 7, `1410`: 5, `1411`: 4 and `1412`: 7. These are snapshots of hunger, not deaths.
+
+**Next unfinished gate:** let the observer find a forager and revisit the decision that left them stranded.
 
 ### 2 · The first settlement
 

@@ -139,6 +139,14 @@ h1 {
 #journal {
   color: var(--gold);
 }
+.date {
+  display: grid;
+}
+#season {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
 #hour {
   color: #c5d7c8;
   min-width: 65px;
@@ -291,6 +299,12 @@ meter::-moz-meter-bar {
 }
 #habit {
   margin-top: 14px;
+}
+#conditions {
+  margin-top: 14px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
 }
 article {
   background: #e9ebd4;

@@ -9,8 +9,8 @@ public readonly record struct Cell(int X, int Y)
 
 public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, int RegrowHours)
 {
-    internal Patch Grow(int hour) =>
-        Portions < Capacity && RegrowHours > 0 && hour % RegrowHours == 0
+    internal Patch Grow(int hour, bool winter) =>
+        Portions < Capacity && RegrowHours > 0 && hour % (RegrowHours * (winter ? 2 : 1)) == 0
             ? this with { Portions = Portions + 1 }
             : this;
 }
@@ -42,6 +42,9 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Camp[]? Camps { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Season => Frontier.SeasonAt(Rules, Tick)?.ToString();
 }
 
 // A disposable fixture. Seed variation is arithmetic, with no mutable random streams.

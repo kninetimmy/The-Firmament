@@ -81,7 +81,7 @@ public sealed partial class World
 
     private void RestoreCampUse(Incident use, Goal previous)
     {
-        if (rules != Frontier.Rules || use.Kind != "Camped" || use.CampSite is not { } site ||
+        if (!HasCamps || use.Kind != "Camped" || use.CampSite is not { } site ||
             !Frontier.Contains(site) || Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true ||
             previous.Action != "Ate" || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
             patches[patch].Site.Distance(site) > 1)
@@ -91,7 +91,7 @@ public sealed partial class World
 
     private void CheckCamps(Snapshot saved)
     {
-        if ((rules == Frontier.Rules) != (saved.Camps != null) ||
+        if (HasCamps != (saved.Camps != null) ||
             (saved.Camps != null && !camps.SequenceEqual(saved.Camps)))
             throw new InvalidDataException("Saved camps disagree with their history.");
         foreach (var p in people)
