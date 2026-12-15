@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { figure, food, landscape, margin, tile } from "./art";
+import { extent, openFrontier } from "./frontier";
 import { type Cell, element, type Frame } from "./model";
 
 function sprite(canvas: HTMLCanvasElement) {
@@ -20,15 +21,17 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   root.append(app.canvas);
   new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
+  const frontier = initial.world.rules === "frontier-1" ? openFrontier(scene) : null;
   const land = scene.addChild(sprite(landscape(initial.world)));
-  land.position.set(-margin, -margin);
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
+  land.position.set(-margin, -margin);
   let frame = initial;
   let selected = 0;
   let following = false;
   let focus = { x: width / 2, y: height / 2 };
-  let zoom = 1;
+  const fit = frontier ? 0.75 : 1;
+  let zoom = fit;
   let movedAt = 0;
   const scale = () =>
     zoom * Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
@@ -39,9 +42,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     .ellipse(0, 0, 15, 7)
     .stroke({ color: 0xffeb87, width: 2 });
 
-  const patches = initial.world.patches.map((patch) => {
+  const groves = scene.addChild(new Container());
+  function addPatch(patch: Frame["world"]["patches"][number]) {
     const shapes = [false, true].map((full) => {
-      const bush = scene.addChild(sprite(food(patch.id, full)));
+      const bush = groves.addChild(sprite(food(patch.id, full)));
       bush.anchor.set(0.5, 0.8);
       bush.position.set(center(patch.site.x), center(patch.site.y));
       return bush;
@@ -50,7 +54,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     label.className = "patch";
     labels.append(label);
     return { shapes, label };
-  });
+  }
+  const patches = initial.world.patches.map(addPatch);
   const walkers = initial.world.people.map((p) => {
     const poses = [false, true].map((step) => {
       const pose = scene.addChild(sprite(figure(p.id, step)));
@@ -88,6 +93,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     frame = next;
     if (frame.paused) movedAt = -Infinity;
     for (const patch of frame.world.patches) {
+      if (!patches[patch.id]) patches[patch.id] = addPatch(patch);
       const { shapes, label } = patches[patch.id];
       shapes[0].visible = patch.portions === 0;
       shapes[1].visible = patch.portions > 0;
@@ -111,7 +117,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
     const before = scale();
-    zoom = clamp(zoom * factor, 0.8, 3.5);
+    zoom = clamp(zoom * factor, frontier ? 0.1 : 0.8, 3.5);
     if (!following) {
       focus.x += (x - app.screen.width / 2) * (1 / before - 1 / scale());
       focus.y += (y - app.screen.height / 2) * (1 / before - 1 / scale());
@@ -127,10 +133,15 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   element("follow").onclick = () => follow(!following);
   element("plus").onclick = () => magnify(1.25);
   element("minus").onclick = () => magnify(0.8);
+  element("region").hidden = !frontier;
+  element("region").onclick = () => {
+    follow(false);
+    zoom = 0.14;
+  };
   element("fit").onclick = () => {
     follow(false);
     focus = { x: width / 2, y: height / 2 };
-    zoom = 1;
+    zoom = fit;
   };
   root.onpointerdown = (e) => root.setPointerCapture(e.pointerId);
   root.onpointermove = (e) => {
@@ -153,6 +164,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         break;
       case "Home":
         element("fit").click();
+        break;
+      case "r":
+        if (frontier) element("region").click();
         break;
       case "ArrowLeft":
         pan(-60, 0);
@@ -188,7 +202,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const s = scale();
     const positions = frame.world.people.map((p) => position(p.id, progress));
     if (following) focus = positions[selected];
+    if (frontier) {
+      const maxX = extent - app.screen.width / (2 * s);
+      const maxY = extent - app.screen.height / (2 * s);
+      focus.x = clamp(focus.x, -maxX, maxX);
+      focus.y = clamp(focus.y, -maxY, maxY);
+    }
     const offset = (size: number, extent: number, coordinate: number) => {
+      if (frontier) return Math.round(size / 2 - coordinate * s);
       const range = Math.max(0, (extent / 2 + margin) * s - size / 2);
       return Math.round(
         (size - extent * s) / 2 + clamp((extent / 2 - coordinate) * s, -range, range),
@@ -199,14 +220,25 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       offset(app.screen.width, width, focus.x),
       offset(app.screen.height, height, focus.y),
     );
+    frontier?.(app.screen.width, app.screen.height, s);
+    const wide = frontier != null && zoom < 0.55;
+    labels.classList.toggle("wide", wide);
+    ring.scale.set(wide ? Math.max(1, 0.65 / s) : 1);
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
     for (const patch of frame.world.patches) {
+      if (wide) break;
       const { label } = patches[patch.id];
-      const x = center(patch.site.x);
+      const site = center(patch.site.x);
       const y = center(patch.site.y);
       const half = label.offsetWidth / (2 * s);
+      const left = -scene.x / s;
+      const right = left + app.screen.width / s;
+      const x =
+        frontier && site >= left && site <= right
+          ? clamp(site, left + half + 4, right - half - 4)
+          : site;
       const height = label.offsetHeight / s;
       const clear = (cx: number, top: number) =>
         positions.every(
@@ -223,6 +255,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const step = moving && progress < 1 && Math.floor(now / 190) % 2 === 0;
       for (const [index, pose] of poses.entries()) {
+        if (frontier) pose.scale.set(wide ? Math.max(1.25, 0.55 / s) : 1.25);
         pose.visible = index === Number(step);
         pose.position.set(x, y - Number(step));
       }

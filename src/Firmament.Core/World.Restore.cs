@@ -4,14 +4,28 @@ public sealed partial class World
 {
     public static World Restore(Snapshot saved)
     {
-        if (saved.Rules is not ("valley-2" or "valley-3"))
+        if (saved.Rules is not ("valley-2" or "valley-3" or Frontier.Rules))
             throw new InvalidDataException($"Unsupported valley rules: {saved.Rules}.");
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||
             saved.Patches[0] is null)
             throw new InvalidDataException("Invalid valley seed, hour or patch list.");
 
         // Reconstruct the immutable geography and identities from the recorded rules.
-        var world = new World(saved.Seed, saved.Patches[0].RegrowHours != 0, saved.Rules == "valley-2");
+        bool regrowth = saved.Patches[0].RegrowHours != 0;
+        var world = new World(saved.Seed, regrowth, saved.Rules == "valley-2", saved.Rules == Frontier.Rules);
+        if (world.frontier != null)
+        {
+            var sites = new HashSet<Cell>();
+            var expected = world.patches.ToList();
+            foreach (var patch in saved.Patches.Skip(world.patches.Length))
+            {
+                if (patch == null || !sites.Add(patch.Site) ||
+                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth) is not { } generated)
+                    throw new InvalidDataException("Invalid wild fruit site.");
+                expected.Add(generated);
+            }
+            world.patches = [.. expected];
+        }
         if (!saved.Terrain.SequenceEqual(world.terrain) || saved.Patches.Length != world.patches.Length ||
             saved.People.Length != world.people.Length)
             throw new InvalidDataException("The saved valley does not match its seed and rules.");
@@ -26,13 +40,14 @@ public sealed partial class World
         }
 
         bool KnownPatch(int? id) => id is null || (id >= 0 && id < world.patches.Length);
+        var seen = new HashSet<int>();
         var goals = world.people.Select(p => p.Goal).ToArray();
         for (int i = 0; i < world.people.Length; i++)
         {
             var founder = world.people[i];
             var p = saved.People[i];
             if (p is null || p.Id != i || p.Name != founder.Name || p.Home != founder.Home ||
-                p.Detour != founder.Detour || !Valley.Familiar(p.Home, p.At) || world.terrain[p.At.Y][p.At.X] == '~' ||
+                p.Detour != founder.Detour || !world.ValidTrail(p) ||
                 p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100 ||
                 p.Goal is null || p.Memory is null || !KnownPatch(p.Goal.PatchId))
                 throw new InvalidDataException($"Invalid saved forager {i}.");
@@ -44,14 +59,20 @@ public sealed partial class World
                     sight.Tick < 0 || sight.Tick > saved.Tick || sight.Portions < 0 ||
                     sight.Portions > world.patches[sight.PatchId].Capacity)
                     throw new InvalidDataException($"Invalid sighting for {p.Name}.");
+                var site = world.patches[sight.PatchId].Site;
+                if (!Frontier.InVale(site) && p.Trail?.Any(c => c.Distance(site) <= 1) != true)
+                    throw new InvalidDataException($"Wild fruit outside {p.Name}'s trail.");
+                seen.Add(sight.PatchId);
                 previous = sight.PatchId;
             }
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = p with { Memory = [.. p.Memory] };
+            world.people[i] = p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray() };
         }
 
+        if (seen.Count != world.patches.Length)
+            throw new InvalidDataException("A saved patch has no witness.");
         if (!saved.Events.Take(world.events.Count).SequenceEqual(world.events))
             throw new InvalidDataException("The founding observations are missing or damaged.");
         int hour = 0;
@@ -62,7 +83,7 @@ public sealed partial class World
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
-            if (e.Kind is not ("Saw" or "Empty"))
+            if (e.Kind is not ("Saw" or "Empty") && !(world.frontier != null && e.Kind == "Entered"))
                 goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
             hour = e.Tick;
         }
@@ -71,5 +92,21 @@ public sealed partial class World
         world.events.AddRange(saved.Events.AsSpan(world.events.Count));
         world.tick = saved.Tick;
         return world;
+    }
+
+    private bool ValidTrail(Person person)
+    {
+        bool FamiliarLand(Cell c) => Valley.Familiar(person.Home, c) && terrain[c.Y][c.X] != '~';
+        if (person.Trail == null) return FamiliarLand(person.At);
+        if (frontier == null || person.Trail.Length == 0) return false;
+
+        var known = new HashSet<Cell>();
+        foreach (var c in person.Trail)
+        {
+            if (!Frontier.Contains(c) || FamiliarLand(c) || frontier.Terrain(c) == '~' ||
+                !Valley.Neighbors(c).Any(n => FamiliarLand(n) || known.Contains(n)) || !known.Add(c))
+                return false;
+        }
+        return FamiliarLand(person.At) || known.Contains(person.At);
     }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 public readonly record struct Cell(int X, int Y)
@@ -15,7 +17,11 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
 public record Sighting(int PatchId, int Portions, int Tick);
 public record Goal(string Action, string Reason, int Since, int? PatchId = null);
 public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
-    Sighting[] Memory, Goal Goal, int Detour);
+    Sighting[] Memory, Goal Goal, int Detour)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell[]? Trail { get; init; }
+}
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null);
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, Incident[] Events);
@@ -23,21 +29,25 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
 // A disposable fixture. Seed variation is arithmetic, with no mutable random streams.
 internal static class Valley
 {
+    internal const int Width = 28;
+    internal const int Height = 18;
+    internal static int Bank(int y) => y switch { < 3 => 11, < 5 => 12, < 12 => 13, < 14 => 14, _ => 15 };
+
     public static string[] Landscape(int seed)
     {
-        var rows = new string[18];
+        var rows = new string[Height];
         int ford = 9 + seed % 3;
         for (int y = 0; y < rows.Length; y++)
         {
-            var row = new string('.', 28).ToCharArray();
-            int bank = y switch { < 3 => 11, < 5 => 12, < 12 => 13, < 14 => 14, _ => 15 };
+            var row = new string('.', Width).ToCharArray();
+            int bank = Bank(y);
             row[bank] = row[bank + 1] = y == ford ? '=' : '~';
             rows[y] = new string(row);
         }
         return rows;
     }
 
-    public static Patch[] Food(int seed, bool regrowth, bool firstWeek)
+    public static Patch[] Food(int seed, bool regrowth, bool firstWeek, bool explore)
     {
         Patch Fruit(int id, string name, Cell site, int capacity, int hours) =>
             new(id, name, site, capacity, capacity, regrowth ? hours : 0);
@@ -53,7 +63,7 @@ internal static class Valley
             Fruit(1, "Pear grove", new(18, 7), 6 + seed % 3, 5),
             Fruit(2, "Hill pears", new(5, 3), 5, 5),
             Fruit(3, "Low orchard", new(8, 12), 6, 5),
-            Fruit(4, "Bend pears", new(22, 12), 6, 5)
+            Fruit(4, "Bend pears", new(22, 12), 6, explore ? 12 : 5)
         ];
     }
 
@@ -111,15 +121,16 @@ internal static class Valley
     internal static bool Familiar(Cell home, Cell cell) =>
         cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
-    private static Cell[] Neighbors(Cell cell) =>
+    internal static Cell[] Neighbors(Cell cell) =>
     [
         new(cell.X + 1, cell.Y), new(cell.X, cell.Y + 1),
         new(cell.X - 1, cell.Y), new(cell.X, cell.Y - 1)
     ];
 
-    public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person) =>
+    public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier) =>
         Walk(terrain, person, here => Neighbors(here).Any(cell =>
-            Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~'));
+            (Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
+            (person.Trail?.Contains(here) == true && Frontier.Contains(cell) && frontier!.Terrain(cell) == '~')));
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach) =>
@@ -138,7 +149,9 @@ internal static class Valley
 
             foreach (var next in Neighbors(here))
             {
-                if (Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' && visited.Add(next))
+                bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
+                    person.Trail?.Contains(next) == true;
+                if (known && visited.Add(next))
                     frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
             }
         }

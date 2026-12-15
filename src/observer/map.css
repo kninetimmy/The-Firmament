@@ -32,6 +32,19 @@ canvas {
 #markers {
   z-index: 1;
 }
+#terrain-note {
+  position: absolute;
+  top: 24px;
+  left: 88px;
+  background: #132e29ed;
+  color: var(--paper);
+  border: 1px solid #efda9d6b;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .tag,
 .patch {
   position: absolute;
@@ -174,4 +187,8 @@ canvas {
   left: 50%;
   transform: translateX(-50%);
   padding: 10px 14px;
+}
+#markers.wide .patch,
+#markers.wide .tag:not([aria-pressed="true"]) {
+  display: none;
 }

@@ -1,0 +1,116 @@
+namespace Firmament.Core;
+
+// Frontier-1: every sample depends only on the world seed and absolute cell.
+// No allocated region, observation or discovery order participates in generation.
+public sealed class Frontier
+{
+    public const string Rules = "frontier-1";
+    public const int RegionSize = 32;
+    public const int Radius = 16_384;
+    private readonly int seed;
+    private readonly string[] home;
+
+    public Frontier(int seed)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seed);
+        this.seed = seed;
+        home = Valley.Landscape(seed);
+    }
+
+    public static bool Contains(Cell at) =>
+        at.X is >= -Radius and < Radius && at.Y is >= -Radius and < Radius;
+
+    public static bool InVale(Cell at) =>
+        at.X is >= 0 and < Valley.Width && at.Y is >= 0 and < Valley.Height;
+
+    public static bool HasRegion(int x, int y)
+    {
+        const int limit = Radius / RegionSize;
+        return x is >= -limit and < limit && y is >= -limit and < limit;
+    }
+
+    public string[] Region(int x, int y)
+    {
+        if (!HasRegion(x, y))
+            throw new ArgumentOutOfRangeException(nameof(x), "Region outside the frontier.");
+        var rows = new string[RegionSize];
+        var row = new char[RegionSize];
+        for (int j = 0; j < RegionSize; j++)
+        {
+            for (int i = 0; i < RegionSize; i++)
+                row[i] = Terrain(new Cell(x * RegionSize + i, y * RegionSize + j));
+            rows[j] = new string(row);
+        }
+        return rows;
+    }
+
+    public char Terrain(Cell at)
+    {
+        if (!Contains(at)) throw new ArgumentOutOfRangeException(nameof(at));
+        if (InVale(at)) return home[at.Y][at.X];
+
+        // Continue the two-cell river from either end of the existing valley.
+        int edge = Math.Clamp(at.Y, 0, Valley.Height - 1);
+        int bank = Valley.Bank(edge) + (Field(new(0, at.Y), 32, 3) - Field(new(0, edge), 32, 3)) / 16;
+        if (at.X == bank || at.X == bank + 1) return '~';
+
+        int heat = (Field(at, 48, 1) * 2 + Field(at, 12, 4)) / 3;
+        int rain = (Field(at, 36, 2) * 2 + Field(at, 9, 5)) / 3;
+        if (Math.Abs(at.X - bank) < 4) return 'm';
+        if (heat >= 155) return rain < 120 ? 'd' : 's';
+        if (heat < 97) return rain < 105 ? 'r' : 'p';
+        return rain >= 137 ? 'f' : 'g';
+    }
+
+    public static int ThirstCost(char terrain) => terrain is 'd' or 's' ? 4 : 2;
+
+    internal static string Name(char terrain) => terrain switch
+    {
+        'd' => "hot badlands",
+        's' => "hot scrub",
+        'r' => "cold uplands",
+        'p' => "pine forest",
+        'm' => "river marsh",
+        'f' => "woodland",
+        'g' => "grassland",
+        _ => "Alder Vale"
+    };
+
+    internal Patch? WildFruit(Cell site, int id, bool regrowth)
+    {
+        if (!Contains(site) || InVale(site)) return null;
+        char biome = Terrain(site);
+        int abundance = biome switch
+        {
+            'f' => 24,
+            'g' or 'm' or 'p' => 14,
+            's' => 7,
+            _ => 0
+        };
+        if (Sample(site.X, site.Y, 6) >= abundance) return null;
+        int capacity = biome == 'f' ? 4 : 2;
+        return new(id, $"Wild pears ({site.X}, {site.Y})", site, capacity, capacity, regrowth ? 24 : 0);
+    }
+
+    // Integer interpolation across the same lattice on both sides of zero.
+    private int Field(Cell at, int spacing, int layer)
+    {
+        int u = ((at.X % spacing) + spacing) % spacing;
+        int v = ((at.Y % spacing) + spacing) % spacing;
+        int x = (at.X - u) / spacing;
+        int y = (at.Y - v) / spacing;
+        int Row(int j) => Sample(x, j, layer) * (spacing - u) + Sample(x + 1, j, layer) * u;
+        return (Row(y) * (spacing - v) + Row(y + 1) * v) / (spacing * spacing);
+    }
+
+    private int Sample(int x, int y, int layer)
+    {
+        unchecked
+        {
+            uint n = (uint)seed ^ (uint)x * 0x9e3779b1u ^ (uint)y * 0x85ebca77u ^ (uint)layer * 0xc2b2ae3du;
+            n = (n ^ (n >> 16)) * 0x7feb352du;
+            n = (n ^ (n >> 15)) * 0x846ca68bu;
+            return (int)((n ^ (n >> 16)) & 255);
+        }
+    }
+}
