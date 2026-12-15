@@ -47,7 +47,7 @@ public class SurvivalTests
     [Fact]
     public void RedcurrantsRegrowWithoutUpdatingAnasDistantMemory()
     {
-        var world = new World();
+        var world = new World(firstWeek: true);
         for (int hour = 1; hour <= 24; hour++)
         {
             world.Advance();
@@ -65,8 +65,8 @@ public class SurvivalTests
     [Fact]
     public void CoraChecksTheSameOldLeadWhetherOrNotFruitHasRegrown()
     {
-        var orchard = new World();
-        var barren = new World(regrowth: false);
+        var orchard = new World(firstWeek: true);
+        var barren = new World(regrowth: false, firstWeek: true);
         for (int hour = 1; hour <= 46; hour++)
         {
             orchard.Advance();
@@ -119,7 +119,7 @@ public class SurvivalTests
 
     private static IEnumerable<(Snapshot Before, Snapshot After)> FirstWeek()
     {
-        var world = new World();
+        var world = new World(firstWeek: true);
         var before = world.Observe();
         for (int i = 0; i < 168; i++)
         {

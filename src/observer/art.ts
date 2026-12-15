@@ -195,12 +195,23 @@ export function food(id: number, full: boolean) {
 
 export function figure(id: number, stride = false) {
   const g = surface(24, 24);
-  const [hair, skin, coat, fold] = [
-    ["#733921", "#ffcc89", "#e55531", "#a42d26"],
-    ["#302529", "#b87046", "#579aca", "#2f517e"],
-    ["#422633", "#e79d69", "#bf81d4", "#713f8b"],
-    ["#9e5732", "#f1bc80", "#ffbb3c", "#ae6026"],
-  ][id];
+  const style = id % 4;
+  const [hair, skin] = [
+    ["#733921", "#ffcc89"],
+    ["#302529", "#b87046"],
+    ["#422633", "#e79d69"],
+    ["#9e5732", "#f1bc80"],
+  ][style];
+  const [coat, fold] = [
+    ["#e55531", "#a42d26"],
+    ["#579aca", "#2f517e"],
+    ["#bf81d4", "#713f8b"],
+    ["#ffbb3c", "#ae6026"],
+    ["#69c2b1", "#287265"],
+    ["#f0e6ba", "#ac8757"],
+    ["#e97796", "#943e5d"],
+    ["#8282dc", "#404179"],
+  ][(style + Math.floor(id / 4)) % 8];
   const ink = "#33282a";
   oval(g, "#263d3059", 12, 21, 8, 2);
   block(g, ink, 8, 17, 3, stride ? 4 : 5);
@@ -219,11 +230,11 @@ export function figure(id: number, stride = false) {
   block(g, hair, 12, 5, 4, 2);
   block(g, ink, 11, 8, 1, 2);
   block(g, ink, 15, 8, 1, 2);
-  if (id === 0 || id === 2) {
-    oval(g, hair, id === 0 ? 5 : 9, id === 0 ? 9 : 3, 3, 3);
+  if (style === 0 || style === 2) {
+    oval(g, hair, style === 0 ? 5 : 9, style === 0 ? 9 : 3, 3, 3);
     block(g, coat, 5, 5, 3, 2);
   }
-  if (id === 1) block(g, hair, 9, 11, 7, 2);
-  if (id === 3) block(g, "#ffe192", 5, 4, 14, 2);
+  if (style === 1) block(g, hair, 9, 11, 7, 2);
+  if (style === 3) block(g, "#ffe192", 5, 4, 14, 2);
   return g.canvas;
 }

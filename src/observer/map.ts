@@ -14,6 +14,7 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n
 export async function openMap(initial: Frame, select: (id: number) => void) {
   const root = element("map");
   const labels = element("markers");
+  labels.classList.toggle("crowded", initial.world.people.length > 4);
   const app = new Application();
   await app.init({ resizeTo: root, background: "#244c3d", preference: "webgl" });
   root.append(app.canvas);
@@ -61,11 +62,19 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     tag.type = "button";
     tag.className = "tag";
     tag.append(document.createElement("span"));
-    tag.children[0].textContent = p.name;
-    tag.onclick = () => select(p.id);
+    tag.onclick = (event) => {
+      if (event.detail === 0 || p.id !== selected) return select(p.id);
+      const here = occupants(selected);
+      select((here.find((q) => q.id > selected) ?? here[0]).id);
+    };
     labels.append(tag);
     return { poses, tag, from: p.at };
   });
+
+  function occupants(id: number) {
+    const { at } = frame.world.people[id];
+    return frame.world.people.filter((p) => p.at.x === at.x && p.at.y === at.y);
+  }
 
   function update(next: Frame, id: number) {
     selected = id;
@@ -84,8 +93,11 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       shapes[1].visible = patch.portions > 0;
       label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
     }
-    walkers.forEach(({ tag }, i) => {
+    walkers.forEach(({ tag, poses }, i) => {
+      const others = occupants(i).length - 1;
+      tag.children[0].textContent = frame.world.people[i].name + (others ? ` +${others}` : "");
       tag.setAttribute("aria-pressed", String(i === selected));
+      for (const pose of poses) pose.zIndex = i === selected ? 1 : 0;
     });
   }
 
@@ -174,8 +186,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const now = performance.now();
     const progress = Math.min(1, (now - movedAt) / (frame.tickMs * 0.7));
     const s = scale();
-    const target = position(selected, progress);
-    if (following) focus = target;
+    const positions = frame.world.people.map((p) => position(p.id, progress));
+    if (following) focus = positions[selected];
     const offset = (size: number, extent: number, coordinate: number) => {
       const range = Math.max(0, (extent / 2 + margin) * s - size / 2);
       return Math.round(
@@ -187,23 +199,27 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       offset(app.screen.width, width, focus.x),
       offset(app.screen.height, height, focus.y),
     );
-    const place = (label: HTMLElement, x: number, y: number, centered = true) => {
-      label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px)${centered ? " translateX(-50%)" : ""}`;
+    const place = (label: HTMLElement, x: number, y: number) => {
+      label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
     for (const patch of frame.world.patches) {
       const { label } = patches[patch.id];
       const x = center(patch.site.x);
       const y = center(patch.site.y);
-      const occupied = frame.world.people.some((p) => {
-        const at = position(p.id, progress);
-        return Math.abs(at.x - x) < tile && at.y < y && at.y > y - 4 * tile;
-      });
-      if (occupied) place(label, x + tile + 4, y - 32, false);
-      else place(label, x, y - 48);
+      const half = label.offsetWidth / (2 * s);
+      const height = label.offsetHeight / s;
+      const clear = (cx: number, top: number) =>
+        positions.every(
+          (p) => Math.abs(p.x - cx) > half + 10 || p.y + 6 < top || p.y - 21 > top + height,
+        );
+      if (clear(x, y - 48)) place(label, x, y - 48);
+      else if (clear(x, y + 10)) place(label, x, y + 10);
+      else if (clear(x + tile + half, y - 32)) place(label, x + tile + half, y - 32);
+      else place(label, x - tile - half, y - 32);
     }
     for (const p of frame.world.people) {
       const { poses, tag, from } = walkers[p.id];
-      const { x, y } = position(p.id, progress);
+      const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const step = moving && progress < 1 && Math.floor(now / 190) % 2 === 0;
       for (const [index, pose] of poses.entries()) {

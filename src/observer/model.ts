@@ -7,10 +7,12 @@ export type Person = {
   hunger: number;
   thirst: number;
   fatigue: number;
+  detour: number;
   goal: { action: string; reason: string; since: number; patchId: number | null };
   memory: { patchId: number; portions: number; tick: number }[];
 };
 export type World = {
+  rules: string;
   seed: number;
   tick: number;
   terrain: string[];

@@ -79,10 +79,32 @@ canvas {
 .tag[aria-pressed="true"] {
   z-index: 2;
 }
+.crowded .tag {
+  width: calc(var(--body) * 0.75);
+  min-width: 24px;
+  min-height: 24px;
+}
+.crowded .tag span {
+  position: absolute;
+  top: 100%;
+  pointer-events: none;
+}
+.crowded .tag:not(:hover, :focus-visible, [aria-pressed="true"]) span {
+  opacity: 0;
+}
+.crowded .tag:is(:hover, :focus-visible):not([aria-pressed="true"]) {
+  z-index: 1;
+}
 .patch {
   padding: 3px 8px;
   font-size: 12px;
   color: #ffeabc;
+}
+@media (min-width: 1900px) {
+  .tag,
+  .patch {
+    font-size: 16px;
+  }
 }
 .compass,
 .camera,

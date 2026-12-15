@@ -15,7 +15,7 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
 public record Sighting(int PatchId, int Portions, int Tick);
 public record Goal(string Action, string Reason, int Since, int? PatchId = null);
 public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
-    Sighting[] Memory, Goal Goal);
+    Sighting[] Memory, Goal Goal, int Detour);
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null);
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, Incident[] Events);
@@ -37,35 +37,77 @@ internal static class Valley
         return rows;
     }
 
-    public static Patch[] Food(int seed, bool regrowth)
+    public static Patch[] Food(int seed, bool regrowth, bool firstWeek)
     {
-        int pears = 40 + seed % 7;
+        Patch Fruit(int id, string name, Cell site, int capacity, int hours) =>
+            new(id, name, site, capacity, capacity, regrowth ? hours : 0);
+
+        if (firstWeek)
+            return [
+                Fruit(0, "Redcurrant bank", new(9, 6), 1, 24),
+                Fruit(1, "Pear grove", new(18, 7), 40 + seed % 7, 12)
+            ];
+
         return [
-            new(0, "Redcurrant bank", new(9, 6), 1, 1, regrowth ? 24 : 0),
-            new(1, "Pear grove", new(18, 7), pears, pears, regrowth ? 12 : 0)
+            Fruit(0, "Redcurrant bank", new(9, 6), 1, 12),
+            Fruit(1, "Pear grove", new(18, 7), 6 + seed % 3, 5),
+            Fruit(2, "Hill pears", new(5, 3), 5, 5),
+            Fruit(3, "Low orchard", new(8, 12), 6, 5),
+            Fruit(4, "Bend pears", new(22, 12), 6, 5)
         ];
     }
 
-    public static Person[] Founders(Patch[] patches)
+    public static Person[] Founders(Patch[] patches, bool firstWeek)
     {
         // Prior experience of this strip of land, not a live feed of patch inventories.
-        Person Founder(int id, string name, Cell home, int hunger, int thirst)
+        Person Founder(int id, string name, Cell home, int hunger, int thirst, int detour)
         {
             var known = patches.Where(p => Familiar(home, p.Site))
                 .Select(p => new Sighting(p.Id, p.Portions, 0)).ToArray();
             return new(id, name, home, home, hunger, thirst, 0, known,
-                new("At cover", "Resting where the trees give shelter.", 0));
+                new("At cover", "Resting where the trees give shelter.", 0), detour);
         }
 
+        Person[] original = [
+            Founder(0, "Ana", new(5, 11), 39, 4, 0),
+            Founder(1, "Bram", new(5, 6), 39, 8, 0),
+            Founder(2, "Cora", new(9, 2), 39, 34, firstWeek ? 0 : 2),
+            Founder(3, "Ivo", new(22, 10), 35, 22, firstWeek ? 0 : 4)
+        ];
+        if (firstWeek) return original;
+
         return [
-            Founder(0, "Ana", new(5, 11), 39, 4),
-            Founder(1, "Bram", new(5, 6), 39, 8),
-            Founder(2, "Cora", new(9, 2), 39, 34),
-            Founder(3, "Ivo", new(22, 10), 35, 22)
+            .. original,
+            Founder(4, "Dara", new(4, 4), 17, 27, 2),
+            Founder(5, "Ena", new(7, 4), 6, 9, 4),
+            Founder(6, "Finn", new(10, 3), 39, 34, 0),
+            Founder(7, "Gwen", new(8, 7), 28, 2, 2),
+            Founder(8, "Hale", new(11, 7), 34, 14, 0),
+            Founder(9, "Jori", new(4, 8), 13, 31, 4),
+            Founder(10, "Kira", new(6, 9), 30, 12, 2),
+            Founder(11, "Lio", new(9, 10), 20, 22, 0),
+            Founder(12, "Mara", new(12, 10), 7, 8, 4),
+            Founder(13, "Nell", new(4, 13), 11, 40, 0),
+            Founder(14, "Oren", new(6, 14), 22, 6, 2),
+            Founder(15, "Pia", new(11, 13), 3, 18, 4),
+            Founder(16, "Quin", new(15, 3), 37, 16, 0),
+            Founder(17, "Rae", new(18, 3), 31, 4, 4),
+            Founder(18, "Sela", new(21, 3), 16, 32, 2),
+            Founder(19, "Tavi", new(24, 4), 4, 19, 0),
+            Founder(20, "Una", new(16, 6), 9, 43, 2),
+            Founder(21, "Vale", new(21, 6), 35, 21, 4),
+            Founder(22, "Wren", new(23, 7), 24, 3, 0),
+            Founder(23, "Yara", new(16, 9), 13, 26, 4),
+            Founder(24, "Zev", new(19, 9), 32, 38, 0),
+            Founder(25, "Ari", new(24, 10), 25, 12, 2),
+            Founder(26, "Bela", new(18, 12), 20, 41, 4),
+            Founder(27, "Cai", new(20, 13), 2, 30, 0),
+            Founder(28, "Dina", new(23, 14), 27, 7, 2),
+            Founder(29, "Esme", new(17, 14), 10, 17, 0)
         ];
     }
 
-    // West-bank foragers know the crossing. Ivo has only explored the east bank.
+    // West-bank foragers know the crossing. East-bank foragers stay on their side.
     private static bool Familiar(Cell home, Cell cell) =>
         cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
