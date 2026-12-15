@@ -20,7 +20,13 @@ export type World = {
   people: Person[];
   events: { tick: number; personId: number; kind: string; detail: string }[];
 };
-export type Frame = { world: World; paused: boolean; tickMs: number };
+export type Frame = {
+  world: World;
+  paused: boolean;
+  tickMs: number;
+  saveName: string | null;
+  failure: string | null;
+};
 
 export function element(id: string) {
   const item = document.getElementById(id);

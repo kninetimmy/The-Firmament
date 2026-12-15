@@ -1,0 +1,75 @@
+namespace Firmament.Host;
+
+internal sealed class Launch
+{
+    public int? Seed { get; private set; }
+    public int? Ticks { get; private set; }
+    public int Port { get; private set; } = 5080;
+    public bool Paused { get; private set; }
+    public bool Regrowth { get; private set; } = true;
+    public bool FirstWeek { get; private set; }
+    public string? Name { get; private set; }
+    public bool Create { get; private set; }
+    public bool Boot { get; private set; }
+
+    public static Launch Parse(string[] args)
+    {
+        var options = new Launch();
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--paused":
+                    options.Paused = true;
+                    break;
+                case "--no-regrowth":
+                    options.Regrowth = false;
+                    break;
+                case "--first-week":
+                    options.FirstWeek = true;
+                    break;
+                case "--boot":
+                    options.Boot = true;
+                    break;
+                case "--new" or "--open" when i + 1 < args.Length && options.Name is null:
+                    options.Create = args[i] == "--new";
+                    options.Name = args[++i];
+                    break;
+                case "--seed" or "--ticks" or "--port" when i + 1 < args.Length &&
+                    int.TryParse(args[i + 1], out int n) && n >= 0:
+                    if (args[i] == "--seed") options.Seed = n;
+                    else if (args[i] == "--ticks") options.Ticks = n;
+                    else options.Port = n;
+                    i++;
+                    break;
+                default:
+                    throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
+                        "[--seed N] [--ticks N | --paused] [--first-week] [--no-regrowth] [--port N]");
+            }
+        }
+        bool opening = options.Name != null && !options.Create;
+        if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
+        if (options.Boot && (!opening || options.Paused))
+            throw new ArgumentException("--boot requires --open without --paused.");
+        if (opening && (options.Seed != null || options.Ticks != null || options.FirstWeek || !options.Regrowth))
+            throw new ArgumentException("--open uses the saved seed, hour and rules.");
+        return options;
+    }
+
+    public string SavePath()
+    {
+        if (Name is not { Length: >= 1 and <= 48 } || !char.IsAsciiLetterOrDigit(Name[0]) ||
+            Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
+            throw new ArgumentException("Use a save name of 1–48 letters, digits or hyphens, starting with a letter or digit.");
+
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
+        string root = Path.Combine(local, "The Firmament", "Worlds");
+        if (Create) Directory.CreateDirectory(root);
+        string path = Path.Combine(root, $"world-{Name.ToLowerInvariant()}.sqlite3");
+        if (new FileInfo(path).LinkTarget != null)
+            throw new IOException("The world file must not be a symbolic link.");
+        if (!Create && !File.Exists(path)) throw new FileNotFoundException($"No saved world at {path}.");
+        return path;
+    }
+}

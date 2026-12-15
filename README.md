@@ -12,7 +12,7 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
-> **Thirty founders in Alder Vale.** [Run the valley](TECHNICAL.md#run-alder-vale) or see [what passed](ROADMAP.md#thirty-founders). The longer histories below are possible futures, not scheduled events.
+> **Thirty founders in Alder Vale.** [Run the valley](TECHNICAL.md#run-alder-vale), [save and resume](TECHNICAL.md#save-and-resume) or see [what passed](ROADMAP.md#the-same-hour-twice). The longer histories below are possible futures, not scheduled events.
 
 ![At hour 1, Cora sets out for Hill pears. Her journal explains why she passed up the closer currants. Finn has just set out for the currants.](docs/thirty-founders.png)
 

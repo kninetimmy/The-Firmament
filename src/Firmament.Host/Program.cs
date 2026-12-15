@@ -1,78 +1,113 @@
 using System.Text.Json;
 using Firmament.Core;
+using Firmament.Host;
+using Microsoft.Data.Sqlite;
 
-int seed = World.DemoSeed;
-int? ticks = null;
-bool paused = false;
-bool regrowth = true;
-bool firstWeek = false;
-for (int i = 0; i < args.Length; i++)
+try
 {
-    switch (args[i])
+    var options = Launch.Parse(args);
+    using var store = options.Name == null ? null : new WorldStore(options.SavePath(), options.Create);
+    var mode = options.Paused ? ClockMode.Paused : ClockMode.Running;
+    World world;
+    if (store != null && !options.Create)
     {
-        case "--first-week":
-            firstWeek = true;
-            break;
-        case "--paused":
-            paused = true;
-            break;
-        case "--no-regrowth":
-            regrowth = false;
-            break;
-        case "--seed" or "--ticks" when i + 1 < args.Length && int.TryParse(args[i + 1], out int n) && n >= 0:
-            if (args[i] == "--seed") seed = n;
-            else ticks = n;
-            i++;
-            break;
-        default:
-            Console.Error.WriteLine("Usage: Firmament.Host [--seed N] [--ticks N | --paused] [--first-week] [--no-regrowth] (nonnegative integers)");
-            return 2;
+        (world, mode) = store.Load();
+        if (options.Boot && mode == ClockMode.Suspended)
+        {
+            Console.WriteLine("World deliberately suspended. Use --open without --boot to relaunch.");
+            return 0;
+        }
     }
-}
+    else
+    {
+        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek);
+        store?.Initialize(world.Observe(), mode);
+    }
 
-var world = new World(seed, regrowth, firstWeek);
-if (ticks is int count)
-{
-    for (int i = 0; i < count; i++)
-        world.Advance();
-    Console.WriteLine(JsonSerializer.Serialize(world.Observe(), JsonSerializerOptions.Web));
+    if (options.Ticks is int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            world.Advance();
+            store?.Save(world.Observe());
+        }
+        Console.WriteLine(JsonSerializer.Serialize(world.Observe(), JsonSerializerOptions.Web));
+        return 0;
+    }
+
+    await Run(options, new ValleyClock(world, store, mode));
     return 0;
 }
-
-const int tickMs = 2500;
-var gate = new Lock();
-var builder = WebApplication.CreateBuilder();
-builder.WebHost.UseUrls("http://127.0.0.1:5080");
-builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
-builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
-var app = builder.Build();
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-app.MapGet("/api/world", () =>
+catch (SqliteException ex) when (ex.SqliteErrorCode is 5 or 6)
 {
-    lock (gate)
-        return new { paused, tickMs, world = world.Observe() };
-});
-
-app.MapPost("/api/paused/{value:bool}", (bool value, HttpRequest request) =>
-{
-    // A cross-origin form cannot supply the observer's custom header.
-    if (request.Headers["X-Observer"] != "clock")
-        return Results.BadRequest();
-    lock (gate)
-        paused = value;
-    return Results.NoContent();
-});
-
-await app.StartAsync();
-using var clock = new PeriodicTimer(TimeSpan.FromMilliseconds(tickMs));
-using var stop = app.Lifetime.ApplicationStopping.Register(clock.Dispose);
-while (await clock.WaitForNextTickAsync())
-{
-    lock (gate)
-        if (!paused)
-            world.Advance();
+    Console.Error.WriteLine("The saved world is already in use. Close its other host before reopening.");
+    return 1;
 }
-await app.StopAsync();
-return 0;
+catch (Exception ex) when (ex is SqliteException or IOException or InvalidDataException or
+    JsonException or UnauthorizedAccessException or ArgumentException)
+{
+    Console.Error.WriteLine($"Cannot start Alder Vale: {ex.Message}");
+    return 1;
+}
+
+static async Task Run(Launch options, ValleyClock clock)
+{
+    const int tickMs = 2500;
+    var gate = new Lock();
+    var builder = WebApplication.CreateBuilder();
+    builder.WebHost.UseUrls($"http://127.0.0.1:{options.Port}");
+    builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
+    builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+    await using var app = builder.Build();
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    app.MapGet("/api/world", (bool recent = false) =>
+    {
+        lock (gate)
+            return new
+            {
+                paused = clock.Mode != ClockMode.Running || clock.Failure != null,
+                tickMs,
+                saveName = options.Name,
+                failure = clock.Failure,
+                world = recent ? clock.Recent() : clock.Published
+            };
+    });
+
+    IResult ChangeClock(HttpRequest request, ClockMode next)
+    {
+        // A cross-origin form cannot supply the observer's custom header.
+        if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();
+        lock (gate)
+        {
+            if (clock.Mode == ClockMode.Suspended) return Results.Conflict();
+            clock.Set(next);
+            if (clock.Failure != null) return Results.Problem(clock.Failure);
+            if (next != ClockMode.Suspended) return Results.NoContent();
+
+            app.Lifetime.StopApplication();
+            return Results.Ok(new { tick = clock.Published.Tick });
+        }
+    }
+
+    app.MapPost("/api/paused/{value:bool}", (bool value, HttpRequest request) =>
+        ChangeClock(request, value ? ClockMode.Paused : ClockMode.Running));
+    if (options.Name != null)
+        app.MapPost("/api/suspend", (HttpRequest request) => ChangeClock(request, ClockMode.Suspended));
+
+    await app.StartAsync();
+    // A failed bind must not clear a deliberate suspension.
+    lock (gate)
+    {
+        if (options.Paused) clock.Set(ClockMode.Paused);
+        else if (clock.Mode == ClockMode.Suspended) clock.Set(ClockMode.Running);
+    }
+    using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(tickMs));
+    using var stop = app.Lifetime.ApplicationStopping.Register(timer.Dispose);
+    while (await timer.WaitForNextTickAsync())
+    {
+        lock (gate) clock.Advance();
+    }
+    await app.StopAsync();
+}

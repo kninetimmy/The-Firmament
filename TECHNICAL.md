@@ -2,7 +2,7 @@
 
 [Creative brief](README.md) · [Build order and release criteria](ROADMAP.md) · [Contributor handoff](AGENTS.md)
 
-**Design baseline.** The disposable valley is playable. The [roadmap](ROADMAP.md#thirty-founders) records what has been demonstrated; later systems below are design targets.
+**Design baseline.** The disposable valley can now [survive a restart](#save-and-resume). The [roadmap](ROADMAP.md#the-same-hour-twice) records what has been demonstrated; later systems below are design targets.
 
 ## Run Alder Vale
 
@@ -16,7 +16,7 @@ dotnet build --no-restore -warnaserror
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
 ```
 
-Open <http://127.0.0.1:5080/> and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Every launch starts fresh.
+Open <http://127.0.0.1:5080/> and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
 
 Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
 
@@ -37,6 +37,47 @@ $view = Invoke-RestMethod http://127.0.0.1:5080/api/world
 $replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks $view.world.tick
 ($view.world | ConvertTo-Json -Depth 20 -Compress) -ceq ($replay | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
 ```
+
+### Save and resume
+
+After the build above, publish once to a stable folder outside the checkout. Stop the temporary host first or use a different `--port`. These are still test worlds.
+
+```powershell
+$install = Join-Path $env:LOCALAPPDATA 'The Firmament\Host'
+dotnet publish src/Firmament.Host -c Release --no-restore -warnaserror --output $install
+Set-Location $install
+.\Firmament.Host.exe --new alder --seed 1407 --paused
+```
+
+**Pause** holds the hour and leaves the observer available. **Save & exit** commits a deliberate suspension and stops the host. Close the browser tab to release the viewer too. From the published folder, relaunch with `.\Firmament.Host.exe --open alder` and reopen <http://127.0.0.1:5080/>. Add `--paused` to inspect the restored hour before time advances.
+
+| Last state | Manual `--open alder` | Windows `--open alder --boot` |
+|---|---|---|
+| Running | Continue | Continue |
+| Paused | Stay paused | Stay paused |
+| Save & exit | Continue | Exit without starting the clock |
+
+The host never invents elapsed hours while offline. A normal shutdown or sudden interruption preserves the last committed hour and clock setting. `--new` refuses an existing name. `--open` never creates a replacement or accepts different simulation settings. Names use 1–48 ASCII letters, digits or hyphens, starting with a letter or digit. `alder` lives at `%LOCALAPPDATA%\The Firmament\Worlds\world-alder.sqlite3`.
+
+To carry a **temporary** valley into a save, pause it and record its exact seed, rules, regrowth setting and hour. For example, `.\Firmament.Host.exe --new trial --seed 1407 --ticks 92 --paused` replays a renewing `valley-3` to hour 92, saves it paused, prints the snapshot and exits. Add `--first-week` for `valley-2` or `--no-regrowth` for the finite control. Compare the snapshot with the original `/api/world` response's `world` before closing the temporary host. This works because these rules have no outside simulation inputs.
+
+#### Optional Windows startup
+
+Use an elevated PowerShell window **under the account that owns the save**. Run the preview, then register once:
+
+```powershell
+Set-Location (Join-Path $env:LOCALAPPDATA 'The Firmament\Host')
+.\Enable-Boot.ps1 -World alder -WhatIf
+.\Enable-Boot.ps1 -World alder
+```
+
+Task Scheduler launches the published host at boot, before sign-in, under that user's limited token without storing a password. The task needs local storage and permission to log on as a batch job. It has no time limit. Add `-Port 51094` to use a different loopback port; pass `--port 51094` on manual launches too. A second host cannot own the same save.
+
+Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.\Firmament.Host.exe --open alder --boot` in the published folder to see the error. To disable automatic startup, use `Disable-ScheduledTask -TaskName 'The Firmament - Alder Vale'`. This does not end an active session.
+
+#### Recovery contract
+
+Save format 1 stores a world ID and a checkpoint for each committed hour, replacing the prior checkpoint in the same SQLite transaction that appends that hour's incidents. The ordered clock journal records pause, resume and suspension at their actual hours. The host validates the checkpoint, references, history and journal on load. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
 
 ### Thirty founders
 
@@ -85,7 +126,7 @@ Use `--no-regrowth` on both the live host and its replay to watch the finite con
 |---|---|---|
 | Simulation | C# on .NET 10, ordinary portable class library | Headless execution, profiling and replay without a Windows UI dependency. Keep the core compatible with future ahead-of-time compilation. |
 | Host | One ASP.NET Core process on loopback | Runs the clock, serves local assets, owns the save, accepts observations and supplies the viewer. No hosted account or cloud server. |
-| History | SQLite with `Microsoft.Data.Sqlite`, once saves land | Local transactions, searchable records, consistent backups, simple distribution. No separate database installation. |
+| History | SQLite with `Microsoft.Data.Sqlite` | Local transactions, searchable records, consistent backups, simple distribution. No separate database installation. |
 | Observer | TypeScript, PixiJS, HTML/CSS; Vite for local development and static bundling | One accelerated pixel-art surface with accessible HTML inspectors and controls. Same built files served by the host. |
 | Transport | HTTP for a current snapshot, detail and history; WebSocket for live changes | A reconnect can always rebuild from a known snapshot. Start with snapshot polling if that's enough for Tonight. |
 | Verification | `dotnet test` with xUnit v3 on Microsoft Testing Platform, `dotnet format`, TypeScript, Biome and browser smoke checks | Exercise the world through public behavior. |

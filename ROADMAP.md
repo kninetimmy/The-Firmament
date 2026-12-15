@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders) and [recovery after interruption](#the-same-hour-twice). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -80,7 +80,13 @@ Nine simulation tests passed. Chrome showed the three meters and Cora's decision
 
 Sixteen tests passed, including 800 hours of needs checks on seeds `1407`, `1408` and `1409`. Chrome matched the complete headless state and event trail at hours 0, 1, 4 and 5 on `1407`. Two headless runs matched at hour 800 for each condition.
 
-**Next unfinished gate:** give a local hazard a cost the observer can trace. The river is reliable, cover is familiar and hunger at 100 stops travel rather than causing death. Seasons, learning by observation, wider observer controls and durable restore are still ahead.
+#### The same hour twice
+
+**Verified · `035b8c2` · seed `1407` · rules `valley-3` · save format `1`.** [Save and resume](TECHNICAL.md#save-and-resume). We terminated a disposable host at hour 94 while paused and at hour 95 while running. The boot command restored both the hour and the clock setting each time. At hour 96 **Save & exit** in Chrome shut down the host. The boot command left it off. A manual launch restored the same state and all 926 incidents.
+
+All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration, an actual reboot before sign-in and recovery from a separate backup remain unverified.
+
+**Next unfinished gate:** give a local hazard a cost the observer can trace. The river is reliable, cover is familiar and hunger at 100 stops travel rather than causing death. Seasons, learning by observation and wider observer controls are still ahead.
 
 ### 2 · The first settlement
 

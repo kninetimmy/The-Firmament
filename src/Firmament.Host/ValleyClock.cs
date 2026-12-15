@@ -1,0 +1,62 @@
+using Firmament.Core;
+using Microsoft.Data.Sqlite;
+
+namespace Firmament.Host;
+
+// The host serializes clock commands and ticks under one lock. Never expose
+// the working world after a failed write, even if Advance already ran.
+public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
+{
+    public Snapshot Published { get; private set; } = world.Observe();
+    public ClockMode Mode { get; private set; } = mode;
+    public string? Failure { get; private set; }
+    private Snapshot? recent;
+
+    // The journal shows six entries per person. Keep the full history available
+    // for replay without sending an entire night's events on every browser poll.
+    public Snapshot Recent()
+    {
+        if (recent?.Tick == Published.Tick) return recent;
+        var counts = new int[Published.People.Length];
+        var trail = new List<Incident>();
+        int remaining = counts.Length;
+        for (int i = Published.Events.Length - 1; i >= 0 && remaining > 0; i--)
+        {
+            var e = Published.Events[i];
+            int seen = ++counts[e.PersonId];
+            if (seen <= 6) trail.Add(e);
+            if (seen == 6) remaining--;
+        }
+        trail.Reverse();
+        return recent = Published with { Events = [.. trail] };
+    }
+
+    public void Advance()
+    {
+        if (Mode != ClockMode.Running || Failure != null) return;
+        world.Advance();
+        var next = world.Observe();
+        if (Write(() => store?.Save(next))) Published = next;
+    }
+
+    public void Set(ClockMode next)
+    {
+        if (Mode == next || Failure != null) return;
+        if (Write(() => store?.Record(next))) Mode = next;
+    }
+
+    private bool Write(Action commit)
+    {
+        try
+        {
+            commit();
+            return true;
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException)
+        {
+            Failure = $"Save failed after hour {Published.Tick}. Clock stopped. {ex.Message}";
+            Console.Error.WriteLine(Failure);
+            return false;
+        }
+    }
+}

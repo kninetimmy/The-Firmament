@@ -231,5 +231,5 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       place(tag, x, y - 21);
     }
   });
-  return update;
+  return { update, stop: () => app.stop() };
 }

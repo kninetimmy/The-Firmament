@@ -1,6 +1,6 @@
 namespace Firmament.Core;
 
-public sealed class World
+public sealed partial class World
 {
     public const int DemoSeed = 1407;
     public const int Hungry = 40;

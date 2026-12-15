@@ -108,7 +108,7 @@ internal static class Valley
     }
 
     // West-bank foragers know the crossing. East-bank foragers stay on their side.
-    private static bool Familiar(Cell home, Cell cell) =>
+    internal static bool Familiar(Cell home, Cell cell) =>
         cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
     private static Cell[] Neighbors(Cell cell) =>

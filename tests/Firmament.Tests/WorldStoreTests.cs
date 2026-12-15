@@ -1,0 +1,131 @@
+using System.Text.Json;
+using Firmament.Core;
+using Firmament.Host;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class WorldStoreTests : IDisposable
+{
+    private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("firmament-store-");
+    private string FileName => Path.Combine(directory.FullName, "valley.sqlite3");
+
+    public void Dispose() => directory.Delete(recursive: true);
+
+    [Theory]
+    [InlineData(false, true, 27)]
+    [InlineData(false, false, 44)]
+    [InlineData(true, true, 3)]
+    [InlineData(true, false, 46)]
+    public void ReopenReachesTheSameFutureIncludingEveryIncident(bool firstWeek, bool regrowth, int interruption)
+    {
+        var control = new World(1408, regrowth, firstWeek);
+        var original = new World(1408, regrowth, firstWeek);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(original.Observe(), ClockMode.Running);
+            var clock = new ValleyClock(original, store, ClockMode.Running);
+            for (int i = 0; i < interruption; i++)
+            {
+                control.Advance();
+                clock.Advance();
+            }
+            clock.Set(ClockMode.Paused);
+            clock.Advance();
+            Assert.Null(clock.Failure);
+        }
+
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (resumed, mode) = store.Load();
+            Assert.Equal(ClockMode.Paused, mode);
+            Assert.Equal(JsonSerializer.Serialize(control.Observe()), JsonSerializer.Serialize(resumed.Observe()));
+            var clock = new ValleyClock(resumed, store, mode);
+            clock.Set(ClockMode.Running);
+            for (int i = 0; i < 60; i++)
+            {
+                control.Advance();
+                clock.Advance();
+            }
+            clock.Set(ClockMode.Suspended);
+            Assert.Null(clock.Failure);
+            var view = clock.Recent();
+            foreach (var p in view.People)
+            {
+                var trail = clock.Published.Events.Where(e => e.PersonId == p.Id).TakeLast(6);
+                Assert.Equal(trail, view.Events.Where(e => e.PersonId == p.Id));
+            }
+        }
+
+        using var reopened = new WorldStore(FileName, create: false);
+        var (final, state) = reopened.Load();
+        Assert.Equal(ClockMode.Suspended, state);
+        Assert.Equal(JsonSerializer.Serialize(control.Observe()), JsonSerializer.Serialize(final.Observe()));
+    }
+
+    [Fact]
+    public void ASecondWriterCannotOpenOrReplaceTheWorld()
+    {
+        using var store = new WorldStore(FileName, create: true);
+        store.Initialize(new World().Observe(), ClockMode.Running);
+        Assert.Throws<IOException>(() => new WorldStore(FileName, create: true));
+        var busy = Assert.Throws<SqliteException>(() => new WorldStore(FileName, create: false));
+        Assert.Equal(5, busy.SqliteErrorCode);
+    }
+
+    [Fact]
+    public void AFailedWriteRollsBackHistoryAndStopsBeforePublishingTheTick()
+    {
+        var world = new World();
+        using (var store = new WorldStore(FileName, create: true))
+            store.Initialize(world.Observe(), ClockMode.Running);
+        Edit("""
+            CREATE TRIGGER fail_checkpoint BEFORE UPDATE ON checkpoint
+            BEGIN SELECT RAISE(ABORT, 'checkpoint refused'); END;
+            """);
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (loaded, mode) = store.Load();
+            var clock = new ValleyClock(loaded, store, mode);
+            clock.Advance();
+            Assert.Contains("checkpoint refused", clock.Failure);
+            clock.Advance();
+            Assert.Equal(0, clock.Published.Tick);
+        }
+        using var recovered = new WorldStore(FileName, create: false);
+        Assert.Equal(0, recovered.Load().World.Observe().Tick);
+    }
+
+    [Theory]
+    [InlineData("PRAGMA user_version = 999")]
+    [InlineData("DELETE FROM inputs")]
+    [InlineData("DELETE FROM history")]
+    [InlineData("UPDATE inputs SET mode = 99")]
+    [InlineData("UPDATE checkpoint SET state = CAST(json_set(CAST(state AS TEXT), '$.People[0].At.X', -5) AS BLOB)")]
+    [InlineData("UPDATE checkpoint SET state = CAST(json_set(CAST(state AS TEXT), '$.People[0].Goal.Action', 'Resting') AS BLOB)")]
+    [InlineData("UPDATE checkpoint SET state = CAST(json_set(CAST(state AS TEXT), '$.People[1].Memory[0].PatchId', 55) AS BLOB)")]
+    public void RejectedSavesArePreserved(string damage)
+    {
+        using (var store = new WorldStore(FileName, create: true))
+            store.Initialize(new World().Observe(), ClockMode.Paused);
+        Edit(damage);
+        var before = File.ReadAllBytes(FileName);
+        using (var store = new WorldStore(FileName, create: false))
+            Assert.Throws<InvalidDataException>(() => store.Load());
+        Assert.Equal(before, File.ReadAllBytes(FileName));
+    }
+
+    private void Edit(string sql)
+    {
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = FileName,
+            Pooling = false
+        }.ToString());
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+}
