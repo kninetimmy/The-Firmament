@@ -44,10 +44,12 @@ public class WorldStoreTests : IDisposable
     [InlineData(false, false, 44)]
     [InlineData(true, true, 3)]
     [InlineData(true, false, 46)]
-    public void ReopenReachesTheSameFutureIncludingEveryIncident(bool firstWeek, bool regrowth, int interruption)
+    [InlineData(false, true, 625, 1407, true)]
+    public void ReopenReachesTheSameFutureIncludingEveryIncident(bool firstWeek, bool regrowth, int interruption,
+        int seed = 1408, bool seasons = false)
     {
-        var control = new World(1408, regrowth, firstWeek);
-        var original = new World(1408, regrowth, firstWeek);
+        var control = new World(seed, regrowth, firstWeek, seasons: seasons);
+        var original = new World(seed, regrowth, firstWeek, seasons: seasons);
         using (var store = new WorldStore(FileName, create: true))
         {
             store.Initialize(original.Observe(), ClockMode.Running);

@@ -7,6 +7,88 @@ namespace Firmament.Tests;
 public class SeasonTests
 {
     [Fact]
+    public void OnlyTheRenewingFrontierFeedsTheGroupThroughWinter()
+    {
+        var renewing = new World(1407, seasons: true);
+        var finite = new World(1407, regrowth: false, seasons: true);
+        for (int hour = 1; hour <= 672; hour++)
+        {
+            renewing.Advance();
+            finite.Advance();
+        }
+
+        var spring = renewing.Observe();
+        Assert.Equal("Spring", spring.Season);
+        Assert.Equal(30, spring.People.Length);
+        var mobile = spring.People.Where(p => p.Hunger < 100).ToArray();
+        Assert.Equal(26, mobile.Length);
+        foreach (var person in mobile)
+        {
+            var winter = spring.Events.Where(e => e.PersonId == person.Id && e.Tick is >= 504 and < 672)
+                .Select(e => e.Kind);
+            Assert.Contains("Ate", winter);
+            Assert.Contains("Drank", winter);
+            Assert.Contains("Rested", winter);
+        }
+
+        var exhausted = finite.Observe();
+        Assert.Equal(30, exhausted.People.Length);
+        Assert.All(exhausted.People, p =>
+        {
+            Assert.Equal(100, p.Hunger);
+            Assert.Equal("Out of leads", p.Goal.Action);
+        });
+        // Include the wild pears discovered after the five home patches ran out.
+        Assert.Contains(exhausted.Patches, patch => !Frontier.InVale(patch.Site));
+        Assert.All(exhausted.Patches, patch =>
+        {
+            Assert.Equal(0, patch.Portions);
+            Assert.Equal(patch.Capacity, exhausted.Events.Count(e => e.Kind == "Ate" && e.PatchId == patch.Id));
+        });
+    }
+
+    [Fact]
+    public void DaraAndKiraReplanOnlyWhenTheySeeTheEmptyOrchard()
+    {
+        var world = new World(1407, seasons: true);
+        for (int hour = 1; hour <= 623; hour++) world.Advance();
+        var before = world.Observe();
+        var orchard = before.Patches.Single(p => p.Name == "Low orchard");
+        Assert.Equal(1, orchard.Portions);
+
+        world.Advance();
+        var picked = world.Observe();
+        Assert.Equal(0, picked.Patches[orchard.Id].Portions);
+        var ana = picked.People.Single(p => p.Name == "Ana");
+        Assert.Equal("Ate", ana.Goal.Action);
+        Assert.Equal(orchard.Id, ana.Goal.PatchId);
+
+        world.Advance();
+        var arrival = world.Observe();
+        var dara = arrival.People.Single(p => p.Name == "Dara");
+        var kira = arrival.People.Single(p => p.Name == "Kira");
+        Assert.Equal(dara.At, kira.At);
+        Assert.Equal(1, dara.At.Distance(orchard.Site));
+        Assert.Contains(new Sighting(orchard.Id, 4, 227), dara.Memory);
+        Assert.Contains(new Sighting(orchard.Id, 1, 533), kira.Memory);
+
+        world.Advance();
+        var after = world.Observe();
+        foreach (var traveler in new[] { dara, kira })
+        {
+            Assert.Equal(orchard.Id, traveler.Goal.PatchId);
+            Assert.Equal(before.People[traveler.Id].Goal, traveler.Goal);
+            var now = after.People[traveler.Id];
+            Assert.Contains(new Sighting(orchard.Id, 0, after.Tick), now.Memory);
+            Assert.Contains(after.Events, e => e.Tick == after.Tick && e.PersonId == traveler.Id &&
+                e.Kind == "Empty" && e.PatchId == orchard.Id);
+        }
+        Assert.Equal("Seeking Pear grove", after.People[dara.Id].Goal.Action);
+        Assert.Equal("Seeking Hill pears", after.People[kira.Id].Goal.Action);
+        Assert.NotEqual(after.People[dara.Id].At, after.People[kira.Id].At);
+    }
+
+    [Fact]
     public void SummerThirstInterruptsPiasTripToTheOrchard()
     {
         var year = new World(1407, seasons: true);
