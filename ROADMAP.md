@@ -2,13 +2,28 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Starting point:** design documents only. No implementation, benchmark or phone experiment has passed yet. The numbers below are build order, not dates when the inhabitants must discover anything.
+**Starting point:** [Alder Vale](TECHNICAL.md#run-alder-vale) is the first playable fixture. The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
 ## Tonight
 
 **Build one observable causal loop: a hungry person goes somewhere for a reason.** An understandable five minutes is worth more than a thousand years of unexplained dots.
+
+**Verified · `5c80a61` · seed `1407` · rules `valley-1`.** [Run the fixture and compare a replay](TECHNICAL.md#run-alder-vale). Four foragers share two finite patches. Watch Ana, then check Bram's trail.
+
+| Hour | Observer evidence |
+|---|---|
+| 4 | Cora and Bram both claim the final currant portion. Only Cora eats. |
+| 5 | Bram changes direction. The map shows an empty bank; Ana still remembers one portion. |
+| 9 | Ana sees the empty bank and chooses the pear grove across the ford. |
+| 21 | Ana eats. Her hunger falls from 60 to 0. |
+
+All four simulation tests passed. In Chrome, selection, follow, pan, zoom and pause/resume left the complete state and event sequence identical to headless replay at hours 5, 9 and 21. Pause held through a clock interval. After the last tab closed, the host continued from hour 22 to 25 and still matched replay.
+
+**Next gate: Genesis.** This valley starts with familiar routes and prior sightings. Food runs out; the host has no durable save. Establish survival and failure with renewable food and other needs before scaling up. The permanent world has not been founded.
+
+### Acceptance criteria
 
 1. **Establish the project.** Inspect the new repo and its instructions. Confirm C#/.NET 10, one local ASP.NET Core host and a TypeScript/PixiJS viewer, plus the initial build and test packages proposed in [the technical design](TECHNICAL.md). Adopt the repo's Git workflow. Work on a feature branch. Document the exact commands once they actually run.
 2. **Create a disposable valley.** One reproducible seed, a small top-down grid, water or rock that blocks a path, cover, two recognizable food patches and a handful of visible foragers. Begin with a tiny fixture, not the permanent universe.
@@ -144,7 +159,6 @@ Recheck the chassis, mount, cell fit and price when buying. The original indoor 
 
 | When | Decision | Working default |
 |---|---|---|
-| At bootstrap | Accept the proposed runtime and UI toolchain? | .NET 10 / C#, local web host, TypeScript / PixiJS. SQLite when durable saves land. |
 | First playable art pass | How much building front and sprite detail is enough? | Orthographic, mostly overhead. Judge one street at two zoom levels before producing assets. |
 | First extinction fixture | How far away and how much later? | Advance 1,000 years on request; rank viable distant sites. Keep the old age fully inspectable. |
 | First Aether experiments | How strong should the effect be? | A small, measurable change to one instrument's uncertainty. Tune against control runs. |

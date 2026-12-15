@@ -12,7 +12,11 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
-> **Project status: design handoff.** The scenes below illustrate what the rules should make possible. They aren't implemented features, scheduled events, or dialogue to hard-code. Start with [the first playable slice](ROADMAP.md#tonight), see [how the world works](TECHNICAL.md), or keep reading for the reason to build it.
+> **First playable valley.** [Run Alder Vale](TECHNICAL.md#run-alder-vale) or see [what passed](ROADMAP.md#tonight). The longer histories below are possible futures, not scheduled events.
+
+![At hour 9, Ana learns that the currant bank is empty and sets off toward the pears she remembers across the river.](docs/alder-vale.png)
+
+The currants ran out at hour four. It took Ana another five hours to find out.
 
 ## The deal
 

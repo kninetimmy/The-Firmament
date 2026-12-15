@@ -4,9 +4,9 @@ A civilization tries to understand the universe containing it. The owner wants t
 
 ## Pick up the thread
 
-- For the next build, scope or acceptance criteria, read [the roadmap](ROADMAP.md). In a docs-only checkout, start at **Tonight**. Inspect the tree and current milestone evidence before assuming a phase is complete.
+- For the next build, scope or acceptance criteria, read [the roadmap](ROADMAP.md). Inspect the tree and current milestone evidence before assuming a phase is complete.
 - For simulation behavior, the visual direction, examples or the project's voice, read the relevant section of [the creative brief](README.md). Examples are possible histories, never scripts.
-- For stack choices, tick ordering, persistence, privacy, external inputs or verification, use [the technical design](TECHNICAL.md). Confirm proposed toolchain choices at bootstrap. Until scaffolding exists there are no repository build or test commands; record the working commands when established.
+- For setup, build, run and checks, use [Run Alder Vale](TECHNICAL.md#run-alder-vale). Build the observer before the host. The same document covers tick ordering, persistence, privacy and external inputs.
 
 ## Keep the premise intact
 
