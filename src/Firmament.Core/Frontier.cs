@@ -10,10 +10,11 @@ public sealed class Frontier
     public const string Watching = "frontier-2";
     public const string Rules = "frontier-3";
     public const string Seasonal = "frontier-4";
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal;
+    public const string Shelters = "frontier-5";
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters;
 
     internal static Season? SeasonAt(string rules, int hour) =>
-        rules == Seasonal ? (Season)(hour / (7 * 24) % 4) : null;
+        rules is Seasonal or Shelters ? (Season)(hour / (7 * 24) % 4) : null;
 
     public const int RegionSize = 32;
     private const int OverviewSize = 128;
@@ -91,6 +92,19 @@ public sealed class Frontier
         'g' => "grassland",
         _ => "Alder Vale"
     };
+
+    internal ShelterPlot Bed(Cell site)
+    {
+        int trees = Sample(site.X, site.Y, 7);
+        var corner = (Corner)(trees % 4);
+        Corner[] forks = (trees / 4 % 3) switch
+        {
+            0 => [],
+            1 => [corner],
+            _ => [corner, (Corner)((trees + 1) % 4)]
+        };
+        return new(site, forks, 2 + Sample(site.X, site.Y, 8) % 3, false, []);
+    }
 
     internal Patch? WildFruit(Cell site, int id, bool regrowth)
     {

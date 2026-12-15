@@ -31,6 +31,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampSight[]? Sites { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ShelterLesson? Lesson { get; init; }
 }
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
 {
@@ -42,6 +45,9 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Camp[]? Camps { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ShelterPlot[]? Shelters { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Season => Frontier.SeasonAt(Rules, Tick)?.ToString();

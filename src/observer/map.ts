@@ -4,6 +4,7 @@ import { walker } from "./forager";
 import { extent, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
 import { type Camp, type Cell, element, type Frame } from "./model";
+import { drawBed } from "./shelters";
 
 function sprite(canvas: HTMLCanvasElement) {
   const texture = Texture.from(canvas);
@@ -58,6 +59,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     .stroke({ color: 0xffeb87, width: 2 });
 
   const sites = scene.addChild(new Container());
+  const beds = initial.world.shelters?.map(() => new Map<number, Sprite>());
+  element("locate-bed").onclick = () => locate(frame.world.people[selected].home);
+  function locate(site: Cell) {
+    follow(false);
+    focus = { x: center(site.x), y: center(site.y) };
+    zoom = 2;
+  }
+
   const records: ReturnType<typeof addCamp>[] = [];
   function addCamp({ site, founded, builderId }: Camp) {
     const shapes = [false, true].map((ruins) => {
@@ -68,11 +77,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     });
     const button = document.createElement("button");
     button.type = "button";
-    button.onclick = () => {
-      follow(false);
-      focus = { x: center(site.x), y: center(site.y) };
-      zoom = 2;
-    };
+    button.onclick = () => locate(site);
     const heading = document.createElement("strong");
     const origin = document.createElement("span");
     origin.textContent = `First cleared by ${initial.world.people[builderId].name} at H${founded}`;
@@ -130,6 +135,19 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
+    // Work alternates gathering and placing. Cache each visible stage so
+    // journal jumps can show the same site before the beam or roof went up.
+    frame.world.shelters?.forEach((bed, i) => {
+      const stages = beds?.[i];
+      if (!stages) return;
+      const stage = bed.parts.length * 2 + Number(bed.gathered);
+      for (const [key, shape] of stages) shape.visible = key === stage;
+      if (!stage || stages.has(stage)) return;
+      const shape = sites.addChild(sprite(drawBed(bed)));
+      shape.anchor.set(0.5);
+      shape.position.set(center(bed.site.x), center(bed.site.y));
+      stages.set(stage, shape);
+    });
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
     const campCount = frame.world.camps?.length ?? 0;

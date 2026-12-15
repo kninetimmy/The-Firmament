@@ -92,6 +92,7 @@ public sealed partial class World
         if (!saved.Events.Take(world.events.Count).SequenceEqual(world.events))
             throw new InvalidDataException("The founding observations are missing or damaged.");
         int hour = 0;
+        var lastWork = new int[world.people.Length];
         foreach (var e in saved.Events)
         {
             if (e is null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
@@ -100,6 +101,12 @@ public sealed partial class World
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
             hour = e.Tick;
+            if (e.Kind is Study or Learn or "Gathered wood" or "Set post" or "Raised beam" or "Laid roof")
+            {
+                world.RestoreShelterWork(e, lastWork[e.PersonId]);
+                lastWork[e.PersonId] = hour;
+                if (e.Kind == Learn) continue;
+            }
             if (e.Kind == "Camped" || e.CampSite != null)
                 world.RestoreCampUse(e, goals[e.PersonId]);
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
@@ -108,6 +115,7 @@ public sealed partial class World
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         world.CheckCamps(saved);
+        world.CheckShelters(saved, lastWork);
         if (!world.people.Select(p => p.Goal).SequenceEqual(goals))
             throw new InvalidDataException("Saved goals disagree with the last recorded decisions.");
         foreach (var p in world.people)
