@@ -4,6 +4,9 @@ public sealed class World
 {
     public const int DemoSeed = 1407;
     public const int Hungry = 40;
+    private const int Thirsty = 48;
+    private const int Tired = 24;
+    private const int RevisitHours = 24;
     private readonly int seed;
     private readonly string[] terrain;
     private readonly Patch[] patches;
@@ -11,24 +14,27 @@ public sealed class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    public World(int seed = DemoSeed)
+    public World(int seed = DemoSeed, bool regrowth = true)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         this.seed = seed;
         terrain = Valley.Landscape(seed);
-        patches = Valley.Food(seed);
+        patches = Valley.Food(seed, regrowth);
         people = Valley.Founders(patches);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
-    public Snapshot Observe() => new("valley-1", seed, tick, [.. terrain], [.. patches],
+    public Snapshot Observe() => new("valley-2", seed, tick, [.. terrain], [.. patches],
         people.Select(p => p with { Memory = [.. p.Memory] }).ToArray(), [.. events]);
 
     public void Advance()
     {
         tick++;
+        for (int i = 0; i < patches.Length; i++)
+            patches[i] = patches[i].Grow(tick);
+
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var plans = people.Select(Decide).ToArray();
         foreach (var plan in plans)
@@ -40,7 +46,12 @@ public sealed class World
 
     private (Person Person, int? Claim) Decide(Person previous)
     {
-        var person = previous with { Hunger = Math.Min(100, previous.Hunger + 1) };
+        var person = previous with
+        {
+            Hunger = Math.Min(100, previous.Hunger + 1),
+            Thirst = Math.Min(100, previous.Thirst + 2),
+            Fatigue = Math.Min(100, previous.Fatigue + 1)
+        };
         foreach (var patch in patches)
         {
             if (person.At.Distance(patch.Site) > 1)
@@ -48,28 +59,70 @@ public sealed class World
 
             var old = person.Memory.FirstOrDefault(m => m.PatchId == patch.Id);
             person = Remember(person, patch);
-            if (old?.Portions != patch.Portions)
+            bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
+            if (old?.Portions != patch.Portions || revisited)
             {
                 string detail = patch.Portions == 0 && old is not null
-                    ? $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
+                    ? old.Portions == 0
+                        ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
+                        : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
                     : Evidence(patch, new(patch.Id, patch.Portions, tick));
                 Record(person, patch.Portions == 0 ? "Empty" : "Saw", detail, patch.Id);
             }
         }
 
-        if (person.Hunger < Hungry)
-        {
-            if (person.At == person.Home)
-                return (SetGoal(person, "At cover", "Resting under the trees until hunger returns."), null);
+        // A starving forager can still gather within reach, but cannot start another trip.
+        if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
+            return (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
 
+        if (person.Thirst >= Thirsty && person.Hunger < 100)
+            return (SeekWater(person), null);
+        if (person.Hunger >= Hungry)
+            return SeekFood(person);
+        return (SeekCover(person), null);
+    }
+
+    private Person SeekWater(Person person)
+    {
+        var bank = Valley.ToWater(terrain, person)
+            ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
+        if (bank.Distance == 0)
+            return SetGoal(person with { Thirst = 0 }, "Drank", $"Drank at the river. Thirst fell from {person.Thirst} to 0.");
+
+        string distance = bank.Distance == 1 ? "one step" : $"{bank.Distance} steps";
+        string reason = $"Thirst reached {person.Thirst}. The nearest familiar riverbank is {distance} away.";
+        person = SetGoal(person, "Seeking water", reason);
+        return person with { At = bank.Step };
+    }
+
+    private Person SeekCover(Person person)
+    {
+        if (person.At != person.Home)
+        {
             var home = Valley.Route(terrain, person, person.Home, 0)
                 ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
-            person = SetGoal(person, "Returning to cover", "Fed for now. Walking back to familiar shelter.");
-            return (person with { At = home.Step }, null);
+            string reason = person.Fatigue >= Tired
+                ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the trees."
+                : "Food and water can wait. Walking back to familiar shelter.";
+            person = SetGoal(person, "Returning to cover", reason);
+            return person with { At = home.Step };
         }
 
-        // Only a remembered quantity can put a food patch on the list. Geography never reports stock.
-        var choice = person.Memory.Where(m => m.Portions > 0)
+        if (person.Fatigue < Tired && person.Goal.Action != "Resting")
+            return SetGoal(person, "At cover", "Awake under the trees. Food and water can wait.");
+
+        // Rest offsets this hour's effort and recovers eight more points.
+        int fatigue = Math.Max(0, person.Fatigue - 9);
+        var rested = person with { Fatigue = fatigue };
+        return fatigue == 0
+            ? SetGoal(rested, "Rested", "Woke under the trees with no fatigue.")
+            : SetGoal(rested, "Resting", $"Fatigue reached {person.Fatigue}. Sleeping at familiar cover.");
+    }
+
+    private (Person Person, int? Claim) SeekFood(Person person)
+    {
+        // An old empty sighting is a reason to check again, never evidence of new fruit.
+        var choice = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
             .Select(m => (Sight: m, Patch: patches[m.PatchId],
                 Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1)))
             .Where(c => c.Walk.HasValue)
@@ -77,12 +130,17 @@ public sealed class World
             .ThenBy(c => c.Sight.PatchId)
             .FirstOrDefault();
         if (choice.Walk is not { } walk)
-            return (SetGoal(person, "Out of leads", "Hungry, but no known food is within reach."), null);
+            return (SetGoal(person, "Waiting for fruit", "The familiar patches were empty too recently to check again."), null);
+        if (walk.Distance == 0)
+            return (person, choice.Patch.Id);
 
-        string reason = $"Hungry. {Evidence(choice.Patch, choice.Sight)} "
-            + $"Shortest known walk to food: {walk.Distance} steps.";
-        person = SetGoal(person, $"Seeking {choice.Patch.Name}", reason, choice.Patch.Id);
-        return walk.Distance == 0 ? (person, choice.Patch.Id) : (person with { At = walk.Step }, null);
+        bool checking = choice.Sight.Portions == 0;
+        string reason = checking
+            ? $"Hungry. The patch was empty at hour {choice.Sight.Tick}. A day has passed; checking for new fruit."
+            : $"Hungry. {Evidence(choice.Patch, choice.Sight)} Shortest known walk to food: {walk.Distance} steps.";
+        string action = checking ? "Checking" : "Seeking";
+        person = SetGoal(person, $"{action} {choice.Patch.Name}", reason, choice.Patch.Id);
+        return (person with { At = walk.Step }, null);
     }
 
     private void Resolve(Patch patch, Person[] claims)

@@ -4,6 +4,7 @@ using Firmament.Core;
 int seed = World.DemoSeed;
 int? ticks = null;
 bool paused = false;
+bool regrowth = true;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -11,18 +12,21 @@ for (int i = 0; i < args.Length; i++)
         case "--paused":
             paused = true;
             break;
+        case "--no-regrowth":
+            regrowth = false;
+            break;
         case "--seed" or "--ticks" when i + 1 < args.Length && int.TryParse(args[i + 1], out int n) && n >= 0:
             if (args[i] == "--seed") seed = n;
             else ticks = n;
             i++;
             break;
         default:
-            Console.Error.WriteLine("Usage: Firmament.Host [--seed N] [--ticks N | --paused] (nonnegative integers)");
+            Console.Error.WriteLine("Usage: Firmament.Host [--seed N] [--ticks N | --paused] [--no-regrowth] (nonnegative integers)");
             return 2;
     }
 }
 
-var world = new World(seed);
+var world = new World(seed, regrowth);
 if (ticks is int count)
 {
     for (int i = 0; i < count; i++)
