@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { figure, food, landscape, margin, tile } from "./art";
+import { food, landscape, margin, tile } from "./art";
+import { walker } from "./forager";
 import { extent, openFrontier } from "./frontier";
 import { type Cell, element, type Frame } from "./model";
 
@@ -57,12 +58,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
   const patches = initial.world.patches.map(addPatch);
   const walkers = initial.world.people.map((p) => {
-    const poses = [false, true].map((step) => {
-      const pose = scene.addChild(sprite(figure(p.id, step)));
-      pose.anchor.set(0.5, 0.75);
-      pose.scale.set(1.25);
-      return pose;
-    });
+    const figure = walker(p.id);
+    scene.addChild(figure.body);
     const tag = document.createElement("button");
     tag.type = "button";
     tag.className = "tag";
@@ -73,7 +70,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       select((here.find((q) => q.id > selected) ?? here[0]).id);
     };
     labels.append(tag);
-    return { poses, tag, from: p.at };
+    return { ...figure, tag, from: p.at };
   });
 
   function occupants(id: number) {
@@ -86,8 +83,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     if (next.world.tick !== frame.world.tick) {
       movedAt = performance.now();
       for (const p of next.world.people) {
-        const previous = frame.world.people[p.id].at;
-        walkers[p.id].from = next.world.tick === frame.world.tick + 1 ? previous : p.at;
+        const person = walkers[p.id];
+        person.from = next.world.tick === frame.world.tick + 1 ? frame.world.people[p.id].at : p.at;
+        person.face(person.from, p.at);
       }
     }
     frame = next;
@@ -99,11 +97,11 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       shapes[1].visible = patch.portions > 0;
       label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
     }
-    walkers.forEach(({ tag, poses }, i) => {
+    walkers.forEach(({ tag, body }, i) => {
       const others = occupants(i).length - 1;
       tag.children[0].textContent = frame.world.people[i].name + (others ? ` +${others}` : "");
       tag.setAttribute("aria-pressed", String(i === selected));
-      for (const pose of poses) pose.zIndex = i === selected ? 1 : 0;
+      body.zIndex = i === selected ? 1 : 0;
     });
   }
 
@@ -197,8 +195,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   app.ticker.maxFPS = 30;
   app.ticker.add(() => {
-    const now = performance.now();
-    const progress = Math.min(1, (now - movedAt) / (frame.tickMs * 0.7));
+    const progress = Math.min(1, (performance.now() - movedAt) / (frame.tickMs * 0.8));
     const s = scale();
     const positions = frame.world.people.map((p) => position(p.id, progress));
     if (following) focus = positions[selected];
@@ -250,15 +247,11 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       else place(label, x - tile - half, y - 32);
     }
     for (const p of frame.world.people) {
-      const { poses, tag, from } = walkers[p.id];
+      const { body, pose, tag, from } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
-      const step = moving && progress < 1 && Math.floor(now / 190) % 2 === 0;
-      for (const [index, pose] of poses.entries()) {
-        if (frontier) pose.scale.set(wide ? Math.max(1.25, 0.55 / s) : 1.25);
-        pose.visible = index === Number(step);
-        pose.position.set(x, y - Number(step));
-      }
+      pose(moving ? progress : 1, wide ? Math.max(1, 0.44 / s) : 1);
+      body.position.set(x, y);
       if (selected === p.id) ring.position.set(x, y + 5);
       tag.style.setProperty("--body", `${32 * s}px`);
       place(tag, x, y - 21);

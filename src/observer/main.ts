@@ -1,4 +1,5 @@
-import { figure, food } from "./art";
+import { food } from "./art";
+import { portrait } from "./forager";
 import { openMap } from "./map";
 import { element, type Frame } from "./model";
 
@@ -13,7 +14,7 @@ function inspect({ world }: Frame, id: number) {
   const { goal } = person;
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
-  element("portrait").replaceChildren(figure(id));
+  element("portrait").replaceChildren(portrait(id));
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
     : "Takes the shortest familiar route to food.";

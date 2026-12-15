@@ -9,16 +9,16 @@ export const extent = limit * span;
 
 // Region codes are part of frontier-1. Decorative pixels never feed the simulation.
 const colors: Record<string, [string, string, string, string]> = {
-  ".": ["#9cbf62", "#71984f", "#cad675", "Alder Vale"],
-  "=": ["#bad7af", "#779687", "#d7dbb4", "River ford"],
-  "~": ["#369caa", "#278595", "#81d6c3", "River"],
-  g: ["#aabb60", "#899e46", "#e3d678", "Grassland · Mild"],
-  f: ["#679657", "#285d44", "#8ebf58", "Woodland · Mild"],
-  p: ["#739876", "#234f49", "#73ac78", "Pine forest · Cool"],
+  ".": ["#a7bb70", "#71984f", "#cad675", "Alder Vale"],
+  "=": ["#b6cfaa", "#779687", "#d7dbb4", "River ford"],
+  "~": ["#318d94", "#296f82", "#8fcfb0", "River"],
+  g: ["#b4ba70", "#889b55", "#e3d678", "Grassland · Mild"],
+  f: ["#70965f", "#285d44", "#8ebf58", "Woodland · Mild"],
+  p: ["#789982", "#234f49", "#73ac78", "Pine forest · Cool"],
   r: ["#a1a998", "#6a7973", "#d9dbbf", "Uplands · Cold"],
   d: ["#d99757", "#ad6744", "#f5c678", "Badlands · Hot"],
   s: ["#c5b75e", "#937437", "#ecdb84", "Scrub · Hot"],
-  m: ["#72aa80", "#3d8270", "#b3cf75", "River marsh"],
+  m: ["#7eaa82", "#3d8270", "#b3cf75", "River marsh"],
 };
 
 function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[]) {
