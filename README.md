@@ -12,11 +12,11 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
-> **First playable valley.** [Run Alder Vale](TECHNICAL.md#run-alder-vale) or see [what passed](ROADMAP.md#tonight). The longer histories below are possible futures, not scheduled events.
+> **First week of Genesis.** [Run Alder Vale](TECHNICAL.md#run-alder-vale) or see [what passed](ROADMAP.md#the-first-week). The longer histories below are possible futures, not scheduled events.
 
-![At hour 9, Ana learns that the currant bank is empty and sets off toward the pears she remembers across the river.](docs/alder-vale.png)
+![At hour 44, Cora heads for the redcurrant bank. The map shows fruit, but her last sighting still says empty.](docs/cora-at-hour-44.png)
 
-The currants ran out at hour four. It took Ana another five hours to find out.
+The currants came back while Cora was asleep. She’s going to look because it’s been a while since she checked. Turn off regrowth and she makes the same trip. This time she has to cross the river for pears.
 
 ## The deal
 
