@@ -1,0 +1,25 @@
+export type Cell = { x: number; y: number };
+export type Person = {
+  id: number;
+  name: string;
+  home: Cell;
+  at: Cell;
+  hunger: number;
+  goal: { action: string; reason: string; since: number; patchId: number | null };
+  memory: { patchId: number; portions: number; tick: number }[];
+};
+export type World = {
+  seed: number;
+  tick: number;
+  terrain: string[];
+  patches: { id: number; name: string; site: Cell; portions: number }[];
+  people: Person[];
+  events: { tick: number; personId: number; kind: string; detail: string }[];
+};
+export type Frame = { world: World; paused: boolean; tickMs: number };
+
+export function element(id: string) {
+  const item = document.getElementById(id);
+  if (!item) throw new Error(`Missing element: ${id}`);
+  return item;
+}

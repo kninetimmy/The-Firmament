@@ -1,0 +1,98 @@
+using System.Text.Json;
+using Firmament.Core;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class ValleyTests
+{
+    [Fact]
+    public void LastPortionGoesToOnePersonAndTheOtherReplans()
+    {
+        var world = new World();
+        for (int i = 0; i < 4; i++) world.Advance();
+        var atBank = world.Observe();
+        var claims = atBank.Events.Where(e => e.Tick == 4 && e.PatchId == 0).ToArray();
+        var won = Assert.Single(claims, e => e.Kind == "Ate");
+        var lost = Assert.Single(claims, e => e.Kind == "Missed out");
+        Assert.Equal(0, atBank.Patches[0].Portions);
+        Assert.True(atBank.People[won.PersonId].Hunger < World.Hungry);
+        Assert.True(atBank.People[lost.PersonId].Hunger >= World.Hungry);
+        Assert.Contains(atBank.People[won.PersonId].Name, lost.Detail);
+
+        world.Advance();
+        Assert.Equal(1, world.Observe().People[lost.PersonId].Goal.PatchId);
+
+        var other = new World(World.DemoSeed + 1);
+        for (int i = 0; i < 4; i++) other.Advance();
+        Assert.NotEqual(atBank.Terrain, other.Observe().Terrain);
+        Assert.Equal("Ate", other.Observe().People[lost.PersonId].Goal.Action);
+    }
+
+    [Fact]
+    public void AnaLearnsAboutDepletionOnlyWhenSheCanSeeIt()
+    {
+        var world = new World();
+        for (int i = 0; i < 5; i++) world.Advance();
+        var stale = world.Observe();
+        var ana = stale.People[0];
+        Assert.Equal(0, stale.Patches[0].Portions);
+        Assert.True(ana.At.Distance(stale.Patches[0].Site) > 1);
+        Assert.Equal(0, ana.Goal.PatchId);
+        Assert.Equal(new Sighting(0, 1, 0), ana.Memory[0]);
+        Assert.DoesNotContain(stale.People[3].Memory, m => m.PatchId == 0);
+
+        bool crossed = false;
+        for (int i = 0; i < 32; i++)
+        {
+            var before = ana;
+            world.Advance();
+            var state = world.Observe();
+            ana = state.People[0];
+            Assert.InRange(ana.At.Distance(before.At), 0, 1);
+            char tile = state.Terrain[ana.At.Y][ana.At.X];
+            Assert.NotEqual('~', tile);
+            crossed |= tile == '=';
+            if (before.Memory[0].Portions != ana.Memory[0].Portions)
+            {
+                Assert.Equal(1, before.At.Distance(state.Patches[0].Site));
+                Assert.Equal(1, ana.Goal.PatchId);
+                Assert.Contains(state.Events, e => e.Tick == state.Tick && e.PersonId == ana.Id && e.Kind == "Empty");
+            }
+            if (ana.Goal.Action == "Ate") break;
+        }
+        Assert.True(crossed);
+        Assert.Equal(0, ana.Memory[0].Portions);
+        Assert.Equal("Ate", ana.Goal.Action);
+        Assert.True(ana.Hunger < World.Hungry);
+    }
+
+    [Fact]
+    public void ReadingOrEditingSnapshotsCannotChangeTheFuture()
+    {
+        var watched = new World();
+        var alone = new World();
+        for (int i = 0; i < 120; i++)
+        {
+            var view = watched.Observe();
+            view.People[0].Memory[0] = new(0, 999, i);
+            view.Patches[0] = view.Patches[0] with { Portions = 999 };
+            view.Terrain[0] = "";
+            watched.Advance();
+            alone.Advance();
+        }
+        Assert.Equal(JsonSerializer.Serialize(alone.Observe()), JsonSerializer.Serialize(watched.Observe()));
+    }
+
+    [Fact]
+    public void MealsStopWhenBothPatchesRunOut()
+    {
+        var world = new World();
+        int supply = world.Observe().Patches.Sum(p => p.Portions);
+        for (int i = 0; i < 800; i++) world.Advance();
+        var exhausted = world.Observe();
+        Assert.All(exhausted.Patches, p => Assert.Equal(0, p.Portions));
+        Assert.Equal(supply, exhausted.Events.Count(e => e.Kind == "Ate"));
+        Assert.All(exhausted.People, p => Assert.Equal("Out of leads", p.Goal.Action));
+    }
+}

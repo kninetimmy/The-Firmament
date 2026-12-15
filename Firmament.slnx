@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Firmament.Core/Firmament.Core.csproj" />
+    <Project Path="src/Firmament.Host/Firmament.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Firmament.Tests/Firmament.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,231 @@
+# The Firmament · Technical design
+
+[Creative brief](README.md) · [Build order and release criteria](ROADMAP.md) · [Contributor handoff](AGENTS.md)
+
+**Design baseline.** The disposable valley is playable. The [roadmap](ROADMAP.md#tonight) records what has been demonstrated; later systems below are design targets.
+
+## Run Alder Vale
+
+From the repository root in PowerShell, use the .NET 10 SDK and Node 24 with npm. Restore from both lockfiles, then build in this order: Vite replaces the generated `wwwroot` that ASP.NET Core reads during its build.
+
+```powershell
+dotnet restore --locked-mode
+npm --prefix src/observer ci --ignore-scripts --no-fund
+npm --prefix src/observer run build
+dotnet build --no-restore -warnaserror
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
+```
+
+Open <http://127.0.0.1:5080/> and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Every launch starts fresh.
+
+Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
+
+```powershell
+dotnet test --no-build
+dotnet test --no-build --filter-method '*LastPortionGoesToOnePersonAndTheOtherReplans'
+dotnet format --verify-no-changes --no-restore
+npm --prefix src/observer run format
+npm --prefix src/observer run lint
+npm --prefix src/observer run typecheck
+dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
+```
+
+To check that watching has no effect, follow a person, zoom, then pause. Compare the complete `world` object, including the ordered event trail, with the headless run at that exact hour. In a second PowerShell terminal:
+
+```powershell
+$view = Invoke-RestMethod http://127.0.0.1:5080/api/world
+$replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks $view.world.tick
+($view.world | ConvertTo-Json -Depth 20 -Compress) -ceq ($replay | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
+```
+
+`valley-1` uses one hour per tick, 2.5 seconds per hour, and no external inputs. Seed arithmetic sets the ford, pear supply and rotating claim priority. Each tick raises hunger, refreshes sightings within one orthogonal step, then chooses the shortest familiar walk to remembered food at hunger 40 or more. Claimants spend the hour gathering instead of moving. A portion relieves up to 60 hunger. Everyone who claimed a portion learns the remaining stock; others must look for themselves.
+
+## Decisions that constrain the design
+
+- One durable universe. The PC is the first authoritative host. The phone is a physical instrument; it can become the host later. One writer owns a world at a time.
+- The world runs without an open browser, network, phone, model, human decisions or robot. Closing the viewer is different from stopping the host.
+- A person acts on local evidence. The observer can inspect the truth, a person's model of it, and why they differ. Those are different reads of the same history.
+- Start before agriculture with viable foragers. Bound what can be invented through physical rules and available actions. A technology is neither a calendar event nor a property shared by everybody.
+- Separate spontaneous phenomena, experiments, Oracle responses, intentional interventions and new ages in the record. Reopening a save never repeats an external action.
+- Original top-down pixel art. A world worth watching before an artist spends a month drawing it.
+
+## Stack and later choices
+
+| Job | Recommendation | Why it earns its place |
+|---|---|---|
+| Simulation | C# on .NET 10, ordinary portable class library | Headless execution, profiling and replay without a Windows UI dependency. Keep the core compatible with future ahead-of-time compilation. |
+| Host | One ASP.NET Core process on loopback | Runs the clock, serves local assets, owns the save, accepts observations and supplies the viewer. No hosted account or cloud server. |
+| History | SQLite with `Microsoft.Data.Sqlite`, once saves land | Local transactions, searchable records, consistent backups, simple distribution. No separate database installation. |
+| Observer | TypeScript, PixiJS, HTML/CSS; Vite for local development and static bundling | One accelerated pixel-art surface with accessible HTML inspectors and controls. Same built files served by the host. |
+| Transport | HTTP for a current snapshot, detail and history; WebSocket for live changes | A reconnect can always rebuild from a known snapshot. Start with snapshot polling if that's enough for Tonight. |
+| Verification | `dotnet test` with xUnit v3 on Microsoft Testing Platform, `dotnet format`, TypeScript, Biome and browser smoke checks | Exercise the world through public behavior. |
+| Instruments | Local import first; optional Oulu feed and PathOn phone stream | Live hardware and data can be replaced by captured observations without rewriting the science. |
+| Language | Templates first; optional local inference or approved DeepSeek Flash | Narrative quality and rare suggestions can improve without turning the simulation into a paid inference loop. |
+
+**Reference workstation:** Windows 11 Pro, Ryzen 7 5700X3D (8 cores / 16 threads), 64 GB RAM, RX 9070 XT (16 GB), 3840 × 2160 display. .NET 10 SDK, Node 24, Git and Ollama were present at design time. Ollama installation is not evidence of a running model or GPU support. No GPU compute requirement. No Mac, printer or rover expected for the desktop release.
+
+Commit changes to `packages.lock.json` and `package-lock.json` with their manifests. Prefer built-in .NET facilities over a framework for scheduling, event dispatch or dependency injection inside the simulation.
+
+## One world, two directions of information
+
+```text
+ recorded data   phone on LAN   approved feeds   deliberate acts
+       \              |               |                /
+            validate, reduce, order and record
+                            |
+                            v
+              host clock -> simulated world <--- saved state
+                            |
+                     committed tick
+                    /              \
+      checkpoints + history       read-only observations
+                  |                 /                  \
+             offline replay   map and inspector    chronicle
+```
+
+A model that describes a recorded council vote is downstream. A model that offers a possible explanation to a researcher is an outside input. Only the latter needs to be admitted to the simulation, and its accepted content is recorded before it can affect a decision.
+
+### Start small
+
+```text
+src/Firmament.Core/       Rules, state, decisions, time and read projections
+src/Firmament.Host/       Local clock, snapshot endpoint, static files and headless runner
+src/observer/             Browser viewer, original art and inspectors
+tests/Firmament.Tests/    Behavioral scenarios and replay
+```
+
+Use one solution and one web package. A headless run is a mode of the same host. Keep integrations in the host until their complexity warrants a split. Keep saves, personal data, keys, build outputs and imported datasets outside tracked source. A clean checkout needs no private fixtures.
+
+### Interfaces that matter
+
+| Module | Small interface | Complexity inside |
+|---|---|---|
+| World | Create from seed and rules, restore, advance one tick with accepted inputs, capture a checkpoint | All causal state, stable IDs, scheduling, conflict resolution, randomness, rules and invariants |
+| Observer | Read a view at a committed tick; inspect an entity, belief or event | Zoom aggregation, redaction, knowledge as of a date, reason chains and navigation between records |
+| World store | Commit, recover, back up and read history | Transactions, input order, checkpoint versions, archive indexes and migration validation |
+| Instrument intake | Offer an observation from a named source | Validation, sampling, loss, freshness, normalization, consent and external-to-world timing |
+
+These are responsibilities, not a request for four abstraction layers. Start with concrete code. A seam earns an adapter when the same behavior has two real suppliers, such as replayed depth and a live phone. No generic RELIC runtime, scripting system or plugin loader.
+
+## The simulation contract
+
+A **tick** is one fixed increment of simulation time. Start with an hour per tick and a 365-day year as engineering defaults. These are not units the founders must know. Durations and travel consume world time. Visual interpolation makes movement smooth between committed positions.
+
+For the same initial state, rule version and ordered input record, expect the same causal state and significant events at tick N. Frame rate, window focus, redraws, pause duration, observer selection and the number of clients must not affect it.
+
+1. **Admit inputs.** Freeze the next batch in recorded tick and sequence order. No reads from devices, the wall clock, files or models inside the step.
+2. **Update conditions.** Advance season, weather, resource growth, decay and the Aether. Compute what is perceptible, including occlusion and missing samples.
+3. **Perceive and decide.** Due inhabitants read the same pre-action world, then update private memories and propose actions from capabilities they know. Plans can span ticks.
+4. **Resolve conflicts.** Allocate scarce things once. For equally valid claims use a recorded, deterministic tie-break that avoids always favoring the lowest ID. Intent cannot manufacture food or spend a resource twice.
+5. **Apply consequences.** Movement, exchanges, energy balance, illness or recovery, kinship, learning, births and deaths update in defined order. Institutions act through the people and resources they have.
+6. **Record and publish.** Save meaningful consequences and their causes. Publish only a consistent view. A failed durable commit must be visible; pause rather than claiming history was saved.
+
+Use explicit, versioned simulation randomness with saved stream states. Separate terrain, weather, decisions and tie-breaking so decorative changes don't perturb births. Stable iteration order, integer quantities for causal resources and time, and quantized external readings make comparisons practical. Rendering randomness lives in the viewer. Never use object identity, process-random hashes or unspecified collection order for a decision.
+
+**Speed and absence.** Pace the same steps faster or slower; never skip decisions to catch the viewer up. The initial policy is to advance only while the host is running and awake. When the PC sleeps, shut down cleanly if possible and resume at the last durable tick. No invented centuries from a changed system clock. Time when the viewer is closed counts normally. Log the actual tick at which each real observation enters; a faster live run may receive different inputs. Exact replay uses the recorded sequence.
+
+## People, evidence and discovery
+
+Use data with stable identities rather than UI objects. Introduce records as their first behaviors land.
+
+| Record | Minimum information worth preserving |
+|---|---|
+| Place | Terrain and water, accessible resources, occupancy, season, traces of use, remaining structures |
+| Person | Identity, birth/age, kin, location, health and needs, preferences, intent, learned methods, significant memories |
+| Decision | Perceived need, known alternatives, blocking condition, chosen intent, outcome, causes |
+| Claim | Holder, proposition, confidence, date, origin, supporting and conflicting evidence |
+| Institution | Members and rules, authority, assets and obligations, records, decisions and succession |
+| Observation | Instrument, location or sample cell, measured value, error or confidence, time, viewpoint, provenance |
+| Experiment | Question, competing predictions, action and resource cost, new observation, result, revision and witnesses |
+| Artifact | Maker, medium, contents, place, durability, custody and whether the finder can interpret it |
+
+Keep three distinct perspectives:
+
+1. **World fact:** there were two portions of food at the west bank at dawn.
+2. **Belief:** Ana remembers four portions from yesterday. Ben has never been there.
+3. **Observer evidence:** the record links yesterday's sighting, an intervening harvest, Ana's trip and the moment she revises her belief.
+
+A pathfinder may check physical collisions. It must not quietly reveal unseen food, undiscovered shortcuts or distant hazards to the person choosing a goal. A document seen by the observer does not enter a character's memory.
+
+**Choice.** Generate feasible actions from needs, remembered targets, skills and nearby signals. Score expected relief against travel, time, risk, obligations and personality. Keep a useful commitment until circumstances change. Store an explanation when the choice changes significantly; don't serialize a full score table every hour for every citizen. “Went west because she remembers fruit and the stream is closer” is a useful answer. “AI chose action 7” isn't.
+
+**Transmission.** Watching, demonstrating, teaching, talking, reading and independent experiments are actions with reach, cost and prerequisites. An oral method can disappear with its last practitioner. An inscription can survive unread. A law needs people who remember, fund and enforce it. Derive towns, influence, trade and collective beliefs from local evidence.
+
+**Research.** Start with one testable relationship, such as depletion and regrowth of a food patch. Give an observer a way to compare intervals, propose two competing explanations, predict an unseen outcome, revisit, and revise. A failed prediction counts. Later reuse the loop for Aether signal quality and depth. Capabilities come from demonstrated practice and evidence, not from a date, a model's prose, or an observer's omniscient state.
+
+## Durable time and the right to get things wrong
+
+Keep one authoritative live state and a **checkpoint plus journal** design. Three different kinds of records serve different readers:
+
+- **Checkpoint:** world ID, age ID, tick, seed, generator and rules versions, random states, terrain, living population, institutions, beliefs, relationships, artifacts, pending work and input cursor. Everything needed to resume; no window state required.
+- **Input journal:** the exact ordered external data used after reduction, including source changes, gaps, accepted Oracle suggestions, interventions and new-age choices. Never depend on a live feed still existing at replay time.
+- **Chronicle:** indexed births, deaths, migrations, discoveries, disputes, evidence and links to people and places. Preserve significant personal histories after death. A chronicle is not a substitute for the checkpoint.
+
+Persist advancing tick information and journal entries transactionally. Restore the last complete compatible checkpoint and replay through the last committed tick without duplicating events or sending external requests. Keep pending work identifiable across a crash. Start with straightforward checkpointing; measure its cost before adding incremental storage. Bound visual samples and transient diagnostics; retain the causal inputs required by the replay promise.
+
+Validate versions, references, lengths, IDs and state invariants on load. Preserve a damaged or unknown save and tell the observer exactly why it cannot be opened. No silent reset. Use a consistent SQLite backup, verify restoration on a copy, and keep the original until a migration is proven. A changed ruleset needs an explicit transition; archive the compatible rules and save or define a tested migration. Do not promise that different scientific laws replay old inputs identically.
+
+### Extinction is a state, not an exception
+
+When no living inhabitants remain, let ecology and decay continue and mark the end of the age once. Only then offer **Begin a New Age**. Default proposal:
+
+1. Preserve a recoverable pre-transition checkpoint. Record the requested interval and chosen deterministic placement criteria.
+2. Advance 1,000 additional world years without quietly creating a population. Measure the cost; optimize uninhabited periods only after proving equivalence to ordinary aging.
+3. Rank habitable sites by viability and distance from former population centers. Prefer a distant region with water, food and cover. If there is no viable location, explain why and allow continued aging. Do not regenerate the map or overwrite the previous age.
+4. Found a new group with fresh IDs and minimal local knowledge. Keep the same world ID, continuous clock, prior lives and surviving ruins. Commit the transition once. Interruption and retry must not double-age or double-found.
+
+Physical evidence can cross ages; collective knowledge cannot teleport across them. Verify that a newcomer can encounter and misinterpret a ruined observatory without already knowing its builders.
+
+## The observer and the overhead map
+
+Receive a versioned snapshot with world ID and tick, then ordered visual updates. If a client falls behind, drop obsolete visual frames and refresh the view. Never drop history or stall the simulation for a disconnected tab. Query details only when requested. Present playback controls separately from the one narrow path for deliberate, recorded intervention.
+
+- Orthographic, north-up map. Start with square tiles, integer-aligned pixels, nearest-neighbor scaling and small authored silhouettes. No isometric transforms. Use a shallow visible building front, layered roofs and readable entrances.
+- World, region, town and person views share coordinates. Preserve the point under the cursor across zooms. Use aggregation and visible chunks rather than drawing a citizen sprite across an entire continent.
+- Movement is interpolated from committed states. Travel, arrivals and construction are decided by the core. A crowd graphic is never a second population model.
+- Use HTML for scalable text, keyboard controls, search, inspector and chronicle. Put the camera on the map, not on a grid of dashboard cards. Provide a quiet view and non-color indicators for uncertainty and selection.
+- First art budget: water, grass, trees, a distinctive food patch, a sheltering feature, a person with a direction cue and a selection ring. Prove the path is legible before adding seasonal variants.
+
+## Evidence from outside the world
+
+Record source identity, mode (synthetic, replayed, live), source timestamp where available, reception sequence, assigned world tick, quality, units and the accepted reduced value. Mark gaps explicitly. Invalid readings do not turn into zeros. While paused, avoid an unbounded queue; resume with a fresh observation and mark the elapsed gap. External work must never block a tick.
+
+### Aether
+
+Start with a small, deterministic synthetic signal for tests. Later import a local [CosmicWatch recording](https://github.com/spenceraxani/CosmicWatch-Desktop-Muon-Detector-v3X/tree/main/Data/ExampleData) and reduce event timing into documented windows. The stream contains detector events, not individually certified cosmic particles. Label any loop or end of recording. Respect the [project's terms](https://github.com/spenceraxani/CosmicWatch-Desktop-Muon-Detector-v3X); use original synthetic fixtures in the repo rather than redistributing the recording.
+
+The [Oulu station](https://cosmicrays.oulu.fi/) publishes a slower, preliminary neutron-monitor rate updated about every five minutes. Verify the actual data interface, permitted use, attribution, timestamps and missing-data conventions before enabling retrieval. Cache accepted observations; distinguish stale or unavailable from an observed drop. Offline operation uses an explicit recorded or synthetic mode.
+
+Combine a bounded slow deviation from baseline with fine variations from the event windows. Start with **one effect**: change the error range of an instrument during an existing experiment. Log both the field and measured result. Only introduce other effects when inhabitants can isolate and test them. A live high reading alone never causes a discovery.
+
+### Monolith
+
+First prove a synthetic room with an occluder and two known viewpoints. Then try the free [Record3DStream – PathOn iOS app](https://apps.apple.com/us/app/record3dstream-pathon/id6761314229) and its [documented SDK and protocol](https://github.com/PathOn-AI/PathOnRoboticsOSS/tree/main/software/iphone_sensor_suite/Record3DStream/sdk). These are candidate tools, not a verified connection to this phone. A short-lived Python viewer is a diagnostic option, not a permanent requirement.
+
+The documented stream provides depth in meters, pose, calibration, RGB and, with the appropriate protocol, confidence and motion data. A Windows reader can use the local Wi-Fi connection while the phone app is active. Verify orientation, range, unit scale, tracking stability, temperature, foreground operation and reconnect behavior on the actual device. No custom iOS build is required for this experiment.
+
+Process locally. Discard color by default, reduce valid depth patches to modest grids, and retain only the samples needed for history. Reject bad sizes, incomplete frames, low confidence and implausible readings. Mark tracking resets as a new reference frame; do not treat them as evidence that the universe moved. Keep sensor access on a trusted local link, separate from the viewer. If the phone disappears, their instrument loses observations; society goes on.
+
+Expose a noisy return, then a few cells, then a progressively sampled map as instruments improve. Keep the truth, instrument reading and scientific interpretation separate. A stationary instrument cannot see around the mug. A new viewpoint must come from a genuine move or a labeled fixture. Charging and atmospheric pressure need separately verified inputs; don't assume the camera stream includes them.
+
+### Oracle, Library and first contact
+
+The core decides whether an attempt is eligible using known ideas, effort, opportunity, prior attempts and a rarity budget. Repeated prayers cannot manufacture unlimited attempts. Silence costs no network call. The offline path can remain silent or use an authored hint. A reply becomes an attributed, fallible claim; practice still requires evidence.
+
+For an approved pilot, [DeepSeek's model and pricing page](https://api-docs.deepseek.com/quick_start/pricing/) listed `deepseek-flash` for V4.1 Flash at design time. Verify mapping and cost again before use. Limit requests, billable tokens and spending independently. Keep credentials in the host's protected configuration, outside files committed to Git. Send only constructed in-world context. Never send raw images, a local file path, personal data or the answer to a hidden experiment. Validate model output as data. No model-driven tools, commands, motor control or direct state changes. Record accepted suggestions; cache optional narrative separately. A timeout means no response, not a frozen world.
+
+The Library starts as a tiny curated offline collection with source, rights, concept prerequisites and fragments. Add an archive reader only when content volume demands it. A recovered diagram, its interpretation and a tested method have different IDs. Generated reports can express conflicting beliefs; the observer must be able to find the real event behind each claimed vote, finding or expenditure.
+
+For contact, separate evidence of structure, agency and responsiveness. Log a challenge and its success criteria **before** observing a response. Include negative trials and chance baselines. Keep real external replies distinct from an Oracle answer or a self-generated echo. Silence is a complete outcome.
+
+## Later physical hosts
+
+**ARES:** a [Waveshare WAVE ROVER](https://www.waveshare.com/wiki/WAVE_ROVER) is an indoor candidate, not a purchase requirement. It accepts network commands but lacks wheel encoders. Use measured viewpoints, not promises of exact distance. Begin with an inert simulated mission queue. Apply an optional one-way delay to mission traffic, never to local stop or loss-of-control protection. Reject obsolete and replayed commands. Physical demonstrations need an attended, bounded, stair-free area and independently verified stopping behavior.
+
+**Great Migration:** keep the portable world separate from desktop paths, rendering and sensors. Test a save export containing history, outstanding work, versions and random state against an actual iOS host before switching writers. Validate memory, thermal limits, storage, native toolchain and suspension behavior. A suspended iPhone isn't a continuous background server. The desktop stays authoritative until a reversible handoff and comparable deterministic run succeed.
+
+## What to measure
+
+The founding group is 30–60. Treat 1,000–5,000 individuals as a profiling target, not a measured capacity. Tens of thousands are exploratory. Track tick duration distributions, simulated days per second, memory, bytes per simulated year, save/restore time and viewer responsiveness separately. Report seed, rules, population, duration, input mode and workstation with results. A slow run should slow down, not silently change the laws.
+
+The [roadmap](ROADMAP.md) defines the behaviors that earn each milestone. The first end-to-end comparison is cheap and decisive: same seed, same inputs, same tick, one run watched and one ignored. The histories should agree.

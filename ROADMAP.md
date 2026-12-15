@@ -1,0 +1,169 @@
+# The Firmament · From the first hungry person to first contact
+
+[Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
+
+**Starting point:** [Alder Vale](TECHNICAL.md#run-alder-vale) is the first playable fixture. The numbers below are build order, not dates when the inhabitants must discover anything.
+
+**Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
+
+## Tonight
+
+**Build one observable causal loop: a hungry person goes somewhere for a reason.** An understandable five minutes is worth more than a thousand years of unexplained dots.
+
+**Verified · `5c80a61` · seed `1407` · rules `valley-1`.** [Run the fixture and compare a replay](TECHNICAL.md#run-alder-vale). Four foragers share two finite patches. Watch Ana, then check Bram's trail.
+
+| Hour | Observer evidence |
+|---|---|
+| 4 | Cora and Bram both claim the final currant portion. Only Cora eats. |
+| 5 | Bram changes direction. The map shows an empty bank; Ana still remembers one portion. |
+| 9 | Ana sees the empty bank and chooses the pear grove across the ford. |
+| 21 | Ana eats. Her hunger falls from 60 to 0. |
+
+All four simulation tests passed. In Chrome, selection, follow, pan, zoom and pause/resume left the complete state and event sequence identical to headless replay at hours 5, 9 and 21. Pause held through a clock interval. After the last tab closed, the host continued from hour 22 to 25 and still matched replay.
+
+**Next gate: Genesis.** This valley starts with familiar routes and prior sightings. Food runs out; the host has no durable save. Establish survival and failure with renewable food and other needs before scaling up. The permanent world has not been founded.
+
+### Acceptance criteria
+
+1. **Establish the project.** Inspect the new repo and its instructions. Confirm C#/.NET 10, one local ASP.NET Core host and a TypeScript/PixiJS viewer, plus the initial build and test packages proposed in [the technical design](TECHNICAL.md). Adopt the repo's Git workflow. Work on a feature branch. Document the exact commands once they actually run.
+2. **Create a disposable valley.** One reproducible seed, a small top-down grid, water or rock that blocks a path, cover, two recognizable food patches and a handful of visible foragers. Begin with a tiny fixture, not the permanent universe.
+3. **Make one decision matter.** Hunger rises. A person perceives nearby food, remembers a patch, chooses a reachable target, travels, takes a finite portion, eats and recovers. If the patch is empty they learn that and reconsider. Two people cannot both eat the last portion.
+4. **Watch it.** Serve one page from the local host. Draw original, readable placeholder shapes with distinct silhouettes. Pan, zoom, pause, resume and select a person. Show their goal, remembered evidence, outcome and a short event trail. No order-giving controls.
+5. **Prove it.** Run the same fixture to the same tick headlessly and while selecting, following and zooming. Compare causal state and significant events. Exercise the last-portion conflict and a stale memory. Show the owner the resulting behavior in the browser.
+6. **Leave a clean handoff.** Record the verified run, build, test, single-test, formatting, lint and type-check commands that exist, where to open the viewer, the demonstration seed, results and the next unfinished gate. Commit the coherent slice under the repo's instructions.
+
+**Tonight is successful when:** pointing at a moving person and asking “Why is she going there?” produces a true, comprehensible answer, and watching does not change it. If time runs short, finish and verify the headless choice before expanding the interface.
+
+**Deliberately later:** long-lived saves, polished art, government, model calls, sensor integration, an iPhone build, platform architecture and robotics. Don't make the first person's dinner depend on any of them.
+
+## How to move through the plan
+
+For each milestone, choose one new thing the inhabitants can do. Give it a physical or social cost. Show the observer why it happened. Construct a case where it fails. Verify both paths without waiting for a lucky live event. Extend the permanent save contract once persistence exists.
+
+Keep a short record alongside the milestone when it passes: commit, seed or fixture, rules version, observation, verification and known limits. A scene described in the README is inspiration. Its exact occurrence is never a required assertion. Expand this plan into issues only as the work approaches.
+
+### 0 · The laws of nature
+
+**Question:** Can a day unfold the same way when no one is looking?
+
+- Establish stable identities, seeded terrain, fixed time, ordered actions, scarce resources, a headless runner and the first read-only view. Tonight spans this and the first small part of Genesis.
+- Separate visual animation from causal movement. Define the chosen time units, input ordering and canonical state comparison.
+- **Exit:** two equal runs agree through a contested resource. Changing the seed changes a meaningful starting condition. Pausing suspends ticks. The host continues when the viewer disconnects.
+
+### 1 · Genesis
+
+**Question:** Can a founding group live in a world that owes it nothing?
+
+- Expand to 30–60 viable foragers. Add hunger, water, rest, local hazards, seasons, regrowth, personal memory, individual differences and the ability to learn by watching.
+- Establish world, region, town and person zoom thresholds, even while an empty town layer has little to show. Keep the palette legible at the owner's 4K resolution and at ordinary desktop sizes.
+- Add the first durable checkpoint, ordered input journal and inspectable history. Give the observer follow, search, pace controls and a way back to significant events.
+- **Exit:** show survival and failure under different documented conditions. A person can seek a patch that has since been exhausted and change course on arrival. An interruption and restore reach the same future as an uninterrupted run. No one has to point out lunch.
+
+### 2 · The first settlement
+
+**Question:** Can a place and a practice outlive their founders?
+
+- Add age, kinship, caregiving, births, deaths, exchange, repeated gathering places, shared work and durable traces of use. Let a practical method spread through observation or teaching.
+- Introduce fire, simple tools, shelter and storage as attainable practices with distinct prerequisites. Test the gap between finding something and reliably reproducing it.
+- Introduce physical decay, extinction handling and **Begin a New Age**. Exercise the transition on a small fixture before attempting a thousand-year run.
+- **Exit:** follow a method across generations, demonstrate its loss when transmission fails, and show a settlement arising from behavior. In an extinction fixture, age the same landscape 1,000 years, retain a surviving ruin and its original record, and establish distant founders who know nothing about it. A retry cannot create two new ages.
+
+### 3 · Civilization
+
+**Question:** Can people create an institution powerful enough to make a terrible decision?
+
+- Give groups stores, obligations and resource disputes. Let them adopt rules, select representatives, fund work, trade, split or fail. Add cultural memory, faith, notation and writing as these become possible.
+- Build the first inspectable civic artifact from actual causes: a decision, who supported it, what it cost, what changed and who recorded it. Follow a family and a public building through time.
+- Add the switch between physical truth and a person's or group's knowledge. Reveal only what that group has learned, including inaccuracies.
+- **Exit:** a council can reject a useful proposal for an understandable reason. Its records match the real allocation. Two groups can disagree. A practice can survive a change of leadership or die with an institution. None of this requires generated prose.
+
+### 4 · The Aether
+
+**Question:** Can a measurable outside influence matter without handing out miracles?
+
+- Give the field a synthetic source from tick zero of relevant worlds. Add local recording import, then a separately enabled live observatory adapter after data-use and freshness checks.
+- Give the first instrument a measurable, bounded variation in accuracy. Show provenance and source gaps in an observer-only view. Support replay at a different viewing speed.
+- **Exit:** compare equal starting conditions under two known signal histories. A reading differs for a documented reason. No field value grants knowledge on its own. A recorded live session replays offline. Stale data remain identifiable.
+
+### 5 · The Monolith
+
+**Question:** Can the phone be part of the world while sitting perfectly still?
+
+- Give the world one unexplained rectangular formation. Build a synthetic depth scene with a near object hiding a farther one. Let a crude instrument return a noisy sample and a better survey recover a partial grid.
+- Validate the proposed free PathOn app on the actual iPhone and Windows machine. Check orientation, distance scale, connection loss, tracking resets, long-session stability and the phone's power and heat behavior. Keep room data local.
+- Run the **six-inch experiment** below. Allow the observer to compare the instrument's map with the real measured field. Their names for either are theirs to invent.
+- **Exit:** stationary measurements are stable enough to be useful. A real changed viewpoint reveals previously unavailable evidence. Reconnection alone doesn't create a celestial event. Unplugging the instrument cannot halt the world. A fixture proves the software path; it does not count as a verified phone.
+
+### 6 · Enlightenment
+
+**Question:** Can someone be wrong, do science and change their mind?
+
+- Build a reusable sequence of question, competing explanations, prediction, due observation, comparison, revision and transmission. Begin with regrowth, then Aether readings and the Monolith.
+- Let researchers choose how to spend labor and materials. They can compare sample positions, request repeat measurements, disagree about interpretations, publish, lose funding and inherit unfinished work.
+- **Exit:** in controlled scenarios a supported explanation predicts fresh observations better than a rival, and counterevidence can lower confidence. Show a replication, a failed idea, a lost result and an independent rediscovery. No date-based unlocks. No model required.
+
+### 7 · The Oracle and the Great Library
+
+**Question:** Can an outside idea enter history without becoming an unquestionable fact?
+
+- Introduce rare, autonomous attempts: prayer, ritual, scholarship or a technical method. Use silence and local authored suggestions first. Add a curated offline archive with prerequisites and intelligible fragments.
+- Only after explicit opt-in, evaluate local inference and DeepSeek Flash with bounded cost and fictional context. Keep the world viable without either. Separate atmospheric writing from causal suggestions.
+- **Exit:** follow one idea from question through reception, interpretation, test and acceptance or rejection. The wrong person cannot read a diagram by virtue of its existence. Silence, outage, malformed replies and exhausted budget are playable. Replaying makes zero calls.
+
+### 8 · First contact and the first expedition
+
+**Question:** Can a civilization discover a reason to explore beyond its world?
+
+- Let observations motivate theories of geometry, independent motion and possible intelligence. Add signal experiments, controls and competing explanations. No proof of a listener from a single coincidence.
+- Let a group plan an expedition within the stationary field, identify unknown space behind an obstruction, and decide whether to seek a new viewpoint. It can fund, reject or indefinitely postpone the proposal.
+- Add opt-in direct intervention with a permanent record. Keep a deliberate message separate from chance, the Aether, an Oracle answer or an ordinary change in the room.
+- **Exit:** demonstrate an autonomous chain from observation to a reasoned request for another vantage point, and a valid run in which nobody responds. An unsupported contact claim can fail. A rare intentional response can be received, misread or ignored. Neither course requires piloting the people.
+
+## The six-inch experiment
+
+This is the signature end-to-end test. Start with synthetic depth so it can be repeated. Repeat with a real phone before claiming the physical experience works.
+
+1. Arrange a foreground mug, book or chair that hides part of a more distant object. Mark the first phone position. Let the survey gather enough data to identify what is known and what is hidden.
+2. Save the first map and a prediction **before** moving anything. Verify that the obscured patch really is unobserved. A confident invented surface is an error, not a discovery.
+3. Move the phone roughly six inches sideways while preserving its orientation and valid tracking. Choose geometry where the movement actually reveals something. Compare a stationary control and a disconnected/reconnected stream.
+4. A new region becomes observable. Trace the change from the measured sample through an instrument, a person's belief, a revised map and any public dispute. Separate what the researcher saw from what the observer knows.
+5. Replay the recorded reduced inputs offline. The same evidence and consequences should recur. The software must not depend on someone moving the phone again, on a model inventing excitement, or on alerting the observer for a decision.
+
+## Desktop release gate
+
+Treat these as proposed acceptance targets, not performance claims. Establish a benchmark after Genesis; revise a target explicitly when measurements warrant it. **The finish line is capability, not a guaranteed plot.**
+
+- [ ] **Autonomy:** run one eight-hour unattended session with the viewer closed and zero deliberate interventions. Record elapsed simulated time, population, causes of major changes and what can be learned on return.
+- [ ] **Variation:** run a recorded cohort of at least ten disposable seeds. Examine survival, extinction, settlement timing, mobility, knowledge loss and concentration of resources. Investigate universal collapse or a suspiciously identical timeline; don't reroll failures out of the report.
+- [ ] **Explainability:** trace a personal decision, a multigenerational practice, an institutional decision and a revised scientific belief to evidence. The observer can distinguish what happened from what people thought happened.
+- [ ] **Continuity:** demonstrate interruption, restore, backup recovery, rejection of a corrupt copy, same-world extinction and a distant new age. Verify no duplicate founding or external effects.
+- [ ] **Presentation:** move through all four zoom levels, follow an individual, inspect a historical record, switch knowledge perspectives and return to a quiet full-screen world. Explain a trip without opening debug logs.
+- [ ] **Physical link:** pass the six-inch experiment with a fixture and the actual phone. Show recorded Aether input and document live-feed verification separately. Play a disconnected session with honest source status.
+- [ ] **Scientific agency:** demonstrate refusal, failed prediction, an unanswered prayer, one interpretable Library fragment, an expedition proposal and an unanswered signal. No prescribed religion, office-chair theory or mandatory first contact.
+- [ ] **Performance:** measure the founding group and a 1,000-person scenario, then investigate 5,000. Report simulation speed, stalls, memory, save growth and recovery time. Publish a supported range rather than assuming it.
+- [ ] **Usability:** reproduce build, checks, launch and restore on a clean Windows checkout from the documented commands. Verify an offline launch after installation without a key, model or phone.
+
+Only after these checks should we designate **Genesis World 001**. Give it a stable identity, a rules version, a verified backup and a separate home from benchmark fixtures. Keep a documented way back before every format migration.
+
+## After the desktop release
+
+| Phase | Deliverable | Evidence before going farther |
+|---|---|---|
+| 9 · ARES | Indoor rover carrying the instrument. Simulated missions first; optional one-way delay from seconds to 11 minutes. | A proposal becomes a bounded mission, an observation returns and a map changes. Demonstrate immediate local stop, disconnect and stale-command rejection independently of the delay before any real expedition. |
+| 10 · The Great Migration | Transfer this exact world to a capable native iPhone host once Mac access and iOS feasibility allow it. | Prove a reversible export/import on a copy, comparable replay, single-writer handoff, suspension recovery, thermal behavior and battery use. Keep the desktop observer. |
+| 11 · Marvin | A curious, anxious physical vessel with a life of its own. | Demonstrate believable approach, hesitation and retreat in a controlled space. The inhabitants can notice the vessel's preferences without knowing its internal variables. |
+
+Recheck the chassis, mount, cell fit and price when buying. The original indoor candidate was the Waveshare WAVE ROVER with a phone clamp and a rough total budget of $145–175 before shipping. No hardware purchase belongs on the desktop critical path.
+
+## Decisions worth making later
+
+| When | Decision | Working default |
+|---|---|---|
+| First playable art pass | How much building front and sprite detail is enough? | Orthographic, mostly overhead. Judge one street at two zoom levels before producing assets. |
+| First extinction fixture | How far away and how much later? | Advance 1,000 years on request; rank viable distant sites. Keep the old age fully inspectable. |
+| First Aether experiments | How strong should the effect be? | A small, measurable change to one instrument's uncertainty. Tune against control runs. |
+| First outside connection | Which live source, terms and local retention are acceptable? | Offline fixtures first. Explicitly enable live sources. Keep the minimum replayable observations. |
+| First model pilot | Which provider, cost cap and frequency? | No paid calls by default. Value rare, consequential suggestions over chatter. |
+| Before the permanent founding | How quickly should the unattended clock run? | Compare overnight histories before choosing. Host sleep pauses time. |
+
+One thing is already settled: **a person standing beside a mysterious black rectangle should be allowed to decide that fishing is more important.**
