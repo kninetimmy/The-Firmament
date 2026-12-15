@@ -25,10 +25,24 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Lead? Lead { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ParentId { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampSight[]? Sites { get; init; }
 }
-public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null);
+public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? CampSite { get; init; }
+}
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
-    Person[] People, Incident[] Events);
+    Person[] People, Incident[] Events)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Camp[]? Camps { get; init; }
+}
 
 // A disposable fixture. Seed variation is arithmetic, with no mutable random streams.
 internal static class Valley
@@ -119,6 +133,21 @@ internal static class Valley
             Founder(28, "Dina", new(23, 14), 27, 7, 2),
             Founder(29, "Esme", new(17, 14), 10, 17, 0)
         ];
+    }
+
+    // Two adult generations in the same founding party. Kin start on the same
+    // bank, but every sighting and route still belongs to just one person.
+    internal static void LinkFamilies(Person[] founders)
+    {
+        foreach (var bank in founders.GroupBy(p => p.Home.X < 13))
+        {
+            var family = bank.ToArray();
+            for (int i = 1; i < family.Length; i += 2)
+            {
+                var child = family[i];
+                founders[child.Id] = child with { ParentId = family[i - 1].Id };
+            }
+        }
     }
 
     // West-bank foragers know the crossing. East-bank foragers stay on their side.

@@ -63,7 +63,7 @@
         </div>
         <div class="identity">
           <div id="portrait"></div>
-          <div><h2 id="name">Forager</h2><span class="role">Forager</span></div>
+          <div><h2 id="name">Forager</h2><span class="role" id="kin">Forager</span></div>
           <button type="button" id="follow" aria-pressed="false">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
             <span>Follow</span>
@@ -95,6 +95,14 @@
         </div>
         <div class="eyebrow rule">Last seen</div>
         <ul id="memory"></ul>
+        <div id="sites" hidden>
+          <div class="eyebrow rule">Remembered sites</div>
+          <ul id="sightings"></ul>
+        </div>
+        <details id="camp-records" hidden>
+          <summary>Observer’s camp records</summary>
+          <div id="camp-list"></div>
+        </details>
         <div class="eyebrow rule">Event trail</div>
         <ol id="trail"></ol>
       </aside>

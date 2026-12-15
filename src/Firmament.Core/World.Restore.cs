@@ -47,7 +47,7 @@ public sealed partial class World
             var founder = world.people[i];
             var p = saved.People[i];
             if (p is null || p.Id != i || p.Name != founder.Name || p.Home != founder.Home ||
-                p.Detour != founder.Detour || !world.ValidTrail(p) ||
+                p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||
                 p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100 ||
                 p.Goal is null || p.Memory is null || !KnownPatch(p.Goal.PatchId))
                 throw new InvalidDataException($"Invalid saved forager {i}.");
@@ -68,7 +68,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray() };
+            world.people[i] = CopyPerson(p);
         }
 
         if (seen.Count != world.patches.Length)
@@ -83,17 +83,22 @@ public sealed partial class World
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
-            if (e.Kind is not ("Saw" or "Empty") && !(world.frontier != null && e.Kind == "Entered") &&
-                !(world.rules == Frontier.Rules && e.Kind == "Watched"))
-                goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
             hour = e.Tick;
+            if (e.Kind == "Camped" || e.CampSite != null)
+                world.RestoreCampUse(e, goals[e.PersonId]);
+            if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
+                (world.rules is Frontier.Watching or Frontier.Rules && e.Kind == "Watched") ||
+                (world.rules == Frontier.Rules && e.Kind is "Saw camp" or "Found ruins")) continue;
+            goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
+        world.CheckCamps(saved);
         if (!world.people.Select(p => p.Goal).SequenceEqual(goals))
             throw new InvalidDataException("Saved goals disagree with the last recorded decisions.");
         foreach (var p in world.people)
         {
             if (p.Lead is not { } lead) continue;
-            if (world.rules != Frontier.Rules || lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
+            if (world.rules is not (Frontier.Watching or Frontier.Rules) ||
+                lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
                 lead.PersonId == p.Id || lead.Tick <= 0 || saved.Tick - lead.Tick is < 0 or >= RevisitHours ||
                 !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||
                 !Frontier.Contains(lead.To) || lead.From.Distance(lead.To) != 1 ||

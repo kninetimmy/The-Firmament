@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { food, landscape, margin, tile } from "./art";
+import { food, landscape, margin, stoneRing, tile } from "./art";
 import { walker } from "./forager";
 import { extent, openFrontier } from "./frontier";
-import { type Cell, element, type Frame } from "./model";
+import { type Camp, type Cell, element, type Frame } from "./model";
 
 function sprite(canvas: HTMLCanvasElement) {
   const texture = Texture.from(canvas);
@@ -42,6 +42,32 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     .stroke({ color: 0x794c26, width: 3 })
     .ellipse(0, 0, 15, 7)
     .stroke({ color: 0xffeb87, width: 2 });
+
+  const sites = scene.addChild(new Container());
+  const records: ReturnType<typeof addCamp>[] = [];
+  function addCamp({ site, founded, builderId }: Camp) {
+    const shapes = [false, true].map((ruins) => {
+      const stones = sites.addChild(sprite(stoneRing(ruins)));
+      stones.anchor.set(0.5);
+      stones.position.set(center(site.x), center(site.y));
+      return stones;
+    });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.onclick = () => {
+      follow(false);
+      focus = { x: center(site.x), y: center(site.y) };
+      zoom = 2;
+    };
+    const heading = document.createElement("strong");
+    const origin = document.createElement("span");
+    origin.textContent = `First cleared by ${initial.world.people[builderId].name} at H${founded}`;
+    const history = document.createElement("span");
+    button.append(heading, origin, history);
+    element("camp-list").append(button);
+    element("camp-records").hidden = false;
+    return { shapes, heading, history, button };
+  }
 
   const groves = scene.addChild(new Container());
   function addPatch(patch: Frame["world"]["patches"][number]) {
@@ -90,6 +116,23 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     frame = next;
     if (frame.paused) movedAt = -Infinity;
+    frame.world.camps?.forEach((camp, i) => {
+      const { site, lastUsed, uses, decayHours } = camp;
+      records[i] ??= addCamp(camp);
+      const { shapes, heading, history, button } = records[i];
+      const ruins = frame.world.tick - lastUsed >= decayHours;
+      shapes[0].visible = !ruins;
+      shapes[1].visible = ruins;
+      button.classList.toggle("ruin", ruins);
+      heading.textContent = `${ruins ? "Stone ring" : "Camp"} (${site.x}, ${site.y}) · Locate`;
+      const known = frame.world.people.filter((p) =>
+        p.sites?.some((s) => s.site.x === site.x && s.site.y === site.y),
+      );
+      const names = known.map((p) => p.name).join(", ");
+      history.textContent =
+        `${uses} ${uses === 1 ? "stay" : "stays"} · Last used H${lastUsed} · ` +
+        (names ? `Remembered by ${names}` : "Nobody remembers");
+    });
     for (const patch of frame.world.patches) {
       if (!patches[patch.id]) patches[patch.id] = addPatch(patch);
       const { shapes, label } = patches[patch.id];
