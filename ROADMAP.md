@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof) and [a new age after extinction](#the-stones-dina-left). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left) and [camp councils](#who-gets-the-last-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -410,6 +410,29 @@ All 120 tests passed. The hour before founding matched 671,999 ordinary empty ho
 
 **Limit:** the survey samples the planet. It can miss a suitable site. This proves continuity across an empty millennium, not survival through an inhabited one.
 
+#### Ten valleys
+
+**Measured · `97710d4` · `frontier-22` · regrowth on.** [Run the cohort](TECHNICAL.md#population-across-generations). All ten worlds died out within 122 years. The population fell from 300 to 167 at year 25, 52 at year 50 and two at year 100. At year 200 there was nobody left.
+
+| Seed | Living at 25/50/100 | Born / reached 20 / became parents | Last birth H | Deaths: hunger / age | Extinction H | First base H | Migrants | Last roofer died H | Busiest camp / all deposits | Spoiled |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1421 | 15/2/0 | 2/2/0 | 7171 | 5/27 | 56227 | 91 | 21 | 56227 | 583/3176 | 668 |
+| 1422 | 20/7/0 | 4/4/0 | 1171 | 1/33 | 56047 | 116 | 27 | 56047 | 633/4071 | 922 |
+| 1423 | 14/7/1 | 5/5/1 | 29496 | 7/28 | 81912 | 119 | 18 | 59064 | 398/2979 | 674 |
+| 1424 | 13/2/0 | 0/0/0 | — | 7/23 | 36073 | 117 | 8 | 36073 | 40/127 | 25 |
+| 1425 | 16/4/0 | 1/1/0 | 230 | 5/26 | 51974 | 121 | 12 | 51974 | 45/135 | 34 |
+| 1426 | 16/2/0 | 1/1/0 | 229 | 5/26 | 52645 | 149 | 13 | 35034 | 63/202 | 38 |
+| 1427 | 16/3/0 | 2/2/0 | 408 | 3/29 | 52056 | 117 | 20 | 52056 | 332/3570 | 866 |
+| 1428 | 20/9/0 | 5/5/0 | 1632 | 4/31 | 56923 | 122 | 20 | 56923 | 219/695 | 152 |
+| 1429 | 12/3/0 | 4/3/0 | 641 | 10/24 | 51713 | 117 | 11 | 51713 | 23/54 | 9 |
+| 1430 | 25/13/1 | 9/9/1 | 18491 | 0/39 | 68891 | 93 | 30 | 61780 | 552/3159 | 673 |
+
+**Replacement failed.** Of 33 people born after founding, 32 reached 20. Only two had children. Hunger accounted for 47 deaths and old age for 286. On `1430` every death was from age. Food grew back, but a family day requires a covered private home, enough food and water, no dependent and a free neighbouring plot. A shared camp roof does not qualify.
+
+Through year 60 on `1430`, Kit's last home roof went up at hour 8497. It lost its covering 672 hours later. Kit turned 20 at 13800. Of the first eight children, only Tess had a home roof at any point from age 20 to 40. Tess roofed the bed at 17951 and had Alba at 18491. This explains a specific missed opportunity; the cohort does not isolate each requirement's effect.
+
+Camps received 18,168 portions; 4,061 spoiled. Between eight and thirty people per world adopted a base. On `1423` the last roofer died 22,848 hours before the last resident. These are ten fixed histories, not a forecast for other rules.
+
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
@@ -420,6 +443,24 @@ All 120 tests passed. The hour before founding matched 671,999 ordinary empty ho
 - Build the first inspectable civic artifact from actual causes: a decision, who supported it, what it cost, what changed and who recorded it. Follow a family and a public building through time.
 - Add the switch between physical truth and a person's or group's knowledge. Reveal only what that group has learned, including inaccuracies.
 - **Exit:** a council can reject a useful proposal for an understandable reason. Its records match the real allocation. Two groups can disagree. A practice can survive a change of leadership or die with an institution. None of this requires generated prose.
+
+#### Who gets the last pear?
+
+**Verified · `f9ea552` and `4586644` · save format `1`.** [Compare the two rules](TECHNICAL.md#the-last-portion-and-the-vote) on seed `1427` at `(10, -9)`.
+
+| Hour | Camp reserve · `frontier-23` | Elected keeper · `frontier-24` |
+|---|---|---|
+| 232 | Gwen stocked one portion. | Gwen stocked the same portion. |
+| 233 | Gwen put away a second portion. | Gwen and Jori spent the hour voting. Both backed sharing. [Gwen became keeper](docs/keeper-233.png). |
+| 264 | Gwen stocked a portion due to spoil at 288. | Same deposit and expiry. |
+| 276 | Jori asked for the last portion. Gwen was present and had first claim. Jori's hunger reached 40. | [Gwen applied the vote](docs/council-276.png). Jori ate the portion. Hunger fell to zero. |
+| 282 | Gwen ate the stored portion. | Gwen ate from the tree. |
+
+**A motion can fail.** On `1406`, Cora had put away the only portion. The tree had one left. She expected to need her share before it spoiled. At hour 313 she voted to protect it and Dara voted to share. The tie kept contributor priority. At 320 Dara asked and Cora refused. The portion was still on the shelf.
+
+**The office can change hands.** On `1422`, Dara became keeper at `(10, -6)` at 486. The roof failed at 794, ending the agreement. By 816 the residents had elected Jori. Both meetings backed sharing.
+
+All 126 tests passed. We reopened the council world at 276 and matched the complete state and all 3,191 incidents to a headless run. Chrome followed the ruling to the vote and the original deposit. The journal also fit a 390-pixel viewport. The observer keeps this record; the residents have no written minutes.
 
 ### 4 · The Aether
 
@@ -478,7 +519,7 @@ This is the signature end-to-end test. Start with synthetic depth so it can be r
 Treat these as proposed acceptance targets, not performance claims. Establish a benchmark after Genesis; revise a target explicitly when measurements warrant it. **The finish line is capability, not a guaranteed plot.**
 
 - [ ] **Autonomy:** run one eight-hour unattended session with the viewer closed and zero deliberate interventions. Record elapsed simulated time, population, causes of major changes and what can be learned on return.
-- [ ] **Variation:** run a recorded cohort of at least ten disposable seeds. Examine survival, extinction, settlement timing, mobility, knowledge loss and concentration of resources. Investigate universal collapse or a suspiciously identical timeline; don't reroll failures out of the report.
+- [x] **Variation:** [run a recorded cohort](#ten-valleys) of at least ten disposable seeds. Examine survival, extinction, settlement timing, mobility, knowledge loss and concentration of resources. Investigate universal collapse or a suspiciously identical timeline; don't reroll failures out of the report.
 - [ ] **Explainability:** trace a personal decision, a multigenerational practice, an institutional decision and a revised scientific belief to evidence. The observer can distinguish what happened from what people thought happened.
 - [ ] **Continuity:** demonstrate interruption, restore, backup recovery, rejection of a corrupt copy, same-world extinction and a distant new age. Verify no duplicate founding or external effects.
 - [ ] **Presentation:** move through all four zoom levels, follow an individual, inspect a historical record, switch knowledge perspectives and return to a quiet full-screen world. Explain a trip without opening debug logs.

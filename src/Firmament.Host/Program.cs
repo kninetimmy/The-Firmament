@@ -24,7 +24,7 @@ try
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
-            options.RouteTeaching, options.Embers, options.CampStores, options.Ages);
+            options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -115,6 +115,10 @@ static async Task Run(Launch options, ValleyClock clock)
             World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind)));
     });
 
+    if (clock.Published.Rules == Frontier.Councils)
+        app.MapGet("/api/councils", () =>
+            Results.Ok(Published().Events.Where(e => World.IsCouncilEvent(e.Kind))));
+
     app.MapGet("/api/fire", () =>
         Results.Ok(Published().Events.Where(e => World.IsFireEvent(e.Kind))));
 
@@ -154,7 +158,7 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     }
 
-    if (clock.Published.Rules == Frontier.Ages)
+    if (Frontier.HasAges(clock.Published.Rules))
         app.MapPost("/api/ages/{age:int}/begin", (int age, HttpRequest request) =>
         {
             if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();

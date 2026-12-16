@@ -63,7 +63,7 @@ public sealed class WorldStore : IDisposable
             INSERT INTO inputs VALUES (1, 0, $mode);
             INSERT INTO checkpoint VALUES (1, $world, X'', 0, 1);
             """, ("$mode", (int)mode), ("$world", Guid.NewGuid().ToString("D")));
-        if (start.Rules == Frontier.Ages)
+        if (Frontier.HasAges(start.Rules))
             Execute(transaction, """
                 CREATE TABLE age_checkpoints (
                     hour INTEGER PRIMARY KEY, founded INTEGER NOT NULL, state BLOB NOT NULL,
@@ -85,7 +85,7 @@ public sealed class WorldStore : IDisposable
             throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
         if (next.Tick != hour + 1)
         {
-            if (next.Rules != Frontier.Ages || next.NewAges?.LastOrDefault() is not { } age ||
+            if (!Frontier.HasAges(next.Rules) || next.NewAges?.LastOrDefault() is not { } age ||
                 age.RequestedAt != hour || age.FoundedAt != next.Tick || next.Tick <= hour)
                 throw new InvalidOperationException("The checkpoint must follow the last committed hour.");
 
@@ -156,9 +156,9 @@ public sealed class WorldStore : IDisposable
         }
 
         var ages = state.NewAges ?? [];
-        if (state.Rules != Frontier.Ages && state.NewAges != null)
+        if (!Frontier.HasAges(state.Rules) && state.NewAges != null)
             throw new InvalidDataException("Unexpected new age journal.");
-        if (state.Rules == Frontier.Ages)
+        if (Frontier.HasAges(state.Rules))
         {
             command.CommandText = "SELECT hour, founded FROM age_checkpoints ORDER BY hour";
             using var reader = command.ExecuteReader();

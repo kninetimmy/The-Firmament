@@ -16,7 +16,7 @@ public sealed partial class World
             while (replay.tick < target)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (replay.rules == Frontier.Ages && replay.people.All(p => p.Dead))
+                if (Frontier.HasAges(replay.rules) && replay.people.All(p => p.Dead))
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
                 if (replay.events.Count > published.Events.Length)
@@ -48,7 +48,7 @@ public sealed partial class World
             saved.Patches[0] is null)
             throw new InvalidDataException("Invalid valley seed, hour or patch list.");
 
-        if ((saved.Rules == Frontier.Ages) != (saved.NewAges != null))
+        if (Frontier.HasAges(saved.Rules) != (saved.NewAges != null))
             throw new InvalidDataException("New age journal does not match the rules.");
         if (saved.NewAges != null)
         {

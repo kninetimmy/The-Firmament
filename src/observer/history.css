@@ -14,7 +14,17 @@
   font-size: 14px;
   font-weight: 600;
 }
-#migrations {
+.history-links:has(#councils:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#mandate {
+  text-align: left;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+#migrations,
+#councils {
   background: #275244;
   color: #fff6dd;
 }

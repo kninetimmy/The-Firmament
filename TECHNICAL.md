@@ -509,6 +509,35 @@ At <http://127.0.0.1:51927/>, open the field journal. The world can stay empty o
 - **Time.** A year is 672 hours. Advance the first empty year normally. By then stores have spoiled, fires are cold, roofs have weathered and regrowing patches have filled. The rest of the interval changes only the clock under these rules. Revisit any intervening hour through `/api/history/{hour}`.
 - **Recovery.** `POST /api/ages/1/begin` with `X-Observer: clock` names the age that ended. A living population or stale age returns `409`. The new-age journal records extinction, request and founding hours, bank and first founder ID. Named worlds archive the prior checkpoint and both journal cursors in `age_checkpoints` in the same transaction as the new checkpoint. One history batch spans the interval, retaining the actual hour of each incident. Reopening replays the recorded transitions and checks the full state and history. This can take longer as inhabited history grows.
 
+### Population across generations
+
+Run the fixed cohort from the repository root with the .NET 10 SDK:
+
+```powershell
+dotnet run --file tests/MeasurePopulation.cs -c Release
+```
+
+The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founders each, regrowth on, no observer inputs and no new ages. Each runs 200 years (134,400 hours) in memory. The runner observes once at the end, then counts people alive at the closing hours of years 25, 50, 100 and 200 from recorded births and deaths. It reports the first camp adoption, distinct migrants, the last hour a roofer died, and how many deposits went to the busiest camp. Every deposited portion must be eaten, spoiled or still in stock.
+
+“20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
+
+### The last portion and the vote
+
+`--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.ReserveTests' 'Firmament.Tests.CouncilTests'
+dotnet run --project src/Firmament.Host --no-build -- --new council-1427 --councils --seed 1427 --ticks 276 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open council-1427 --port 51928
+```
+
+In the field journal at <http://127.0.0.1:51928/>, open **Camp councils**. Choose **Released portion** to visit Gwen at hour 276. Under **Current base**, the keeper link returns to the vote. The portion there links to the deposit. **Return** brings you back to the paused world. Find Jori to check who ate. For the comparison, repeat with `--reserves`, a different save name and a free port. Search **Migration journal** for **Claim refused**.
+
+- **Reserve.** A shared roof can hold three portions. Depositing still costs an hour and comes after meals. A deposit takes one portion from the real patch and leaves at least one on the tree. Each keeps its own expiry and contributor. The earliest expiry comes out first. A fallen roof spoils all remaining food.
+- **Shortage.** Requests are resolved together before new deposits. Rotate equal claims by seed, hour and camp founding time. The last portion goes to its contributor first if they still live there and are present. If they don't ask, it stays put. A refusal costs an hour; the claimant tries another source before asking again.
+- **Council.** At a stocked camp without a keeper, at least two resident adults on site must have an hour free. Each spends that hour voting. A contributor protects the sole portion if the nearby tree is down to one or fewer and hunger is due before spoilage. Otherwise they back sharing. Each side nominates a supporter with the most portions still on the shelf, rotating ties. A strict majority opens the reserve. A tie keeps contributor priority and elects that side's nominee.
+- **Authority.** An awake, available keeper at the bed applies the vote. While absent, contributor priority applies. Death, departure from residence or loss of the roof ends the office. A new meeting can elect a successor. These are spoken decisions. `/api/councils` exposes the observer's record of ballots, rulings and office changes; people have no access to this archive.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

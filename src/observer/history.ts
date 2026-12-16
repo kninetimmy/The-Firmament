@@ -153,9 +153,10 @@ export function openJournal(
     );
   }
 
-  function migrations(world: World) {
-    show("Migration journal", "Name, day, place or reason");
-    void load<World["events"]>("/api/migrations", "Reading base decisions…", (events) => {
+  function camps(world: World, council = false) {
+    show(council ? "Camp councils" : "Migration journal", "Name, day, place or reason");
+    const path = council ? "/api/councils" : "/api/migrations";
+    void load<World["events"]>(path, "Reading camp records…", (events) => {
       const entries = events
         .filter((e) => e.tick <= world.tick)
         .reverse()
@@ -217,5 +218,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, migrations, fire };
+  return { find, history, jump, camps, fire };
 }

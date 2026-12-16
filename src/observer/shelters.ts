@@ -222,15 +222,40 @@ export function inspectBed(world: World, id: number) {
         : parts.length
           ? "Shared frame"
           : "Cleared bed";
+    const mandate = element("mandate");
+    mandate.hidden = !camp.mandate;
+    if (camp.mandate) {
+      const { keeperId, since, forSharing, against, open } = camp.mandate;
+      const keeper = world.people[keeperId];
+      const available =
+        keeper.at.x === camp.site.x &&
+        keeper.at.y === camp.site.y &&
+        !["Resting at camp", "Resting", "Out of leads"].includes(keeper.goal.action);
+      const rule = open ? "Share the last portion" : "Contributor first";
+      mandate.dataset.hour = String(since);
+      mandate.dataset.relative = String(keeperId);
+      mandate.textContent =
+        `Keeper: ${keeper.name} · H${since} · ${forSharing} for sharing, ${against} against. ` +
+        `${rule}.${available ? "" : " Keeper unavailable: contributor first."}`;
+    }
     const store = element("camp-store");
-    store.hidden = !camp.store;
-    if (camp.store) {
-      const { gathererId, food } = camp.store;
-      store.dataset.hour = String(food.packedAt);
-      store.dataset.relative = String(gathererId);
-      store.textContent =
+    const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
+    store.hidden = !stock.length && !(world.reserveCapacity && covered);
+    store.replaceChildren();
+    if (world.reserveCapacity) {
+      const count = document.createElement("strong");
+      count.textContent = `Camp reserve · ${stock.length} / ${world.reserveCapacity}`;
+      store.append(count);
+    }
+    for (const { gathererId, food } of stock) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.dataset.hour = String(food.packedAt);
+      link.dataset.relative = String(gathererId);
+      link.textContent =
         `1 shared portion · ${world.people[gathererId].name} stocked it at H${food.packedAt} · ` +
         `Spoils at H${food.spoilsAt}`;
+      store.append(link);
     }
     showWork(world, camp.shelter, "camp");
   }

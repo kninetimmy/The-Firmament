@@ -16,7 +16,7 @@ public sealed partial class World
     // A stale click must not found another group, even if the next age has also ended.
     public string? BeginNewAge(int expectedAge)
     {
-        if (rules != Frontier.Ages || expectedAge != newAges.Count + 1 || people.Any(p => !p.Dead))
+        if (!Frontier.HasAges(rules) || expectedAge != newAges.Count + 1 || people.Any(p => !p.Dead))
             return "This age has living inhabitants or a new age has already begun.";
         if (tick >= int.MaxValue - Interval) return "The clock cannot hold another 1,000 years.";
         var site = FindSettlement();

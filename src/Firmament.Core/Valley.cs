@@ -99,7 +99,10 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public NewAge[]? NewAges { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? ExtinctAt => Rules == Frontier.Ages && People.All(p => p.Dead)
+    public int? ReserveCapacity => Frontier.HasReserves(Rules) ? World.ReserveCapacity : null;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ExtinctAt => Frontier.HasAges(Rules) && People.All(p => p.Dead)
         ? People.Max(p => p.Goal.Since) : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

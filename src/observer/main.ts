@@ -96,6 +96,8 @@ function inspect({ world }: Frame, id: number) {
     "No surplus",
     "Stored food",
     "Ate stored food",
+    "Voted for keeper",
+    "Claim refused",
     "Stocked camp",
     "Ate from camp",
     "Reserved a camp share",
@@ -364,7 +366,9 @@ async function start() {
   element("history").onclick = () => journal.history(live.world, selected);
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
-  element("migrations").onclick = () => journal.migrations((past ?? live).world);
+  element("migrations").onclick = () => journal.camps((past ?? live).world);
+  element("councils").hidden = live.world.rules !== "frontier-24";
+  element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;
     const { hour, relative, meals } = event.target.dataset;

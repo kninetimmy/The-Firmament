@@ -1,0 +1,68 @@
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    internal const int ReserveCapacity = 3;
+    private const string Refused = "Claim refused";
+
+    // One request costs an hour. After a refusal, try another source before asking again.
+    private bool CanRequest(Person p) =>
+        p.Goal.Action != Refused && p.Base?.Site == p.At && camps.Single(c => c.Site == p.At).Reserve != null;
+
+    private void ResolveRequests(List<int> requests)
+    {
+        foreach (var group in requests.GroupBy(id => people[id].At))
+        {
+            int index = camps.FindIndex(c => c.Site == group.Key);
+            var camp = camps[index];
+            var stock = camp.Reserve!;
+            var waiting = group.ToList();
+            int first = (int)(((long)seed + tick + camp.Founded) % waiting.Count);
+            string? refusal = null;
+            while (waiting.Count > 0 && stock.Length > 0)
+            {
+                // The next portion to expire goes first, even across a change of season.
+                var portion = stock[0];
+                var owner = people[portion.GathererId];
+                if (stock.Length == 1 && owner.Base?.Site == camp.Site && owner.At == camp.Site &&
+                    !ShareLast(camp, portion, waiting, first))
+                {
+                    // The contributor has first refusal while still here. Leaving the
+                    // camp relinquishes the claim, not the physical portion.
+                    first = waiting.IndexOf(owner.Id);
+                    if (first < 0)
+                    {
+                        refusal = $"The last portion belongs to {owner.Name}, who stocked it at hour {portion.Food.PackedAt} and is still here.";
+                        break;
+                    }
+                }
+
+                var winner = people[waiting[first]];
+                people[winner.Id] = EatPortion(winner, camp, portion);
+                waiting.RemoveAt(first);
+                if (first == waiting.Count) first = 0;
+                stock = stock[1..];
+                camp = camp.Use(tick) with { Reserve = stock.Length == 0 ? null : stock };
+                refusal = $"{winner.Name} took the last portion, stocked by {owner.Name} at hour {portion.Food.PackedAt}.";
+            }
+            camps[index] = camp;
+            foreach (int id in waiting)
+            {
+                string detail = $"Spent an hour asking at ({camp.Site.X}, {camp.Site.Y}). {refusal} I'll look elsewhere.";
+                people[id] = SetGoal(people[id], Refused, detail, campSite: camp.Site);
+            }
+        }
+    }
+
+    private void SpoilReserve(int index, Camp camp)
+    {
+        var stock = camp.Reserve!;
+        int lost = 0;
+        while (lost < stock.Length && SpoiledAtCamp(camp, stock[lost], tick))
+        {
+            var portion = stock[lost++];
+            Record(people[portion.GathererId], CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
+        }
+        if (lost != 0) camps[index] = camp with { Reserve = lost == stock.Length ? null : stock[lost..] };
+    }
+}
