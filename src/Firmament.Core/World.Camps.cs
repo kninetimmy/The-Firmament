@@ -12,6 +12,11 @@ public record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, int Uses
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampPortion? Store { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampPortion[]? Reserve { get; init; }
+
+    internal Camp Copy() => this with { Shelter = Shelter?.Copy(), Reserve = Reserve?.ToArray() };
+
     public bool IsRuin(int hour) => hour - LastUsed >= DecayHours;
 
     internal Camp Use(int hour) => this with { LastUsed = hour, Uses = Uses + 1 };

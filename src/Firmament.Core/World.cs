@@ -31,8 +31,9 @@ public sealed partial class World
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
-        bool embers = false, bool campStores = false, bool ages = false)
-        : this(seed, regrowth, ages ? Frontier.Ages : campStores ? Frontier.CampStores : embers ? Frontier.Embers :
+        bool embers = false, bool campStores = false, bool ages = false, bool reserves = false)
+        : this(seed, regrowth, reserves ? Frontier.Reserves : ages ? Frontier.Ages :
+            campStores ? Frontier.CampStores : embers ? Frontier.Embers :
             routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
@@ -69,8 +70,8 @@ public sealed partial class World
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(CopyPerson).ToArray(), [.. events])
     {
-        NewAges = rules == Frontier.Ages ? [.. newAges] : null,
-        Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
+        NewAges = Frontier.HasAges(rules) ? [.. newAges] : null,
+        Camps = HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
@@ -100,7 +101,7 @@ public sealed partial class World
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
-        if (rules == Frontier.Ages && people.All(p => p.Dead))
+        if (Frontier.HasAges(rules) && people.All(p => p.Dead))
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
                 Record(last, "Age ended", $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
@@ -113,13 +114,14 @@ public sealed partial class World
         var partners = CanTeach ? PairForLessons() : null;
         if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
         List<int> packers = [];
+        List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
         {
             // Adults precede dependents in birth order. A child follows the
             // planned step but cannot eat a portion the adult hasn't won yet.
             var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
-            plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers);
+            plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
         }
         if (CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
@@ -131,6 +133,7 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
+        if (requests.Count > 0) ResolveRequests(requests);
         foreach (int id in packers) PackSurplus(people[id]);
         if (HasCamps) VisitCamps();
         if (Frontier.HasFamilies(rules)) WelcomeChildren();
@@ -139,7 +142,8 @@ public sealed partial class World
     private int HourlyThirst(char terrainHere) =>
         Frontier.ThirstCost(terrainHere) + (CurrentSeason == Season.Summer ? 1 : 0);
 
-    private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian, List<int> packers)
+    private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian,
+        List<int> packers, List<int> requests)
     {
         if (previous.Dead) return (previous, null);
         int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
@@ -190,6 +194,11 @@ public sealed partial class World
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
         {
             // A starving forager can eat within reach, but cannot start another trip.
+            if (Frontier.HasReserves(rules) && CanRequest(person))
+            {
+                requests.Add(person.Id);
+                return (person, null);
+            }
             if (Frontier.HasCampStores(rules) && EatAtCamp(person) is { } fed) return (fed, null);
             if (person.Provision is { StoredAt: not null } meal && (person.At == person.Home || person.Hunger < 100))
                 return (RetrieveFood(person, meal), null);

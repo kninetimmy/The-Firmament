@@ -223,14 +223,23 @@ export function inspectBed(world: World, id: number) {
           ? "Shared frame"
           : "Cleared bed";
     const store = element("camp-store");
-    store.hidden = !camp.store;
-    if (camp.store) {
-      const { gathererId, food } = camp.store;
-      store.dataset.hour = String(food.packedAt);
-      store.dataset.relative = String(gathererId);
-      store.textContent =
+    const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
+    store.hidden = !stock.length;
+    store.replaceChildren();
+    if (camp.reserve) {
+      const count = document.createElement("strong");
+      count.textContent = `Camp reserve · ${stock.length} / 3`;
+      store.append(count);
+    }
+    for (const { gathererId, food } of stock) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.dataset.hour = String(food.packedAt);
+      link.dataset.relative = String(gathererId);
+      link.textContent =
         `1 shared portion · ${world.people[gathererId].name} stocked it at H${food.packedAt} · ` +
         `Spoils at H${food.spoilsAt}`;
+      store.append(link);
     }
     showWork(world, camp.shelter, "camp");
   }

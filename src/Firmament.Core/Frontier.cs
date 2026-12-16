@@ -28,7 +28,10 @@ public sealed class Frontier
     public const string Embers = "frontier-20";
     public const string CampStores = "frontier-21";
     public const string Ages = "frontier-22";
-    public static bool HasCampStores(string rules) => rules is CampStores or Ages;
+    public const string Reserves = "frontier-23";
+    public static bool HasReserves(string rules) => rules == Reserves;
+    public static bool HasAges(string rules) => rules == Ages || HasReserves(rules);
+    public static bool HasCampStores(string rules) => rules == CampStores || HasAges(rules);
     public static bool HasEmbers(string rules) => rules == Embers || HasCampStores(rules);
     public static bool HasRouteTeaching(string rules) => rules == RouteTeaching || HasEmbers(rules);
     public static bool HasJourneys(string rules) => rules == RiverJourneys || HasRouteTeaching(rules);

@@ -14,11 +14,16 @@ export type ShelterPlot = {
     tick: number;
   }[];
 };
+type CampPortion = {
+  gathererId: number;
+  food: { patchId: number; packedAt: number; spoilsAt: number };
+};
 export type Camp = {
   site: Cell;
   shelter?: ShelterPlot;
   builderId: number;
-  store?: { gathererId: number; food: { patchId: number; packedAt: number; spoilsAt: number } };
+  store?: CampPortion;
+  reserve?: CampPortion[];
   founded: number;
   lastUsed: number;
   uses: number;
@@ -127,6 +132,7 @@ export function isPlanet(world: World) {
     "frontier-20",
     "frontier-21",
     "frontier-22",
+    "frontier-23",
   ].includes(world.rules);
 }
 

@@ -11,7 +11,7 @@ public sealed partial class World
     private const string CampLoss = "Camp food spoiled";
 
     public static bool IsCampFoodEvent(string kind) =>
-        kind is StockedCamp or CampMeal or CampShare or CampLoss;
+        kind is StockedCamp or CampMeal or CampShare or CampLoss or Refused;
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.
@@ -22,19 +22,25 @@ public sealed partial class World
             !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
             packers.Any(id => people[id].Base?.Site == home.Site)) return false;
         var camp = camps.Single(c => c.Site == home.Site);
-        return camp.Store == null && camp.Shelter!.Covered;
+        return camp.Shelter!.Covered && (Frontier.HasReserves(rules)
+            ? (camp.Reserve?.Length ?? 0) < ReserveCapacity : camp.Store == null);
     }
 
     private string Stocking(Camp camp, Provision food) =>
         $"Spent an hour picking a spare portion at {patches[food.PatchId].Name} for the shared roof " +
-        $"at ({camp.Site.X}, {camp.Site.Y}). Any resident here can eat it before hour {food.SpoilsAt}.";
+        $"at ({camp.Site.X}, {camp.Site.Y}). " + (Frontier.HasReserves(rules)
+            ? $"If it's the last portion and I'm here, I have first claim. Spoils at hour {food.SpoilsAt}."
+            : $"Any resident here can eat it before hour {food.SpoilsAt}.");
 
     private Person StockCamp(Person p, CampBase home)
     {
         int index = camps.FindIndex(c => c.Site == home.Site);
         var camp = camps[index];
         var food = new Provision(home.PatchId, tick, tick);
-        camps[index] = camp.Use(tick) with { Store = new(p.Id, food) };
+        var portion = new CampPortion(p.Id, food);
+        camps[index] = Frontier.HasReserves(rules)
+            ? camp.Use(tick) with { Reserve = [.. (camp.Reserve ?? []).Append(portion).OrderBy(s => s.Food.SpoilsAt)] }
+            : camp.Use(tick) with { Store = portion };
         return SetGoal(p, StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
     }
 
@@ -51,10 +57,15 @@ public sealed partial class World
         var camp = camps[index];
         if (camp.Store is not { } portion) return null;
         camps[index] = camp.Use(tick) with { Store = null };
+        return EatPortion(p, camp, portion);
+    }
+
+    private Person EatPortion(Person p, Camp camp, CampPortion portion)
+    {
         var (hunger, share, reserved) = DivideStoredMeal(p);
         return SetGoal(p with { Hunger = hunger }, share ? CampShare : CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
-            portion.Food.PatchId, home.Site);
+            portion.Food.PatchId, camp.Site);
     }
 
     private static bool SpoiledAtCamp(Camp camp, CampPortion portion, int hour) =>
@@ -72,6 +83,11 @@ public sealed partial class World
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
+            if (camp.Reserve != null)
+            {
+                SpoilReserve(i, camp);
+                continue;
+            }
             if (camp.Store is not { } portion || !SpoiledAtCamp(camp, portion, tick)) continue;
             Record(people[portion.GathererId], CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
             camps[i] = camp with { Store = null };
