@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle) and [reclaimed homes](#the-beam-rae-left). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left) and [multi-day timber expeditions](#two-stops-and-a-new-home). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -429,6 +429,22 @@ The adjoining plot at `(22, 21)` had no roof. Kit started with no food sightings
 All 129 tests passed. Restoring hour 8711 reproduced the repair. In Chrome the observer followed the claim to Rae’s last hour at phone width. The paused state matched headless replay through all 100,291 incidents at hour 8780.
 
 Fen had a different problem. At 8587 Fen reclaimed Gwen's bed without knowing how to make a roof. At 8604 Fen studied the beam to see how the supports worked. The claim alone taught nothing.
+
+#### Two stops and a new home
+
+**Verified · `bd15d88` · seed `1430` · `frontier-27`.** [Follow Rae's expedition](TECHNICAL.md#timber-expeditions). Rae went out to replace the roof at `(17, 18)`. The roof went up seven cells south.
+
+| Hour | What Rae did |
+|---|---|
+| 1118 | Picked one spare portion of wild pears for the road. |
+| 1123–1133 | Marked `(20, 19)`, rested beside fresh water at `(17, 19)` and walked back to the mark. |
+| 1141–1154 | Ate the packed fruit one hour before it spoiled. Rested at a second riverbank and resumed the search. |
+| 1161–1162 | Won a meal at a new grove. Three portions remained. With fresh water beside the bed, Rae left the old camp and adopted `(17, 25)`. |
+| 1163–1200 | Used the two loose boughs for posts, then set out twice from the new bed. The first pole became the beam. The second covered it. |
+
+On `1425`, Ena rested by water too. At 533 the food ran out and the search ended. Ena kept the previous base. Iris resumed the search 299 times by hour 27,300 without cutting a tree.
+
+All 132 tests passed. In Chrome at phone width, the journal led from Rae's first stop back to the packed meal. The reopened world at hour 1200 matched headless replay, including all 13,557 incidents.
 
 #### Ten valleys
 

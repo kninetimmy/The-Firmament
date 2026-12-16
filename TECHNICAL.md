@@ -559,6 +559,22 @@ For the [repair](ROADMAP.md#the-beam-rae-left), start `--inheritance --seed 1430
 - **Continuity.** The original plot anchors childhood geography, family day and lifespan. A claim redirects shelter work, rest, stored food, fire and births to the existing bed. Its parts, wood and builders stay on that plot. A novice can study the supports in person. Replacing a weathered covering takes material and time; the old beam survives.
 - **Replay.** The host checks the entire history on reopening these worlds. For long runs, use a temporary world or the cohort runner to avoid writing a checkpoint every hour.
 
+### Timber expeditions
+
+`--expeditions` selects `frontier-27`, including [reclaimed homes](#camp-births-and-reclaimed-homes). Use a fresh save name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.ExpeditionTests'
+dotnet run --project src/Firmament.Host --no-build -- --new timber-trail-1430 --expeditions --seed 1430 --ticks 1200 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open timber-trail-1430 --port 51965
+```
+
+At <http://127.0.0.1:51965/>, open **Migration journal** and search for **H1126 · Rae**. Check the marked trail and the food deadline. The departure button goes back to the old bed. **Return to paused** before looking up **H1162 · Rae**. Compare the temporary stop with the new base and [the roof at hour 1200](ROADMAP.md#two-stops-and-a-new-home).
+
+- **Leaving.** An adult builder with no dependent or provisions can set out from an uncovered bed with no wood. A spare portion within reach costs an hour and comes out of the patch after meal claims. Leave at least one portion. Without a surplus, go empty-handed.
+- **On the trail.** An interruption for water or rest marks the current cell. Walk to known fresh water. A tired traveller outside the Vale can leave a stone ring there and recover eight fatigue per hour. Retrace known steps to the mark. The food lasts less than a day on the road; eat before spoilage or cutting a pole. Hunger without provisions ends the search.
+- **Moving.** More than four cells from the starting bed, a traveller can compete for a meal at a newly sighted wild patch. Only a successful meal leads to a camp decision. The usual remaining-fruit, fresh-water and distance tests apply. A new base replaces the previous one; a rest stop alone does not. A cut pole still has to be carried back and delivered.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
