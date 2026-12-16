@@ -22,7 +22,9 @@ public sealed class Frontier
     public const string SharedCare = "frontier-14";
     public const string FoodSharing = "frontier-15";
     public const string FoodStorage = "frontier-16";
-    public static bool HasFoodSharing(string rules) => rules is FoodSharing or FoodStorage;
+    public const string FirstFire = "frontier-17";
+    public static bool HasFoodStorage(string rules) => rules is FoodStorage or FirstFire;
+    public static bool HasFoodSharing(string rules) => rules == FoodSharing || HasFoodStorage(rules);
     public static bool HasSharedCare(string rules) => rules == SharedCare || HasFoodSharing(rules);
     public static bool HasFamilies(string rules) => rules == Families || HasSharedCare(rules);
     public static bool HasTimberRules(string rules) => rules == Timber || HasFamilies(rules);

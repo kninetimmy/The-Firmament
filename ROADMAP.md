@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear) and [food storage](#three-steps-from-home). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home) and [the first fire](#the-last-bough). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -319,6 +319,23 @@ At 900, 62 portions had made it under a roof. People ate 39, including four meal
 All 100 tests passed. Chrome followed Mara's picking and storage links, her meal, Bram's loss and Zev's reserved share. The reopened world matched the complete headless state and all 9,638 incidents at 900. The earlier `frontier-15` run still matched all 9,181 incidents at the same hour.
 
 **Limit:** each adult can save one portion at their own home. Neighbours cannot take it and shared camps have no stores yet.
+
+#### The last bough
+
+**Verified · `5a27493` · seed `1429` · rules `frontier-17` · save format `1`.** [Follow the fire](TECHNICAL.md#the-first-fire). Lightning struck beside Kira's sleeping place. She slept through it.
+
+| Hour | What happened at (6, 9) |
+|---|---|
+| 37–38 | The fallen limb caught fire. Nobody had noticed. All 434 personal incidents still matched the food-storage run. |
+| 39–40 | Kira saw the smaller twigs catch. [She spent an hour adding a bough](docs/kira-fire.png). The fire would now last until 45 instead of 41. |
+| 42–47 | Jori saw the flame on the way to water. Kira added wood twice more, using the last of the three boughs available for shelter. |
+| 49–53 | Kira left for water. The fire went out. Without the fire, all three boughs were still there at 54. |
+
+Raising only Kira's thirst from 28 to 46 at hour 39 sent her for water instead. The flame went out at 41 with three boughs left. On seed `1430`, nobody even saw the fire. It burned from 26 to 30 beside Wren's plot.
+
+All 103 tests passed. Chrome followed the strike, both witnesses, Kira's first hour tending the flame and the cold ashes. The reopened world matched headless replay through all 605 incidents at hour 54. The [open-front shelters](docs/mara-mina.png) on `frontier-16` also matched replay through 9,772 incidents at 912.
+
+**Limit:** a single natural ignition. People can keep the flame alive locally. They cannot yet carry it elsewhere or start another.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

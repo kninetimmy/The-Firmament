@@ -97,6 +97,7 @@ function inspect({ world }: Frame, id: number) {
     "Stored food",
     "Ate stored food",
     "Reserved a stored share",
+    "Tended fire",
     "Missed out",
     "Drank",
     "Rested",
@@ -229,11 +230,14 @@ async function start() {
     update(frame, selected);
     inspect(frame, selected);
   }
-  const { update, follow, stop } = await openMap(live, select);
+  const { update, follow, locate, stop } = await openMap(live, select);
 
   function render() {
     const next = past ?? live;
     const { world, paused } = next;
+    const fire = element("first-fire");
+    fire.hidden = !world.fire;
+    if (world.fire) fire.textContent = world.tick < world.fire.outAt ? "First fire" : "Cold ashes";
     back.hidden = !past;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;
@@ -273,12 +277,13 @@ async function start() {
       select(id);
       follow(true);
     },
-    (world) => {
+    (world, site) => {
       if (world.seed !== live.world.seed || world.rules !== live.world.rules)
         throw new Error("The world changed. Refresh the viewer.");
       past = { ...live, world, paused: true };
       inspector.scrollTop = 0;
-      follow(true);
+      if (site) locate(site);
+      else follow(true);
       returnLabel();
       render();
     },
@@ -289,6 +294,7 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
+  element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.migrations((past ?? live).world);
   inspector.onclick = (event) => {

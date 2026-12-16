@@ -85,7 +85,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = CopyPerson(p) with { Caregiver = null };
+            world.people[i] = CopyPerson(p) with { Caregiver = null, SawFireAt = null };
         }
 
         if (seen.Count != world.patches.Length)
@@ -121,6 +121,7 @@ public sealed partial class World
                     throw new InvalidDataException($"Invalid shared bed sighting at hour {sight.Tick}.");
             }
             world.campWork.Clear();
+            world.AdvanceFire(Math.Min(next, saved.Tick));
             world.DecayShelters(Math.Min(next, saved.Tick));
             if (Frontier.HasTimberRules(world.rules)) world.WeatherRoofs(Math.Min(next, saved.Tick));
         }
@@ -159,6 +160,11 @@ public sealed partial class World
             {
                 world.RestoreFood(e, goals[e.PersonId], ref provisions[e.PersonId]);
                 if (e.Kind == Spoiled) continue;
+            }
+            if (e.Kind is SawFire or Tended)
+            {
+                world.RestoreFire(e, saved.Tick);
+                if (e.Kind == SawFire) continue;
             }
             if (e.Tree != null || e.Kind is Discover or Fell or Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
@@ -200,6 +206,8 @@ public sealed partial class World
             throw new InvalidDataException("Saved caregivers disagree with the care history.");
         if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
+        if (world.fire != saved.Fire || world.people.Any(p => p.SawFireAt != saved.People[p.Id].SawFireAt))
+            throw new InvalidDataException("The fire or its witnesses disagree with the journal.");
         foreach (var p in world.people)
             if (p.Provision != provisions[p.Id] || p.Provision is { } food &&
                 (saved.Tick >= food.SpoilsAt || food.StoredAt != null && !world.shelters![p.Id].Covered ||

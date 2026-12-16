@@ -30,8 +30,8 @@ public sealed partial class World
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
-        bool foodStorage = false)
-        : this(seed, regrowth, foodStorage ? Frontier.FoodStorage :
+        bool foodStorage = false, bool firstFire = false)
+        : this(seed, regrowth, firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
             families ? Frontier.Families : timber ? Frontier.Timber :
             lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
@@ -57,6 +57,7 @@ public sealed partial class World
         if (HasCamps) Valley.LinkFamilies(people);
         if (Frontier.HasLifetimes(rules)) SetBirthHours();
         if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
+        if (rules == Frontier.FirstFire) lightning = Strike(frontier!, people.Length);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -67,6 +68,7 @@ public sealed partial class World
     {
         Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
+        Fire = fire,
         Fellings = Frontier.HasTimberRules(rules) ? [.. fellings.Values] : null
     };
 
@@ -79,7 +81,8 @@ public sealed partial class World
         if (Frontier.HasLifetimes(rules)) EndLives();
         if (HasSharedCamps) DecayShelters(tick);
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
-        if (rules == Frontier.FoodStorage) SpoilFood();
+        if (Frontier.HasFoodStorage(rules)) SpoilFood();
+        AdvanceFire(tick);
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -145,6 +148,7 @@ public sealed partial class World
             }
         }
 
+        if (fire != null) person = NoticeFire(person);
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
@@ -167,7 +171,8 @@ public sealed partial class World
         }
         if (partner != null) return (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return (BringFood(person, load), null);
-        if (rules == Frontier.FoodStorage && CanPack(person))
+        if (fire != null && TendFire(person) is { } tending) return (tending, null);
+        if (Frontier.HasFoodStorage(rules) && CanPack(person))
         {
             packers.Add(person.Id);
             return (person, null);

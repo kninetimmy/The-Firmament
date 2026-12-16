@@ -1,8 +1,11 @@
-import { alive, element, lifeLabel, type World } from "./model";
+import { alive, type Cell, element, lifeLabel, type World } from "./model";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
 
-export function openJournal(locate: (id: number) => void, revisit: (world: World) => void) {
+export function openJournal(
+  locate: (id: number) => void,
+  revisit: (world: World, site?: Cell) => void,
+) {
   const dialog = element("lookup") as HTMLDialogElement;
   const title = element("lookup-title");
   const query = element("query") as HTMLInputElement;
@@ -119,13 +122,13 @@ export function openJournal(locate: (id: number) => void, revisit: (world: World
     }
   }
 
-  function jump(hour: number) {
+  function jump(hour: number, site?: Cell) {
     if (!dialog.open) show("Revisit an hour", "");
     element("filters").hidden = true;
     element("dismiss").focus();
     results.replaceChildren();
     void load<World>(`/api/history/${hour}`, `Replaying hour ${hour}…`, (world) => {
-      revisit(world);
+      revisit(world, site);
       dialog.close();
     });
   }
@@ -168,5 +171,44 @@ export function openJournal(locate: (id: number) => void, revisit: (world: World
     });
   }
 
-  return { find, history, jump, migrations };
+  function fire(world: World) {
+    const hearth = world.fire;
+    if (!hearth) return;
+    const { plotId, litAt, outAt, woodAtBurnout } = hearth;
+    const site = world.people[plotId].home;
+    // The selected person may not have been born when the lightning struck.
+    function visit(hour: number, id = plotId) {
+      locate(id);
+      jump(hour, site);
+    }
+    show(`First fire · (${site.x}, ${site.y})`, "");
+    void load<World["events"]>("/api/fire", "Reading the fire record…", (events) => {
+      const entries: Entry[] = [
+        {
+          title: `H${litAt} · Lightning`,
+          detail: "A fallen limb caught fire. Enough wood for four hours.",
+          choose: () => visit(litAt),
+        },
+      ];
+      for (const e of events) {
+        if (e.tick > world.tick) break;
+        entries.push({
+          title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+          detail: e.detail,
+          choose: () => visit(e.tick, e.personId),
+        });
+      }
+      if (world.tick >= outAt)
+        entries.push({
+          title: `H${outAt} · Cold ashes`,
+          detail: woodAtBurnout
+            ? "Loose wood remained, but nobody fed the last embers in time."
+            : "The last bough burned through. No loose wood remained here.",
+          choose: () => visit(outAt),
+        });
+      list(entries, world.tick);
+    });
+  }
+
+  return { find, history, jump, migrations, fire };
 }
