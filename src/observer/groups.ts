@@ -1,6 +1,6 @@
 import { tile } from "./art";
 import { circumference, longitude } from "./frontier";
-import { type Cell, element, isPlanet, type World } from "./model";
+import { alive, type Cell, element, isPlanet, type World } from "./model";
 
 type Group = {
   at: Cell;
@@ -32,6 +32,7 @@ function groupNearby(world: World, selected: number, pixels: number, distant: bo
     }
   }
   for (const p of world.people) {
+    if (!alive(p)) continue;
     const group = nearby(p.at);
     group.names.push(p.name);
     if (p.id === selected) group.selected = true;

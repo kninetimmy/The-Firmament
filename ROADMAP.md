@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank) and [shared roofs](#the-shared-roof). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped) and [finite lives](#what-zev-remembered). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -217,7 +217,27 @@ On `1709` Yara set a post at 551 and raised a beam at 559. Sela gathered the las
 
 All 73 tests passed. Chrome revisited 594, 596 and 674 in the reopened world. The state and all 6,494 incidents at 686 matched headless replay.
 
-**Next unfinished gate:** follow a practice beyond the lives of its founders. Show how it survives through teaching or observation, and how it can be lost.
+#### The hour Cora stopped
+
+**Verified · `493d443` · seed `1408` · rules `frontier-10` · save format `1`.** [Compare the lesson](TECHNICAL.md#a-deliberate-lesson). At hour 36 Cora had just drunk beside Finn's roof. At 37 they each spent an hour tracing the beam to its supports. Cora finished a roof of her own at 59. Without deliberate teaching she walked home at 37 and still had no roof at 59. Raising only Finn's thirst before the meeting sent him for water instead.
+
+On `1429`, Dara taught Ena at 37. Ena put up a roof at 62 and taught her adult child Finn at 193. Finn finished his roof at 209. Kinship alone conveyed nothing.
+
+#### What Zev remembered
+
+**Verified · `dea8d3f` · seed `1488` · rules `frontier-11` · save format `1`.** [Read both lives](TECHNICAL.md#a-lifetime-in-the-valley). Yara finished a roof at hour 35. Her adult child Zev was one step away when she showed him how it stood at 203. He put up his own at 343.
+
+At 376 Yara was too hungry to walk. [She died at 448](docs/yara-448.png). At 470 [Zev spent an hour teaching Bela](docs/zev-470.png) at his own roof. Yara's last entry was already in the journal.
+
+On `1429` Pia died of old age at 72 in hour 541. In the separate run without regrowth, the last person who knew how to build a roof was Bram. He died at 217. Cai lived until 220. There were still roofs in the valley.
+
+All 78 tests passed. Chrome followed Zev and Yara back to 203, revisited Yara's last living hour and returned to 470. The reopened state and all 4,651 incidents matched headless replay.
+
+**The quiet valley:** through day 450 on seed `1427` under `frontier-9`, six people adopted three sites. The last adoption was at hour 697. On days 351–450, 24 people ate 1,249 meals without a single scouting trip. Only Sela and Zev ate wild fruit. The other six people were too hungry to walk. With `frontier-11`, 15 were still alive at day 450 and nobody scouted in those last 100 days either.
+
+**Next question:** can a shortage of useful wood lead people to discover tools, use up a stand of trees and travel for more? Compare the same seed without that pressure. A new camp is a possible outcome.
+
+**Limit:** these are the original two adult generations. There are no births yet. The world can become empty; founding a new age is still ahead.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

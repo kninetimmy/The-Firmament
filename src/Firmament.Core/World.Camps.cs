@@ -58,7 +58,7 @@ public sealed partial class World
             };
             camps.Add(new(site, personId, hour, hour, 1, decay)
             {
-                Shelter = rules == Frontier.SharedCamps ? frontier.Bed(site) : null
+                Shelter = HasSharedCamps ? frontier.Bed(site) : null
             });
             return;
         }
@@ -79,6 +79,7 @@ public sealed partial class World
         if (camps.Count == 0) return;
         foreach (var p in people)
         {
+            if (p.Dead) continue;
             List<CampSight>? memories = null;
             foreach (var camp in camps)
             {
@@ -140,7 +141,7 @@ public sealed partial class World
             if (p.Sites.Length == 0) throw new InvalidDataException($"Empty list of camp sightings for {p.Name}.");
             foreach (var sight in p.Sites)
             {
-                if (sight == null || !seen.Add(sight.Site) || (sight.Roofed && rules != Frontier.SharedCamps) ||
+                if (sight == null || !seen.Add(sight.Site) || (sight.Roofed && !HasSharedCamps) ||
                     camps.Find(c => c.Site == sight.Site) is not { } camp ||
                     sight.Tick < camp.Founded || saved.Tick - sight.Tick is < 0 or >= RememberCampHours ||
                     p.Trail?.Any(c => c.Distance(sight.Site, Wraps) <= 1) != true ||

@@ -211,6 +211,50 @@ Open <http://127.0.0.1:51144/>, press `/` and find **Rae**. Under **Current base
 - **Return.** The food and water tests for adopting a camp still apply. A resident who remembers a finished roof can keep the bed after seeing the tree empty. Food and water trips take precedence. Seeing ruins or forgetting the roof with no remembered fruit ends the commitment. A supported roof recovers up to twelve fatigue per hour instead of eight.
 - **Decay.** Work counts as a use of the bed. When the camp falls to ruins, the frame and gathered wood are lost. The local supply does not refill. Reopening reconstructs the work from its journal and checks each remembered roof against what stood at the last sighting.
 
+### A deliberate lesson
+
+`--teaching` selects `frontier-10`. A builder at a roof they laid can spend an hour showing a novice within one step how the beam rests on its supports. Both have to be awake and below the thresholds for food, water and sleep that hour. Each gives up the hour and gains two fatigue. Pairs form in founding order before anyone moves. A student can teach in turn after building a roof.
+
+```powershell
+dotnet test --no-build --filter-class '*TeachingTests'
+foreach ($rules in '--shared-camps', '--teaching') {
+    $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed 1408 --ticks 59 | ConvertFrom-Json
+    $cora = $run.people | Where-Object name -eq Cora
+    $run.events | Where-Object { $_.personId -eq $cora.id -and $_.tick -in 37,59 } | Select-Object tick, kind, detail
+    $run.shelters[$cora.id].covered
+}
+```
+
+In the observer, find a student with `/`. Under **Shelter at home**, the lesson hour links to the demonstration. **Practiced shelter** records a deliberate exchange. **Learned shelter** means the person watched somebody finish a roof while going about their business. The journal checks both sides of a deliberate lesson on reopening.
+
+### A lifetime in the valley
+
+`--lifetimes` selects `frontier-11`, including [deliberate lessons](#a-deliberate-lesson). The two original generations are adults. A year is the four existing seven-day seasons. Each founder has a seeded birth hour before the first observation. The older cohort starts at ages 49–71; their adult children are 20–29 years younger. **Migrants** counts living people who currently use a camp as their base. Search for `Base` with `/` to find them.
+
+- **Death.** Each person has a seeded final birthday between 72 and 84. A second cause is spending 72 consecutive hours **Out of leads**, too hungry to walk with no food in reach. A meal or a new opportunity breaks that streak. These are rules for a disposable fixture. Earlier rules still treat starvation as loss of mobility.
+- **Order.** At the beginning of the hour, record deaths before anyone sees, teaches, travels or eats. End the person's claim on a base. Retain their identity, kin, work, lessons and last location. The map counts only living people. The clock, regrowth and camp decay continue after the last death.
+- **History.** The birth hour is checked against the seed. Reopening checks the cause and hour against the previous goal, rejects later actions, and keeps the journal searchable. A finished roof does not teach the skill on its own.
+
+Use a new disposable name to follow [Yara's lesson](ROADMAP.md#what-zev-remembered):
+
+```powershell
+dotnet test --no-build --filter-class '*LifetimeTests'
+dotnet run --project src/Firmament.Host --no-build -- --lifetimes --new lesson-1488 --seed 1488 --ticks 470 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open lesson-1488 --port 51145
+```
+
+Open <http://127.0.0.1:51145/>, press `/` and find **Zev**. At **H470** he is teaching Bela. Under **Shelter at home**, select **H203** to see him learn from Yara. Return to the paused hour and find **Yara**. Use **Revisit the previous hour** to see her last living hour, **H447**.
+
+For the loss comparison, remove regrowth from seed `1429`. Compare the living population with the people who still know how to build:
+
+```powershell
+foreach ($hour in 216,217,220) {
+    $run = dotnet run --project src/Firmament.Host --no-build -- --lifetimes --no-regrowth --seed 1429 --ticks $hour | ConvertFrom-Json
+    $living = @($run.people | Where-Object { $_.goal.action -ne 'Died' })
+    [pscustomobject]@{ Hour = $hour; Alive = $living.Count; KnowRoofing = @($living | Where-Object lesson).Count }
+}
+```
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

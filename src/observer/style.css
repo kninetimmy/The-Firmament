@@ -32,7 +32,9 @@ body {
   display: flex;
   flex-direction: column;
 }
-[hidden] {
+[hidden],
+.needs[hidden],
+.tag[hidden] {
   display: none;
 }
 button {
@@ -428,6 +430,18 @@ time {
 ul:where(#bed-parts, #camp-parts) > li {
   padding: 0;
 }
+#population {
+  margin-bottom: 10px;
+  text-wrap: balance;
+}
+#students {
+  margin-top: 8px;
+}
+#last-hour {
+  margin-top: 8px;
+  font-size: 14px;
+}
+#last-hour,
 #shelter button[data-hour],
 #camp-work button[data-hour] {
   min-height: 26px;

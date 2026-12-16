@@ -9,7 +9,11 @@ public enum Corner { NW, NE, SE, SW }
 public enum PartKind { Post, Beam, Roof }
 
 public record ShelterPart(PartKind Kind, Corner From, Corner To, int BuilderId, int Tick);
-public record ShelterLesson(int Tick, int? TeacherId);
+public record ShelterLesson(int Tick, int? TeacherId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Practiced { get; init; }
+}
 
 // Corners are inside one sleeping place. A post occupies one corner; a roof
 // hangs from a high edge and slopes to the ground on the opposite side.
@@ -98,7 +102,7 @@ public sealed partial class World
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;
-                if (witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" || UsesCamp(witness.Goal.Action) ||
+                if (witness.Dead || witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" || UsesCamp(witness.Goal.Action) ||
                     before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };
@@ -113,7 +117,8 @@ public sealed partial class World
     {
         int id = e.PersonId;
         var lesson = people[id].Lesson;
-        if (shelters == null || e.Tick <= last || e.PatchId != null || lesson == null || e.CampSite != null)
+        if (shelters == null || e.Tick <= last || e.PatchId != null || lesson == null || e.CampSite != null ||
+            (last == 0 && lesson.Practiced))
             throw new InvalidDataException($"Invalid shelter history at hour {e.Tick}.");
 
         var bed = shelters[id];

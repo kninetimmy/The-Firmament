@@ -4,6 +4,7 @@ import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
 import {
+  alive,
   type Camp,
   type Cell,
   element,
@@ -138,7 +139,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   function occupants(id: number) {
     const { at } = frame.world.people[id];
-    return frame.world.people.filter((p) => p.at.x === at.x && p.at.y === at.y);
+    return frame.world.people.filter((p) => alive(p) && p.at.x === at.x && p.at.y === at.y);
   }
 
   // Journal jumps can revisit a frame before the beam or roof went up.
@@ -225,6 +226,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
     }
     walkers.forEach(({ tag, body }, i) => {
+      body.visible = alive(frame.world.people[i]);
+      tag.hidden = !body.visible;
+      if (!body.visible) return;
       const others = occupants(i).length - 1;
       tag.children[0].textContent = frame.world.people[i].name + (others ? ` +${others}` : "");
       tag.children[0].setAttribute("data-action", frame.world.people[i].goal.action);
@@ -389,9 +393,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         button.setAttribute("aria-pressed", String(button.id === current));
       labels.hidden = wide;
       groups.hidden = !wide;
-      people.visible = ring.visible = groves.visible = sites.visible = !wide;
+      people.visible = groves.visible = sites.visible = !wide;
       land.visible = current !== "world";
     }
+    ring.visible = !wide && alive(frame.world.people[selected]);
     if (wide) {
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
       return;
@@ -408,6 +413,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const point = position(p.id, progress);
       return { x: near(point.x), y: point.y };
     });
+    const occupied = positions.filter((_, id) => alive(frame.world.people[id]));
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
@@ -425,7 +431,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
           : site;
       const height = label.offsetHeight / s;
       const clear = (cx: number, top: number) =>
-        positions.every(
+        occupied.every(
           (p) => Math.abs(p.x - cx) > half + 10 || p.y + 6 < top || p.y - 21 > top + height,
         );
       if (clear(x, y - 48)) place(label, x, y - 48);
@@ -434,6 +440,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       else place(label, x - tile - half, y - 32);
     }
     for (const p of frame.world.people) {
+      if (!alive(p)) continue;
       const { body, pose, tag, from } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
