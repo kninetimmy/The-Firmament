@@ -85,7 +85,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = CopyPerson(p with { Caregiver = null, SawFireAt = null, Trip = null, Directions = null });
+            world.people[i] = CopyPerson(p with { Caregiver = null, SawFireAt = null, Ember = null, Trip = null, Directions = null });
         }
 
         if (seen.Count != world.patches.Length)
@@ -160,6 +160,7 @@ public sealed partial class World
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
             if (e.Kind == Died)
             {
+                world.people[e.PersonId] = world.people[e.PersonId] with { Ember = null };
                 loads[e.PersonId] = null;
                 provisions[e.PersonId] = null;
             }
@@ -168,10 +169,17 @@ public sealed partial class World
                 world.RestoreFood(e, goals[e.PersonId], ref provisions[e.PersonId]);
                 if (e.Kind == Spoiled) continue;
             }
-            if (e.Kind is SawFire or Tended)
+            if (e.FireId != null || e.Kind is SawFire or Tended or TookEmber)
             {
-                world.RestoreFire(e, saved.Tick);
+                if (e.Kind == TookEmber && (loads[e.PersonId] != null || provisions[e.PersonId] is { StoredAt: null }))
+                    throw new InvalidDataException($"Occupied hands at hour {hour}.");
+                world.RestoreFire(e, saved.Tick, bases[e.PersonId]);
                 if (e.Kind == SawFire) continue;
+            }
+            if (e.Kind is Carrying or Kindled or LostEmber or Cooled)
+            {
+                world.RestoreEmber(e, bases[e.PersonId], saved.Tick);
+                if (e.Kind == Cooled) continue;
             }
             if (e.RiverStep != null || e.Kind == BankStep || IsTravel(e.Kind))
                 world.RestoreRiver(e, ref provisions[e.PersonId]);
@@ -219,7 +227,10 @@ public sealed partial class World
         if (teacher != null || world.people.Any(p => p.Directions == null ?
             saved.People[p.Id].Directions != null : !p.Directions.Matches(saved.People[p.Id].Directions)))
             throw new InvalidDataException("Saved directions disagree with the route lessons.");
-        if (world.fire != saved.Fire || world.people.Any(p => p.SawFireAt != saved.People[p.Id].SawFireAt))
+        if (world.fires.FirstOrDefault() != saved.Fire || (world.fires.Count > 1) != (saved.Kindled != null) ||
+            !world.fires.Skip(1).SequenceEqual(saved.Kindled ?? []) ||
+            world.people.Any(p => p.SawFireAt != saved.People[p.Id].SawFireAt ||
+                p.Ember != saved.People[p.Id].Ember || p.Ember?.ColdAt <= saved.Tick))
             throw new InvalidDataException("The fire or its witnesses disagree with the journal.");
         foreach (var p in world.people)
             if (p.Provision != provisions[p.Id] || p.Provision is { } food &&

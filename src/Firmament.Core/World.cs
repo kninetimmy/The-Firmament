@@ -30,8 +30,10 @@ public sealed partial class World
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
-        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false)
-        : this(seed, regrowth, routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
+        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
+        bool embers = false)
+        : this(seed, regrowth, embers ? Frontier.Embers :
+            routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
             families ? Frontier.Families : timber ? Frontier.Timber :
@@ -69,15 +71,19 @@ public sealed partial class World
     {
         Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
-        Fire = fire,
+        Fire = fires.FirstOrDefault(),
+        Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
         Fellings = Frontier.HasTimberRules(rules) ? [.. fellings.Values] : null
     };
 
     private static Person CopyPerson(Person p) =>
         p with
         {
-            Memory = [.. p.Memory], Trail = p.Trail?.ToArray(), Sites = p.Sites?.ToArray(),
-            Trip = p.Trip?.Copy(), Directions = p.Directions?.Copy()
+            Memory = [.. p.Memory],
+            Trail = p.Trail?.ToArray(),
+            Sites = p.Sites?.ToArray(),
+            Trip = p.Trip?.Copy(),
+            Directions = p.Directions?.Copy()
         };
 
     public void Advance()
@@ -88,6 +94,7 @@ public sealed partial class World
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
         if (Frontier.HasFoodStorage(rules)) SpoilFood();
         AdvanceFire(tick);
+        if (rules == Frontier.Embers) CoolEmbers();
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -96,7 +103,7 @@ public sealed partial class World
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
-        if (rules == Frontier.RouteTeaching) ArrangeRouteLessons(partners!);
+        if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
         List<int> packers = [];
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
@@ -154,7 +161,7 @@ public sealed partial class World
             }
         }
 
-        if (fire != null) person = NoticeFire(person);
+        if (fires.Count > 0) person = NoticeFire(person);
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
@@ -183,7 +190,8 @@ public sealed partial class World
         }
         if (partner != null) return (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return (BringFood(person, load), null);
-        if (fire != null && TendFire(person) is { } tending) return (tending, null);
+        if (person.Ember != null) return (BringEmber(person, person.Ember), null);
+        if (fires.Count > 0 && TendFire(person) is { } tending) return (tending, null);
         if (Frontier.HasJourneys(rules) && Depart(person) is { } traveler) return (traveler, null);
         if (Frontier.HasFoodStorage(rules) && CanPack(person))
         {

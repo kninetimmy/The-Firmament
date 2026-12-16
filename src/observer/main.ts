@@ -98,6 +98,9 @@ function inspect({ world }: Frame, id: number) {
     "Ate stored food",
     "Reserved a stored share",
     "Tended fire",
+    "Took an ember",
+    "Lit a fire",
+    "Lost an ember",
     "Taught a route",
     "Learned a route",
     "Checked a route",
@@ -109,6 +112,13 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  const ember = element("ember");
+  ember.hidden = !person.ember;
+  if (person.ember) {
+    const { takenAt, coldAt } = person.ember;
+    ember.textContent = `Ember taken H${takenAt} · Cold at H${coldAt}`;
+    ember.dataset.hour = String(takenAt);
+  }
   const partner = element("meal-partner");
   partner.hidden = goal.mealPartnerId === undefined;
   if (goal.mealPartnerId !== undefined) {
@@ -257,7 +267,13 @@ async function start() {
     const { world, paused } = next;
     const fire = element("first-fire");
     fire.hidden = !world.fire;
-    if (world.fire) fire.textContent = world.tick < world.fire.outAt ? "First fire" : "Cold ashes";
+    if (world.fire)
+      fire.textContent =
+        world.rules === "frontier-20"
+          ? "Fire journal"
+          : world.tick < world.fire.outAt
+            ? "First fire"
+            : "Cold ashes";
     back.hidden = !past;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;

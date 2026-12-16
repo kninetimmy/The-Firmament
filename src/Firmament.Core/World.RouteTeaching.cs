@@ -69,7 +69,7 @@ public sealed partial class World
 
     private void RestoreRoute(Incident? lesson, Incident reply, int hour)
     {
-        if (rules != Frontier.RouteTeaching || lesson?.PatchId is not int patch || lesson.Tick != reply.Tick ||
+        if (!Frontier.HasRouteTeaching(rules) || lesson?.PatchId is not int patch || lesson.Tick != reply.Tick ||
             reply.Kind != HeardRoute || lesson.PersonId == reply.PersonId)
             throw new InvalidDataException($"Unpaired route lesson at hour {reply.Tick}.");
         var teacher = people[lesson.PersonId];

@@ -10,6 +10,7 @@ import {
   dependent,
   element,
   type Frame,
+  hearths,
   isPlanet,
   type Person,
   residents,
@@ -141,11 +142,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       select((here.find((q) => q.id > selected) ?? here[0]).id);
     };
     labels.append(tag);
-    return { ...figure, tag, from: p.at };
+    return { ...figure, tag, from: p.at, ember: undefined as Sprite | undefined };
   }
   const walkers = initial.world.people.map(addWalker);
-  const hearth = people.addChild(new Sprite());
-  hearth.anchor.set(0.5, 0.8);
+  const hearthSprites: Sprite[] = [];
   const flames = (["flame", "embers", "ash"] as const).map((state) => {
     const image = Texture.from(firelight(state));
     image.source.scaleMode = "nearest";
@@ -187,13 +187,18 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
     homes = doorways(frame.world);
-    const { fire, tick } = frame.world;
-    hearth.visible = !!fire;
-    if (fire) {
-      const site = frame.world.people[fire.plotId].home;
+    const fires = hearths(frame.world);
+    for (const shape of hearthSprites.slice(fires.length)) shape.visible = false;
+    fires.forEach((fire, i) => {
+      const site = fire.campSite ?? frame.world.people[fire.plotId].home;
+      hearthSprites[i] ??= people.addChild(new Sprite());
+      const hearth = hearthSprites[i];
+      hearth.visible = true;
+      hearth.anchor.set(0.5, 0.8);
       hearth.position.set(center(site.x) + 14, center(site.y) + 6);
-      hearth.texture = flames[tick >= fire.outAt ? 2 : fire.outAt - tick <= 2 ? 1 : 0];
-    }
+      const left = fire.outAt - frame.world.tick;
+      hearth.texture = flames[left <= 0 ? 2 : left <= 2 ? 1 : 0];
+    });
     const cuts = frame.world.fellings ?? [];
     for (const shape of stumps.slice(cuts.length)) shape.visible = false;
     cuts.forEach(({ site }, i) => {
@@ -267,6 +272,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     walkers.forEach(({ tag, body }, i) => {
       body.visible = i < frame.world.people.length && alive(frame.world.people[i]);
+      const walker = walkers[i];
+      if (frame.world.people[i]?.ember && !walker.ember) {
+        walker.ember = people.addChild(new Sprite(flames[1]));
+        walker.ember.anchor.set(0.5, 0.75);
+        walker.ember.scale.set(0.7);
+        walker.ember.zIndex = 2;
+      }
+      if (walker.ember) walker.ember.visible = !!frame.world.people[i]?.ember;
       tag.hidden = !body.visible;
       if (!body.visible) return;
       const others = occupants(i).length - 1;
@@ -498,7 +511,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
-      const { body, pose, tag, from } = walkers[p.id];
+      const { body, pose, tag, from, ember } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const small = dependent(frame.world, p);
@@ -509,6 +522,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const seat = moving && progress < 1 ? undefined : homes.seats.get(p.id);
       pose(moving ? progress : 1, seat?.scale ?? (baby ? 0.52 : small ? 0.7 : 1), baby, !!seat);
       body.position.set(x, y);
+      if (p.ember) ember?.position.set(x + 9, y - 5);
       if (selected === p.id) ring.position.set(x, y + 5);
       tag.style.setProperty("--body", `${32 * s}px`);
       place(tag, x, y - 21);
