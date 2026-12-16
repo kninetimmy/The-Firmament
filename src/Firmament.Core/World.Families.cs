@@ -35,12 +35,13 @@ public sealed partial class World
         return age is >= 20 and < 40 && hour % Frontier.HoursPerYear / 24 == day;
     }
 
-    private Person? NewChild(Person parent, int hour)
+    private Person? NewChild(Person parent, int hour, Cell? campSite = null)
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
-        bool local = Frontier.InVale(parent.Home);
-        foreach (var site in frontier!.Neighbors(parent.Home))
+        var birthplace = campSite ?? parent.Home;
+        bool local = Frontier.InVale(birthplace);
+        foreach (var site in frontier!.Neighbors(birthplace))
         {
             if (local)
             {
@@ -48,17 +49,19 @@ public sealed partial class World
                     terrain[site.Y][site.X] != '.') continue;
             }
             else if (Frontier.Water(frontier.Terrain(site))) continue;
+            if (campSite != null && (Frontier.InVale(site) || camps.Any(c => c.Site == site))) continue;
             if (people.Any(p => p.Home == site) || patches.Any(p => p.Site == site)) continue;
             int id = people.Length;
             int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
             string name = Names[index % Names.Length];
             if (index >= Names.Length) name += $" {1 + index / Names.Length}";
-            string detail = $"Born under {parent.Name}'s roof at ({parent.Home.X}, {parent.Home.Y}).";
-            return new(id, name, site, parent.Home, 0, 0, 0, [], new(Born, detail, hour), 0)
+            string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
+            string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
+            return new(id, name, site, birthplace, 0, 0, 0, [], new(Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
                 BornAt = hour,
-                Trail = local ? null : [parent.Home, site]
+                Trail = local ? null : [birthplace, site]
             };
         }
         return null;
@@ -77,12 +80,22 @@ public sealed partial class World
     {
         foreach (var p in people)
         {
-            if (p.Goal.Action != "At cover" || p.At != p.Home || p.Hunger >= 30 || p.Thirst >= 36 ||
-                !FamilyDay(p, tick) || !shelters![p.Id].Covered || ChildOf(p.Id, tick) != null ||
-                NewChild(p, tick) is not { } child) continue;
-            people[p.Id] = SetGoal(p, Welcome, WelcomeDetail(child));
+            int camp = -1;
+            if (Frontier.HasCampFamilies(rules) && p.Base?.Site == p.At &&
+                p.Goal.Action is "At camp" or "Under the roof")
+            {
+                camp = camps.FindIndex(c => c.Site == p.At);
+                if (camp < 0 || camps[camp].IsRuin(tick) || camps[camp].Shelter?.Covered != true) continue;
+            }
+            else if (p.Goal.Action != "At cover" || p.At != p.Home || !shelters![p.Id].Covered) continue;
+
+            Cell? site = camp < 0 ? null : p.At;
+            if (p.Hunger >= 30 || p.Thirst >= 36 || !FamilyDay(p, tick) ||
+                ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
+            if (camp >= 0) camps[camp] = camps[camp].Use(tick);
+            people[p.Id] = SetGoal(p, Welcome, WelcomeDetail(child), campSite: site);
             AddChild(child);
-            Record(child, Born, child.Goal.Reason, null);
+            Record(child, Born, child.Goal.Reason, null, site);
         }
     }
 

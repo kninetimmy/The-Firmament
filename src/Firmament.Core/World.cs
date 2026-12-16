@@ -31,8 +31,10 @@ public sealed partial class World
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
-        bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false)
-        : this(seed, regrowth, councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
+        bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
+        bool campFamilies = false)
+        : this(seed, regrowth, campFamilies ? Frontier.CampFamilies :
+            councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
             campStores ? Frontier.CampStores : embers ? Frontier.Embers :
             routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
@@ -96,7 +98,7 @@ public sealed partial class World
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
         if (Frontier.HasFoodStorage(rules)) SpoilFood();
         if (Frontier.HasCampStores(rules)) SpoilCampStores();
-        if (rules == Frontier.Councils) CloseOffices();
+        if (Frontier.HasCouncils(rules)) CloseOffices();
         AdvanceFire(tick);
         if (Frontier.HasEmbers(rules)) CoolEmbers();
         bool winter = CurrentSeason == Season.Winter;
@@ -114,7 +116,7 @@ public sealed partial class World
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
         if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
-        if (rules == Frontier.Councils) Convene(partners!);
+        if (Frontier.HasCouncils(rules)) Convene(partners!);
         List<int> packers = [];
         List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
@@ -135,7 +137,7 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
-        if (rules == Frontier.Councils) CloseOffices();
+        if (Frontier.HasCouncils(rules)) CloseOffices();
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (int id in packers) PackSurplus(people[id]);
         if (HasCamps) VisitCamps();

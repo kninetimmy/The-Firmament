@@ -136,6 +136,7 @@ export function isPlanet(world: World) {
     "frontier-22",
     "frontier-23",
     "frontier-24",
+    "frontier-25",
   ].includes(world.rules);
 }
 
