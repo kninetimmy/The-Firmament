@@ -34,7 +34,7 @@ public sealed partial class World
     private (Person Person, int? Claim)? TimberDecision(Person person)
     {
         if (person.Lesson == null) return null;
-        var bed = person.Base?.Site ?? person.Home;
+        var bed = person.Base?.Site ?? Residence(person);
         if (person.TimberFrom is { } source)
             return (BringTimber(person, bed, source), null);
         if (person.Base == null && person.Goal.Action == TrailMeal && !Frontier.InVale(person.At))
@@ -44,7 +44,7 @@ public sealed partial class World
         if (!searching)
         {
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
-            var plot = person.Base == null ? shelters![person.Id] : camps.Single(c => c.Site == bed).Shelter!;
+            var plot = person.Base == null ? shelters![person.PlotId] : camps.Single(c => c.Site == bed).Shelter!;
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
         }
         else if (!Frontier.InVale(person.At) && person.Base == null && person.Hunger >= Hungry / 2)
@@ -85,7 +85,7 @@ public sealed partial class World
             return SetGoal(person with { At = route.Step }, "Hauling timber",
                 $"Carrying one pole from ({source.X}, {source.Y}) to ({bed.X}, {bed.Y}). {Steps(route.Distance)} to go.");
         }
-        if (person.Base == null) shelters![person.Id] = Stock(shelters[person.Id]);
+        if (person.Base == null) shelters![person.PlotId] = Stock(shelters[person.PlotId]);
         else
         {
             int index = camps.FindIndex(c => c.Site == bed);
@@ -110,7 +110,7 @@ public sealed partial class World
 
     private Person TimberGoal(Person person, string action, Cell tree)
     {
-        var detail = TimberDetail(action, tree, person.Base?.Site ?? person.Home);
+        var detail = TimberDetail(action, tree, person.Base?.Site ?? Residence(person));
         events.Add(new Incident(tick, person.Id, action, detail) { Tree = tree });
         return person with { Goal = new(action, detail, tick), Fatigue = Math.Min(100, person.Fatigue + 1) };
     }

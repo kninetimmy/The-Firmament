@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left) and [camp councils](#who-gets-the-last-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle) and [reclaimed homes](#the-beam-rae-left). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -410,6 +410,26 @@ All 120 tests passed. The hour before founding matched 671,999 ordinary empty ho
 
 **Limit:** the survey samples the planet. It can miss a suitable site. This proves continuity across an empty millennium, not survival through an inhabited one.
 
+#### The shared cradle
+
+**Verified · `636e1f1` · seed `1427` · `frontier-25`.** [Visit the family](TECHNICAL.md#camp-births-and-reclaimed-homes). Dina's own bed was open. At hour 581 she was fed, rested and standing under the roof at her adopted camp `(23, 21)`. The council rules required her private roof. With camp families, [Kit was born there](docs/kit-581.png).
+
+The adjoining plot at `(22, 21)` had no roof. Kit started with no food sightings or shelter lesson. At 665 Dina shared a third of a portion and Kit's hunger fell from 28 to 8. The reopened save matched the full headless state and all 7,173 incidents. Chrome followed Kit back to the birth and returned to the meal.
+
+#### The beam Rae left
+
+**Verified · `e647a71` · seed `1430` · `frontier-26`.** [Follow the repair](TECHNICAL.md#camp-births-and-reclaimed-homes). At hour 625 Quin welcomed Uma under the camp roof at `(17, 18)`. At 675, back in the valley, Rae raised a beam at `(18, 3)`. Rae died at 3518.
+
+| Hour | What Uma did |
+|---|---|
+| 8690 | Moved into Rae's empty frame. The original beam remained in place. |
+| 8711 | Gathered the last bough on that plot. No loose wood remained. |
+| 8712 | [Covered the old beam](docs/uma-8712.png). Rae still had credit for the beam; Uma had credit for the new roof. |
+
+All 129 tests passed. Restoring hour 8711 reproduced the repair. In Chrome the observer followed the claim to Rae’s last hour at phone width. The paused state matched headless replay through all 100,291 incidents at hour 8780.
+
+Fen had a different problem. At 8587 Fen reclaimed Gwen's bed without knowing how to make a roof. At 8604 Fen studied the beam to see how the supports worked. The claim alone taught nothing.
+
 #### Ten valleys
 
 **Measured · `97710d4` · `frontier-22` · regrowth on.** [Run the cohort](TECHNICAL.md#population-across-generations). All ten worlds died out within 122 years. The population fell from 300 to 167 at year 25, 52 at year 50 and two at year 100. At year 200 there was nobody left.
@@ -432,6 +452,50 @@ All 120 tests passed. The hour before founding matched 671,999 ordinary empty ho
 Through year 60 on `1430`, Kit's last home roof went up at hour 8497. It lost its covering 672 hours later. Kit turned 20 at 13800. Of the first eight children, only Tess had a home roof at any point from age 20 to 40. Tess roofed the bed at 17951 and had Alba at 18491. This explains a specific missed opportunity; the cohort does not isolate each requirement's effect.
 
 Camps received 18,168 portions; 4,061 spoiled. Between eight and thirty people per world adopted a base. On `1423` the last roofer died 22,848 hours before the last resident. These are ten fixed histories, not a forecast for other rules.
+
+#### Housing and population
+
+[Repeat the comparison](TECHNICAL.md#population-across-generations) on seeds `1421`–`1430`. Each world starts with 30 founders, regrowth on and no external inputs. Each run lasts 200 years (134,400 hours), with no new age after extinction. Use the same seed in each column. The control includes reserves and council votes, which the earlier [ten valleys](#ten-valleys) did not.
+
+**Councils alone (`frontier-24`).** Two worlds had no births. Of the 28 children born in the others, 27 reached age 20 and none had children. The last death across all ten worlds came at hour 56,923, during year 85.
+
+**Camp families (`frontier-25`).** Five of ten worlds still had residents at year 200. Across all ten there were 276 births, 191 under camp roofs. Of the 245 who reached age 20, 155 became parents. At years 25, 50, 100 and 200, the combined populations were 178, 86, 79 and 116. The control counts were 156, 45, 0 and 0.
+
+Only the first two data columns below are the council control. “Parents” counts children born after founding who went on to have children. H is the hour of the last death; “alive” means the run stopped with at least one living resident.
+
+| Seed | Control births | Control end H | Camp rules: born / reached 20 / parents | Born at camp | Living at 25/50/100/200 | End H |
+|---|---|---|---|---|---|---|
+| 1421 | 0 | 33411 | 80/68/50 | 58 | 18/11/22/40 | alive |
+| 1422 | 4 | 56047 | 65/57/42 | 47 | 25/18/17/33 | alive |
+| 1423 | 3 | 56394 | 39/36/22 | 33 | 16/9/14/16 | alive |
+| 1424 | 0 | 36073 | 0/0/0 | 0 | 12/2/0/0 | 36073 |
+| 1425 | 1 | 51974 | 2/2/0 | 1 | 17/5/0/0 | 56860 |
+| 1426 | 1 | 52645 | 2/2/0 | 1 | 15/3/0/0 | 53064 |
+| 1427 | 3 | 52992 | 41/35/23 | 29 | 20/10/14/18 | alive |
+| 1428 | 5 | 56923 | 6/5/0 | 1 | 17/8/0/0 | 56912 |
+| 1429 | 4 | 51713 | 5/4/0 | 1 | 13/4/0/0 | 51713 |
+| 1430 | 7 | 56808 | 36/36/18 | 20 | 25/16/12/9 | alive |
+
+On `1421` the control had no births. With camp families there were 80 births and 40 people alive at year 200. On `1424` neither run produced a birth. Every world that died out under the camp rules had at most one camp birth. Survival to the cutoff is no guarantee of replacement: `1430` still had nine residents, but its last birth was over 22 years earlier.
+
+**Reclaimed homes (`frontier-26`).** The same five worlds survived, with 121 people at year 200 instead of 116. There were 289 births, 196 at camp. Of the 263 who reached 20, 168 became parents. Residents made 44 claims, one directly from a parent. They replaced 11 coverings on reclaimed frames. The repair count measures work, not distinct houses.
+
+| Seed | Born / reached 20 / parents | Born at camp | Claims / from parent / repairs | Living at 25/50/100/200 | End H | Change at 200 vs camp families |
+|---|---|---|---|---|---|---|
+| 1421 | 80/72/53 | 64 | 7/1/1 | 18/11/22/40 | alive | 0 |
+| 1422 | 64/55/39 | 46 | 6/0/1 | 23/15/17/34 | alive | 1 |
+| 1423 | 42/39/27 | 31 | 10/0/4 | 17/12/14/16 | alive | 0 |
+| 1424 | 0/0/0 | 0 | 0/0/0 | 12/2/0/0 | 36073 | 0 |
+| 1425 | 2/2/0 | 1 | 0/0/0 | 17/5/0/0 | 56860 | 0 |
+| 1426 | 2/2/0 | 1 | 1/0/0 | 15/3/0/0 | 53064 | 0 |
+| 1427 | 36/34/20 | 20 | 6/0/3 | 21/11/13/14 | alive | -4 |
+| 1428 | 6/5/0 | 1 | 2/0/0 | 17/8/0/0 | 56912 | 0 |
+| 1429 | 5/4/0 | 1 | 1/0/0 | 13/4/0/0 | 51713 | 0 |
+| 1430 | 52/50/29 | 31 | 11/0/2 | 27/18/17/17 | alive | 8 |
+
+Two worlds finished with more people, one with fewer and seven with the same number. On `1430`, the population at year 200 rose from nine to seventeen. The last birth moved from hour 119,142 to 131,413. On `1427` the population fell from eighteen to fourteen. All five extinctions occurred at exactly the same hours as with camp families alone.
+
+**What changed survival?** In these ten matched histories, allowing births under shared roofs took survival from zero worlds to five. Reclaiming homes changed who lived where and how many people remained, but saved no additional world. The five losses all had zero or one camp birth, and nobody born in those worlds became a parent. A useful next comparison is to follow the failed family days in those five worlds and identify the first unmet condition.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

@@ -18,7 +18,7 @@ public sealed partial class World
     private Ember? TakeEmber(Person p, int index, int hour)
     {
         var fire = fires[index];
-        var target = p.Base?.Site ?? p.Home;
+        var target = p.Base?.Site ?? Residence(p);
         if (p.SawFireAt == null || !Adult(p, hour) || fire.OutAt - hour < 2 ||
             target == FireSite(fire) || p.Trip is { EndedAt: null }) return null;
         fires[index] = fire with { OutAt = fire.OutAt - 1 };
@@ -52,7 +52,7 @@ public sealed partial class World
     private Person BringEmber(Person p, Ember ember)
     {
         var target = ember.Destination;
-        if ((p.Base?.Site ?? p.Home) == target && p.At != target)
+        if ((p.Base?.Site ?? Residence(p)) == target && p.At != target)
         {
             var walk = Valley.Route(terrain, p, target, 0, Wraps)
                 ?? throw new InvalidOperationException($"No ember route back for {p.Name}.");
@@ -67,11 +67,11 @@ public sealed partial class World
     {
         var site = ember.Destination;
         string place = $"({site.X}, {site.Y})";
-        if ((p.Base?.Site ?? p.Home) != site)
+        if ((p.Base?.Site ?? Residence(p)) != site)
             return (LostEmber, $"I gave up the bed at {place} and put down the ember.");
         if (fires.Any(f => hour < f.OutAt && FireSite(f) == site))
             return (LostEmber, $"A fire was already burning at {place}. I put down the ember.");
-        var hearth = new Hearth(p.Id, hour, hour + BurnHours) { CampSite = p.Base?.Site };
+        var hearth = new Hearth(p.PlotId, hour, hour + BurnHours) { CampSite = p.Base?.Site };
         if (SpendBough(hearth, hour, restoring) is not { } bed)
             return (LostEmber, $"No loose bough available at {place}. The ember went out.");
         fires.Add(hearth);

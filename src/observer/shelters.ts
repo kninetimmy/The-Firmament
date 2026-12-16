@@ -191,10 +191,22 @@ export function inspectBed(world: World, id: number) {
   if (young) element("timber").hidden = true;
   else inspectTimber(world, id);
   element("locate-bed").hidden = young;
-  const bed = world.shelters?.[id];
+  const { claim } = world.people[id];
+  const bed = world.shelters?.[claim?.plotId ?? id];
   element("shelter").hidden = !bed;
   if (!bed) return;
   const { lesson, base } = world.people[id];
+  element("home-record").hidden = !claim;
+  if (claim) {
+    const previous = world.people[claim.previousId];
+    const took = element("claim-hour");
+    took.dataset.hour = String(claim.since);
+    took.textContent = `Reclaimed · H${claim.since}`;
+    const prior = element("prior-resident");
+    prior.dataset.relative = String(previous.id);
+    prior.dataset.hour = String(previous.goal.since);
+    prior.textContent = `Previous resident: ${previous.name} · Died H${previous.goal.since}`;
+  }
   const record = element("students");
   record.textContent = `Learned from ${world.people[id].name}: `;
   record.hidden = true;
@@ -270,7 +282,9 @@ export function inspectBed(world: World, id: number) {
     when.textContent = `H${lesson.tick}`;
     element("bed-lesson").textContent =
       lesson.teacherId === null
-        ? "Noticed a limb caught between two tree forks."
+        ? claim && lesson.tick > claim.since
+          ? "Traced the old beam to its two supports."
+          : "Noticed a limb caught between two tree forks."
         : lesson.practiced
           ? `Practiced supporting a roof with ${world.people[lesson.teacherId].name}.`
           : `Watched ${world.people[lesson.teacherId].name} lay a roof.`;
@@ -292,6 +306,7 @@ function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {
     const hour = document.createElement("button");
     hour.type = "button";
     hour.dataset.hour = String(tick);
+    hour.dataset.relative = String(builderId);
     hour.textContent = `H${tick}`;
     hour.setAttribute("aria-label", `Revisit ${kind.toLowerCase()} at hour ${tick}`);
     row.append(label, world.people[builderId].name, hour);

@@ -83,11 +83,17 @@ public sealed partial class World
     {
         if (person.Lesson == null)
         {
+            if (person.Claim != null && bed.Parts.Any(part => part.Kind == PartKind.Beam))
+                return SetGoal(person with { Lesson = new(tick, null) }, Study,
+                    "Spent an hour tracing the old beam to its two supports. I could lay leafy boughs across it.");
             if (bed.Forks.Length < 2) return null;
             return SetGoal(person with { Lesson = new(tick, null) }, Study, Example);
         }
         if (bed.Work(person.Id, tick) is not { } work) return null;
-        shelters![person.Id] = work.After;
+        shelters![person.PlotId] = work.After;
+        if (person.Claim != null && work.Action == "Laid roof")
+            return SetGoal(person with { Fatigue = person.Fatigue + 1 }, Repaired,
+                $"Reused the old beam at ({bed.Site.X}, {bed.Site.Y}). {work.Detail}");
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail);
     }
 
@@ -98,7 +104,7 @@ public sealed partial class World
     {
         foreach (var (builder, _) in plans)
         {
-            if (builder.Goal.Action != "Laid roof" || builder.Goal.Since != tick) continue;
+            if (builder.Goal.Action is not ("Laid roof" or Repaired) || builder.Goal.Since != tick) continue;
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;

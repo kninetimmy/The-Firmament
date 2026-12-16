@@ -52,7 +52,7 @@ public sealed partial class World
 
         foreach (var teacher in people)
         {
-            if (teacher.Trip?.EndedAt == null || teacher.Base != null || teacher.At != teacher.Home ||
+            if (teacher.Trip?.EndedAt == null || teacher.Base != null || teacher.At != Residence(teacher) ||
                 !Free(teacher)) continue;
             foreach (var sight in teacher.Memory)
             {
@@ -80,7 +80,7 @@ public sealed partial class World
             !KnowsStart(student, route.Course[0]) ||
             lesson != new Incident(reply.Tick, teacher.Id, ToldRoute, Tell(student, route), patch) ||
             reply != new Incident(reply.Tick, student.Id, HeardRoute, Listen(route)) ||
-            reply.Tick == hour && (teacher.At != teacher.Home || teacher.At.Distance(student.At, Wraps) > 1))
+            reply.Tick == hour && (teacher.At != Residence(teacher) || teacher.At.Distance(student.At, Wraps) > 1))
             throw new InvalidDataException($"Invalid route lesson at hour {reply.Tick}.");
         people[student.Id] = student with { Directions = route };
     }

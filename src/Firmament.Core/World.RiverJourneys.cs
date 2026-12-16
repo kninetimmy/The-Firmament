@@ -40,7 +40,7 @@ public sealed partial class World
     private Person? Depart(Person p)
     {
         var route = p.Trip == null ? p.Directions : null;
-        if (p.At != p.Home || p.Base != null || p.TimberFrom != null || p.Goal.Action == "Resting" ||
+        if (p.At != Residence(p) || p.Base != null || p.TimberFrom != null || p.Goal.Action == "Resting" ||
             p.Provision is not { StoredAt: not null } food || food.SpoilsAt - tick < 12 ||
             (p.Detour == 0 && route == null) || !Adult(p, tick) || ChildOf(p.Id, tick) != null || p.Fatigue >= Tired / 2 ||
             p.Hunger is < 12 or >= 32 || p.Thirst >= 36 || tick - p.Trip?.EndedAt < 7 * 24) return null;

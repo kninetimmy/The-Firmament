@@ -1,0 +1,58 @@
+namespace Firmament.Core;
+
+// Plot IDs refer to the original bed, not a copy of it in the new resident's name.
+public record HomeClaim(int PlotId, int PreviousId, int Since);
+
+public sealed partial class World
+{
+    private const string Reclaimed = "Reclaimed home";
+    private const string Repaired = "Repaired roof";
+
+    // Home stays the anchor for a person's childhood map, family day and lifespan.
+    private Cell Residence(Person person) => person.Claim == null ? person.Home : shelters![person.PlotId].Site;
+
+    public static bool IsHouseholdEvent(Incident e) =>
+        e.Kind is Reclaimed or Repaired || e.Kind == Born && e.CampSite != null;
+
+    private void ClaimHomes(Person?[] partners)
+    {
+        // Rotate simultaneous claims. A move reserves the original plot before
+        // the next person looks, even if both were standing beside the same beam.
+        int first = (int)(((long)seed + tick) % people.Length);
+        for (int i = 0; i < people.Length; i++)
+        {
+            var p = people[(first + i) % people.Length];
+            if (p.BornAt is not > 0 || p.ParentId == null || p.Dead || Dependent(p, tick) ||
+                p.Claim != null || p.Base != null || p.Provision != null || p.Ember != null || p.TimberFrom != null ||
+                p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
+                ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
+
+            var previous = VacantBed(p);
+            if (previous == null) continue;
+            var bed = shelters[previous.PlotId];
+            string remains = bed.Covered ? "a roof" : "a supported beam";
+            string detail = $"The empty bed at ({bed.Site.X}, {bed.Site.Y}) still has {remains}. " +
+                "Spent an hour taking up residence here.";
+            var claim = new HomeClaim(previous.PlotId, previous.Id, tick);
+            people[p.Id] = SetGoal(p with { Claim = claim }, Reclaimed, detail);
+        }
+    }
+
+    private Person? VacantBed(Person p)
+    {
+        Person? best = null;
+        foreach (var former in people)
+        {
+            if (!former.Dead) continue;
+            var bed = shelters![former.PlotId];
+            if (p.At.Distance(bed.Site, Wraps) > 1 || !bed.Parts.Any(part => part.Kind == PartKind.Beam) ||
+                !bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
+                camps.Any(c => c.Site == bed.Site) ||
+                people.Any(other => other.PlotId == former.PlotId &&
+                    (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
+            if (former.Id == p.ParentId || former.Id == p.Caregiver?.PersonId) return former;
+            if (best == null || bed.Covered && !shelters[best.PlotId].Covered) best = former;
+        }
+        return best;
+    }
+}
