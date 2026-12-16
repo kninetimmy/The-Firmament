@@ -459,6 +459,25 @@ Camps received 18,168 portions; 4,061 spoiled. Between eight and thirty people p
 
 **Councils alone (`frontier-24`).** Two worlds had no births. Of the 28 children born in the others, 27 reached age 20 and none had children. The last death across all ten worlds came at hour 56,923, during year 85.
 
+**Camp families (`frontier-25`).** Five of ten worlds still had residents at year 200. Across all ten there were 276 births, 191 under camp roofs. Of the 245 who reached age 20, 155 became parents. At years 25, 50, 100 and 200, the combined populations were 178, 86, 79 and 116. The control counts were 156, 45, 0 and 0.
+
+Only the first two data columns below are the council control. “Parents” counts children born after founding who went on to have children. H is the hour of the last death; “alive” means the run stopped with at least one living resident.
+
+| Seed | Control births | Control end H | Camp rules: born / reached 20 / parents | Born at camp | Living at 25/50/100/200 | End H |
+|---|---|---|---|---|---|---|
+| 1421 | 0 | 33411 | 80/68/50 | 58 | 18/11/22/40 | alive |
+| 1422 | 4 | 56047 | 65/57/42 | 47 | 25/18/17/33 | alive |
+| 1423 | 3 | 56394 | 39/36/22 | 33 | 16/9/14/16 | alive |
+| 1424 | 0 | 36073 | 0/0/0 | 0 | 12/2/0/0 | 36073 |
+| 1425 | 1 | 51974 | 2/2/0 | 1 | 17/5/0/0 | 56860 |
+| 1426 | 1 | 52645 | 2/2/0 | 1 | 15/3/0/0 | 53064 |
+| 1427 | 3 | 52992 | 41/35/23 | 29 | 20/10/14/18 | alive |
+| 1428 | 5 | 56923 | 6/5/0 | 1 | 17/8/0/0 | 56912 |
+| 1429 | 4 | 51713 | 5/4/0 | 1 | 13/4/0/0 | 51713 |
+| 1430 | 7 | 56808 | 36/36/18 | 20 | 25/16/12/9 | alive |
+
+On `1421` the control had no births. With camp families there were 80 births and 40 people alive at year 200. On `1424` neither run produced a birth. Every world that died out under the camp rules had at most one camp birth. Survival to the cutoff is no guarantee of replacement: `1430` still had nine residents, but its last birth was over 22 years earlier.
+
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
