@@ -267,6 +267,7 @@ export function walker(id: number) {
   );
   const body = new Sprite(poses[0][0]);
   let bundle: Texture | undefined;
+  const seated = new Map<boolean, Texture>();
   body.anchor.set(0.5, 0.75);
   let row = 0;
   let flip = 1;
@@ -275,7 +276,18 @@ export function walker(id: number) {
     row = from.x !== to.x ? 1 : from.y > to.y ? 2 : 0;
     flip = from.x > to.x ? -1 : 1;
   }
-  function pose(progress: number, scale: number, infant = false) {
+  function pose(progress: number, scale: number, infant = false, inside = false) {
+    if (inside) {
+      let face = seated.get(infant);
+      if (!face) {
+        face = Texture.from(portrait(id, infant));
+        face.source.scaleMode = "nearest";
+        seated.set(infant, face);
+      }
+      body.texture = face;
+      body.scale.set(scale);
+      return;
+    }
     const column = progress >= 1 ? 0 : 1 + ((Math.floor(progress * 16) + (id % 2) * 4) % 8);
     if (infant && !bundle) {
       const g = surface(size, size);

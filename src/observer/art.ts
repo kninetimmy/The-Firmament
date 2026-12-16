@@ -172,7 +172,8 @@ export function landscape(world: World) {
     }
   }
 
-  // Forest borders, clear ground in the familiar walking corridors, and a tree at each home.
+  // Keep overhanging forest crowns clear of the founding plots.
+  const plots = world.shelters ? world.people.filter((p) => (p.bornAt ?? 0) <= 0) : [];
   if (frontier) g.restore();
   for (let y = -margin; y < height + margin; y += 15) {
     for (let x = -margin; x < width + margin; x += 18) {
@@ -183,13 +184,20 @@ export function landscape(world: World) {
       const border = Math.min(px, width - px, py, height - py);
       if (frontier && border < 16 * Math.sin(px / 38 + py / 41) - 5) continue;
       if (border < 36 || (border < 74 && rand(3)) || (py > 340 && rand(4))) {
-        tree(g, px, py, rand(6));
+        const kind = rand(6);
+        const obscures = plots.some(({ home }) => {
+          const dy = py - (home.y + 0.5) * tile;
+          return Math.abs(px - (home.x + 0.5) * tile) < 25 && dy > -20 && dy < 38;
+        });
+        if (!obscures) tree(g, px, py, kind);
       } else if (rand(10) === 0) {
         if (rand(2)) stone(g, px, py);
         else crown(g, px, py, 6, false);
       }
     }
   }
+  // Tree cover becomes the first replaceable stage once people can build.
+  if (world.shelters) return g.canvas;
   for (const p of world.people) {
     const x = (p.home.x + 0.5) * tile;
     const y = (p.home.y + 0.5) * tile;

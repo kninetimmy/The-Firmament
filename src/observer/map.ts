@@ -15,7 +15,7 @@ import {
   residents,
   type ShelterPlot,
 } from "./model";
-import { drawBed } from "./shelters";
+import { doorways, drawBed, treeCover } from "./shelters";
 
 function sprite(canvas: HTMLCanvasElement) {
   const texture = Texture.from(canvas);
@@ -46,6 +46,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   const height = land.height - 2 * margin;
   land.position.set(-margin, -margin);
   let frame = initial;
+  let homes = doorways(initial.world);
   let selected = 0;
   let following = false;
   let focus = { x: width / 2, y: height / 2 };
@@ -150,12 +151,12 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   // Journal jumps can revisit a frame before the beam or roof went up.
-  function drawStage(bed: ShelterPlot, stages: Map<number, Sprite>) {
+  function drawStage(bed: ShelterPlot, stages: Map<number, Sprite>, home = false) {
     const stage = bed.parts.length * 2 + Number(bed.gathered);
     for (const [key, shape] of stages) shape.visible = key === stage;
-    if (!stage || stages.has(stage)) return;
-    const shape = sites.addChild(sprite(drawBed(bed)));
-    shape.anchor.set(0.5);
+    if ((!home && !stage) || stages.has(stage)) return;
+    const shape = sites.addChild(sprite(stage ? drawBed(bed) : treeCover(bed)));
+    shape.anchor.set(0.5, bed.covered || !stage ? 2 / 3 : 0.5);
     shape.position.set(center(bed.site.x), center(bed.site.y));
     stages.set(stage, shape);
   }
@@ -178,6 +179,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
+    homes = doorways(frame.world);
     const cuts = frame.world.fellings ?? [];
     for (const shape of stumps.slice(cuts.length)) shape.visible = false;
     cuts.forEach(({ site }, i) => {
@@ -193,7 +195,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       for (const shape of stages.values()) shape.visible = false;
     frame.world.shelters?.forEach((bed, i) => {
       beds[i] ??= new Map();
-      drawStage(bed, beds[i]);
+      if (dependent(frame.world, frame.world.people[i])) {
+        for (const shape of beds[i].values()) shape.visible = false;
+      } else drawStage(bed, beds[i], true);
     });
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
@@ -373,12 +377,21 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const { from } = walkers[id];
     const p = frame.world.people[id];
     const { at } = p;
+    const seat = homes.seats.get(id);
+    if (seat && (progress >= 1 || (from.x === at.x && from.y === at.y)))
+      return { x: center(at.x) + seat.offset, y: center(at.y) + 4 - 5 * seat.scale };
     const adult = p.caregiver?.personId ?? p.parentId;
     const offset =
       dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult]) ? 10 : 0;
+    // Leave a gap between a passerby's feet and the ridge one cell south.
+    const behind = (cell: Cell) =>
+      homes.roofs.some((r) => r.x === cell.x && r.y === cell.y + 1) ? 6 : 0;
     return {
       x: center(from.x + progress * (at.x - from.x)) + offset,
-      y: center(from.y + progress * (at.y - from.y)),
+      y:
+        center(from.y + progress * (at.y - from.y)) -
+        (1 - progress) * behind(from) -
+        progress * behind(at),
     };
   }
 
@@ -443,6 +456,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       return { x: near(point.x), y: point.y };
     });
     const occupied = positions.filter((_, id) => alive(frame.world.people[id]));
+    for (const site of homes.roofs) occupied.push({ x: near(center(site.x)), y: center(site.y) });
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
@@ -478,7 +492,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         small &&
         p.bornAt !== undefined &&
         frame.world.tick - p.bornAt < (frame.world.hoursPerYear ?? 0);
-      pose(moving ? progress : 1, baby ? 0.52 : small ? 0.7 : 1, baby);
+      const seat = moving && progress < 1 ? undefined : homes.seats.get(p.id);
+      pose(moving ? progress : 1, seat?.scale ?? (baby ? 0.52 : small ? 0.7 : 1), baby, !!seat);
       body.position.set(x, y);
       if (selected === p.id) ring.position.set(x, y + 5);
       tag.style.setProperty("--body", `${32 * s}px`);
