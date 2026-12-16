@@ -601,8 +601,7 @@ ol p {
     right: 8px;
     bottom: 8px;
   }
-  .tag,
-  .patch {
+  .tag {
     font-size: 10px;
   }
   .identity {
