@@ -52,6 +52,11 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RouteLesson? Directions { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HomeClaim? Claim { get; init; }
+
+    internal int PlotId => Claim?.PlotId ?? Id;
+
     internal bool Dead => Goal.Action == World.Died;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

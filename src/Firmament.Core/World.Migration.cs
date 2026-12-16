@@ -22,7 +22,7 @@ public sealed partial class World
         if (water == null || water.Value.Distance > MaxWaterWalk)
             return Pass($"No known fresh water within {MaxWaterWalk} steps.");
 
-        var home = Valley.Route(terrain, person, person.Home, 0, Wraps)
+        var home = Valley.Route(terrain, person, Residence(person), 0, Wraps)
             ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
         int distance = water.Value.Distance;
         if (2 * distance >= home.Distance) return Pass("A round trip for water takes at least as long as walking home.");

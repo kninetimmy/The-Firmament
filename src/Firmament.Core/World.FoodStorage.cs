@@ -18,7 +18,7 @@ public sealed partial class World
     private bool CanPack(Person p) =>
         p.Goal is { Action: "Ate", PatchId: int id } && p.Goal.Since == tick - 1 &&
         p.Provision == null && p.TimberFrom == null && p.Base == null && Adult(p, tick) &&
-        (Frontier.InVale(p.At) || p.At == p.Home) && shelters![p.Id].Covered &&
+        (Frontier.InVale(p.At) || p.At == Residence(p)) && shelters![p.PlotId].Covered &&
         p.Memory.Any(s => s.PatchId == id && s.Tick == tick && s.Portions > 1);
 
     private static string Packing(Patch patch) =>
@@ -49,7 +49,7 @@ public sealed partial class World
 
     private Person WalkHomeForFood(Person p, Provision food, string action, string reason)
     {
-        var route = Valley.Route(terrain, p, p.Home, 0, Wraps)
+        var route = Valley.Route(terrain, p, Residence(p), 0, Wraps)
             ?? throw new InvalidOperationException($"No food route home for {p.Name}.");
         return SetGoal(p with { At = route.Step }, action, reason, food.PatchId);
     }
@@ -60,7 +60,7 @@ public sealed partial class World
 
     private Person BringFood(Person p, Provision load)
     {
-        if (p.At != p.Home)
+        if (p.At != Residence(p))
             return WalkHomeForFood(p, load, "Carrying food",
                 $"Taking one portion from {patches[load.PatchId].Name} home before it spoils at hour {load.SpoilsAt}.");
 
@@ -74,7 +74,7 @@ public sealed partial class World
 
     private Person RetrieveFood(Person p, Provision food)
     {
-        if (p.At != p.Home)
+        if (p.At != Residence(p))
             return WalkHomeForFood(p, food, "Returning for food",
                 $"I left one portion at home at hour {food.StoredAt}. Heading back for it.");
 
@@ -105,8 +105,8 @@ public sealed partial class World
         foreach (var p in people)
         {
             if (p.Provision is not { } food) continue;
-            bool covered = shelters![p.Id].Covered;
-            if (tick < food.SpoilsAt && (covered || food.StoredAt == null && p.At != p.Home)) continue;
+            bool covered = shelters![p.PlotId].Covered;
+            if (tick < food.SpoilsAt && (covered || food.StoredAt == null && p.At != Residence(p))) continue;
             Record(p, Spoiled, Spoilage(food, covered), food.PatchId);
             people[p.Id] = p with { Provision = null };
         }

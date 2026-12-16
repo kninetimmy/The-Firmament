@@ -83,7 +83,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   const stumps: Sprite[] = [];
   const stump = timberTree(true);
   const beds: Map<number, Sprite>[] = [];
-  element("locate-bed").onclick = () => locate(frame.world.people[selected].home);
+  element("locate-bed").onclick = () => {
+    const plot = frame.world.people[selected].claim?.plotId ?? selected;
+    locate(frame.world.people[plot].home);
+  };
   element("locate-base").onclick = () => {
     const base = frame.world.people[selected].base;
     if (base) locate(base.site);

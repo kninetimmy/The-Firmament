@@ -5,7 +5,7 @@ namespace Firmament.Core;
 // The last fuel count is historical: wood can arrive after the ashes cool.
 public record Hearth(int PlotId, int LitAt, int OutAt, int? WoodAtBurnout = null)
 {
-    // PlotId identifies the kindler's home, even when they light their adopted bed.
+    // PlotId identifies the home plot at ignition, even after a change of resident.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? CampSite { get; init; }
 }
@@ -121,7 +121,7 @@ public sealed partial class World
         if (p.TimberFrom != null || p.Fatigue >= Tired || p.Goal.Action is "Resting" or Sleep) return null;
         int index = NearbyFire(p);
         if (index < 0) return null;
-        if (Frontier.HasEmbers(rules) && p.At != (p.Base?.Site ?? p.Home) && TakeEmber(p, index, tick) is { } ember)
+        if (Frontier.HasEmbers(rules) && p.At != (p.Base?.Site ?? Residence(p)) && TakeEmber(p, index, tick) is { } ember)
             return FireGoal(p with { Ember = ember }, TookEmber, Taking(ember), index);
         return AddFuel(p, index, tick) is { } detail ? FireGoal(p, Tended, detail, index) : null;
     }

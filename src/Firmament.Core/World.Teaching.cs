@@ -35,7 +35,7 @@ public sealed partial class World
 
     private bool BuiltRoof(Person teacher, Cell site, int hour)
     {
-        var plot = site == teacher.Home ? shelters![teacher.Id] : camps.Find(c => c.Site == site)?.Shelter;
+        var plot = site == Residence(teacher) ? shelters![teacher.PlotId] : camps.Find(c => c.Site == site)?.Shelter;
         return plot?.Parts.Any(p => p.Kind == PartKind.Roof && p.BuilderId == teacher.Id && p.Tick < hour) == true;
     }
 

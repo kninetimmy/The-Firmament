@@ -39,17 +39,18 @@ public sealed partial class World
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
-        var birthplace = campSite ?? parent.Home;
+        var birthplace = campSite ?? Residence(parent);
         bool local = Frontier.InVale(birthplace);
         foreach (var site in frontier!.Neighbors(birthplace))
         {
             if (local)
             {
-                if (!Valley.Familiar(parent.Home, site) || (parent.Home.X < 13) != (site.X < 13) ||
+                if (!Valley.Familiar(birthplace, site) || (birthplace.X < 13) != (site.X < 13) ||
                     terrain[site.Y][site.X] != '.') continue;
             }
             else if (Frontier.Water(frontier.Terrain(site))) continue;
-            if (campSite != null && (Frontier.InVale(site) || camps.Any(c => c.Site == site))) continue;
+            if ((campSite != null || parent.Claim != null) &&
+                (!local && Frontier.InVale(site) || camps.Any(c => c.Site == site))) continue;
             if (people.Any(p => p.Home == site) || patches.Any(p => p.Site == site)) continue;
             int id = people.Length;
             int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
@@ -87,7 +88,7 @@ public sealed partial class World
                 camp = camps.FindIndex(c => c.Site == p.At);
                 if (camp < 0 || camps[camp].IsRuin(tick) || camps[camp].Shelter?.Covered != true) continue;
             }
-            else if (p.Goal.Action != "At cover" || p.At != p.Home || !shelters![p.Id].Covered) continue;
+            else if (p.Goal.Action != "At cover" || p.At != Residence(p) || !shelters![p.PlotId].Covered) continue;
 
             Cell? site = camp < 0 ? null : p.At;
             if (p.Hunger >= 30 || p.Thirst >= 36 || !FamilyDay(p, tick) ||

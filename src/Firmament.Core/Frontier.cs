@@ -31,7 +31,8 @@ public sealed class Frontier
     public const string Reserves = "frontier-23";
     public const string Councils = "frontier-24";
     public const string CampFamilies = "frontier-25";
-    public static bool HasCampFamilies(string rules) => rules == CampFamilies;
+    public const string Inheritance = "frontier-26";
+    public static bool HasCampFamilies(string rules) => rules is CampFamilies or Inheritance;
     public static bool HasCouncils(string rules) => rules == Councils || HasCampFamilies(rules);
     public static bool HasReserves(string rules) => rules == Reserves || HasCouncils(rules);
     public static bool HasAges(string rules) => rules == Ages || HasReserves(rules);
