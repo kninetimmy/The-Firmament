@@ -62,7 +62,7 @@ public sealed partial class World
         {
             var founder = world.people[i];
             var p = saved.People[i];
-            if (p is null || p.Id != i || p.Name != founder.Name || p.Home != founder.Home ||
+            if (p is null || p.Id != i || p.Name != founder.Name || p.Home != founder.Home || p.BornAt != founder.BornAt ||
                 p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||
                 p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100 ||
                 p.Goal is null || p.Memory is null || !KnownPatch(p.Goal.PatchId))
@@ -123,6 +123,8 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
             if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
+            if (world.rules == Frontier.Lifetimes || e.Kind == Died)
+                world.CheckLifeEvent(e, goals[e.PersonId], bases);
             if (e.Kind == Teach)
             {
                 if (!world.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
@@ -155,6 +157,10 @@ public sealed partial class World
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         StartHour(saved.Tick + 1);
+        if (world.rules == Frontier.Lifetimes)
+            foreach (var p in world.people)
+                if (!p.Dead && world.CauseOfDeath(p, p.Goal, saved.Tick) != null)
+                    throw new InvalidDataException($"Missing death record for {p.Name}.");
         if (expectedLessons.Count != demonstrations.Count ||
             expectedLessons.Any(e => demonstrations.GetValueOrDefault((e.Tick, e.PersonId)) != e))
             throw new InvalidDataException("The teacher and student histories disagree.");

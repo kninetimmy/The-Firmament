@@ -79,6 +79,7 @@ public sealed partial class World
         if (camps.Count == 0) return;
         foreach (var p in people)
         {
+            if (p.Dead) continue;
             List<CampSight>? memories = null;
             foreach (var camp in camps)
             {

@@ -16,11 +16,14 @@ public sealed class Frontier
     public const string Riverbanks = "frontier-8";
     public const string SharedCamps = "frontier-9";
     public const string Teaching = "frontier-10";
-    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching;
+    public const string Lifetimes = "frontier-11";
+    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching or Lifetimes;
     public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 
+    private const int HoursPerSeason = 7 * 24;
+    public const int HoursPerYear = 4 * HoursPerSeason;
     internal static Season? SeasonAt(string rules, int hour) =>
-        rules is Seasonal or Shelters || IsPlanet(rules) ? (Season)(hour / (7 * 24) % 4) : null;
+        rules is Seasonal or Shelters || IsPlanet(rules) ? (Season)(hour / HoursPerSeason % 4) : null;
 
     public const int RegionSize = 32;
     private const int OverviewSize = 128;

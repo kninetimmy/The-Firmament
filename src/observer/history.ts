@@ -1,4 +1,4 @@
-import { element, type World } from "./model";
+import { alive, element, lifeLabel, type World } from "./model";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
 
@@ -91,9 +91,10 @@ export function openJournal(locate: (id: number) => void, revisit: (world: World
     const entries = world.people.map((person) => ({
       title: person.name,
       stranded: person.goal.action === "Out of leads",
-      detail:
-        `${person.goal.action} · Hunger ${person.hunger} · Thirst ${person.thirst}` +
-        (person.base ? ` · Base (${person.base.site.x}, ${person.base.site.y})` : ""),
+      detail: alive(person)
+        ? `${person.goal.action} · Hunger ${person.hunger} · Thirst ${person.thirst}` +
+          (person.base ? ` · Base (${person.base.site.x}, ${person.base.site.y})` : "")
+        : lifeLabel(world, person),
       choose() {
         dialog.close();
         locate(person.id);

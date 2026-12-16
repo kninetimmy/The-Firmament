@@ -2,7 +2,7 @@ import { food } from "./art";
 import { portrait } from "./forager";
 import { openJournal } from "./history";
 import { openMap } from "./map";
-import { element, type Frame, residents } from "./model";
+import { alive, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
 
 function text(tag: string, content: string) {
@@ -21,7 +21,25 @@ function inspect({ world }: Frame, id: number) {
     person.parentId !== undefined
       ? `Adult child of ${world.people[person.parentId].name}`
       : child && `Parent of ${child.name}`;
-  element("kin").textContent = kin ? `Forager · ${kin}` : "Forager";
+  const life = lifeLabel(world, person);
+  element("kin").textContent = kin ? `${life} · ${kin}` : life;
+  const living = alive(person);
+  element("population").hidden = !world.hoursPerYear;
+  if (world.hoursPerYear) {
+    const here = world.people.filter(alive);
+    const builders = here.filter((p) => p.lesson).length;
+    const away = here.filter((p) => p.base).length;
+    element("population").textContent = here.length
+      ? `Living: ${here.length} · Know roofing: ${builders} · Migrants: ${away}`
+      : "No living inhabitants · The journal remains open";
+  }
+  element("needs").hidden = element("habit").hidden = element("follow").hidden = !living;
+  const last = element("last-hour");
+  last.hidden = living;
+  if (!living) {
+    last.dataset.hour = String(goal.since - 1);
+    last.textContent = `Revisit the previous hour · H${goal.since - 1}`;
+  }
   element("portrait").replaceChildren(portrait(id));
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
@@ -31,7 +49,8 @@ function inspect({ world }: Frame, id: number) {
     (element(need) as HTMLMeterElement).value = person[need];
   }
   const outcome = ["Ate", "Missed out", "Drank", "Rested"].includes(goal.action);
-  element("decision").textContent = `${outcome ? "Outcome" : "Decision"} · H${goal.since}`;
+  element("decision").textContent =
+    `${!living ? "Last entry" : outcome ? "Outcome" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
   const { base } = person;

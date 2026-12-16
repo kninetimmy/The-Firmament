@@ -10,7 +10,7 @@ public sealed partial class World
     private Person?[] PairForLessons()
     {
         var partners = new Person?[people.Length];
-        bool Free(Person p) => partners[p.Id] == null && p.Goal.Action is not ("Resting" or Sleep) &&
+        bool Free(Person p) => !p.Dead && partners[p.Id] == null && p.Goal.Action is not ("Resting" or Sleep) &&
             p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
             p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
 

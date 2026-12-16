@@ -18,7 +18,7 @@ public sealed partial class World
 
     private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
     private bool Wraps => Frontier.IsPlanet(rules);
-    private bool CanTeach => rules == Frontier.Teaching;
+    private bool CanTeach => rules is Frontier.Teaching or Frontier.Lifetimes;
     private bool HasSharedCamps => rules == Frontier.SharedCamps || CanTeach;
     private bool HasRiverbanks => rules == Frontier.Riverbanks || HasSharedCamps;
     private bool CanMigrate => rules == Frontier.Migration || HasRiverbanks;
@@ -27,8 +27,9 @@ public sealed partial class World
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
-        bool riverbanks = false, bool sharedCamps = false, bool teaching = false)
-        : this(seed, regrowth, teaching ? Frontier.Teaching : sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
+        bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false)
+        : this(seed, regrowth, lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
+            sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
             migration ? Frontier.Migration : planet ? Frontier.Planet :
             shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
@@ -48,6 +49,7 @@ public sealed partial class World
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (HasCamps) Valley.LinkFamilies(people);
+        if (rules == Frontier.Lifetimes) SetBirthHours();
         if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         foreach (var p in people)
             foreach (var sight in p.Memory)
@@ -67,6 +69,7 @@ public sealed partial class World
     public void Advance()
     {
         tick++;
+        if (rules == Frontier.Lifetimes) EndLives();
         if (HasSharedCamps) DecayShelters(tick);
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
@@ -94,6 +97,7 @@ public sealed partial class World
 
     private (Person Person, int? Claim) Decide(Person previous, Person? partner)
     {
+        if (previous.Dead) return (previous, null);
         int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
         var person = previous with
         {

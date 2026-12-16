@@ -25,6 +25,7 @@ export type Camp = {
 };
 export type Person = {
   id: number;
+  bornAt?: number;
   name: string;
   home: Cell;
   at: Cell;
@@ -42,6 +43,7 @@ export type Person = {
 };
 export type World = {
   rules: string;
+  hoursPerYear?: number;
   season?: "Spring" | "Summer" | "Autumn" | "Winter";
   seed: number;
   tick: number;
@@ -62,9 +64,26 @@ export type Frame = {
 };
 
 export function isPlanet(world: World) {
-  return ["frontier-6", "frontier-7", "frontier-8", "frontier-9", "frontier-10"].includes(
-    world.rules,
-  );
+  return [
+    "frontier-6",
+    "frontier-7",
+    "frontier-8",
+    "frontier-9",
+    "frontier-10",
+    "frontier-11",
+  ].includes(world.rules);
+}
+
+export function alive(person: Person) {
+  return person.goal.action !== "Died";
+}
+
+export function lifeLabel(world: World, person: Person) {
+  if (person.bornAt === undefined || !world.hoursPerYear) return "Forager";
+  const living = alive(person);
+  const hour = living ? world.tick : person.goal.since;
+  const age = Math.floor((hour - person.bornAt) / world.hoursPerYear);
+  return living ? `Age ${age}` : `Died at ${age} · H${hour}`;
 }
 
 export function residents(world: World, site: Cell) {

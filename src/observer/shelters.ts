@@ -1,5 +1,5 @@
 import { block, oval, stoneRing, surface } from "./art";
-import { type Corner, element, type ShelterPlot, type World } from "./model";
+import { alive, type Corner, element, type ShelterPlot, type World } from "./model";
 
 const corners: Corner[] = ["NW", "NE", "SE", "SW"];
 
@@ -59,6 +59,20 @@ export function inspectBed(world: World, id: number) {
   element("shelter").hidden = !bed;
   if (!bed) return;
   const { lesson, base } = world.people[id];
+  const record = element("students");
+  record.textContent = `Learned from ${world.people[id].name}: `;
+  record.hidden = true;
+  for (const p of world.people) {
+    if (p.lesson?.teacherId !== id) continue;
+    if (!record.hidden) record.append(", ");
+    record.hidden = false;
+    const link = document.createElement("button");
+    link.type = "button";
+    link.dataset.hour = String(p.lesson.tick);
+    link.textContent = `${p.name} · H${p.lesson.tick}`;
+    record.append(link);
+    if (!alive(p)) record.append(` (died H${p.goal.since})`);
+  }
   const camp = world.camps?.find((c) => c.site.x === base?.site.x && c.site.y === base.site.y);
   element("camp-work").hidden = !camp?.shelter;
   if (camp?.shelter) {

@@ -94,8 +94,9 @@
             <span>Follow</span>
           </button>
         </div>
+        <p id="population" class="role" hidden></p>
         <button id="history" type="button">Search full history</button>
-        <div class="needs">
+        <div id="needs" class="needs">
           <div>
             <label for="hunger">Hunger <span id="hunger-amount" aria-hidden="true"></span></label>
             <meter id="hunger" min="0" max="100" value="0"></meter>
@@ -115,6 +116,7 @@
           <div class="eyebrow" id="decision">Current goal</div>
           <h3 id="action">Observing…</h3>
           <p id="reason"></p>
+          <button id="last-hour" type="button" hidden></button>
         </article>
         <section id="camp-base" hidden>
           <div class="eyebrow rule">Current base</div>
@@ -139,6 +141,7 @@
             <span><strong id="bed-name"></strong><span id="bed-stock"></span></span>
           </button>
           <p><button id="lesson-hour" type="button" hidden></button> <span id="bed-lesson"></span></p>
+          <p id="students" hidden></p>
           <ul id="bed-parts"></ul>
         </section>
         <div id="lead" hidden>

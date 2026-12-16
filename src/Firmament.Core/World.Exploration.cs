@@ -8,6 +8,7 @@ public sealed partial class World
     {
         foreach (var person in people)
         {
+            if (person.Dead) continue;
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
                 if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
@@ -28,7 +29,7 @@ public sealed partial class World
             if (from == to || !Frontier.InVale(from)) continue;
             foreach (var before in people)
             {
-                if (before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
+                if (before.Dead || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
                 var witness = plans[before.Id].Person;
                 if (witness.Lead != null || witness.Goal.Action is "Resting" or "Rested" ||
                     witness.At.Distance(to) > 1 || !Valley.Familiar(witness.Home, witness.At) ||

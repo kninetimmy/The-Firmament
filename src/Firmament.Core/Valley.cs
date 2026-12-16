@@ -25,6 +25,11 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     Sighting[] Memory, Goal Goal, int Detour)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BornAt { get; init; }
+
+    internal bool Dead => Goal.Action == World.Died;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell[]? Trail { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -50,6 +55,9 @@ public record Incident(int Tick, int PersonId, string Kind, string Detail, int? 
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, Incident[] Events)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? HoursPerYear => Rules == Frontier.Lifetimes ? Frontier.HoursPerYear : null;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Camp[]? Camps { get; init; }
 
