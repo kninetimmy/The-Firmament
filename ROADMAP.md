@@ -275,14 +275,14 @@ All 87 tests passed. Chrome saw the roster grow from 30 to 31 at Fen's birth. Th
 
 | Hour | What changed with shared care |
 |---|---|
-| 748 | Yara spent an hour picking up Iris. The family record still names Zev as the parent. |
-| 749–754 | Yara set out for Pear grove because Iris was hungry. She took one of four portions at 753 and spent the next hour sharing it. Iris's hunger fell from 78 to 58. |
+| 748 | [Yara spent an hour picking up Iris](docs/yara-748.png). The family record still names Zev as the parent. |
+| 749–754 | Yara set out for Pear grove because Iris was hungry. She took one of four portions at 753 and spent the next hour sharing it. [Iris's hunger fell from 78 to 58](docs/iris-754.png). |
 | 3,833 | After 54 meals from Yara, Iris saw her finish a roof at `(18, 18)`. In a comparison with just that observation removed, they spent hour 3,838 practicing together. |
 | 8,344–8,381 | At twelve, Iris set out on her own. She ate at Bend pears at 8,358 and finished a roof of her own at 8,381. |
 
 Raising only Yara's hunger from 10 to 79 at 747 sent her looking for food instead. Iris died at 892. On seed `1415`, Ivo took Mina in at 875. She had been too weak to walk since 813. He had ten hours to find food. Mina died at 885.
 
-All 91 tests passed. The observer revisited hours 724, 748 and 754. The reopened world matched the full headless state and all 35,968 incidents at 3,833.
+All 91 tests passed. In Chrome we followed the family links at 748, found the meal at 754 and went back to 724, before Iris had a new caregiver. The reopened world matched the full headless state and all 35,968 incidents at 3,833.
 
 **Limit:** one adult can care for one dependent at a time. A child must be within reach.
 
