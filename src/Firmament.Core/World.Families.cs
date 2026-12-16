@@ -149,10 +149,11 @@ public sealed partial class World
                         goals[parent].Since == e.Tick && goals[parent].Reason == WelcomeDetail(p);
                 case SavedShare:
                 case StoredShare:
+                case CampShare:
                     return e.PatchId != null && ChildOf(p.Id, e.Tick) is { } child &&
                         e.Detail.Contains($"Set aside a third for {child.Name}.");
                 case Feed:
-                    return previous.Action is SavedShare or StoredShare && previous.Since == e.Tick - 1 &&
+                    return previous.Action is SavedShare or StoredShare or CampShare && previous.Since == e.Tick - 1 &&
                         e.PatchId == previous.PatchId && ChildOf(p.Id, e.Tick) is { } recipient &&
                         e.Detail == Feeding(recipient) && meals.Add((recipient.Id, e.Tick));
                 case Fed:

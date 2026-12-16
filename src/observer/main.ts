@@ -96,6 +96,9 @@ function inspect({ world }: Frame, id: number) {
     "No surplus",
     "Stored food",
     "Ate stored food",
+    "Stocked camp",
+    "Ate from camp",
+    "Reserved a camp share",
     "Reserved a stored share",
     "Tended fire",
     "Took an ember",
@@ -270,7 +273,7 @@ async function start() {
     fire.hidden = !world.fire;
     if (world.fire)
       fire.textContent =
-        world.rules === "frontier-20"
+        world.rules === "frontier-20" || world.rules === "frontier-21"
           ? "Fire journal"
           : world.tick < world.fire.outAt
             ? "First fire"

@@ -222,6 +222,16 @@ export function inspectBed(world: World, id: number) {
         : parts.length
           ? "Shared frame"
           : "Cleared bed";
+    const store = element("camp-store");
+    store.hidden = !camp.store;
+    if (camp.store) {
+      const { gathererId, food } = camp.store;
+      store.dataset.hour = String(food.packedAt);
+      store.dataset.relative = String(gathererId);
+      store.textContent =
+        `1 shared portion · ${world.people[gathererId].name} stocked it at H${food.packedAt} · ` +
+        `Spoils at H${food.spoilsAt}`;
+    }
     showWork(world, camp.shelter, "camp");
   }
   const state = bed.covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";

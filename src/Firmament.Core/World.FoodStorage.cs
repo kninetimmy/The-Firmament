@@ -28,7 +28,7 @@ public sealed partial class World
     // leaves fruit for the next visitor. A failed attempt costs the hour too.
     private void PackSurplus(Person p)
     {
-        int id = p.Goal.PatchId!.Value;
+        int id = p.Base?.PatchId ?? p.Goal.PatchId!.Value;
         var patch = patches[id];
         if (patch.Portions <= 1)
         {
@@ -37,7 +37,13 @@ public sealed partial class World
             return;
         }
         patches[id] = patch with { Portions = patch.Portions - 1 };
-        var loaded = Remember(p, patches[id]) with { Provision = new(id, tick) };
+        var updated = Remember(p, patches[id]);
+        if (p.Base is { } camp)
+        {
+            people[p.Id] = StockCamp(updated, camp);
+            return;
+        }
+        var loaded = updated with { Provision = new(id, tick) };
         people[p.Id] = SetGoal(loaded, Packed, Packing(patch), id);
     }
 
@@ -72,12 +78,16 @@ public sealed partial class World
             return WalkHomeForFood(p, food, "Returning for food",
                 $"I left one portion at home at hour {food.StoredAt}. Heading back for it.");
 
-        var child = ChildOf(p.Id, tick + 1);
-        bool share = CanSpareThird(p) && child is { Hunger: >= ShareSize };
-        int hunger = AfterMeal(p, share);
-        string reserved = share ? $" Set aside a third for {child!.Name}." : "";
+        var (hunger, share, reserved) = DivideStoredMeal(p);
         return SetGoal(p with { Provision = null, Hunger = hunger }, share ? StoredShare : AteStored,
             $"{StoredMeal(food, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.", food.PatchId);
+    }
+
+    private (int Hunger, bool Share, string Reserved) DivideStoredMeal(Person p)
+    {
+        var child = ChildOf(p.Id, tick + 1);
+        bool share = CanSpareThird(p) && child is { Hunger: >= ShareSize };
+        return (AfterMeal(p, share), share, share ? $" Set aside a third for {child!.Name}." : "");
     }
 
     private string Spoilage(Provision food, bool covered)
