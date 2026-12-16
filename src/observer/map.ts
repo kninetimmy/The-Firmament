@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { food, landscape, margin, stoneRing, tile } from "./art";
+import { food, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
@@ -36,7 +36,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
-  const frontier = initial.world.rules.startsWith("frontier-") ? openFrontier(scene, planet) : null;
+  const frontier = initial.world.rules.startsWith("frontier-")
+    ? openFrontier(scene, planet, !!initial.world.fellings)
+    : null;
   const land = scene.addChild(sprite(landscape(initial.world)));
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
@@ -74,6 +76,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     .stroke({ color: 0xffeb87, width: 2 });
 
   const sites = scene.addChild(new Container());
+  const stumps: Sprite[] = [];
+  const stump = timberTree(true);
   const beds = initial.world.shelters?.map(() => new Map<number, Sprite>());
   element("locate-bed").onclick = () => locate(frame.world.people[selected].home);
   element("locate-base").onclick = () => {
@@ -169,6 +173,17 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
+    const cuts = frame.world.fellings ?? [];
+    for (const shape of stumps.slice(cuts.length)) shape.visible = false;
+    cuts.forEach(({ site }, i) => {
+      if (!stumps[i]) {
+        const shape = sites.addChildAt(sprite(stump), 0);
+        shape.width = shape.height = tile;
+        shape.position.set(site.x * tile, site.y * tile);
+        stumps.push(shape);
+      }
+      stumps[i].visible = true;
+    });
     frame.world.shelters?.forEach((bed, i) => {
       const stages = beds?.[i];
       if (stages) drawStage(bed, stages);
@@ -403,6 +418,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
     if (planet) {
+      frame.world.fellings?.forEach(({ site }, i) => {
+        stumps[i].x = near(center(site.x)) - tile / 2;
+      });
       frame.world.camps?.forEach((camp, i) => {
         const x = near(center(camp.site.x));
         for (const shape of records[i].shapes) shape.x = x;

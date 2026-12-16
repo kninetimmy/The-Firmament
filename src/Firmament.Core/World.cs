@@ -18,7 +18,7 @@ public sealed partial class World
 
     private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
     private bool Wraps => Frontier.IsPlanet(rules);
-    private bool CanTeach => rules is Frontier.Teaching or Frontier.Lifetimes;
+    private bool CanTeach => rules == Frontier.Teaching || Frontier.HasLifetimes(rules);
     private bool HasSharedCamps => rules == Frontier.SharedCamps || CanTeach;
     private bool HasRiverbanks => rules == Frontier.Riverbanks || HasSharedCamps;
     private bool CanMigrate => rules == Frontier.Migration || HasRiverbanks;
@@ -27,8 +27,9 @@ public sealed partial class World
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
-        bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false)
-        : this(seed, regrowth, lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
+        bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
+        bool timber = false)
+        : this(seed, regrowth, timber ? Frontier.Timber : lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
             sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
             migration ? Frontier.Migration : planet ? Frontier.Planet :
             shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
@@ -49,7 +50,7 @@ public sealed partial class World
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (HasCamps) Valley.LinkFamilies(people);
-        if (rules == Frontier.Lifetimes) SetBirthHours();
+        if (Frontier.HasLifetimes(rules)) SetBirthHours();
         if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         foreach (var p in people)
             foreach (var sight in p.Memory)
@@ -60,7 +61,8 @@ public sealed partial class World
         people.Select(CopyPerson).ToArray(), [.. events])
     {
         Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
-        Shelters = shelters?.Select(s => s.Copy()).ToArray()
+        Shelters = shelters?.Select(s => s.Copy()).ToArray(),
+        Fellings = rules == Frontier.Timber ? [.. fellings.Values] : null
     };
 
     private static Person CopyPerson(Person p) =>
@@ -69,8 +71,9 @@ public sealed partial class World
     public void Advance()
     {
         tick++;
-        if (rules == Frontier.Lifetimes) EndLives();
+        if (Frontier.HasLifetimes(rules)) EndLives();
         if (HasSharedCamps) DecayShelters(tick);
+        if (rules == Frontier.Timber) WeatherRoofs(tick);
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -136,6 +139,7 @@ public sealed partial class World
         if (person.Hunger >= Hungry)
             return SeekFood(person);
         if (partner != null) return (TakeLesson(person, partner), null);
+        if (rules == Frontier.Timber && TimberDecision(person) is { } timber) return timber;
         return (SeekCover(person), null);
     }
 
@@ -258,7 +262,9 @@ public sealed partial class World
             {
                 int hunger = Math.Max(0, person.Hunger - 60);
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
-                people[person.Id] = SetGoal(person with { Hunger = hunger }, "Ate",
+                string meal = rules == Frontier.Timber && person.Base == null && !Frontier.InVale(person.At) &&
+                    person.Goal.Action is SeekWood or Discover ? TrailMeal : "Ate";
+                people[person.Id] = SetGoal(person with { Hunger = hunger }, meal,
                     $"Took one portion at {patch.Name}. Hunger fell from {person.Hunger} to {hunger}.{competition}", patch.Id);
             }
             else

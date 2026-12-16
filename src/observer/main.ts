@@ -48,7 +48,9 @@ function inspect({ world }: Frame, id: number) {
     element(`${need}-amount`).textContent = String(person[need]);
     (element(need) as HTMLMeterElement).value = person[need];
   }
-  const outcome = ["Ate", "Missed out", "Drank", "Rested"].includes(goal.action);
+  const outcome = ["Ate", "Ate on the timber trail", "Missed out", "Drank", "Rested"].includes(
+    goal.action,
+  );
   element("decision").textContent =
     `${!living ? "Last entry" : outcome ? "Outcome" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
@@ -227,6 +229,8 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
+  element("migrations").hidden = !live.world.camps;
+  element("migrations").onclick = () => journal.migrations((past ?? live).world);
   inspector.onclick = (event) => {
     if (event.target instanceof HTMLElement && event.target.dataset.hour)
       journal.jump(Number(event.target.dataset.hour));

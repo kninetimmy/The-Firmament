@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped) and [finite lives](#what-zev-remembered). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered) and [the timber trail](#the-timber-trail). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -235,7 +235,22 @@ All 78 tests passed. Chrome followed Zev and Yara back to 203, revisited Yara's 
 
 **The quiet valley:** through day 450 on seed `1427` under `frontier-9`, six people adopted three sites. The last adoption was at hour 697. On days 351–450, 24 people ate 1,249 meals without a single scouting trip. Only Sela and Zev ate wild fruit. The other six people were too hungry to walk. With `frontier-11`, 15 were still alive at day 450 and nobody scouted in those last 100 days either.
 
-**Next question:** can a shortage of useful wood lead people to discover tools, use up a stand of trees and travel for more? Compare the same seed without that pressure. A new camp is a possible outcome.
+#### The timber trail
+
+**Verified · `e44c561` · seed `1430` · rules `frontier-12` · save format `1`.** [Follow Ari](TECHNICAL.md#the-timber-trail). By hour 79 both boughs at home had gone into posts. The gap between them remained open.
+
+| Hour | What Ari did |
+|---|---|
+| 107–157 | Went looking for wood, found fresh water and ate a wild pear. [Adopted a bed at `(30, 7)`](docs/migration-journal.png). Water was two known steps away. Home was nine. |
+| 161–177 | Ran out of boughs at the new bed too. Discovered a wedge at a split stem, cut the tree at `(32, 7)` and carried the pole back for a beam. |
+| 181–191 | Cut a second tree at `(31, 5)`, stopped for water and [finished the roof](docs/ari-timber.png). The original bed was still open. |
+| 863–903 | The leafy covering wore out. The beam stayed up. Ari brought back a third stem and replaced the roof at the same camp. |
+
+Under the lifetime rules, Ari still had two posts at home and no camp at 192. On `1442` Rae and Una reached the same stem at 1027. Only Rae brought a load away.
+
+**At day 450:** on `1427` the number of distinct sites adopted rose from two to seventeen. Six people still had a base away from home. On `1488` ten people moved at least once and only one still lived away. On `1429` nobody cut a tree and no camp had a resident at day 450. [Compare all four seeds](TECHNICAL.md#the-day-450-comparison).
+
+All 82 tests passed. Chrome revisited Ari's move, discovery, second cut and roof at 157, 172, 181 and 191. The reopened state and all 5,842 incidents at 575 matched headless replay.
 
 **Limit:** these are the original two adult generations. There are no births yet. The world can become empty; founding a new age is still ahead.
 

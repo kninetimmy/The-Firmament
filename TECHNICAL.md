@@ -255,6 +255,51 @@ foreach ($hour in 216,217,220) {
 }
 ```
 
+### The timber trail
+
+`--timber` selects `frontier-12` for a new world. It includes [lifetimes](#a-lifetime-in-the-valley). Use a fresh name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class '*TimberTests'
+dotnet run --project src/Firmament.Host --no-build -- --timber --new timber-1430 --seed 1430 --ticks 575 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open timber-1430 --port 51146
+```
+
+Open <http://127.0.0.1:51146/>. Choose **Migration journal**, then **Ari · Adopted camp** at **H157**. Return to the paused hour. In **Timber trail** choose **Wedge · H172** or **Last cut · H181**. In **Current base** choose the roof at **H191**. Each link shows the landscape at that hour, including the stumps. The journal searches all recorded adoptions and departures through the selected hour. **Migrants** counts current residents only.
+
+- **Need.** A builder with an open bed, no gathered piece and no loose wood can search for timber. The leafy roof wears out after one year (672 hours); the frame survives unless the camp itself falls to ruins.
+- **Travel.** A worker can spot a suitable stem one step away. Otherwise the worker walks along known ground toward an unexplored edge of their own trail. Hunger, thirst and the need for rest interrupt trips. A worker can take an early meal when fruit and nearby fresh water are known. An actual meal outside the valley can lead to a camp. Keeping it as a base still requires remaining food and a known round trip to water shorter than walking home.
+- **Supply.** Straight young stems grow outside the founding valley in woodland, pine, grassland, marsh and scrub. Only a naturally split stem offers a first lesson. Discovery, cutting, carrying and delivery cost time. One stem supplies one load, with ties resolved in founding order. An interrupted haul can resume. Cut trees do not regrow in this fixture. Fruit trees, supporting forks and decorative canopies are separate.
+- **Evidence.** The local map combines the seeded survey (`/api/regions/{x}/{y}?stems=true`) with the recorded cuts in the selected snapshot. The journal checks discovery, cut sites, tool ownership, loads and deliveries on reopening. Viewing a distant stand does not reveal it to the inhabitants.
+
+#### The day 450 comparison
+
+Run the [same four seeds](ROADMAP.md#the-timber-trail) with regrowth for 10,800 hours. Each pair is **lifetimes → timber**. A move is an adoption, including a return to an old base. Sites count distinct coordinates, and residents are living people with a base at the final hour.
+
+| Seed | Moves | Sites | Distinct movers | Moves in final 100 days | Residents | Trees cut |
+|---|---:|---:|---:|---:|---:|---:|
+| 1427 | 4 → 27 | 2 → 17 | 4 → 15 | 0 → 0 | 0 → 6 | 101 |
+| 1488 | 0 → 36 | 0 → 6 | 0 → 10 | 0 → 8 | 0 → 1 | 16 |
+| 1429 | 0 → 15 | 0 → 2 | 0 → 5 | 0 → 0 | 0 → 0 | 0 |
+| 1430 | 16 → 23 | 3 → 12 | 8 → 12 | 0 → 1 | 3 → 6 | 114 |
+
+```powershell
+foreach ($seed in 1427,1488,1429,1430) {
+    foreach ($rules in '--lifetimes', '--timber') {
+        $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed $seed --ticks 10800 | ConvertFrom-Json
+        $moves = @($run.events | Where-Object kind -eq 'Adopted camp')
+        [pscustomobject]@{
+            Seed = $seed; Rules = $run.rules; Moves = $moves.Count
+            Sites = @($moves | ForEach-Object { "$($_.campSite.x),$($_.campSite.y)" } | Sort-Object -Unique).Count
+            Movers = @($moves | Select-Object -ExpandProperty personId -Unique).Count
+            Late = @($moves | Where-Object tick -gt 8400).Count
+            Residents = @($run.people | Where-Object base).Count
+            Cuts = @($run.events | Where-Object kind -eq 'Cut timber').Count
+        }
+    }
+}
+```
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

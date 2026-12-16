@@ -22,7 +22,7 @@ try
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
-            options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes);
+            options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -68,10 +68,13 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
         var land = new Frontier(clock.Published.Seed, Frontier.IsPlanet(clock.Published.Rules));
-        app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1) =>
+        bool timber = clock.Published.Rules == Frontier.Timber;
+        app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1, bool stems = false) =>
         {
             if (!Frontier.HasRegion(x, y, step, land.Wraps)) return Results.NotFound();
-            return Results.Ok(land.Region(x, y, step));
+            var rows = land.Region(x, y, step);
+            if (stems && timber && step == 1) return Results.Ok(new { rows, stems = land.TimberSites(x, y) });
+            return Results.Ok(rows);
         });
     }
 
@@ -101,6 +104,12 @@ static async Task Run(Launch options, ValleyClock clock)
         var state = Published();
         if (id < 0 || id >= state.People.Length) return Results.NotFound();
         return Results.Ok(new { state.Tick, events = state.Events.Where(e => e.PersonId == id) });
+    });
+
+    app.MapGet("/api/migrations", () =>
+    {
+        var state = Published();
+        return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp"));
     });
 
     app.MapGet("/api/history/{hour:int}", (int hour, CancellationToken cancellation) =>

@@ -95,7 +95,10 @@
           </button>
         </div>
         <p id="population" class="role" hidden></p>
-        <button id="history" type="button">Search full history</button>
+        <div class="history-links">
+          <button id="history" type="button">Search full history</button>
+          <button id="migrations" type="button" hidden>Migration journal</button>
+        </div>
         <div id="needs" class="needs">
           <div>
             <label for="hunger">Hunger <span id="hunger-amount" aria-hidden="true"></span></label>
@@ -118,6 +121,12 @@
           <p id="reason"></p>
           <button id="last-hour" type="button" hidden></button>
         </article>
+        <section id="timber" hidden>
+          <div class="eyebrow rule">Timber trail</div>
+          <p id="wood-status"></p>
+          <button id="wood-lesson" type="button" hidden></button>
+          <button id="wood-cut" type="button" hidden></button>
+        </section>
         <section id="camp-base" hidden>
           <div class="eyebrow rule">Current base</div>
           <div class="base-links">

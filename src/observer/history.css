@@ -1,13 +1,25 @@
 #find {
   margin-right: 6px;
 }
-#history {
+.history-links {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.history-links button {
+  flex: 1;
   width: 100%;
   background: #e8ead6;
   border: 1px solid #d6d9be;
   font-size: 14px;
   font-weight: 600;
-  margin: 0 0 14px;
+}
+#migrations {
+  background: #275244;
+  color: #fff6dd;
+}
+.history-links button:hover {
+  border-color: #8c794e;
 }
 #trail button {
   font:

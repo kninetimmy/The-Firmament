@@ -28,7 +28,7 @@ public sealed partial class World
     private const int RememberCampHours = 48;
     private readonly List<Camp> camps = [];
 
-    private Person MakeCamp(Person person)
+    private Person MakeCamp(Person person, bool timber = false)
     {
         var site = person.At;
         var camp = camps.Find(c => c.Site == site);
@@ -36,8 +36,9 @@ public sealed partial class World
         bool roofed = camp?.Shelter?.Covered == true;
         string work = roofed ? "Reused the roofed bed" :
             cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
-        int rest = roofed ? 12 : cleared ? 8 : 4;
-        string reason = $"Tired after eating far from home. {work} at ({site.X}, {site.Y}). " +
+        int rest = Math.Min(person.Fatigue - 1, roofed ? 12 : cleared ? 8 : 4);
+        string why = timber ? "Stopped for food on a timber trip." : "Tired after eating far from home.";
+        string reason = $"{why} {work} at ({site.X}, {site.Y}). " +
             $"Spent an hour here and recovered {rest} fatigue.";
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
         if (CanMigrate && person.Goal.PatchId is int patch)
@@ -115,7 +116,8 @@ public sealed partial class World
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
         if (use.Kind is "Camped" or Adopt)
         {
-            if (previous.Action != "Ate" || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
+            bool meal = previous.Action == "Ate" || (rules == Frontier.Timber && previous.Action == TrailMeal);
+            if (!meal || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
                 patches[patch].Site.Distance(site, Wraps) > 1 || bases[use.PersonId] != null ||
                 (use.Kind == Adopt && patch != use.PatchId))
                 throw new InvalidDataException($"Missing meal before camping at hour {use.Tick}.");
