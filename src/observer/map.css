@@ -92,6 +92,15 @@ canvas {
 :where(#swatches) span {
   flex: 1;
 }
+#survey-key .waters {
+  height: auto;
+  flex-direction: column;
+  gap: 4px;
+}
+.waters span {
+  border-left: 12px solid;
+  padding-left: 8px;
+}
 #survey-key p {
   margin-top: 12px;
   color: #c5d7c8;

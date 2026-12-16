@@ -108,6 +108,31 @@ dotnet test --no-build --filter-class '*FrontierTests'
 - **Why leave?** Bend pears renew every 12 hours instead of five. When all familiar patches were seen empty too recently to recheck, a hungry forager can scout outward. Only the current cell and four neighbors reveal fruit. Each person can use their own newly walked ground to get back. Wild pear patches hold two portions, or four in woodland, and gain one every 24 hours when regrowth is enabled.
 - **Persistence.** The browser requests visible 32 × 32 regions at `/api/regions/{x}/{y}` (indices −512 through 511). Looking never creates a patch in the simulation. The first local sighting brings it into the shared stock records. The save retains those stocks and private trails; unloaded terrain is regenerated from `frontier-1` and the seed. Open a saved world without `--frontier`. The default valley and `--first-week` keep their own rules.
 
+### The planet
+
+After [building](#run-alder-vale), run a temporary planet alongside an older valley on a different port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --planet --seed 1429 --paused --port 51142
+```
+
+Open <http://127.0.0.1:51142/>, press `J` to fold the journal and `W` for the [whole map](docs/planet.png). Double-click near the eastern edge, then pan east with the arrow key. The column wraps from `32767` to `-32768`. North and south stop at the poles. `Home` returns to Alder Vale.
+
+`--planet` selects `frontier-6` with shelter and seasonal rules. The 65,536 × 32,768 cells share a seeded elevation grid spaced 128 cells apart. Runoff follows strictly lower neighbours into seas or inland basins. The starting valley retains its ford; its river and a second spring-fed channel drain into a lake. Latitude, elevation and proximity to low coastal ground influence climate. The simulation generates local detail on demand. This is a wrapping rectangular map, not a spherical distance model.
+
+World view samples the same terrain in 32 regions at step 64. Zoom in for narrow streams. Rivers, springs and lakes are drinkable; coastal and deep ocean water are salty. Water blocks walking. Foragers can retrace their own steps to a bank they have visited. Browsing a distant shoreline gives them no knowledge of it.
+
+To reproduce [Vale's trip](ROADMAP.md#the-eastern-spring), add `--no-regrowth` at creation. Run past hour 72, find Vale with `/`, then search the journal for `spring`. Compare the two histories headlessly:
+
+```powershell
+dotnet test --no-build --filter-class '*PlanetTests'
+foreach ($rules in '--planet', '--shelters') {
+    $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed 1429 --no-regrowth --ticks 92 | ConvertFrom-Json
+    $vale = $run.people | Where-Object name -eq Vale
+    $run.events | Where-Object { $_.personId -eq $vale.id -and $_.tick -ge 69 -and $_.kind -in 'Saw water', 'Seeking water', 'Drank' } | Select-Object tick, kind, detail
+}
+```
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

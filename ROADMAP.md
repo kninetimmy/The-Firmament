@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager) and [the first shelter](#the-missing-fork). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork) and [a planet with oceans](#the-eastern-spring). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -173,7 +173,17 @@ Starting one step farther away, Zev came within sight too late to learn. In a se
 
 All 59 tests passed. Chrome showed the lesson, beam and roof at 35, 53 and 60. At 71 the live state and all 755 incidents matched headless replay.
 
-**Next unfinished gate:** show people choosing to return to a shared place because of work done there. The shelter trial uses two existing adult generations, each building at their own home.
+#### The eastern spring
+
+**Verified · `c2302f2` · seed `1429` · rules `frontier-6` · save format `1`.** [Explore the planet](TECHNICAL.md#the-planet). The [observer's map](docs/planet.png) joins east to west. Vale knows considerably less of it.
+
+With no regrowth Vale found a spring at `(30, 11)` at hour 69. At [hour 72](docs/vale-spring.png) Vale drank there and thirst fell from 48 to zero. Under `frontier-5` with the same seed and no regrowth, Vale turned for the familiar river at 74, walked 18 steps and drank at 92. Both the terrain and travel costs can differ between rules.
+
+All 64 tests passed, including reopening the world at 69. In Chrome, panning east took the observer from `32,723` to `−32,684` without advancing the paused clock. After resuming, the complete state and all 851 incidents at hour 84 matched headless replay.
+
+**Next unfinished gate:** can a forager choose a new base near known fresh water and food? Compare staying, returning home and losing the opportunity. Then show people choosing to return to a shared place because of work done there. Today's founders still build at their original homes.
+
+**Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
 

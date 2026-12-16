@@ -16,13 +16,14 @@ public sealed partial class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters;
+    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters or Frontier.Planet;
+    private bool Wraps => rules == Frontier.Planet;
     private bool CanWatch => rules == Frontier.Watching || HasCamps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
-        bool seasons = false, bool shelters = false)
-        : this(seed, regrowth, shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
+        bool seasons = false, bool shelters = false, bool planet = false)
+        : this(seed, regrowth, planet ? Frontier.Planet : shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
         if (frontier != null && firstWeek) throw new ArgumentException("The first week has no frontier.");
@@ -34,13 +35,13 @@ public sealed partial class World
         bool explore = Frontier.IsFrontier(rules);
         bool firstWeek = rules == "valley-2";
         this.seed = seed;
-        frontier = explore ? new Frontier(seed) : null;
         this.rules = rules;
+        frontier = explore ? new Frontier(seed, Wraps) : null;
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (HasCamps) Valley.LinkFamilies(people);
-        if (rules == Frontier.Shelters) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
+        if (rules is Frontier.Shelters or Frontier.Planet) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -94,7 +95,7 @@ public sealed partial class World
         };
         foreach (var patch in patches)
         {
-            if (person.At.Distance(patch.Site) > 1)
+            if (person.At.Distance(patch.Site, Wraps) > 1)
                 continue;
 
             var old = person.Memory.FirstOrDefault(m => m.PatchId == patch.Id);
@@ -130,10 +131,19 @@ public sealed partial class World
             ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "
             : bank.Distance > 0 && thirstCost > 2 ? "Heat doubled the cost of an hour here. " : "";
         if (bank.Distance == 0)
+        {
+            string source = "river";
+            if (Wraps)
+            {
+                var water = frontier!.Shore(person.At) ?? throw new InvalidOperationException("Missing drinking water.");
+                source = $"{Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y})";
+            }
             return SetGoal(person with { Thirst = 0 }, "Drank",
-                $"{heat}Drank at the river. Thirst fell from {person.Thirst} to 0.");
+                $"{heat}Drank at the {source}. Thirst fell from {person.Thirst} to 0.");
+        }
 
-        string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar riverbank is {Steps(bank.Distance)} away.";
+        string target = Wraps ? "fresh water" : "riverbank";
+        string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar {target} is {Steps(bank.Distance)} away.";
         person = SetGoal(person, "Seeking water", reason);
         return person with { At = bank.Step };
     }
@@ -148,7 +158,7 @@ public sealed partial class World
         bool covered = bed?.Covered == true;
         if (person.At != person.Home)
         {
-            var home = Valley.Route(terrain, person, person.Home, 0)
+            var home = Valley.Route(terrain, person, person.Home, 0, Wraps)
                 ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
             string reason = person.Fatigue >= Tired
                 ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the {(covered ? "roof" : "trees")}."
@@ -185,7 +195,7 @@ public sealed partial class World
         // An old empty sighting is a reason to check again, never evidence of new fruit.
         var routes = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
             .Select(m => (Sight: m, Patch: patches[m.PatchId],
-                Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1)))
+                Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1, Wraps)))
             .Where(c => c.Walk.HasValue)
             .Select(c => (c.Sight, c.Patch, Walk: c.Walk!.Value))
             .OrderBy(c => c.Walk.Distance)

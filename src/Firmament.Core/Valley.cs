@@ -4,7 +4,11 @@ namespace Firmament.Core;
 
 public readonly record struct Cell(int X, int Y)
 {
-    public int Distance(Cell other) => Math.Abs(X - other.X) + Math.Abs(Y - other.Y);
+    public int Distance(Cell other, bool wraps = false)
+    {
+        int dx = Math.Abs(X - other.X);
+        return (wraps ? Math.Min(dx, Frontier.Circumference - dx) : dx) + Math.Abs(Y - other.Y);
+    }
 }
 
 public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, int RegrowHours)
@@ -163,22 +167,23 @@ internal static class Valley
     internal static bool Familiar(Cell home, Cell cell) =>
         cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
-    internal static Cell[] Neighbors(Cell cell) =>
+    internal static Cell[] Neighbors(Cell cell, bool wraps = false) =>
     [
-        new(cell.X + 1, cell.Y), new(cell.X, cell.Y + 1),
-        new(cell.X - 1, cell.Y), new(cell.X, cell.Y - 1)
+        new(wraps ? Frontier.Longitude(cell.X + 1) : cell.X + 1, cell.Y), new(cell.X, cell.Y + 1),
+        new(wraps ? Frontier.Longitude(cell.X - 1) : cell.X - 1, cell.Y), new(cell.X, cell.Y - 1)
     ];
 
     public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier) =>
-        Walk(terrain, person, here => Neighbors(here).Any(cell =>
-            (Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
-            (person.Trail?.Contains(here) == true && Frontier.Contains(cell) && frontier!.Terrain(cell) == '~')));
+        Walk(terrain, person, frontier?.Wraps == true, here =>
+            Neighbors(here, frontier?.Wraps == true).Any(cell =>
+                Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
+            (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)));
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
-    public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach) =>
-        Walk(terrain, person, here => here.Distance(target) <= reach);
+    public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
+        Walk(terrain, person, wraps, here => here.Distance(target, wraps) <= reach);
 
-    private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, Func<Cell, bool> arrived)
+    private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived)
     {
         var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
         var visited = new HashSet<Cell> { person.At };
@@ -189,7 +194,7 @@ internal static class Valley
             if (arrived(here))
                 return (step, distance);
 
-            foreach (var next in Neighbors(here))
+            foreach (var next in Neighbors(here, wraps))
             {
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
                     person.Trail?.Contains(next) == true;

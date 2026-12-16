@@ -21,7 +21,7 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
-            options.Explore, options.Seasons, options.Shelters);
+            options.Explore, options.Seasons, options.Shelters, options.Planet);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -66,10 +66,10 @@ static async Task Run(Launch options, ValleyClock clock)
     if (Frontier.IsFrontier(clock.Published.Rules))
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
-        var land = new Frontier(clock.Published.Seed);
+        var land = new Frontier(clock.Published.Seed, clock.Published.Rules == Frontier.Planet);
         app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1) =>
         {
-            if (!Frontier.HasRegion(x, y, step)) return Results.NotFound();
+            if (!Frontier.HasRegion(x, y, step, land.Wraps)) return Results.NotFound();
             return Results.Ok(land.Region(x, y, step));
         });
     }

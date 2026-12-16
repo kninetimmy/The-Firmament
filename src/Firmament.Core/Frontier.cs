@@ -11,41 +11,76 @@ public sealed class Frontier
     public const string Rules = "frontier-3";
     public const string Seasonal = "frontier-4";
     public const string Shelters = "frontier-5";
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters;
+    public const string Planet = "frontier-6";
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters or Planet;
 
     internal static Season? SeasonAt(string rules, int hour) =>
-        rules is Seasonal or Shelters ? (Season)(hour / (7 * 24) % 4) : null;
+        rules is Seasonal or Shelters or Planet ? (Season)(hour / (7 * 24) % 4) : null;
 
     public const int RegionSize = 32;
     private const int OverviewSize = 128;
     public const int Radius = 16_384;
+    public const int Circumference = 4 * Radius;
+    private readonly PlanetMap? planet;
+    public bool Wraps { get; }
     private readonly int seed;
     private readonly string[] home;
 
-    public Frontier(int seed)
+    public Frontier(int seed, bool planet = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         this.seed = seed;
         home = Valley.Landscape(seed);
+        Wraps = planet;
+        if (planet) this.planet = new PlanetMap(this);
     }
 
-    public static bool Contains(Cell at) =>
-        at.X is >= -Radius and < Radius && at.Y is >= -Radius and < Radius;
+    public static bool Contains(Cell at, bool wraps = false)
+    {
+        int half = wraps ? Circumference / 2 : Radius;
+        return at.X >= -half && at.X < half && at.Y is >= -Radius and < Radius;
+    }
+
+    public static int Longitude(int x) =>
+        (unchecked(x + Circumference / 2) & (Circumference - 1)) - Circumference / 2;
+
+    public static bool Fresh(char code) => code is '~' or 'l' or 'w';
+    public static bool Water(char code) => Fresh(code) || code is 'o' or 'O';
+
+    public IEnumerable<Cell> Neighbors(Cell at)
+    {
+        if (!Contains(at, Wraps)) throw new ArgumentOutOfRangeException(nameof(at));
+        return Valley.Neighbors(at, Wraps).Where(c => Contains(c, Wraps));
+    }
+
+    // A fresh source takes precedence when a river meets the sea.
+    internal (Cell Site, char Code)? Shore(Cell at)
+    {
+        (Cell, char)? salt = null;
+        foreach (var cell in Neighbors(at))
+        {
+            char code = Terrain(cell);
+            if (Fresh(code)) return (cell, code);
+            if (Water(code)) salt = (cell, code);
+        }
+        return salt;
+    }
 
     public static bool InVale(Cell at) =>
         at.X is >= 0 and < Valley.Width && at.Y is >= 0 and < Valley.Height;
 
-    public static bool HasRegion(int x, int y, int step = 1)
+    public static bool HasRegion(int x, int y, int step = 1, bool wraps = false)
     {
         if (step is not (1 or 2 or 8 or 32 or 64)) return false;
         int limit = Radius / (step == 1 ? RegionSize : OverviewSize * step);
-        return x >= -limit && x < limit && y >= -limit && y < limit;
+        int columns = wraps ? limit * 2 : limit;
+        return x >= -columns && x < columns && y >= -limit && y < limit;
     }
 
     // At a distance sample the middle cell of each square, never a second terrain generator.
     public string[] Region(int x, int y, int step = 1)
     {
-        if (!HasRegion(x, y, step))
+        if (!HasRegion(x, y, step, Wraps))
             throw new ArgumentOutOfRangeException(nameof(x), "Region outside the frontier.");
         int size = step == 1 ? RegionSize : OverviewSize;
         int left = x * size * step + step / 2;
@@ -63,8 +98,9 @@ public sealed class Frontier
 
     public char Terrain(Cell at)
     {
-        if (!Contains(at)) throw new ArgumentOutOfRangeException(nameof(at));
+        if (!Contains(at, Wraps)) throw new ArgumentOutOfRangeException(nameof(at));
         if (InVale(at)) return home[at.Y][at.X];
+        if (planet != null) return planet.Terrain(at);
 
         // Continue the two-cell river from either end of the existing valley.
         int edge = Math.Clamp(at.Y, 0, Valley.Height - 1);
@@ -88,6 +124,13 @@ public sealed class Frontier
         'r' => "cold uplands",
         'p' => "pine forest",
         'm' => "river marsh",
+        'h' => "mountain ridge",
+        'i' => "polar tundra",
+        'b' => "sandy coast",
+        'l' => "lake",
+        'w' => "spring",
+        '~' => "river",
+        'o' or 'O' => "salt sea",
         'f' => "woodland",
         'g' => "grassland",
         _ => "Alder Vale"
@@ -108,7 +151,7 @@ public sealed class Frontier
 
     internal Patch? WildFruit(Cell site, int id, bool regrowth)
     {
-        if (!Contains(site) || InVale(site)) return null;
+        if (!Contains(site, Wraps) || InVale(site)) return null;
         char biome = Terrain(site);
         int abundance = biome switch
         {
@@ -123,17 +166,20 @@ public sealed class Frontier
     }
 
     // Integer interpolation across the same lattice on both sides of zero.
-    private int Field(Cell at, int spacing, int layer)
+    internal int Field(Cell at, int spacing, int layer)
     {
         int u = ((at.X % spacing) + spacing) % spacing;
         int v = ((at.Y % spacing) + spacing) % spacing;
         int x = (at.X - u) / spacing;
         int y = (at.Y - v) / spacing;
-        int Row(int j) => Sample(x, j, layer) * (spacing - u) + Sample(x + 1, j, layer) * u;
-        return (Row(y) * (spacing - v) + Row(y + 1) * v) / (spacing * spacing);
+        // Planet fields use power-of-two spacings. The last interval
+        // interpolates back to the first lattice point at the date line.
+        int Column(int i) => Wraps ? i & (Circumference / spacing - 1) : i;
+        int Row(int j) => Sample(Column(x), j, layer) * (spacing - u) + Sample(Column(x + 1), j, layer) * u;
+        return (int)(((long)Row(y) * (spacing - v) + (long)Row(y + 1) * v) / (spacing * spacing));
     }
 
-    private int Sample(int x, int y, int layer)
+    internal int Sample(int x, int y, int layer)
     {
         unchecked
         {

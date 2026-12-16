@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { food, landscape, margin, stoneRing, tile } from "./art";
 import { walker } from "./forager";
-import { extent, openFrontier } from "./frontier";
+import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
 import { type Camp, type Cell, element, type Frame } from "./model";
 import { drawBed } from "./shelters";
@@ -26,7 +26,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   root.append(app.canvas);
   new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
-  const frontier = initial.world.rules.startsWith("frontier-") ? openFrontier(scene) : null;
+  const planet = initial.world.rules === "frontier-6";
+  const frontier = initial.world.rules.startsWith("frontier-") ? openFrontier(scene, planet) : null;
   const land = scene.addChild(sprite(landscape(initial.world)));
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
@@ -41,8 +42,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   let movedAt = 0;
   const base = () =>
     Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
-  const minimum = () =>
-    frontier ? (0.8 * Math.min(app.screen.width, app.screen.height)) / (2 * extent * base()) : 0.8;
+  const minimum = () => {
+    if (planet)
+      return (0.92 * Math.min(app.screen.width / 2, app.screen.height)) / (2 * extent * base());
+    return frontier
+      ? (0.8 * Math.min(app.screen.width, app.screen.height)) / (2 * extent * base())
+      : 0.8;
+  };
   const scale = () => Math.max(zoom, minimum()) * base();
   const level = () =>
     zoom < 0.1 ? "world" : zoom < 0.55 ? "region" : zoom < 1.4 ? "town" : "person";
@@ -130,6 +136,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       for (const p of next.world.people) {
         const person = walkers[p.id];
         person.from = next.world.tick === frame.world.tick + 1 ? frame.world.people[p.id].at : p.at;
+        if (planet) {
+          const dx = longitude(person.from.x - p.at.x, circumference / tile);
+          person.from = { x: p.at.x + dx, y: person.from.y };
+        }
         person.face(person.from, p.at);
       }
     }
@@ -251,7 +261,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     if (level() !== "world") return;
     const x = (e.offsetX - scene.x) / scale();
     const y = (e.offsetY - scene.y) / scale();
-    if (x < -extent || y < -extent || x >= extent || y >= extent) return;
+    const half = planet ? circumference / 2 : extent;
+    if ((x < -half || x >= half) && !(planet && zoom > 0)) return;
+    if (y < -extent || y >= extent) return;
     focus = { x, y };
     element("region").click();
   };
@@ -327,14 +339,19 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     if (frontier && zoom > 0) {
       const maxX = Math.max(0, extent - app.screen.width / (2 * s));
       const maxY = Math.max(0, extent - app.screen.height / (2 * s));
-      focus = { x: clamp(focus.x, -maxX, maxX), y: clamp(focus.y, -maxY, maxY) };
+      const x = planet
+        ? app.screen.width < circumference * s
+          ? longitude(focus.x)
+          : 0
+        : clamp(focus.x, -maxX, maxX);
+      focus = { x, y: clamp(focus.y, -maxY, maxY) };
     }
     scene.scale.set(s);
     scene.position.set(
       offset(app.screen.width, width, focus.x),
       offset(app.screen.height, height, focus.y),
     );
-    frontier?.(app.screen.width, app.screen.height, s);
+    frontier?.(app.screen.width, app.screen.height, s, zoom === 0);
     const current = level();
     const wide = current === "world" || current === "region";
     if (root.dataset.level !== current) {
@@ -351,13 +368,23 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
       return;
     }
-    const positions = frame.world.people.map((p) => position(p.id, progress));
+    const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
+    if (planet) {
+      frame.world.camps?.forEach((camp, i) => {
+        for (const shape of records[i].shapes) shape.x = near(center(camp.site.x));
+      });
+    }
+    const positions = frame.world.people.map((p) => {
+      const point = position(p.id, progress);
+      return { x: near(point.x), y: point.y };
+    });
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
     for (const patch of frame.world.patches) {
       const { label } = patches[patch.id];
-      const site = center(patch.site.x);
+      const site = near(center(patch.site.x));
+      if (planet) for (const shape of patches[patch.id].shapes) shape.x = site;
       const y = center(patch.site.y);
       const half = label.offsetWidth / (2 * s);
       const left = -scene.x / s;

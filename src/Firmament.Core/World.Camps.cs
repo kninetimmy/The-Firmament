@@ -58,7 +58,7 @@ public sealed partial class World
             foreach (var camp in camps)
             {
                 var old = p.Sites?.FirstOrDefault(s => s.Site == camp.Site);
-                if (p.At.Distance(camp.Site) <= 1)
+                if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
                     bool ruins = camp.IsRuin(tick);
                     if (old?.Ruins != ruins && !(p.Goal.Action == "Camped" && p.At == camp.Site))
@@ -82,9 +82,9 @@ public sealed partial class World
     private void RestoreCampUse(Incident use, Goal previous)
     {
         if (!HasCamps || use.Kind != "Camped" || use.CampSite is not { } site ||
-            !Frontier.Contains(site) || Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true ||
+            !Frontier.Contains(site, Wraps) || Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true ||
             previous.Action != "Ate" || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
-            patches[patch].Site.Distance(site) > 1)
+            patches[patch].Site.Distance(site, Wraps) > 1)
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
         UseCamp(site, use.PersonId, use.Tick);
     }
@@ -104,7 +104,7 @@ public sealed partial class World
                 if (sight == null || !seen.Add(sight.Site) ||
                     camps.Find(c => c.Site == sight.Site) is not { } camp ||
                     sight.Tick < camp.Founded || saved.Tick - sight.Tick is < 0 or >= RememberCampHours ||
-                    p.Trail?.Any(c => c.Distance(sight.Site) <= 1) != true ||
+                    p.Trail?.Any(c => c.Distance(sight.Site, Wraps) <= 1) != true ||
                     (sight.Tick >= camp.LastUsed && sight.Ruins != camp.IsRuin(sight.Tick)))
                     throw new InvalidDataException($"Invalid camp sighting for {p.Name}.");
             }
