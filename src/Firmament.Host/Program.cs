@@ -22,7 +22,7 @@ try
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
-            options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber);
+            options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -68,7 +68,7 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
         var land = new Frontier(clock.Published.Seed, Frontier.IsPlanet(clock.Published.Rules));
-        bool timber = clock.Published.Rules == Frontier.Timber;
+        bool timber = Frontier.HasTimberRules(clock.Published.Rules);
         app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1, bool stems = false) =>
         {
             if (!Frontier.HasRegion(x, y, step, land.Wraps)) return Results.NotFound();

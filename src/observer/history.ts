@@ -130,18 +130,22 @@ export function openJournal(locate: (id: number) => void, revisit: (world: World
     });
   }
 
-  function history(world: World, id: number) {
+  function history(world: World, id: number, initial = "") {
     show(`${world.people[id].name} · History`, "Hour, event or detail");
+    query.value = initial;
     void load<{ tick: number; events: World["events"] }>(
       `/api/people/${id}/events`,
       "Reading the journal…",
-      ({ tick, events }) => {
-        const entries = events.reverse().map((event) => ({
-          title: `H${event.tick} · ${event.kind}`,
-          detail: event.detail,
-          choose: () => jump(event.tick),
-        }));
-        list(entries, tick);
+      ({ events }) => {
+        const entries = events
+          .filter((event) => event.tick <= world.tick)
+          .reverse()
+          .map((event) => ({
+            title: `H${event.tick} · ${event.kind}`,
+            detail: event.detail,
+            choose: () => jump(event.tick),
+          }));
+        list(entries, world.tick);
       },
     );
   }

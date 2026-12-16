@@ -121,7 +121,7 @@ public sealed partial class World
         var person = people[id];
         var bed = camp?.Site ?? person.Home;
         InvalidDataException Error() => new($"Invalid timber history for {person.Name} at hour {e.Tick}.");
-        if (rules != Frontier.Timber || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
+        if (!Frontier.HasTimberRules(rules) || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
             person.Lesson == null || person.Lesson.Tick >= e.Tick || person.Trail?.Contains(site) != true ||
             !frontier!.HasTimber(site) || e.Detail != TimberDetail(e.Kind, site, bed)) throw Error();
 
@@ -155,7 +155,7 @@ public sealed partial class World
 
     private void CheckTimber(Snapshot saved, int?[] wedges, Cell?[] loads)
     {
-        if ((rules == Frontier.Timber) != (saved.Fellings != null) ||
+        if (Frontier.HasTimberRules(rules) != (saved.Fellings != null) ||
             (saved.Fellings != null && !fellings.Values.SequenceEqual(saved.Fellings)) ||
             people.Any(p => p.WedgeAt != wedges[p.Id] || p.TimberFrom != loads[p.Id]))
             throw new InvalidDataException("Timber, tools or stumps disagree with the journal.");

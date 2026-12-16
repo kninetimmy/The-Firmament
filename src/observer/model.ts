@@ -46,6 +46,7 @@ export type Person = {
 export type World = {
   rules: string;
   hoursPerYear?: number;
+  careHours?: number;
   season?: "Spring" | "Summer" | "Autumn" | "Winter";
   seed: number;
   tick: number;
@@ -75,6 +76,7 @@ export function isPlanet(world: World) {
     "frontier-10",
     "frontier-11",
     "frontier-12",
+    "frontier-13",
   ].includes(world.rules);
 }
 
@@ -82,11 +84,21 @@ export function alive(person: Person) {
   return person.goal.action !== "Died";
 }
 
+export function dependent(world: World, person: Person) {
+  if (!world.careHours || !person.bornAt || person.bornAt < 0) return false;
+  const hour = alive(person) ? world.tick : person.goal.since;
+  return hour - person.bornAt < world.careHours;
+}
+
 export function lifeLabel(world: World, person: Person) {
   if (person.bornAt === undefined || !world.hoursPerYear) return "Forager";
   const living = alive(person);
   const hour = living ? world.tick : person.goal.since;
   const age = Math.floor((hour - person.bornAt) / world.hoursPerYear);
+  if (age === 0 && living) {
+    const days = Math.floor((hour - person.bornAt) / 24);
+    return days ? `${days} ${days === 1 ? "day" : "days"} old` : "Newborn";
+  }
   return living ? `Age ${age}` : `Died at ${age} · H${hour}`;
 }
 

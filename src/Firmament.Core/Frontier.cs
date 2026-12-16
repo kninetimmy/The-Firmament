@@ -18,7 +18,9 @@ public sealed class Frontier
     public const string Teaching = "frontier-10";
     public const string Lifetimes = "frontier-11";
     public const string Timber = "frontier-12";
-    public static bool HasLifetimes(string rules) => rules is Lifetimes or Timber;
+    public const string Families = "frontier-13";
+    public static bool HasTimberRules(string rules) => rules is Timber or Families;
+    public static bool HasLifetimes(string rules) => rules == Lifetimes || HasTimberRules(rules);
     public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching || HasLifetimes(rules);
     public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 

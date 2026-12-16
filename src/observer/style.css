@@ -376,6 +376,7 @@ time {
   color: var(--muted);
   font-size: 12px;
 }
+#family,
 #timber,
 #camp-base {
   margin-bottom: 20px;
@@ -383,6 +384,11 @@ time {
 #wood-status {
   margin-top: 6px;
 }
+#relations {
+  display: flex;
+  flex-wrap: wrap;
+}
+#relations button,
 #timber button {
   font-size: 14px;
   margin-right: 10px;

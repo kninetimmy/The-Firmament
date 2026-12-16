@@ -68,6 +68,9 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public int? HoursPerYear => Frontier.HasLifetimes(Rules) ? Frontier.HoursPerYear : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CareHours => Rules == Frontier.Families ? World.IndependentAge : null;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Felling[]? Fellings { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

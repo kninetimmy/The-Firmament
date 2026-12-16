@@ -116,7 +116,7 @@ public sealed partial class World
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
         if (use.Kind is "Camped" or Adopt)
         {
-            bool meal = previous.Action == "Ate" || (rules == Frontier.Timber && previous.Action == TrailMeal);
+            bool meal = previous.Action == "Ate" || (Frontier.HasTimberRules(rules) && previous.Action == TrailMeal);
             if (!meal || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
                 patches[patch].Site.Distance(site, Wraps) > 1 || bases[use.PersonId] != null ||
                 (use.Kind == Adopt && patch != use.PatchId))

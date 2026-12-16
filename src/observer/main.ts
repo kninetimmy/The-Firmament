@@ -2,7 +2,7 @@ import { food } from "./art";
 import { portrait } from "./forager";
 import { openJournal } from "./history";
 import { openMap } from "./map";
-import { alive, element, type Frame, lifeLabel, residents } from "./model";
+import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
 
 function text(tag: string, content: string) {
@@ -16,11 +16,12 @@ function inspect({ world }: Frame, id: number) {
   const { goal } = person;
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
-  const child = world.people.find((p) => p.parentId === id);
+  const children = world.people.filter((p) => p.parentId === id);
+  const young = dependent(world, person);
   const kin =
     person.parentId !== undefined
-      ? `Adult child of ${world.people[person.parentId].name}`
-      : child && `Parent of ${child.name}`;
+      ? `${person.bornAt && person.bornAt > 0 ? "Child" : "Adult child"} of ${world.people[person.parentId].name}`
+      : children.length && `Parent of ${children.map((p) => p.name).join(", ")}`;
   const life = lifeLabel(world, person);
   element("kin").textContent = kin ? `${life} · ${kin}` : life;
   const living = alive(person);
@@ -33,14 +34,34 @@ function inspect({ world }: Frame, id: number) {
       ? `Living: ${here.length} · Know roofing: ${builders} · Migrants: ${away}`
       : "No living inhabitants · The journal remains open";
   }
-  element("needs").hidden = element("habit").hidden = element("follow").hidden = !living;
+  element("needs").hidden = element("follow").hidden = !living;
   const last = element("last-hour");
   last.hidden = living;
   if (!living) {
     last.dataset.hour = String(goal.since - 1);
     last.textContent = `Revisit the previous hour · H${goal.since - 1}`;
   }
-  element("portrait").replaceChildren(portrait(id));
+  element("portrait").replaceChildren(portrait(id, young));
+  const links = element("relations");
+  links.replaceChildren();
+  if (world.careHours) {
+    if (person.bornAt && person.bornAt > 0) {
+      const birth = text("button", `Born · H${person.bornAt}`);
+      birth.dataset.hour = String(person.bornAt);
+      const meals = text("button", "Shared meals");
+      meals.dataset.meals = "true";
+      links.append(birth, meals);
+    }
+    const relatives =
+      person.parentId === undefined ? children : [world.people[person.parentId], ...children];
+    for (const relative of relatives) {
+      const title = relative.id === person.parentId ? "Parent" : "Child";
+      const link = text("button", `${title} · ${relative.name}${alive(relative) ? "" : " (died)"}`);
+      link.dataset.relative = String(relative.id);
+      links.append(link);
+    }
+  }
+  element("family").hidden = !links.childElementCount;
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
     : "Takes the shortest familiar route to food.";
@@ -48,16 +69,28 @@ function inspect({ world }: Frame, id: number) {
     element(`${need}-amount`).textContent = String(person[need]);
     (element(need) as HTMLMeterElement).value = person[need];
   }
-  const outcome = ["Ate", "Ate on the timber trail", "Missed out", "Drank", "Rested"].includes(
-    goal.action,
-  );
+  element("habit").hidden = !living || young;
+  const outcome = [
+    "Born",
+    "Saved a share",
+    "Received food",
+    "Ate",
+    "Ate on the timber trail",
+    "Missed out",
+    "Drank",
+    "Rested",
+  ].includes(goal.action);
   element("decision").textContent =
-    `${!living ? "Last entry" : outcome ? "Outcome" : "Decision"} · H${goal.since}`;
+    `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
   const { base } = person;
   element("camp-base").hidden = !base;
-  element("bed-heading").textContent = base ? "Original shelter" : "Shelter at home";
+  element("bed-heading").textContent = young
+    ? "Learning shelter"
+    : base
+      ? "Original shelter"
+      : "Shelter at home";
   if (base) {
     const { site, patchId, since } = base;
     element("locate-base").textContent = `Locate camp (${site.x}, ${site.y})`;
@@ -232,15 +265,24 @@ async function start() {
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.migrations((past ?? live).world);
   inspector.onclick = (event) => {
-    if (event.target instanceof HTMLElement && event.target.dataset.hour)
-      journal.jump(Number(event.target.dataset.hour));
+    if (!(event.target instanceof HTMLElement)) return;
+    const { hour, relative, meals } = event.target.dataset;
+    if (hour) journal.jump(Number(hour));
+    if (relative) {
+      select(Number(relative));
+      follow(true);
+    }
+    if (meals) journal.history((past ?? live).world, selected, "Received food");
   };
   render();
   report(live.failure ?? "");
   clock.disabled = speed.disabled = suspend.disabled = !!live.failure;
-  element("next").onclick = () => select((selected + 1) % live.world.people.length);
-  element("prev").onclick = () =>
-    select((selected + live.world.people.length - 1) % live.world.people.length);
+  function cycle(step: number) {
+    const count = (past ?? live).world.people.length;
+    select((selected + count + step) % count);
+  }
+  element("next").onclick = () => cycle(1);
+  element("prev").onclick = () => cycle(-1);
   element("journal").onclick = () => show(!!inspector.hidden);
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || element("journal").hidden) return;

@@ -1,5 +1,5 @@
 import { block, oval, stoneRing, surface } from "./art";
-import { alive, type Corner, element, type ShelterPlot, type World } from "./model";
+import { alive, type Corner, dependent, element, type ShelterPlot, type World } from "./model";
 
 const corners: Corner[] = ["NW", "NE", "SE", "SW"];
 
@@ -79,7 +79,10 @@ function inspectTimber(world: World, id: number) {
 }
 
 export function inspectBed(world: World, id: number) {
-  inspectTimber(world, id);
+  const young = dependent(world, world.people[id]);
+  if (young) element("timber").hidden = true;
+  else inspectTimber(world, id);
+  element("locate-bed").hidden = young;
   const bed = world.shelters?.[id];
   element("shelter").hidden = !bed;
   if (!bed) return;

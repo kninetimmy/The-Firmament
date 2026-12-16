@@ -7,9 +7,11 @@ import {
   alive,
   type Camp,
   type Cell,
+  dependent,
   element,
   type Frame,
   isPlanet,
+  type Person,
   residents,
   type ShelterPlot,
 } from "./model";
@@ -78,7 +80,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   const sites = scene.addChild(new Container());
   const stumps: Sprite[] = [];
   const stump = timberTree(true);
-  const beds = initial.world.shelters?.map(() => new Map<number, Sprite>());
+  const beds: Map<number, Sprite>[] = [];
   element("locate-bed").onclick = () => locate(frame.world.people[selected].home);
   element("locate-base").onclick = () => {
     const base = frame.world.people[selected].base;
@@ -103,7 +105,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     button.onclick = () => locate(site);
     const heading = document.createElement("strong");
     const origin = document.createElement("span");
-    origin.textContent = `First cleared by ${initial.world.people[builderId].name} at H${founded}`;
+    origin.textContent = `First cleared by ${frame.world.people[builderId].name} at H${founded}`;
     const history = document.createElement("span");
     button.append(heading, origin, history);
     element("camp-list").append(button);
@@ -125,7 +127,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
   const patches = initial.world.patches.map(addPatch);
   const people = scene.addChild(new Container());
-  const walkers = initial.world.people.map((p) => {
+  function addWalker(p: Person) {
     const figure = walker(p.id);
     people.addChild(figure.body);
     const tag = document.createElement("button");
@@ -139,7 +141,8 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     };
     labels.append(tag);
     return { ...figure, tag, from: p.at };
-  });
+  }
+  const walkers = initial.world.people.map(addWalker);
 
   function occupants(id: number) {
     const { at } = frame.world.people[id];
@@ -159,11 +162,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   function update(next: Frame, id: number) {
     selected = id;
+    for (const p of next.world.people.slice(walkers.length)) walkers.push(addWalker(p));
     if (next.world.tick !== frame.world.tick) {
       movedAt = performance.now();
       for (const p of next.world.people) {
         const person = walkers[p.id];
-        person.from = next.world.tick === frame.world.tick + 1 ? frame.world.people[p.id].at : p.at;
+        person.from =
+          next.world.tick === frame.world.tick + 1 ? (frame.world.people[p.id]?.at ?? p.at) : p.at;
         if (planet) {
           const dx = longitude(person.from.x - p.at.x, circumference / tile);
           person.from = { x: p.at.x + dx, y: person.from.y };
@@ -184,9 +189,11 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       }
       stumps[i].visible = true;
     });
+    for (const stages of beds.slice(frame.world.people.length))
+      for (const shape of stages.values()) shape.visible = false;
     frame.world.shelters?.forEach((bed, i) => {
-      const stages = beds?.[i];
-      if (stages) drawStage(bed, stages);
+      beds[i] ??= new Map();
+      drawStage(bed, beds[i]);
     });
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
@@ -241,7 +248,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
     }
     walkers.forEach(({ tag, body }, i) => {
-      body.visible = alive(frame.world.people[i]);
+      body.visible = i < frame.world.people.length && alive(frame.world.people[i]);
       tag.hidden = !body.visible;
       if (!body.visible) return;
       const others = occupants(i).length - 1;
@@ -364,9 +371,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   function position(id: number, progress: number): Cell {
     const { from } = walkers[id];
-    const { at } = frame.world.people[id];
+    const p = frame.world.people[id];
+    const { at } = p;
+    const offset =
+      dependent(frame.world, p) && p.parentId !== undefined && alive(frame.world.people[p.parentId])
+        ? 10
+        : 0;
     return {
-      x: center(from.x + progress * (at.x - from.x)),
+      x: center(from.x + progress * (at.x - from.x)) + offset,
       y: center(from.y + progress * (at.y - from.y)),
     };
   }
@@ -462,7 +474,12 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const { body, pose, tag, from } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
-      pose(moving ? progress : 1, 1);
+      const small = dependent(frame.world, p);
+      const baby =
+        small &&
+        p.bornAt !== undefined &&
+        frame.world.tick - p.bornAt < (frame.world.hoursPerYear ?? 0);
+      pose(moving ? progress : 1, baby ? 0.52 : small ? 0.7 : 1, baby);
       body.position.set(x, y);
       if (selected === p.id) ring.position.set(x, y + 5);
       tag.style.setProperty("--body", `${32 * s}px`);

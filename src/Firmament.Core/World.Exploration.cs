@@ -29,7 +29,7 @@ public sealed partial class World
             if (from == to || !Frontier.InVale(from)) continue;
             foreach (var before in people)
             {
-                if (before.Dead || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
+                if (before.Dead || Dependent(before, tick) || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
                 var witness = plans[before.Id].Person;
                 if (witness.Lead != null || witness.Goal.Action is "Resting" or "Rested" ||
                     witness.At.Distance(to) > 1 || !Valley.Familiar(witness.Home, witness.At) ||

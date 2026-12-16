@@ -42,6 +42,7 @@ public sealed partial class World
             }
             world.patches = [.. expected];
         }
+        if (world.rules == Frontier.Families) world.RestoreBirths(saved);
         if (!saved.Terrain.SequenceEqual(world.terrain) || saved.Patches.Length != world.patches.Length ||
             saved.People.Length != world.people.Length)
             throw new InvalidDataException("The saved valley does not match its seed and rules.");
@@ -71,7 +72,7 @@ public sealed partial class World
             int previous = -1;
             foreach (var sight in p.Memory)
             {
-                if (sight is null || !KnownPatch(sight.PatchId) || sight.PatchId <= previous ||
+                if (sight is null || !KnownPatch(sight.PatchId) || sight.PatchId <= previous || sight.Tick <= p.BornAt ||
                     sight.Tick < 0 || sight.Tick > saved.Tick || sight.Portions < 0 ||
                     sight.Portions > world.patches[sight.PatchId].Capacity)
                     throw new InvalidDataException($"Invalid sighting for {p.Name}.");
@@ -98,6 +99,7 @@ public sealed partial class World
         var bases = new CampBase?[world.people.Length];
         var wedges = new int?[world.people.Length];
         var loads = new Cell?[world.people.Length];
+        var meals = new HashSet<(int Child, int Hour)>();
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
         var sightings = new Queue<CampSight>(world.people.SelectMany(p => p.Sites ?? [])
@@ -110,14 +112,14 @@ public sealed partial class World
                 sightings.Dequeue();
                 var camp = world.camps.Find(c => c.Site == sight.Site);
                 var bed = camp?.Shelter;
-                if (bed != null && world.rules == Frontier.Timber) bed = Weather(bed, sight.Tick);
+                if (bed != null && Frontier.HasTimberRules(world.rules)) bed = Weather(bed, sight.Tick);
                 if (camp == null || sight.Ruins != camp.IsRuin(sight.Tick) ||
                     sight.Roofed != (!sight.Ruins && bed?.Covered == true))
                     throw new InvalidDataException($"Invalid shared bed sighting at hour {sight.Tick}.");
             }
             world.campWork.Clear();
             world.DecayShelters(Math.Min(next, saved.Tick));
-            if (world.rules == Frontier.Timber) world.WeatherRoofs(Math.Min(next, saved.Tick));
+            if (Frontier.HasTimberRules(world.rules)) world.WeatherRoofs(Math.Min(next, saved.Tick));
         }
         foreach (var e in saved.Events)
         {
@@ -130,6 +132,9 @@ public sealed partial class World
             hour = e.Tick;
             if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
+            if (world.rules == Frontier.Families) world.CheckFamilyEvent(e, goals, meals);
+            else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
+                throw new InvalidDataException($"Unexpected family record at hour {hour}.");
             if (e.Kind == Died) loads[e.PersonId] = null;
             if (e.Tree != null || e.Kind is Discover or Fell or Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
@@ -165,6 +170,8 @@ public sealed partial class World
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         StartHour(saved.Tick + 1);
+        if (meals.Count != 0) throw new InvalidDataException("Missing record of a child's meal.");
+        if (world.rules == Frontier.Families) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
         if (Frontier.HasLifetimes(world.rules))
             foreach (var p in world.people)

@@ -13,22 +13,22 @@ const faces = [
   ["#39263c", "#61324a", "#965264", "#ea9969", "#b95e4c"],
   ["#84402b", "#be6130", "#f09344", "#f6b47a", "#c26b47"],
 ];
-const mantles = [
-  ["#983b38", "#d95138", "#ff9461"],
-  ["#2d466b", "#397eaa", "#80c9df"],
-  ["#613e74", "#a161a5", "#df9bd1"],
-  ["#9b5026", "#e59828", "#ffcf5b"],
-  ["#1e5d60", "#329684", "#79d4ac"],
-  ["#856449", "#e2c58e", "#fff2bd"],
-  ["#903550", "#d24e6e", "#ff9b94"],
-  ["#3e397a", "#696ac4", "#a7aff9"],
+const wraps = [
+  ["#803f30", "#bb6340", "#efad77"],
+  ["#364d59", "#658a96", "#b3cfcc"],
+  ["#674656", "#a16e79", "#e2ac9a"],
+  ["#87522e", "#c48c40", "#f4ce80"],
+  ["#2c5955", "#55957c", "#aacda1"],
+  ["#866445", "#d1b484", "#ffedbe"],
+  ["#763838", "#ad5151", "#ee9b7a"],
+  ["#4f435a", "#877a9d", "#cfc0d0"],
 ];
 
 type Palette = Record<string, string>;
 function dyes(id: number): Palette {
   const style = id % faces.length;
   const [h, a, l, s, t] = faces[style];
-  const [d, c, b] = mantles[(style + Math.floor(id / faces.length)) % mantles.length];
+  const [d, c, b] = wraps[(style + Math.floor(id / faces.length)) % wraps.length];
   return {
     h,
     a,
@@ -41,7 +41,6 @@ function dyes(id: number): Palette {
     "#": "#252334", // ink
     w: "#fff2be", // linen
     y: "#ffc45a", // ochre
-    k: "#50363c", // hide
     r: "#985735",
   };
 }
@@ -96,52 +95,66 @@ const head = {
   ],
 };
 
-const cloak = {
+// One overlapping length of cloth from shoulder to knee in every pose.
+const wrap = {
   south: [
     "....########....",
-    "..##bbccccdd##..",
-    ".#bbcccyydcccd#.",
-    ".#bcccywwydccd#.",
-    "#bbcccdyyddccdd#",
-    "#bcccdcyydcdccd#",
-    "#ccdddcwccddddd#",
-    ".##ddccwccdd##..",
-    "..#rkkkyykkk#...",
-    "..#bcccdccdd#...",
-    ".#cccdd#cdddd#..",
-    ".######.######..",
+    "...#bbcctttt#...",
+    "..#bbccccttdd#..",
+    "..#cbbcccccdd#..",
+    "...#cbbccccd#...",
+    "...#ccbbccdd#...",
+    "...#ccdcbbdd#...",
+    "...#bcccddbb#...",
+    "..#bbcccccddd#..",
+    "..#bcccdcccdd#..",
+    "..#cccdcccdcd#..",
+    ".#bbccdccdddd#..",
+    "..#######ddd#...",
+    ".........###....",
   ],
   side: [
     ".....#######....",
-    "....#bbccccd#...",
-    "...#bbcccccdy#..",
-    "..#bbcccccdwy#..",
-    "..#bcccccddyc#..",
-    ".#bcccccdddcd#..",
-    ".#cccccdddccd#..",
-    "#cccccdddkkkr#..",
-    "#ccdddd#rrkk#...",
-    ".#ddd#cccddd#...",
-    "..##.##ccddd#...",
-    "......######....",
+    "....#bbccctt#...",
+    "....#bbccctt#...",
+    "....#ccbbccd#...",
+    "....#dccbbcd#...",
+    "....#dccdcbb#...",
+    "....#dccdcdd#...",
+    "....#cccccdd#...",
+    "....#bcccccdd#..",
+    "...#bbcccccdd#..",
+    "...#bcccddcdd#..",
+    "...#cccdccddd#..",
+    "...#ddd######...",
+    "....###.........",
   ],
   north: [
     "....########....",
-    "..##bbccccdd##..",
-    ".#bbcccccccccd#.",
-    ".#bcccyccccccd#.",
-    "#bbcccyyccdccdd#",
-    "#bcccdwyydccddd#",
-    "#cccdccwycddcdd#",
-    ".#ccdcccycddcd#.",
-    ".#cddccccccddd#.",
-    "..#ddcccccddd#..",
-    "...##dccddd##...",
-    ".....######.....",
+    "...#ttttcbbd#...",
+    "..#tttccbbccd#..",
+    "..#ccccbbccdd#..",
+    "...#ccbbccdd#...",
+    "...#cbbcccdd#...",
+    "...#bbccccdd#...",
+    "...#dcccccdd#...",
+    "..#bbcccccddd#..",
+    "..#bcccdcccdd#..",
+    "..#cccdcccdcd#..",
+    "..#bbcdccdddd#..",
+    "...#ccd######...",
+    "....###.........",
   ],
 };
 
-function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number, p: Palette) {
+function paint(
+  g: CanvasRenderingContext2D,
+  id: number,
+  view: View,
+  step: number,
+  p: Palette,
+  infant = false,
+) {
   const side = view === "side";
   const back = view === "north";
   const style = id % faces.length;
@@ -169,13 +182,13 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     box("#", knee - 2, 21 - rise, 4, 6);
     box("#", ankle - 2, sole - 3, 4, 4);
     box("#", ankle - 2 + (side ? 1 : sign), sole - 1, 4, 2);
-    box(sign === 1 ? "r" : "k", ankle - 1, sole - 3, 2, 3);
-    box("k", ankle - 1 + (side ? 1 : sign), sole - 1, 2);
+    box(sign === 1 ? "s" : "t", ankle - 1, sole - 3, 2, 3);
+    box("t", ankle - 1 + (side ? 1 : sign), sole - 1, 2);
   }
 
   function arm(x: number, y: number) {
     box("#", x - 2, y - 4, 4, 6);
-    box("d", x - 1, y - 3, 2, 3);
+    box("t", x - 1, y - 3, 2, 3);
     box("s", x - 1, y, 2, 2);
     box("#", x - 1, y + 2, 2);
   }
@@ -184,16 +197,23 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     arm(9 + sway, 21 - rise + Math.sign(swing));
     arm(23 + sway, 21 - rise - Math.sign(swing));
   }
-  stamp(cloak[view], 8 + sway, 13 - rise);
+  stamp(wrap[view], 8 + sway, 13 - rise);
   if (side) {
     const hand = 16 - swing;
     box("#", Math.min(14, hand - 1), 18 - rise, 4 + Math.abs(swing), 3);
     arm(hand, 21 - rise - Number(Math.abs(swing) === 3));
-    box("b", 14, 17 - rise, 3);
-    box("c", 14, 18 - rise, 3, 2);
-    box("y", hand - 1, 20 - rise, 2);
+    box("s", 14, 17 - rise, 3);
+    box("t", 14, 18 - rise, 3, 2);
   }
 
+  if (infant) {
+    g.clearRect(0, 0, size, size);
+    oval(g, "#1d313455", 16, 27, 7, 2);
+    oval(g, p["#"], 16, 18, 8, 9);
+    oval(g, p.d, 16, 18, 7, 8);
+    oval(g, p.c, 16, 17, 6, 7);
+    for (let i = 0; i < 6; i++) box("b", 10 + i * 2, 15 + i, 3, 2);
+  }
   const x = 9 + sway;
   const y = 3 - rise;
   stamp(head[view], x, y);
@@ -204,7 +224,7 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     stamp([".####.", "#laah#", "#aahh#", ".#hh#.", ".#ah#.", "..##.."], tail, y + 7 + rise);
     box("y", tail + 2, y + 7, 3);
   }
-  if (style === 1 && !back) {
+  if (style === 1 && !back && !infant) {
     box("h", x + 4, y + 10, 8, 2);
     box("h", x + 5, y + 12, 6);
     box("a", x + 6, y + 11, 3);
@@ -221,10 +241,10 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
   }
 }
 
-export function portrait(id: number) {
+export function portrait(id: number, infant = false) {
   const g = surface(20, 20);
   g.translate(-6, 0);
-  paint(g, id, "south", -1, dyes(id));
+  paint(g, id, "south", -1, dyes(id), infant);
   return g.canvas;
 }
 
@@ -246,6 +266,7 @@ export function walker(id: number) {
     ),
   );
   const body = new Sprite(poses[0][0]);
+  let bundle: Texture | undefined;
   body.anchor.set(0.5, 0.75);
   let row = 0;
   let flip = 1;
@@ -254,9 +275,15 @@ export function walker(id: number) {
     row = from.x !== to.x ? 1 : from.y > to.y ? 2 : 0;
     flip = from.x > to.x ? -1 : 1;
   }
-  function pose(progress: number, scale: number) {
+  function pose(progress: number, scale: number, infant = false) {
     const column = progress >= 1 ? 0 : 1 + ((Math.floor(progress * 16) + (id % 2) * 4) % 8);
-    body.texture = poses[row][column];
+    if (infant && !bundle) {
+      const g = surface(size, size);
+      paint(g, id, "south", -1, palette, true);
+      bundle = Texture.from(g.canvas);
+      bundle.source.scaleMode = "nearest";
+    }
+    body.texture = infant && bundle ? bundle : poses[row][column];
     body.scale.set(flip * scale, scale);
   }
   return { body, face, pose };
