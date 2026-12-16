@@ -43,6 +43,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? SawFireAt { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RiverTrip? Trip { get; init; }
+
     internal bool Dead => Goal.Action == World.Died;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -76,6 +79,9 @@ public record Incident(int Tick, int PersonId, string Kind, string Detail, int? 
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? Tree { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? RiverStep { get; init; }
 }
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, Incident[] Events)

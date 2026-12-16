@@ -30,8 +30,9 @@ public sealed partial class World
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
-        bool foodStorage = false, bool firstFire = false)
-        : this(seed, regrowth, firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
+        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false)
+        : this(seed, regrowth, riverJourneys ? Frontier.RiverJourneys :
+            firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
             families ? Frontier.Families : timber ? Frontier.Timber :
             lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
@@ -57,7 +58,7 @@ public sealed partial class World
         if (HasCamps) Valley.LinkFamilies(people);
         if (Frontier.HasLifetimes(rules)) SetBirthHours();
         if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
-        if (rules == Frontier.FirstFire) lightning = Strike(frontier!, people.Length);
+        if (Frontier.HasFire(rules)) lightning = Strike(frontier!, people.Length);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -73,7 +74,11 @@ public sealed partial class World
     };
 
     private static Person CopyPerson(Person p) =>
-        p with { Memory = [.. p.Memory], Trail = p.Trail?.ToArray(), Sites = p.Sites?.ToArray() };
+        p with
+        {
+            Memory = [.. p.Memory], Trail = p.Trail?.ToArray(), Sites = p.Sites?.ToArray(),
+            Trip = p.Trip?.Copy()
+        };
 
     public void Advance()
     {
@@ -158,6 +163,10 @@ public sealed partial class World
             !people[id].Dead)
             return (HandOver(person, people[id]), null);
 
+        if (person.Trip is { EndedAt: null } trip) return TravelRiver(person, trip, thirstCost);
+        if (person.Trip?.EndedAt == tick - 1 && previous.Goal.Action == "Ate")
+            return (MakeCamp(person, river: true), null);
+
         if (person.Thirst >= Thirsty && person.Hunger < 100)
             return (SeekWater(person, thirstCost), null);
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
@@ -172,6 +181,7 @@ public sealed partial class World
         if (partner != null) return (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return (BringFood(person, load), null);
         if (fire != null && TendFire(person) is { } tending) return (tending, null);
+        if (Frontier.HasJourneys(rules) && Depart(person) is { } traveler) return (traveler, null);
         if (Frontier.HasFoodStorage(rules) && CanPack(person))
         {
             packers.Add(person.Id);

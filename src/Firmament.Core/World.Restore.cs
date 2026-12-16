@@ -85,7 +85,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = CopyPerson(p) with { Caregiver = null, SawFireAt = null };
+            world.people[i] = CopyPerson(p) with { Caregiver = null, SawFireAt = null, Trip = null };
         }
 
         if (seen.Count != world.patches.Length)
@@ -166,6 +166,8 @@ public sealed partial class World
                 world.RestoreFire(e, saved.Tick);
                 if (e.Kind == SawFire) continue;
             }
+            if (e.RiverStep != null || e.Kind == BankStep || IsRiverEvent(e.Kind))
+                world.RestoreRiver(e, ref provisions[e.PersonId]);
             if (e.Tree != null || e.Kind is Discover or Fell or Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
             else if (e.Kind == Teach)
@@ -206,6 +208,7 @@ public sealed partial class World
             throw new InvalidDataException("Saved caregivers disagree with the care history.");
         if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
+        world.CheckJourneys(saved);
         if (world.fire != saved.Fire || world.people.Any(p => p.SawFireAt != saved.People[p.Id].SawFireAt))
             throw new InvalidDataException("The fire or its witnesses disagree with the journal.");
         foreach (var p in world.people)

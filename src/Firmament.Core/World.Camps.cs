@@ -28,7 +28,7 @@ public sealed partial class World
     private const int RememberCampHours = 48;
     private readonly List<Camp> camps = [];
 
-    private Person MakeCamp(Person person, bool timber = false)
+    private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
         var site = person.At;
         var camp = camps.Find(c => c.Site == site);
@@ -37,7 +37,8 @@ public sealed partial class World
         string work = roofed ? "Reused the roofed bed" :
             cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
         int rest = Math.Min(person.Fatigue - 1, roofed ? 12 : cleared ? 8 : 4);
-        string why = timber ? "Stopped for food on a timber trip." : "Tired after eating far from home.";
+        string why = river ? "Found food on a river journey." :
+            timber ? "Stopped for food on a timber trip." : "Tired after eating far from home.";
         string reason = $"{why} {work} at ({site.X}, {site.Y}). " +
             $"Spent an hour here and recovered {rest} fatigue.";
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
@@ -122,7 +123,7 @@ public sealed partial class World
                 (use.Kind == Adopt && patch != use.PatchId))
                 throw new InvalidDataException($"Missing meal before camping at hour {use.Tick}.");
         }
-        if (use.Kind != "Camped") RestoreMigration(use, site, bases);
+        if (use.Kind is not ("Camped" or Waycamp)) RestoreMigration(use, site, bases);
         if (use.Kind == Leave) return;
         UseCamp(site, use.PersonId, use.Tick);
     }
