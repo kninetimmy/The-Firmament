@@ -72,8 +72,8 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
 
 public sealed partial class World
 {
-    // Home plots are indexed by founder. A shared bed belongs to its camp.
-    private readonly ShelterPlot[]? shelters;
+    // Home plots are indexed by person. A shared bed belongs to its camp.
+    private ShelterPlot[]? shelters;
     private static bool IsWork(string kind) => kind is "Gathered wood" or "Set post" or "Raised beam" or "Laid roof";
     private const string Study = "Studied forks";
     private const string Learn = "Learned shelter";
@@ -102,7 +102,8 @@ public sealed partial class World
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;
-                if (witness.Dead || witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" || UsesCamp(witness.Goal.Action) ||
+                if (witness.Dead || !CanLearn(witness, tick) || witness.Lesson != null ||
+                    witness.Goal.Action is "Resting" or "Rested" or Fed || UsesCamp(witness.Goal.Action) ||
                     before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };

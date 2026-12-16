@@ -1,0 +1,170 @@
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    private const int ShareSize = MealSize / 3;
+    private const int LearningAge = 4 * Frontier.HoursPerYear;
+    internal const int IndependentAge = 12 * Frontier.HoursPerYear;
+    private const string Born = "Born";
+    private const string Welcome = "Welcomed child";
+    private const string SavedShare = "Saved a share";
+    private const string Feed = "Feeding a child";
+    private const string Fed = "Received food";
+    private static readonly string[] Names = ["Fen", "Iris", "Kit", "Mina", "Roan", "Sol", "Tess", "Uma",
+        "Alba", "Brin", "Clove", "Dev", "Eira", "Fennel", "Gale", "Hazel", "Indra", "Jem", "Keir", "Linden"];
+
+    // Only people born during observation start out dependent. The founding
+    // parent links describe two generations who were already adults.
+    private static bool Dependent(Person p, int hour) =>
+        p.BornAt is > 0 && hour >= p.BornAt && hour - p.BornAt < IndependentAge;
+
+    private static bool CanLearn(Person p, int hour) =>
+        p.BornAt is not > 0 || hour - p.BornAt >= LearningAge;
+
+    private Person? ChildOf(int parent, int hour) => rules == Frontier.Families
+        ? people.FirstOrDefault(c => c.ParentId == parent && (!c.Dead || c.Goal.Since > hour) && Dependent(c, hour))
+        : null;
+
+    private bool FamilyDay(Person p, int hour)
+    {
+        // One opportunity per household per year, after the first spring.
+        int age = (hour - p.BornAt!.Value) / Frontier.HoursPerYear;
+        int day = 7 + frontier!.Sample(p.Home.X, p.Home.Y, 33) % 21;
+        return age is >= 20 and < 40 && hour % Frontier.HoursPerYear / 24 == day;
+    }
+
+    private Person? NewChild(Person parent, int hour)
+    {
+        // Reserve a separate plot for independence without duplicating a
+        // parent's roof or its remaining wood. The child travels with the parent.
+        foreach (var site in Valley.Neighbors(parent.Home))
+        {
+            if (!Valley.Familiar(parent.Home, site) || (parent.Home.X < 13) != (site.X < 13) ||
+                terrain[site.Y][site.X] != '.' || people.Any(p => p.Home == site) ||
+                patches.Any(p => p.Site == site)) continue;
+            int id = people.Length;
+            int index = people.Count(p => p.BornAt > 0);
+            string name = Names[index % Names.Length];
+            if (index >= Names.Length) name += $" {1 + index / Names.Length}";
+            string detail = $"Born under {parent.Name}'s roof at ({parent.Home.X}, {parent.Home.Y}).";
+            return new(id, name, site, parent.Home, 0, 0, 0, [], new(Born, detail, hour), 0)
+            {
+                ParentId = parent.Id,
+                BornAt = hour
+            };
+        }
+        return null;
+    }
+
+    private void AddChild(Person child)
+    {
+        people = [.. people, child];
+        shelters = [.. shelters!, frontier!.Bed(child.Home)];
+    }
+
+    private static string WelcomeDetail(Person child) =>
+        $"{child.Name} was born here. I'll bring them along and share my meals.";
+
+    private void WelcomeChildren()
+    {
+        foreach (var p in people)
+        {
+            if (p.Goal.Action != "At cover" || p.At != p.Home || p.Hunger >= 30 || p.Thirst >= 36 ||
+                !FamilyDay(p, tick) || !shelters![p.Id].Covered || ChildOf(p.Id, tick) != null ||
+                NewChild(p, tick) is not { } child) continue;
+            people[p.Id] = SetGoal(p, Welcome, WelcomeDetail(child));
+            AddChild(child);
+            Record(child, Born, child.Goal.Reason, null);
+        }
+    }
+
+    private static string Feeding(Person child) =>
+        $"Spent this hour feeding {child.Name} the third of a portion I saved.";
+
+    private Person Accompany(Person child, Person parent, Person? partner)
+    {
+        if (parent.Dead)
+            return child.Hunger == 100
+                ? SetGoal(child, "Out of leads", $"Too hungry to walk. {parent.Name} is gone.")
+                : SetGoal(child, "Without care", $"{parent.Name} is gone. I have nobody to bring me food.");
+
+        child = child with { At = parent.At };
+        if (parent.Goal.Action is "Resting" or Sleep or "Rested")
+            child = child with { Fatigue = Math.Min(child.Fatigue, parent.Fatigue) };
+        if (parent.Goal.Action == Feed && parent.Goal.Since == tick)
+        {
+            int hunger = Math.Max(0, child.Hunger - ShareSize);
+            return SetGoal(child with { Hunger = hunger }, Fed,
+                $"{parent.Name} shared a third of a portion. Hunger fell from {child.Hunger} to {hunger}.");
+        }
+        if (parent.Goal.Action == "Drank" && parent.Goal.Since == tick)
+            child = child with { Thirst = 0 };
+        if (child.Hunger == 100)
+            return SetGoal(child, "Out of leads", $"Too hungry to walk. Waiting for {parent.Name} to find food.");
+        if (partner != null) return TakeLesson(child, partner);
+        return SetGoal(child, "In care", $"Travelling and resting with {parent.Name}.");
+    }
+
+    // Recreate identities in birth order before checking array indices. No
+    // saved name, plot, relationship or founder memory is taken on trust.
+    private void RestoreBirths(Snapshot saved)
+    {
+        foreach (var e in saved.Events)
+        {
+            if (e?.Kind != Born) continue;
+            if (e.PersonId != people.Length || e.PersonId >= saved.People.Length || e.Tick <= 0 ||
+                saved.People[e.PersonId]?.ParentId is not int id || id < 0 || id >= e.PersonId ||
+                !FamilyDay(people[id], e.Tick) || NewChild(people[id], e.Tick) is not { } child ||
+                e != new Incident(e.Tick, child.Id, Born, child.Goal.Reason))
+                throw new InvalidDataException($"Invalid birth at hour {e.Tick}.");
+            AddChild(child);
+        }
+    }
+
+    private void CheckFamilyEvent(Incident e, Goal[] goals, HashSet<(int Child, int Hour)> meals)
+    {
+        var p = people[e.PersonId];
+        var previous = goals[p.Id];
+        bool Valid()
+        {
+            if (e.Tick < p.BornAt || (e.Tick == p.BornAt && e.Kind != Born)) return false;
+            if (Dependent(p, e.Tick) && (IsWork(e.Kind) || UsesCamp(e.Kind) ||
+                e.Kind is Discover or Fell or Supply or Teach or Study or "Ate" or TrailMeal)) return false;
+            switch (e.Kind)
+            {
+                case Welcome:
+                    return previous.Action == "At cover" && shelters![p.Id].Covered &&
+                        ChildOf(p.Id, e.Tick) is { } newborn && newborn.BornAt == e.Tick &&
+                        e.Detail == WelcomeDetail(newborn);
+                case Born:
+                    return p.ParentId is int parent && goals[parent].Action == Welcome &&
+                        goals[parent].Since == e.Tick && goals[parent].Reason == WelcomeDetail(p);
+                case SavedShare:
+                    return e.PatchId != null && ChildOf(p.Id, e.Tick) is { } child &&
+                        e.Detail.Contains($"Set aside a third for {child.Name}.");
+                case Feed:
+                    return previous.Action == SavedShare && previous.Since == e.Tick - 1 &&
+                        e.PatchId == previous.PatchId && ChildOf(p.Id, e.Tick) is { } recipient &&
+                        e.Detail == Feeding(recipient) && meals.Add((recipient.Id, e.Tick));
+                case Fed:
+                    return meals.Remove((p.Id, e.Tick));
+                default:
+                    return true;
+            }
+        }
+        if (!Valid()) throw new InvalidDataException($"Invalid family history for {p.Name} at hour {e.Tick}.");
+    }
+
+    private void CheckDependents(int hour)
+    {
+        foreach (var p in people)
+        {
+            if (p.Lesson != null && !CanLearn(p, p.Lesson.Tick))
+                throw new InvalidDataException($"Premature shelter lesson for {p.Name}.");
+            if (!Dependent(p, hour)) continue;
+            var parent = people[p.ParentId!.Value];
+            if ((!p.Dead && !parent.Dead && p.At != parent.At) || p.Base != null || p.WedgeAt != null)
+                throw new InvalidDataException($"Invalid care record for {p.Name}.");
+        }
+    }
+}

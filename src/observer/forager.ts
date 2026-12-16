@@ -147,7 +147,14 @@ const wrap = {
   ],
 };
 
-function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number, p: Palette) {
+function paint(
+  g: CanvasRenderingContext2D,
+  id: number,
+  view: View,
+  step: number,
+  p: Palette,
+  infant = false,
+) {
   const side = view === "side";
   const back = view === "north";
   const style = id % faces.length;
@@ -199,6 +206,14 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     box("t", 14, 18 - rise, 3, 2);
   }
 
+  if (infant) {
+    g.clearRect(0, 0, size, size);
+    oval(g, "#1d313455", 16, 27, 7, 2);
+    oval(g, p["#"], 16, 18, 8, 9);
+    oval(g, p.d, 16, 18, 7, 8);
+    oval(g, p.c, 16, 17, 6, 7);
+    for (let i = 0; i < 6; i++) box("b", 10 + i * 2, 15 + i, 3, 2);
+  }
   const x = 9 + sway;
   const y = 3 - rise;
   stamp(head[view], x, y);
@@ -209,7 +224,7 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     stamp([".####.", "#laah#", "#aahh#", ".#hh#.", ".#ah#.", "..##.."], tail, y + 7 + rise);
     box("y", tail + 2, y + 7, 3);
   }
-  if (style === 1 && !back) {
+  if (style === 1 && !back && !infant) {
     box("h", x + 4, y + 10, 8, 2);
     box("h", x + 5, y + 12, 6);
     box("a", x + 6, y + 11, 3);
@@ -226,10 +241,10 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
   }
 }
 
-export function portrait(id: number) {
+export function portrait(id: number, infant = false) {
   const g = surface(20, 20);
   g.translate(-6, 0);
-  paint(g, id, "south", -1, dyes(id));
+  paint(g, id, "south", -1, dyes(id), infant);
   return g.canvas;
 }
 
@@ -251,6 +266,7 @@ export function walker(id: number) {
     ),
   );
   const body = new Sprite(poses[0][0]);
+  let bundle: Texture | undefined;
   body.anchor.set(0.5, 0.75);
   let row = 0;
   let flip = 1;
@@ -259,9 +275,15 @@ export function walker(id: number) {
     row = from.x !== to.x ? 1 : from.y > to.y ? 2 : 0;
     flip = from.x > to.x ? -1 : 1;
   }
-  function pose(progress: number, scale: number) {
+  function pose(progress: number, scale: number, infant = false) {
     const column = progress >= 1 ? 0 : 1 + ((Math.floor(progress * 16) + (id % 2) * 4) % 8);
-    body.texture = poses[row][column];
+    if (infant && !bundle) {
+      const g = surface(size, size);
+      paint(g, id, "south", -1, palette, true);
+      bundle = Texture.from(g.canvas);
+      bundle.source.scaleMode = "nearest";
+    }
+    body.texture = infant && bundle ? bundle : poses[row][column];
     body.scale.set(flip * scale, scale);
   }
   return { body, face, pose };
