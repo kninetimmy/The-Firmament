@@ -345,6 +345,28 @@ Open <http://127.0.0.1:51148/>, press `/` and find **Iris**. Choose **Taken in Â
 - **Cost.** The child travels with the new caregiver. Picking them up supplies no food and buys no extra time against starvation. The same portion, feeding hour and teaching rules apply until independence at twelve.
 - **History.** Parentage stays fixed. Reopening rebuilds changes of caregiver from paired journal entries, checking each feeding and practice against the caregiver at that hour. Earlier visits show the relationship as it was then.
 
+### Sharing the last portion
+
+`--food-sharing` selects `frontier-15` for a new world. It includes [shared care](#shared-care). Run with `--shared-care` instead to compare the same contest without adult sharing.
+
+```powershell
+dotnet test --no-build --filter-class '*FoodSharingTests'
+dotnet run --project src/Firmament.Host --no-build -- --food-sharing --seed 1430 --ticks 351
+```
+
+To [read both accounts](ROADMAP.md#the-last-pear), use a fresh name and a free port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new food-sharing-1430 --food-sharing --seed 1430 --ticks 900 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open food-sharing-1430 --port 51149
+```
+
+Open <http://127.0.0.1:51149/>, press `/` and find **Bela**. Search her history for **Offered a share** at H350. Choose **Read Zevâ€™s account**. Search his history for **H351**, then **H494** to see who got the next contested share.
+
+- **Offer.** The original claim order decides who eats. Only the last winner can offer a third to an adult who missed out. Two thirds must bring the winner below 40 hunger. A dependent who needs a share gets it first. Both adults must be at least 18. The first hungry claimant in reach (same cell or one step away) accepts.
+- **Handoff.** The grove loses one portion at harvest. Both people spend the following hour together. Needs still rise; the recipient gets 20 hunger relief. If either dies first, the share is lost.
+- **Replay.** Both accounts identify the other person and the patch. Reopening checks the offer against the acceptance and the following hour's handoff. A checkpoint between the two hours resumes with the third already reserved.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
