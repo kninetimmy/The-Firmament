@@ -390,6 +390,24 @@ Open <http://127.0.0.1:51151/>. Press `/`, find **Mara** and search her full his
 - **Spoilage.** Fruit lasts 24 hours in hand. A roof extends that to 48 hours from picking unless the fruit was picked in summer. Losing the roof ruins stored food. Spoilage happens before anyone eats that hour.
 - **Recovery.** The checkpoint records the patch, picking hour and, once home, storage hour. Reopening follows the journal from harvest through storage to consumption or loss. A missing portion, a second meal from the same stock or a mismatched checkpoint fails validation.
 
+### The first fire
+
+`--first-fire` selects `frontier-17` for a new world. It extends [food storage](#food-under-shelter). Compare the [two strikes](ROADMAP.md#the-last-bough) with the same observer or run headlessly:
+
+```powershell
+dotnet test --no-build --filter-class '*FireTests'
+dotnet run --project src/Firmament.Host --no-build -- --first-fire --seed 1430 --ticks 32
+dotnet run --project src/Firmament.Host --no-build -- --new first-fire-1429 --first-fire --seed 1429 --ticks 54 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open first-fire-1429 --port 51153
+```
+
+Use a fresh save name and free port. Open <http://127.0.0.1:51153/>. Choose **Cold ashes** in the field journal. Select **H40** to see Kira feed the flame, then **First fire** to see what had happened by that hour. **Return to paused** restores the complete account. Choose **H53** for the ashes.
+
+- **Strike.** One fallen limb catches fire at a founding plot during the first three days. The seed determines the site and hour. It burns for four hours whether anyone sees it or not.
+- **Witness.** An awake person on the same or an adjacent cell can see the flame. Someone who has seen it can try tending it from the next hour onward. An unseen fire leaves ashes but nobody gains a memory of it.
+- **Tending.** With one or two hours of fuel left, an adult in reach can spend an hour adding one of the plot's loose boughs. Urgent needs, caring for a child, commitments to others and carrying loads can get in the way. The first bough adds four hours, making a second attempt unnecessary. A bough already gathered for construction is unavailable.
+- **Recovery.** The clock determines burnout before decisions. The journal reconstructs the strike, each person's first sighting and every bough spent, then checks the fire and shelter stock against the checkpoint. The observer records how much loose wood was left when the fire went out.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
