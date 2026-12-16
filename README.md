@@ -12,11 +12,35 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
-> **The first expedition.** [Follow a scout](TECHNICAL.md#beyond-alder-vale), [save and resume](TECHNICAL.md#save-and-resume) or see [what passed](ROADMAP.md#the-first-expedition). The longer histories below are possible futures, not scheduled events.
+## What you can play today
 
-![The regional view at hour 188. Alder Vale sits between the uplands and a pine forest. Both groves in Cai's journal are empty.](docs/frontier.png)
+**[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-Vale got the last pear. Cai knows two groves, both empty. From up here you can see a whole forest to the east. Cai has to walk there.
+The latest local rules (`--inheritance`) start with thirty foragers. They explore, teach, raise children, stock shared shelters and vote on who gets the last pear. You can follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
+
+After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). Press **Resume** to start the clock.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --inheritance --seed 1430 --paused
+```
+
+![Uma under the roof she repaired. The field journal credits Rae for the post and beam, and Uma for the new covering.](docs/uma-8712.png)
+
+On seed `1430`, Uma was born under a shared roof. Fifty hours later, elsewhere in the valley, Rae put up a beam. By the time Uma found the empty frame, Rae had been dead for nearly eight years.
+
+Uma knew what to do. Quin, her parent, had practiced roofing with her. She gathered the last bough on the plot and laid it across Rae's beam. [The field journal lets you follow both contributions](ROADMAP.md#the-beam-rae-left).
+
+### Can they keep a settlement alive?
+
+We ran the same ten seeds for 200 simulated years under each set of rules. Food regrew in every world. Nobody intervened.
+
+| Rules | Worlds still inhabited | People alive at year 200 | Births |
+|---|---:|---:|---:|
+| Families need a private roof | 0 of 10 | 0 | 28 |
+| A shared camp roof also qualifies | 5 of 10 | 116 | 276 |
+| Grown children can also reclaim vacant homes | 5 of 10 | 121 | 289 |
+
+Giving families a place to start made the biggest difference. With reclaimed homes, two valleys finished with more people, one with fewer and seven with the same number. [Read all ten histories side by side](ROADMAP.md#housing-and-population) or [repeat the study](TECHNICAL.md#population-across-generations).
 
 ## The deal
 
@@ -102,6 +126,10 @@ The first build needs only enough of this to explain why two hungry people chose
 ## Civilization, including the paperwork
 
 A settlement is where people keep returning. A road is evidence that enough of them went the same way. An institution exists because somebody keeps doing the work, someone remembers the rules, and the community pays the cost.
+
+Alder Vale's [first council](TECHNICAL.md#the-last-portion-and-the-vote) has jurisdiction over three portions of fruit. Gwen and Jori each spent an hour voting to share the last portion. They elected Gwen to keep the rule. Forty-three hours later, Jori asked for the pear Gwen had put away. [She handed it over](ROADMAP.md#who-gets-the-last-pear). In another camp, the motion failed on a tie.
+
+The people made that agreement aloud. The observer kept the minutes.
 
 Surplus makes experiments possible. Storage produces arguments about ownership. A bad harvest can cost a school its only teacher. People invent ways of trading, governing, teaching and making sense of what scares them. Governments can levy, build, neglect, vote, fracture, merge and disappear. A city can inherit a name long after it has forgotten its founder.
 
@@ -249,7 +277,9 @@ Let it be quiet for a while.
 
 Rain falls. Roots open the paving stones. The observatory roof comes down. Its stone foundation may outlast the name of the people who built it.
 
-**The world persists.** When the last inhabitant dies, offer **Begin a New Age**. Leave it untouched for as long as the observer wants. The proposed default advances the same world 1,000 years, ages the landscape and surviving artifacts, then introduces a new founding population in a distant viable region. Keep the old world's identity, clock, graves, evidence and observer history. Record the new founding separately from interventions during a living age.
+**The world persists.** After the last death, the field journal offers [Begin a New Age](TECHNICAL.md#begin-a-new-age). You can wait as long as you like. If the survey finds a suitable bank, choosing to begin advances that same world another 1,000 years. Thirty new founders settle by distant fresh water. You can still go back to any hour of the previous age.
+
+In [one recorded history](ROADMAP.md#the-stones-dina-left), Dina cleared a sleeping place at hour 98. She was the last to die, at 368. When Aster arrived at hour 672,368, the stones were still there.
 
 The newcomers get the same minimal starting capacities, no inherited world map and no complimentary degree in archaeology. If they eventually find the ruins, they can be spectacularly wrong about who built them.
 
