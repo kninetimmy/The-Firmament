@@ -54,7 +54,7 @@ public sealed partial class World
         foreach (var e in exchanges.Values)
         {
             var person = people[e.PersonId];
-            if (rules != Frontier.FoodSharing || !Adult(person, e.Tick) || e.PatchId is not int patch ||
+            if (!Frontier.HasFoodSharing(rules) || !Adult(person, e.Tick) || e.PatchId is not int patch ||
                 e.MealPartnerId is not int id || id == person.Id ||
                 !exchanges.TryGetValue((e.Tick, id), out var other) ||
                 other.MealPartnerId != person.Id || other.PatchId != patch)

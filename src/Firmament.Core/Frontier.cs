@@ -21,7 +21,9 @@ public sealed class Frontier
     public const string Families = "frontier-13";
     public const string SharedCare = "frontier-14";
     public const string FoodSharing = "frontier-15";
-    public static bool HasSharedCare(string rules) => rules is SharedCare or FoodSharing;
+    public const string FoodStorage = "frontier-16";
+    public static bool HasFoodSharing(string rules) => rules is FoodSharing or FoodStorage;
+    public static bool HasSharedCare(string rules) => rules == SharedCare || HasFoodSharing(rules);
     public static bool HasFamilies(string rules) => rules == Families || HasSharedCare(rules);
     public static bool HasTimberRules(string rules) => rules == Timber || HasFamilies(rules);
     public static bool HasLifetimes(string rules) => rules == Lifetimes || HasTimberRules(rules);

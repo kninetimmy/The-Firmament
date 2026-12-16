@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris) and [adult food sharing](#the-last-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear) and [food storage](#three-steps-from-home). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -300,6 +300,25 @@ All 91 tests passed. In Chrome we followed the family links at 748, found the me
 Moving only Bela to the opposite side of the tree at 349 left her the winner and Zev without a share. So did raising only Bela's hunger from 43 to 79. Four pairs of adults shared food by 900. Zev was still travelling with Iris then. Several meals changed, so his survival cannot be attributed to that first pear alone.
 
 All 95 tests passed. Chrome followed both accounts at 350 and 351, then Zev and Iris at 494 and 495. The reopened world matched the full headless state and all 9,181 incidents at 900. The previous `frontier-14` world still matched at 3,833.
+
+#### Three steps from home
+
+**Verified · `3b6bdf1` · seed `1430` · rules `frontier-16` · save format `1`.** [Follow the fruit](TECHNICAL.md#food-under-shelter). The first 426 incidents matched the food-sharing run through hour 38. Then Mara stayed at Low orchard for an extra hour.
+
+| Hour | What became of the surplus |
+|---|---|
+| 39–48 | Mara took one of three remaining portions, stopped for water and [put the fruit under her roof](docs/mara-48.png). |
+| 65 | Dina ate first. Wren had spent an hour gathering but left the last pear on the tree. |
+| 78 | Mara ate at home. Her hunger fell from 40 to 0. Without storage she began a five-step walk that hour and ate at 83. |
+| 90–94 | Bram headed home after drinking. He still had three steps to walk when [the pears he put away at 49 spoiled](docs/bram-94.png). He turned back toward Hill pears. |
+| 435–436 | Zev ate two thirds of the portion he stored at 399 and fed the rest to Iris the following hour. |
+| 749 | Ana's roof gave way. The fruit she stored at 725 spoiled early. |
+
+At 900, 62 portions had made it under a roof. People ate 39, including four meals shared with children. Another 22 spoiled. Ena had the last one. Rae was carrying the next one home.
+
+All 100 tests passed. Chrome followed Mara's picking and storage links, her meal, Bram's loss and Zev's reserved share. The reopened world matched the complete headless state and all 9,638 incidents at 900. The earlier `frontier-15` run still matched all 9,181 incidents at the same hour.
+
+**Limit:** each adult can save one portion at their own home. Neighbours cannot take it and shared camps have no stores yet.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

@@ -367,6 +367,29 @@ Open <http://127.0.0.1:51149/>, press `/` and find **Bela**. Search her history 
 - **Handoff.** The grove loses one portion at harvest. Both people spend the following hour together. Needs still rise; the recipient gets 20 hunger relief. If either dies first, the share is lost.
 - **Replay.** Both accounts identify the other person and the patch. Reopening checks the offer against the acceptance and the following hour's handoff. A checkpoint between the two hours resumes with the third already reserved.
 
+### Food under shelter
+
+`--food-storage` selects `frontier-16` for a new world. Use [food sharing](#sharing-the-last-portion) for the same seed without storage.
+
+```powershell
+dotnet test --no-build --filter-class '*FoodStorageTests'
+dotnet run --project src/Firmament.Host --no-build -- --food-storage --seed 1430 --ticks 94
+```
+
+To [follow the two portions](ROADMAP.md#three-steps-from-home), use a fresh name and a free port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new food-storage-1430 --food-storage --seed 1430 --ticks 900 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open food-storage-1430 --port 51151
+```
+
+Open <http://127.0.0.1:51151/>. Press `/`, find **Mara** and search her full history for **H48**. Use **Packed · H39** to see where the fruit came from. Search for **H78** to see who ate it. Return to the paused hour, find **Bram** and compare **H90** with **H94**.
+
+- **Surplus.** The hour after a full meal in the Vale, an adult with a roof at home, no camp base and free hands can gather one extra portion. Hungry claimants go first. In birth order, gatherers take only what leaves at least one portion on the tree. Even an unsuccessful attempt costs an hour.
+- **Trip.** The adult carries the fruit home on familiar ground. A trip for water can interrupt the walk. Putting the portion under the roof takes an hour. Only the person who put it there can retrieve it, and they must return home to eat. The usual one-third share for a dependent comes out of that meal.
+- **Spoilage.** Fruit lasts 24 hours in hand. A roof extends that to 48 hours from picking unless the fruit was picked in summer. Losing the roof ruins stored food. Spoilage happens before anyone eats that hour.
+- **Recovery.** The checkpoint records the patch, picking hour and, once home, storage hour. Reopening follows the journal from harvest through storage to consumption or loss. A missing portion, a second meal from the same stock or a mismatched checkpoint fails validation.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

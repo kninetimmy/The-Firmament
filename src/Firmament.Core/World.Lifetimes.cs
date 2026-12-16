@@ -40,7 +40,7 @@ public sealed partial class World
         {
             if (p.Dead || CauseOfDeath(p, p.Goal, tick) is not { } cause) continue;
             // Keep identity, work, memories and the lesson chain for the observer.
-            var record = p with { Base = null, Lead = null, Sites = null, TimberFrom = null };
+            var record = p with { Base = null, Lead = null, Sites = null, TimberFrom = null, Provision = null };
             people[p.Id] = SetGoal(record, Died, LastEntry(p, tick, cause));
         }
     }
