@@ -477,6 +477,22 @@ Open <http://127.0.0.1:51159/>. Choose **Fire journal** and revisit **H20 · Hal
 - **Getting there.** The carrier follows known ground toward home or an adopted camp. Hunger, thirst and care can interrupt the walk. The stick goes cold before decisions eight hours after pickup. Reaching the bed still leaves an hour of work: lighting one loose bough buys four hours of fire. The same wood could have gone into the roof.
 - **Reopening.** The journal ties each pickup to a particular fire, even if the same bed burns twice. Restore checks the source, destination, deadline, local fuel, carried embers and resulting hearths. `GET /api/fire` returns the personal accounts; the viewer adds the strike and each burnout from the selected hour's snapshot.
 
+### Shared camp food
+
+`--camp-stores` selects `frontier-21` for a new world, including [carrying fire](#carrying-fire). Use a fresh name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class '*CampStoreTests'
+dotnet run --project src/Firmament.Host --no-build -- --new stores-1427 --camp-stores --seed 1427 --ticks 236 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open stores-1427 --port 51161
+```
+
+Open <http://127.0.0.1:51161/>. In **Migration journal**, search for **H232 · Gwen**. Inspect the shared portion under **Current base**. Return to the paused hour and look up **H236 · Jori** for [the meal](ROADMAP.md#a-meal-under-joris-roof). Search for **Camp food spoiled** to find losses. At 192 Yara replaced a spoiled portion that same hour.
+
+- **Stocking.** An adult standing at a roofed base can spend an hour picking fruit from the nearby tree for a single shared space. Meal claims resolve first. Only surplus beyond the last portion can go under the roof.
+- **Eating.** The first hungry resident at the bed in decision order can take the portion. A caregiver can reserve a third for the next hour. Other claimants reconsider using their own sightings.
+- **Loss and recovery.** The same expiry as [home storage](#food-under-shelter) applies: 48 hours from picking, or 24 in summer. Roof loss spoils the food before decisions. The portion stays with the bed if its contributor leaves. Reopening checks the contributor, camp, tree, pickup hour and use or loss against the journal.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

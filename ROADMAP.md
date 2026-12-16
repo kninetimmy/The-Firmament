@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice) and [carrying fire](#two-embers-at-the-ford). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford) and [shared camp food](#a-meal-under-joris-roof). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -383,6 +383,22 @@ Raising only Hale's thirst to 46 at hour 20 sent Hale for water instead. The sec
 All 113 tests passed, including a controlled return to an adopted camp using its own wood. We reopened `1453` with both embers in hand at 20. Chrome followed the carriers, rewound to the pickup and returned to 33. The complete state and all 401 incidents matched headless replay. A copy of the earlier `frontier-19` save still matched at 1,024.
 
 **Limit:** there is still only one lightning strike. Once every flame and ember is cold, nobody can start over.
+
+#### A meal under Jori's roof
+
+**Verified · `ae3d174` · seed `1427` · rules `frontier-21` · save format `1`.** [Visit the shared bed](TECHNICAL.md#shared-camp-food) at `(10, -9)`. Jori adopted it at hour 197. Gwen moved in six hours later.
+
+| Hour | What changed |
+|---|---|
+| 228 | Jori laid a bough across the beam. The bed had a roof. |
+| 232 | Gwen picked one of the three portions at the tree one step north. She left it under the roof for any resident. |
+| 236 | [Jori ate Gwen's portion](docs/jori-236.png). Hunger fell from 40 to zero. Both pears on the tree were still there. |
+
+In a comparison at hour 231, the tree had two portions and Jori was too hungry to walk away. Jori ate one before Gwen could stock the camp. She left the other on the tree. On `1430`, Mara's roof gave way at 769 and the food she put away at 733 spoiled early.
+
+Across all camps on `1427`, 14 portions went under roofs by hour 236. Residents ate nine, three spoiled and two remained. All 117 tests passed. We reopened at 232, followed the deposit, meal and a loss in Chrome, and matched all 2,720 incidents and the full state at 236. The screenshot shows the combined view with on-demand fruit labels.
+
+**Limit:** one portion per roofed camp. Residents have to be there to draw from it. Nobody knows the contents of a distant store.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
