@@ -24,6 +24,7 @@ export type Camp = {
   builderId: number;
   store?: CampPortion;
   reserve?: CampPortion[];
+  mandate?: { keeperId: number; since: number; forSharing: number; against: number; open: boolean };
   founded: number;
   lastUsed: number;
   uses: number;
@@ -78,6 +79,7 @@ export type Hearth = {
 export type World = {
   rules: string;
   hoursPerYear?: number;
+  reserveCapacity?: number;
   extinctAt?: number;
   newAges?: {
     extinctAt: number;
@@ -133,6 +135,7 @@ export function isPlanet(world: World) {
     "frontier-21",
     "frontier-22",
     "frontier-23",
+    "frontier-24",
   ].includes(world.rules);
 }
 

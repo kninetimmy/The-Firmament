@@ -2,7 +2,7 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
-    private const int ReserveCapacity = 3;
+    internal const int ReserveCapacity = 3;
     private const string Refused = "Claim refused";
 
     // One request costs an hour. After a refusal, try another source before asking again.
@@ -24,7 +24,8 @@ public sealed partial class World
                 // The next portion to expire goes first, even across a change of season.
                 var portion = stock[0];
                 var owner = people[portion.GathererId];
-                if (stock.Length == 1 && owner.Base?.Site == camp.Site && owner.At == camp.Site)
+                if (stock.Length == 1 && owner.Base?.Site == camp.Site && owner.At == camp.Site &&
+                    !ShareLast(camp, portion, waiting, first))
                 {
                     // The contributor has first refusal while still here. Leaving the
                     // camp relinquishes the claim, not the physical portion.

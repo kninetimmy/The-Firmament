@@ -24,7 +24,7 @@ try
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
-            options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves);
+            options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -114,6 +114,10 @@ static async Task Run(Launch options, ValleyClock clock)
         return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp" ||
             World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind)));
     });
+
+    if (clock.Published.Rules == Frontier.Councils)
+        app.MapGet("/api/councils", () =>
+            Results.Ok(Published().Events.Where(e => World.IsCouncilEvent(e.Kind))));
 
     app.MapGet("/api/fire", () =>
         Results.Ok(Published().Events.Where(e => World.IsFireEvent(e.Kind))));

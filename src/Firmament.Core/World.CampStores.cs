@@ -29,7 +29,8 @@ public sealed partial class World
     private string Stocking(Camp camp, Provision food) =>
         $"Spent an hour picking a spare portion at {patches[food.PatchId].Name} for the shared roof " +
         $"at ({camp.Site.X}, {camp.Site.Y}). " + (Frontier.HasReserves(rules)
-            ? $"If it's the last portion and I'm here, I have first claim. Spoils at hour {food.SpoilsAt}."
+            ? (camp.Mandate?.Open == true ? "The keeper can share the last portion. "
+                : "If it's the last portion and I'm here, I have first claim. ") + $"Spoils at hour {food.SpoilsAt}."
             : $"Any resident here can eat it before hour {food.SpoilsAt}.");
 
     private Person StockCamp(Person p, CampBase home)

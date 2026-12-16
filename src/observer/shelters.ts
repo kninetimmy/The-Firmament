@@ -222,13 +222,29 @@ export function inspectBed(world: World, id: number) {
         : parts.length
           ? "Shared frame"
           : "Cleared bed";
+    const mandate = element("mandate");
+    mandate.hidden = !camp.mandate;
+    if (camp.mandate) {
+      const { keeperId, since, forSharing, against, open } = camp.mandate;
+      const keeper = world.people[keeperId];
+      const available =
+        keeper.at.x === camp.site.x &&
+        keeper.at.y === camp.site.y &&
+        !["Resting at camp", "Resting", "Out of leads"].includes(keeper.goal.action);
+      const rule = open ? "Share the last portion" : "Contributor first";
+      mandate.dataset.hour = String(since);
+      mandate.dataset.relative = String(keeperId);
+      mandate.textContent =
+        `Keeper: ${keeper.name} · H${since} · ${forSharing} for sharing, ${against} against. ` +
+        `${rule}.${available ? "" : " Keeper unavailable: contributor first."}`;
+    }
     const store = element("camp-store");
     const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
-    store.hidden = !stock.length;
+    store.hidden = !stock.length && !(world.reserveCapacity && covered);
     store.replaceChildren();
-    if (camp.reserve) {
+    if (world.reserveCapacity) {
       const count = document.createElement("strong");
-      count.textContent = `Camp reserve · ${stock.length} / 3`;
+      count.textContent = `Camp reserve · ${stock.length} / ${world.reserveCapacity}`;
       store.append(count);
     }
     for (const { gathererId, food } of stock) {
