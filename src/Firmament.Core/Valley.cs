@@ -45,6 +45,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     public int? ParentId { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Caregiver? Caregiver { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampSight[]? Sites { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -68,7 +71,7 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public int? HoursPerYear => Frontier.HasLifetimes(Rules) ? Frontier.HoursPerYear : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? CareHours => Rules == Frontier.Families ? World.IndependentAge : null;
+    public int? CareHours => Frontier.HasFamilies(Rules) ? World.IndependentAge : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Felling[]? Fellings { get; init; }

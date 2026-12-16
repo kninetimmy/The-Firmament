@@ -323,6 +323,28 @@ Open <http://127.0.0.1:51147/>, press `/` and find **Kit**. Choose **Born · H36
 - **Learning.** From four, a child can watch roofing or practice with a parent who built a roof. At twelve, independent travel and work begin. The child can use their own sightings and lessons.
 - **Replay.** Reopening reconstructs births in journal order and checks parentage, plots, lessons and paired feeding records. A historical frame shows only people already born. The journal retains the dead.
 
+### Shared care
+
+`--shared-care` selects `frontier-14` for a new world. It extends [families and care](#families-and-care). Existing saves keep their rules. Compare the same seed with `--families` to see what happens when nobody can take over.
+
+```powershell
+dotnet test --no-build --filter-class '*SharedCareTests'
+dotnet run --project src/Firmament.Host --no-build -- --shared-care --seed 1430 --ticks 754
+```
+
+To revisit [Iris at the river](ROADMAP.md#one-step-from-iris), use a fresh save name and a free port. Saving through the roof lesson can take several minutes.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new shared-care-1430 --shared-care --seed 1430 --ticks 3833 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open shared-care-1430 --port 51148
+```
+
+Open <http://127.0.0.1:51148/>, press `/` and find **Iris**. Choose **Taken in · H748**, then **Caregiver · Yara** to read the other account. Follow **Caring for · Iris**, return to the paused hour and search **Shared meals** for **H754**. The family record still links to **Parent · Zev**.
+
+- **Encounter.** After deaths and before lessons or movement, a dependent without a living caregiver can be noticed on the same or an adjacent cell. The nearest available adult aged 18 or older spends the hour taking the child in. They must be awake, have no other dependent or reserved meal and stay below the hunger, thirst and fatigue thresholds this hour. The first eligible person in roster order wins ties. A missed encounter can happen again.
+- **Cost.** The child travels with the new caregiver. Picking them up supplies no food and buys no extra time against starvation. The same portion, feeding hour and teaching rules apply until independence at twelve.
+- **History.** Parentage stays fixed. Reopening rebuilds changes of caregiver from paired journal entries, checking each feeding and practice against the caregiver at that hour. Earlier visits show the relationship as it was then.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

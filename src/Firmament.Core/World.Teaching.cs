@@ -5,21 +5,25 @@ public sealed partial class World
     private const string Teach = "Taught shelter";
     private const string Practice = "Practiced shelter";
 
+    private bool HasSpareHour(Person p) =>
+        !p.Dead && p.Goal.Action is not ("Resting" or Sleep or SavedShare) &&
+        !(p.Goal.Action == TakeIn && p.Goal.Since == tick) &&
+        p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
+        p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
+
     // Match before anyone moves. A lesson takes the whole hour from both
     // people, so neither can also walk, eat, sleep or work on another roof.
     private Person?[] PairForLessons()
     {
         var partners = new Person?[people.Length];
-        bool Free(Person p) => !p.Dead && partners[p.Id] == null && p.Goal.Action is not ("Resting" or Sleep or SavedShare) &&
-            ChildOf(p.Id, tick) is not { Hunger: >= Hungry } &&
-            p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
-            p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
+        bool Free(Person p) => partners[p.Id] == null && HasSpareHour(p) &&
+            ChildOf(p.Id, tick) is not { Hunger: >= Hungry };
 
         foreach (var teacher in people)
         {
             if (teacher.Lesson == null || !Free(teacher) || !BuiltRoof(teacher, teacher.At, tick)) continue;
             var learner = people.FirstOrDefault(p => p.Lesson == null && CanLearn(p, tick) &&
-                (!Dependent(p, tick) || p.ParentId == teacher.Id) &&
+                (!Dependent(p, tick) || CarerId(p) == teacher.Id) &&
                 p.At.Distance(teacher.At, Wraps) <= 1 && Free(p));
             if (learner == null) continue;
             partners[teacher.Id] = learner;

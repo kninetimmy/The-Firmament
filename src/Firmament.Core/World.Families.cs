@@ -21,8 +21,10 @@ public sealed partial class World
     private static bool CanLearn(Person p, int hour) =>
         p.BornAt is not > 0 || hour - p.BornAt >= LearningAge;
 
-    private Person? ChildOf(int parent, int hour) => rules == Frontier.Families
-        ? people.FirstOrDefault(c => c.ParentId == parent && (!c.Dead || c.Goal.Since > hour) && Dependent(c, hour))
+    private static int CarerId(Person child) => child.Caregiver?.PersonId ?? child.ParentId!.Value;
+
+    private Person? ChildOf(int adult, int hour) => Frontier.HasFamilies(rules)
+        ? people.FirstOrDefault(c => Dependent(c, hour) && CarerId(c) == adult && (!c.Dead || c.Goal.Since > hour))
         : null;
 
     private bool FamilyDay(Person p, int hour)
@@ -81,28 +83,34 @@ public sealed partial class World
     private static string Feeding(Person child) =>
         $"Spent this hour feeding {child.Name} the third of a portion I saved.";
 
-    private Person Accompany(Person child, Person parent, Person? partner)
+    private Person Accompany(Person child, Person adult, Person? partner)
     {
-        if (parent.Dead)
-            return child.Hunger == 100
-                ? SetGoal(child, "Out of leads", $"Too hungry to walk. {parent.Name} is gone.")
-                : SetGoal(child, "Without care", $"{parent.Name} is gone. I have nobody to bring me food.");
+        // A new caregiver can arrive while hunger is already at 100. Keep the
+        // original hour of collapse without naming someone who may be gone.
+        Person Stranded() => SetGoal(child, "Out of leads", rules == Frontier.SharedCare
+            ? "Too hungry to walk. I need someone to share a meal."
+            : adult.Dead ? $"Too hungry to walk. {adult.Name} is gone."
+            : $"Too hungry to walk. Waiting for {adult.Name} to find food.");
 
-        child = child with { At = parent.At };
-        if (parent.Goal.Action is "Resting" or Sleep or "Rested")
-            child = child with { Fatigue = Math.Min(child.Fatigue, parent.Fatigue) };
-        if (parent.Goal.Action == Feed && parent.Goal.Since == tick)
+        if (adult.Dead)
+            return child.Hunger == 100
+                ? Stranded()
+                : SetGoal(child, "Without care", $"{adult.Name} is gone. I have nobody to bring me food.");
+
+        child = child with { At = adult.At };
+        if (adult.Goal.Action is "Resting" or Sleep or "Rested")
+            child = child with { Fatigue = Math.Min(child.Fatigue, adult.Fatigue) };
+        if (adult.Goal.Action == Feed && adult.Goal.Since == tick)
         {
             int hunger = Math.Max(0, child.Hunger - ShareSize);
             return SetGoal(child with { Hunger = hunger }, Fed,
-                $"{parent.Name} shared a third of a portion. Hunger fell from {child.Hunger} to {hunger}.");
+                $"{adult.Name} shared a third of a portion. Hunger fell from {child.Hunger} to {hunger}.");
         }
-        if (parent.Goal.Action == "Drank" && parent.Goal.Since == tick)
+        if (adult.Goal.Action == "Drank" && adult.Goal.Since == tick)
             child = child with { Thirst = 0 };
-        if (child.Hunger == 100)
-            return SetGoal(child, "Out of leads", $"Too hungry to walk. Waiting for {parent.Name} to find food.");
+        if (child.Hunger == 100) return Stranded();
         if (partner != null) return TakeLesson(child, partner);
-        return SetGoal(child, "In care", $"Travelling and resting with {parent.Name}.");
+        return SetGoal(child, "In care", $"Travelling and resting with {adult.Name}.");
     }
 
     // Recreate identities in birth order before checking array indices. No
@@ -148,6 +156,8 @@ public sealed partial class World
                         e.Detail == Feeding(recipient) && meals.Add((recipient.Id, e.Tick));
                 case Fed:
                     return meals.Remove((p.Id, e.Tick));
+                case Practice:
+                    return !Dependent(p, e.Tick) || p.Lesson?.TeacherId == CarerId(p);
                 default:
                     return true;
             }
@@ -162,8 +172,8 @@ public sealed partial class World
             if (p.Lesson != null && !CanLearn(p, p.Lesson.Tick))
                 throw new InvalidDataException($"Premature shelter lesson for {p.Name}.");
             if (!Dependent(p, hour)) continue;
-            var parent = people[p.ParentId!.Value];
-            if ((!p.Dead && !parent.Dead && p.At != parent.At) || p.Base != null || p.WedgeAt != null)
+            var adult = people[CarerId(p)];
+            if ((!p.Dead && p.At != adult.At) || p.Base != null || p.WedgeAt != null)
                 throw new InvalidDataException($"Invalid care record for {p.Name}.");
         }
     }

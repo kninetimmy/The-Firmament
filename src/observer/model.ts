@@ -39,6 +39,7 @@ export type Person = {
   memory: { patchId: number; portions: number; tick: number }[];
   lead?: { personId: number; tick: number; from: Cell; to: Cell };
   parentId?: number;
+  caregiver?: { personId: number; since: number };
   base?: { site: Cell; patchId: number; since: number };
   lesson?: { tick: number; teacherId: number | null; practiced?: boolean };
   sites?: { site: Cell; tick: number; ruins: boolean; roofed?: boolean }[];
@@ -77,6 +78,7 @@ export function isPlanet(world: World) {
     "frontier-11",
     "frontier-12",
     "frontier-13",
+    "frontier-14",
   ].includes(world.rules);
 }
 

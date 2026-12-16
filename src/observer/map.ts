@@ -373,10 +373,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const { from } = walkers[id];
     const p = frame.world.people[id];
     const { at } = p;
+    const adult = p.caregiver?.personId ?? p.parentId;
     const offset =
-      dependent(frame.world, p) && p.parentId !== undefined && alive(frame.world.people[p.parentId])
-        ? 10
-        : 0;
+      dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult]) ? 10 : 0;
     return {
       x: center(from.x + progress * (at.x - from.x)) + offset,
       y: center(from.y + progress * (at.y - from.y)),

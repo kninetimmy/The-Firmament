@@ -29,8 +29,8 @@ public sealed partial class World
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
-        bool timber = false, bool families = false)
-        : this(seed, regrowth, families ? Frontier.Families : timber ? Frontier.Timber :
+        bool timber = false, bool families = false, bool sharedCare = false)
+        : this(seed, regrowth, sharedCare ? Frontier.SharedCare : families ? Frontier.Families : timber ? Frontier.Timber :
             lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
             sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
             migration ? Frontier.Migration : planet ? Frontier.Planet :
@@ -80,15 +80,16 @@ public sealed partial class World
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
         if (frontier != null) RevealPatches(frontier);
+        if (rules == Frontier.SharedCare) ArrangeCare();
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
         {
-            // Parents precede children. A dependent can accompany the planned
-            // step, but cannot eat a portion the parent has not won yet.
-            var guardian = Dependent(p, tick) ? plans[p.ParentId!.Value].Person : null;
+            // Adults precede dependents in birth order. A child follows the
+            // planned step but cannot eat a portion the adult hasn't won yet.
+            var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
             plans[p.Id] = Decide(p, partners?[p.Id], guardian);
         }
         if (CanWatch) WatchDepartures(plans);
@@ -102,7 +103,7 @@ public sealed partial class World
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
         if (HasCamps) VisitCamps();
-        if (rules == Frontier.Families) WelcomeChildren();
+        if (Frontier.HasFamilies(rules)) WelcomeChildren();
     }
 
     private int HourlyThirst(char terrainHere) =>
@@ -140,6 +141,7 @@ public sealed partial class World
 
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
         if (guardian != null) return (Accompany(person, guardian, partner), null);
+        if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
         if (previous.Goal.Action == SavedShare && ChildOf(person.Id, tick) is { } child)
             return (SetGoal(person, Feed, Feeding(child), previous.Goal.PatchId), null);
 
@@ -306,7 +308,8 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(HasCamps && action == "Ate") && action != Teach && !(action == Sleep && person.Goal.Reason != reason))
+            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn) &&
+            !(action is Sleep or "In care" && person.Goal.Reason != reason))
             return person;
         Record(person, action, reason, patchId, campSite);
         return person with { Goal = new(action, reason, tick, patchId) };
