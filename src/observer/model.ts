@@ -36,6 +36,12 @@ export type Person = {
   claim?: { plotId: number; previousId: number; since: number };
   wedgeAt?: number;
   timberFrom?: Cell;
+  expedition?: {
+    since: number;
+    from: Cell;
+    resumeAt: Cell | null;
+    food: { patchId: number; spoilsAt: number } | null;
+  };
   ember?: { fireId: number; destination: Cell; takenAt: number; coldAt: number };
   provision?: { patchId: number; packedAt: number; storedAt: number | null; spoilsAt: number };
   trip?: {
@@ -139,6 +145,7 @@ export function isPlanet(world: World) {
     "frontier-24",
     "frontier-25",
     "frontier-26",
+    "frontier-27",
   ].includes(world.rules);
 }
 

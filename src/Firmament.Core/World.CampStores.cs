@@ -15,12 +15,12 @@ public sealed partial class World
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.
-    private bool CanStockCamp(Person p, List<int> packers)
+    private bool CanStockCamp(Person p, List<(int Id, int Patch)> packers)
     {
         if (p.Base is not { } home || p.At != home.Site || p.TimberFrom != null || p.Provision != null ||
             p.Fatigue >= Tired || p.Goal.Action == Sleep || !Adult(p, tick) ||
             !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
-            packers.Any(id => people[id].Base?.Site == home.Site)) return false;
+            packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
         var camp = camps.Single(c => c.Site == home.Site);
         return camp.Shelter!.Covered && (Frontier.HasReserves(rules)
             ? (camp.Reserve?.Length ?? 0) < ReserveCapacity : camp.Store == null);

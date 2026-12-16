@@ -369,9 +369,12 @@ async function start() {
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.camps((past ?? live).world);
-  element("councils").hidden = !["frontier-24", "frontier-25", "frontier-26"].includes(
-    live.world.rules,
-  );
+  element("councils").hidden = ![
+    "frontier-24",
+    "frontier-25",
+    "frontier-26",
+    "frontier-27",
+  ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;

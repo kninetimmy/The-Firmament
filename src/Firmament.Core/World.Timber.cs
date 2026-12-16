@@ -31,7 +31,7 @@ public sealed partial class World
         frontier!.HasTimber(site) && (person.WedgeAt != null || frontier.Sample(site.X, site.Y, 32) < 128) &&
         (!fellings.TryGetValue(site, out var cut) || cut.Tick == tick);
 
-    private (Person Person, int? Claim)? TimberDecision(Person person)
+    private (Person Person, int? Claim)? TimberDecision(Person person, List<(int Id, int Patch)> packers)
     {
         if (person.Lesson == null) return null;
         var bed = person.Base?.Site ?? Residence(person);
@@ -46,6 +46,9 @@ public sealed partial class World
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
             var plot = person.Base == null ? shelters![person.PlotId] : camps.Single(c => c.Site == bed).Shelter!;
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
+            if (rules == Frontier.Expeditions && Adult(person, tick) && person.Provision == null &&
+                ChildOf(person.Id, tick) == null)
+                return (StartExpedition(person, packers), null);
         }
         else if (!Frontier.InVale(person.At) && person.Base == null && person.Hunger >= Hungry / 2)
         {
@@ -57,23 +60,27 @@ public sealed partial class World
                 return (person, fruit.PatchId);
         }
 
-        if (CanCut(person, person.At))
-        {
-            if (person.WedgeAt == null)
-                return (TimberGoal(person with { WedgeAt = tick }, Discover, person.At), null);
-            // A single stem can supply one load. Resolve a tie in stable decision
-            // order; the other worker loses this hour, not a second tree.
-            if (!fellings.TryAdd(person.At, new(person.At, tick, person.Id)))
-                return (SetGoal(person, "Missed timber", "Someone else took this stem. Only the stump remains."), null);
-            return (TimberGoal(person with { TimberFrom = person.At }, Fell, person.At), null);
-        }
+        if (CanCut(person, person.At)) return (CutTimber(person), null);
         if (person.Fatigue >= Tired) return null;
-        var land = frontier!;
-        var step = land.Neighbors(person.At).Where(c => CanCut(person, c))
-            .Cast<Cell?>().FirstOrDefault() ?? Valley.Explore(terrain, person, land);
+        var step = TimberStep(person);
         if (step == null) return null;
         return (SetGoal(person with { At = step.Value }, SeekWood,
             $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null);
+    }
+
+    private Cell? TimberStep(Person person) =>
+        frontier!.Neighbors(person.At).Where(c => CanCut(person, c))
+            .Cast<Cell?>().FirstOrDefault() ?? Valley.Explore(terrain, person, frontier);
+
+    private Person CutTimber(Person person)
+    {
+        if (person.WedgeAt == null)
+            return TimberGoal(person with { WedgeAt = tick }, Discover, person.At);
+        // A single stem can supply one load. Resolve a tie in stable decision
+        // order; the other worker loses this hour, not a second tree.
+        if (!fellings.TryAdd(person.At, new(person.At, tick, person.Id)))
+            return SetGoal(person, "Missed timber", "Someone else took this stem. Only the stump remains.");
+        return TimberGoal(person with { TimberFrom = person.At, Expedition = null }, Fell, person.At);
     }
 
     private Person BringTimber(Person person, Cell bed, Cell source)
