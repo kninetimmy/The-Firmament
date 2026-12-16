@@ -1,0 +1,68 @@
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    private const string Teach = "Taught shelter";
+    private const string Practice = "Practiced shelter";
+
+    // Match before anyone moves. A lesson takes the whole hour from both
+    // people, so neither can also walk, eat, sleep or work on another roof.
+    private Person?[] PairForLessons()
+    {
+        var partners = new Person?[people.Length];
+        bool Free(Person p) => partners[p.Id] == null && p.Goal.Action is not ("Resting" or Sleep) &&
+            p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
+            p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
+
+        foreach (var teacher in people)
+        {
+            if (teacher.Lesson == null || !Free(teacher) || !BuiltRoof(teacher, teacher.At, tick)) continue;
+            var learner = people.FirstOrDefault(p => p.Lesson == null &&
+                p.At.Distance(teacher.At, Wraps) <= 1 && Free(p));
+            if (learner == null) continue;
+            partners[teacher.Id] = learner;
+            partners[learner.Id] = teacher;
+        }
+        return partners;
+    }
+
+    private bool BuiltRoof(Person teacher, Cell site, int hour)
+    {
+        var plot = site == teacher.Home ? shelters![teacher.Id] : camps.Find(c => c.Site == site)?.Shelter;
+        return plot?.Parts.Any(p => p.Kind == PartKind.Roof && p.BuilderId == teacher.Id && p.Tick < hour) == true;
+    }
+
+    private static string ShowRoof(Person student, Cell site) =>
+        $"Spent an hour showing {student.Name} how the two supports carry the beam at ({site.X}, {site.Y}).";
+
+    private static string TryRoof(Person teacher, Cell site) =>
+        $"Spent an hour with {teacher.Name} at ({site.X}, {site.Y}). I traced the beam to both supports. I can try this myself.";
+
+    private Person TakeLesson(Person person, Person partner)
+    {
+        person = person with { Fatigue = person.Fatigue + 1 };
+        if (person.Lesson != null)
+            return SetGoal(person, Teach, ShowRoof(partner, person.At));
+        var lesson = new ShelterLesson(tick, partner.Id) { Practiced = true };
+        return SetGoal(person with { Lesson = lesson }, Practice, TryRoof(partner, partner.At));
+    }
+
+    // The student may appear before the teacher in decision order. Reconcile
+    // both accounts after the journal has been read, including the exact site.
+    private Incident RestorePractice(Incident e, int last)
+    {
+        var student = people[e.PersonId];
+        if (!CanTeach || last != 0 || e.PatchId != null || e.CampSite != null ||
+            student.Lesson is not { Practiced: true, TeacherId: int id } lesson || lesson.Tick != e.Tick ||
+            id < 0 || id >= people.Length || people[id].Lesson is not { } prior || prior.Tick >= e.Tick)
+            throw new InvalidDataException($"Invalid shelter practice at hour {e.Tick}.");
+
+        var teacher = people[id];
+        foreach (var site in camps.Select(c => c.Site).Prepend(teacher.Home))
+        {
+            if (BuiltRoof(teacher, site, e.Tick) && e.Detail == TryRoof(teacher, site))
+                return new(e.Tick, id, Teach, ShowRoof(student, site));
+        }
+        throw new InvalidDataException($"No demonstration roof for {student.Name} at hour {e.Tick}.");
+    }
+}

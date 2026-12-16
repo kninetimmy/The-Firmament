@@ -93,6 +93,8 @@ public sealed partial class World
             throw new InvalidDataException("The founding observations are missing or damaged.");
         int hour = 0;
         var lastWork = new int[world.people.Length];
+        var demonstrations = new Dictionary<(int Hour, int Teacher), Incident>();
+        var expectedLessons = new List<Incident>();
         var bases = new CampBase?[world.people.Length];
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
@@ -100,7 +102,7 @@ public sealed partial class World
             .Where(s => s != null).OrderBy(s => s.Tick));
         void StartHour(int next)
         {
-            if (world.rules != Frontier.SharedCamps) return;
+            if (!world.HasSharedCamps) return;
             while (sightings.TryPeek(out var sight) && sight.Tick < next)
             {
                 sightings.Dequeue();
@@ -121,7 +123,17 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
             if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
-            if (e.Kind is Study or Learn || IsWork(e.Kind))
+            if (e.Kind == Teach)
+            {
+                if (!world.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
+                    throw new InvalidDataException($"Invalid demonstration at hour {hour}.");
+            }
+            else if (e.Kind == Practice)
+            {
+                expectedLessons.Add(world.RestorePractice(e, lastWork[e.PersonId]));
+                lastWork[e.PersonId] = hour;
+            }
+            else if (e.Kind is Study or Learn || IsWork(e.Kind))
             {
                 if (e.CampSite is { } site && IsWork(e.Kind))
                     world.RestoreCampWork(e, site, bases[e.PersonId], lastWork[e.PersonId]);
@@ -139,10 +151,13 @@ public sealed partial class World
                 (world.Wraps && e.Kind == "Saw water") ||
                 (world.CanWatch && e.Kind == "Watched") ||
                 (world.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
-                (world.rules == Frontier.SharedCamps && e.Kind == "Saw roof")) continue;
+                (world.HasSharedCamps && e.Kind == "Saw roof")) continue;
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         StartHour(saved.Tick + 1);
+        if (expectedLessons.Count != demonstrations.Count ||
+            expectedLessons.Any(e => demonstrations.GetValueOrDefault((e.Tick, e.PersonId)) != e))
+            throw new InvalidDataException("The teacher and student histories disagree.");
         world.CheckCamps(saved);
         if (!world.people.Select(p => p.Base).SequenceEqual(bases))
             throw new InvalidDataException("Saved bases disagree with the migration history.");

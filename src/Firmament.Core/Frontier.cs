@@ -15,7 +15,8 @@ public sealed class Frontier
     public const string Migration = "frontier-7";
     public const string Riverbanks = "frontier-8";
     public const string SharedCamps = "frontier-9";
-    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps;
+    public const string Teaching = "frontier-10";
+    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching;
     public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 
     internal static Season? SeasonAt(string rules, int hour) =>

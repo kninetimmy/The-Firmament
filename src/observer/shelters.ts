@@ -86,7 +86,9 @@ export function inspectBed(world: World, id: number) {
     element("bed-lesson").textContent =
       lesson.teacherId === null
         ? "Noticed a limb caught between two tree forks."
-        : `Watched ${world.people[lesson.teacherId].name} lay a roof.`;
+        : lesson.practiced
+          ? `Practiced supporting a roof with ${world.people[lesson.teacherId].name}.`
+          : `Watched ${world.people[lesson.teacherId].name} lay a roof.`;
   } else {
     delete when.dataset.hour;
     element("bed-lesson").textContent = "Has yet to learn how to support a roof.";

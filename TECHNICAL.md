@@ -211,6 +211,22 @@ Open <http://127.0.0.1:51144/>, press `/` and find **Rae**. Under **Current base
 - **Return.** The food and water tests for adopting a camp still apply. A resident who remembers a finished roof can keep the bed after seeing the tree empty. Food and water trips take precedence. Seeing ruins or forgetting the roof with no remembered fruit ends the commitment. A supported roof recovers up to twelve fatigue per hour instead of eight.
 - **Decay.** Work counts as a use of the bed. When the camp falls to ruins, the frame and gathered wood are lost. The local supply does not refill. Reopening reconstructs the work from its journal and checks each remembered roof against what stood at the last sighting.
 
+### A deliberate lesson
+
+`--teaching` selects `frontier-10`. A builder at a roof they laid can spend an hour showing a novice within one step how the beam rests on its supports. Both have to be awake and below the thresholds for food, water and sleep that hour. Each gives up the hour and gains two fatigue. Pairs form in founding order before anyone moves. A student can teach in turn after building a roof.
+
+```powershell
+dotnet test --no-build --filter-class '*TeachingTests'
+foreach ($rules in '--shared-camps', '--teaching') {
+    $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed 1408 --ticks 59 | ConvertFrom-Json
+    $cora = $run.people | Where-Object name -eq Cora
+    $run.events | Where-Object { $_.personId -eq $cora.id -and $_.tick -in 37,59 } | Select-Object tick, kind, detail
+    $run.shelters[$cora.id].covered
+}
+```
+
+In the observer, find a student with `/`. Under **Shelter at home**, the lesson hour links to the demonstration. **Practiced shelter** records a deliberate exchange. **Learned shelter** means the person watched somebody finish a roof while going about their business. The journal checks both sides of a deliberate lesson on reopening.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

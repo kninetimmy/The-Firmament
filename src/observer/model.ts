@@ -37,7 +37,7 @@ export type Person = {
   lead?: { personId: number; tick: number; from: Cell; to: Cell };
   parentId?: number;
   base?: { site: Cell; patchId: number; since: number };
-  lesson?: { tick: number; teacherId: number | null };
+  lesson?: { tick: number; teacherId: number | null; practiced?: boolean };
   sites?: { site: Cell; tick: number; ruins: boolean; roofed?: boolean }[];
 };
 export type World = {
@@ -62,7 +62,9 @@ export type Frame = {
 };
 
 export function isPlanet(world: World) {
-  return ["frontier-6", "frontier-7", "frontier-8", "frontier-9"].includes(world.rules);
+  return ["frontier-6", "frontier-7", "frontier-8", "frontier-9", "frontier-10"].includes(
+    world.rules,
+  );
 }
 
 export function residents(world: World, site: Cell) {

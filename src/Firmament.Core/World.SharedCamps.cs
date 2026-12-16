@@ -28,7 +28,7 @@ public sealed partial class World
     private void RestoreCampWork(Incident e, Cell site, CampBase? camp, int last)
     {
         int index = camps.FindIndex(c => c.Site == site);
-        if (rules != Frontier.SharedCamps || camp?.Site != site || camp.Since >= e.Tick ||
+        if (!HasSharedCamps || camp?.Site != site || camp.Since >= e.Tick ||
             last == 0 || last >= e.Tick || e.PatchId != null || index < 0 || camps[index].IsRuin(e.Tick) ||
             camps[index].Shelter?.Work(e.PersonId, e.Tick) is not { } work ||
             e.Kind != work.Action || e.Detail != work.Detail || !campWork.TryAdd(index, work.After))
