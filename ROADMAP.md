@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof) and [a new age after extinction](#the-stones-dina-left). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left) and [camp councils](#who-gets-the-last-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -443,6 +443,24 @@ Camps received 18,168 portions; 4,061 spoiled. Between eight and thirty people p
 - Build the first inspectable civic artifact from actual causes: a decision, who supported it, what it cost, what changed and who recorded it. Follow a family and a public building through time.
 - Add the switch between physical truth and a person's or group's knowledge. Reveal only what that group has learned, including inaccuracies.
 - **Exit:** a council can reject a useful proposal for an understandable reason. Its records match the real allocation. Two groups can disagree. A practice can survive a change of leadership or die with an institution. None of this requires generated prose.
+
+#### Who gets the last pear?
+
+**Verified · `f9ea552` and `4586644` · save format `1`.** [Compare the two rules](TECHNICAL.md#the-last-portion-and-the-vote) on seed `1427` at `(10, -9)`.
+
+| Hour | Camp reserve · `frontier-23` | Elected keeper · `frontier-24` |
+|---|---|---|
+| 232 | Gwen stocked one portion. | Gwen stocked the same portion. |
+| 233 | Gwen put away a second portion. | Gwen and Jori spent the hour voting. Both backed sharing. [Gwen became keeper](docs/keeper-233.png). |
+| 264 | Gwen stocked a portion due to spoil at 288. | Same deposit and expiry. |
+| 276 | Jori asked for the last portion. Gwen was present and had first claim. Jori's hunger reached 40. | [Gwen applied the vote](docs/council-276.png). Jori ate the portion. Hunger fell to zero. |
+| 282 | Gwen ate the stored portion. | Gwen ate from the tree. |
+
+**A motion can fail.** On `1406`, Cora had put away the only portion. The tree had one left. She expected to need her share before it spoiled. At hour 313 she voted to protect it and Dara voted to share. The tie kept contributor priority. At 320 Dara asked and Cora refused. The portion was still on the shelf.
+
+**The office can change hands.** On `1422`, Dara became keeper at `(10, -6)` at 486. The roof failed at 794, ending the agreement. By 816 the residents had elected Jori. Both meetings backed sharing.
+
+All 126 tests passed. We reopened the council world at 276 and matched the complete state and all 3,191 incidents to a headless run. Chrome followed the ruling to the vote and the original deposit. The journal also fit a 390-pixel viewport. The observer keeps this record; the residents have no written minutes.
 
 ### 4 · The Aether
 
