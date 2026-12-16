@@ -461,6 +461,22 @@ Open <http://127.0.0.1:51155/>. In **Migration journal**, search for **Lio**. Re
 - **Report.** Directions record the teacher, original departure, lesson hour, course and destination. They grant no sightings, trail or food. A student can follow the report on a first provisioned trip, even if they normally favour the shortest walk.
 - **Checking.** At the reported bank the student checks the tree for themselves. Only an actual harvest can lead to adopting the bed. Reopening pairs both accounts, reconstructs the route from the teacher's journey at that hour and checks each step the student took.
 
+### Carrying fire
+
+`--embers` selects `frontier-20` for new worlds and includes [route teaching](#teaching-a-river-route). Use a fresh name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class '*EmberTests'
+dotnet run --project src/Firmament.Host --no-build -- --new embers-1453 --embers --seed 1453 --ticks 33 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open embers-1453 --port 51159
+```
+
+Open <http://127.0.0.1:51159/>. Choose **Fire journal** and revisit **H20 · Hale**. The ember link goes back to the pickup. Return to the paused hour to [compare Hale at 25 with Lio at 26](ROADMAP.md#two-embers-at-the-ford). Earlier pages show only what had happened by then.
+
+- **Taking a stick.** An awake adult within one step of a visible fire can spend an hour lifting an ember to take back to a different bed. The source loses one hour of fuel and must have at least one left. A newly lit bough becomes available to other people the following hour.
+- **Getting there.** The carrier follows known ground toward home or an adopted camp. Hunger, thirst and care can interrupt the walk. The stick goes cold before decisions eight hours after pickup. Reaching the bed still leaves an hour of work: lighting one loose bough buys four hours of fire. The same wood could have gone into the roof.
+- **Reopening.** The journal ties each pickup to a particular fire, even if the same bed burns twice. Restore checks the source, destination, deadline, local fuel, carried embers and resulting hearths. `GET /api/fire` returns the personal accounts; the viewer adds the strike and each burnout from the selected hour's snapshot.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

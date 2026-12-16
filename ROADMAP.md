@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed) and [route teaching](#the-same-tree-twice). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice) and [carrying fire](#two-embers-at-the-ford). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -366,6 +366,23 @@ Raising only Lio's thirst to 47 before the lesson sent him for water. On seed `1
 All 108 tests passed. Chrome followed Lio's account back to Mara's departure, checked his sighting and revisited Finn's arrival. The reopened world matched the headless state and all 18,127 incidents at 1,552. The earlier `frontier-18` run still matched at 151.
 
 **Limit:** an adult can learn one route before a first expedition. Only a traveler who personally walked the route can teach it.
+
+#### Two embers at the ford
+
+**Verified · `8138e3e` · seed `1453` · rules `frontier-20` · save format `1`.** [Follow the two carriers](TECHNICAL.md#carrying-fire). Mara had kept a fallen limb burning at `(12, 10)` since lightning struck at hour 4. Lio took a glowing stick at 18. Hale took another at 19. Each cost the fire an hour.
+
+| Hour | Where the heat went |
+|---|---|
+| 20 | [Hale headed home. Lio turned for Low orchard.](docs/hale-20.png) His hunger had reached 40. |
+| 22 | The original fire went out. Both sticks were still hot. |
+| 24–25 | Hale reached home at 24 and spent the next hour lighting one of three boughs. Lio ate at the orchard. |
+| 26–29 | Lio's stick went cold. Bram and Gwen saw Hale's fire. It went out at 29 with a bough still available. |
+
+Raising only Hale's thirst to 46 at hour 20 sent Hale for water instead. The second ember cooled at 27. On `1417`, Yara carried fire away from Zev's bed. His fire went out at 37. He took an ember from hers at 38 and lit a new fire at the original site at 43.
+
+All 113 tests passed, including a controlled return to an adopted camp using its own wood. We reopened `1453` with both embers in hand at 20. Chrome followed the carriers, rewound to the pickup and returned to 33. The complete state and all 401 incidents matched headless replay. A copy of the earlier `frontier-19` save still matched at 1,024.
+
+**Limit:** there is still only one lightning strike. Once every flame and ember is cold, nobody can start over.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
