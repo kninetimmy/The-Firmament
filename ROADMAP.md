@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail) and [births and caregiving](#a-third-of-a-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear) and [shared care](#one-step-from-iris). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -267,7 +267,24 @@ On the same seed, Zev died at 724. Iris received no further meals and died of hu
 
 All 87 tests passed. Chrome saw the roster grow from 30 to 31 at Fen's birth. The reopened world matched headless replay through hour 3,054, including all 28,209 incidents. Rewinding to hour 29 showed only the original thirty.
 
-**Limit:** this fixture records one caregiver per child. Nobody else can take over if that caregiver dies. Founding a new age after extinction is still ahead.
+**Limit of `frontier-13`:** only the parent can provide care.
+
+#### One step from Iris
+
+**Verified · `22c7576` · seed `1430` · rules `frontier-14` · save format `1`.** [Revisit the river](TECHNICAL.md#shared-care). Both family fixtures recorded the same first 7,587 incidents. Zev died at hour 724. At 747 his mother Yara stopped for water one step from her grandchild Iris.
+
+| Hour | What changed with shared care |
+|---|---|
+| 748 | Yara spent an hour picking up Iris. The family record still names Zev as the parent. |
+| 749–754 | Yara set out for Pear grove because Iris was hungry. She took one of four portions at 753 and spent the next hour sharing it. Iris's hunger fell from 78 to 58. |
+| 3,833 | After 54 meals from Yara, Iris saw her finish a roof at `(18, 18)`. In a comparison with just that observation removed, they spent hour 3,838 practicing together. |
+| 8,344–8,381 | At twelve, Iris set out on her own. She ate at Bend pears at 8,358 and finished a roof of her own at 8,381. |
+
+Raising only Yara's hunger from 10 to 79 at 747 sent her looking for food instead. Iris died at 892. On seed `1415`, Ivo took Mina in at 875. She had been too weak to walk since 813. He had ten hours to find food. Mina died at 885.
+
+All 91 tests passed. The observer revisited hours 724, 748 and 754. The reopened world matched the full headless state and all 35,968 incidents at 3,833.
+
+**Limit:** one adult can care for one dependent at a time. A child must be within reach.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
