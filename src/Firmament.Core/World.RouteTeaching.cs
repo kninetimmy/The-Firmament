@@ -40,7 +40,8 @@ public sealed partial class World
     }
 
     private bool KnowsStart(Person student, Cell start) =>
-        Valley.Familiar(student.Home, start) &&
+        (Valley.Familiar(student.Home, start) ||
+            !Frontier.InVale(student.Home) && student.Trail?.Contains(start) == true) &&
         Valley.ToWater(terrain, student with { At = start }, frontier) is { Distance: 0 };
 
     private void ArrangeRouteLessons(Person?[] partners)

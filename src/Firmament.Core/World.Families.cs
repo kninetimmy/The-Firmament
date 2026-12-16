@@ -39,20 +39,26 @@ public sealed partial class World
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
-        foreach (var site in Valley.Neighbors(parent.Home))
+        bool local = Frontier.InVale(parent.Home);
+        foreach (var site in frontier!.Neighbors(parent.Home))
         {
-            if (!Valley.Familiar(parent.Home, site) || (parent.Home.X < 13) != (site.X < 13) ||
-                terrain[site.Y][site.X] != '.' || people.Any(p => p.Home == site) ||
-                patches.Any(p => p.Site == site)) continue;
+            if (local)
+            {
+                if (!Valley.Familiar(parent.Home, site) || (parent.Home.X < 13) != (site.X < 13) ||
+                    terrain[site.Y][site.X] != '.') continue;
+            }
+            else if (Frontier.Water(frontier.Terrain(site))) continue;
+            if (people.Any(p => p.Home == site) || patches.Any(p => p.Site == site)) continue;
             int id = people.Length;
-            int index = people.Count(p => p.BornAt > 0);
+            int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
             string name = Names[index % Names.Length];
             if (index >= Names.Length) name += $" {1 + index / Names.Length}";
             string detail = $"Born under {parent.Name}'s roof at ({parent.Home.X}, {parent.Home.Y}).";
             return new(id, name, site, parent.Home, 0, 0, 0, [], new(Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
-                BornAt = hour
+                BornAt = hour,
+                Trail = local ? null : [parent.Home, site]
             };
         }
         return null;

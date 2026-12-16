@@ -454,6 +454,27 @@ ul:where(#bed-parts, #camp-parts) > li {
   margin-bottom: 10px;
   text-wrap: balance;
 }
+#ages {
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 7px;
+  background: #e9ead4;
+  font-size: 14px;
+}
+#age-history button {
+  color: #315f54;
+  text-decoration: underline;
+  margin-right: 10px;
+}
+#begin-age {
+  margin-top: 8px;
+  padding: 0 12px;
+  background: var(--ink);
+  color: var(--paper);
+}
+#begin-age:hover {
+  background: #315f54;
+}
 #students {
   margin-top: 8px;
 }

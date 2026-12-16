@@ -31,8 +31,8 @@ public sealed partial class World
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
-        bool embers = false, bool campStores = false)
-        : this(seed, regrowth, campStores ? Frontier.CampStores : embers ? Frontier.Embers :
+        bool embers = false, bool campStores = false, bool ages = false)
+        : this(seed, regrowth, ages ? Frontier.Ages : campStores ? Frontier.CampStores : embers ? Frontier.Embers :
             routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
@@ -69,6 +69,7 @@ public sealed partial class World
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(CopyPerson).ToArray(), [.. events])
     {
+        NewAges = rules == Frontier.Ages ? [.. newAges] : null,
         Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
         Fire = fires.FirstOrDefault(),
@@ -93,12 +94,18 @@ public sealed partial class World
         if (HasSharedCamps) DecayShelters(tick);
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
         if (Frontier.HasFoodStorage(rules)) SpoilFood();
-        if (rules == Frontier.CampStores) SpoilCampStores();
+        if (Frontier.HasCampStores(rules)) SpoilCampStores();
         AdvanceFire(tick);
         if (Frontier.HasEmbers(rules)) CoolEmbers();
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
+        if (rules == Frontier.Ages && people.All(p => p.Dead))
+        {
+            if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
+                Record(last, "Age ended", $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
+            return;
+        }
         if (frontier != null) RevealPatches(frontier);
         if (Frontier.HasSharedCare(rules)) ArrangeCare();
 
@@ -183,7 +190,7 @@ public sealed partial class World
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
         {
             // A starving forager can eat within reach, but cannot start another trip.
-            if (rules == Frontier.CampStores && EatAtCamp(person) is { } fed) return (fed, null);
+            if (Frontier.HasCampStores(rules) && EatAtCamp(person) is { } fed) return (fed, null);
             if (person.Provision is { StoredAt: not null } meal && (person.At == person.Home || person.Hunger < 100))
                 return (RetrieveFood(person, meal), null);
             if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
@@ -196,7 +203,7 @@ public sealed partial class World
         if (fires.Count > 0 && TendFire(person) is { } tending) return (tending, null);
         if (Frontier.HasJourneys(rules) && Depart(person) is { } traveler) return (traveler, null);
         if (Frontier.HasFoodStorage(rules) && CanPack(person) ||
-            rules == Frontier.CampStores && CanStockCamp(person, packers))
+            Frontier.HasCampStores(rules) && CanStockCamp(person, packers))
         {
             packers.Add(person.Id);
             return (person, null);
@@ -234,7 +241,7 @@ public sealed partial class World
     {
         if (person.Base is { } camp) return ReturnToCamp(person, camp);
         if (HasCamps && person.Goal.Action == "Ate" &&
-            person.Fatigue >= Tired && !Frontier.InVale(person.At))
+            person.Fatigue >= Tired && person.At != person.Home && !Frontier.InVale(person.At))
             return MakeCamp(person);
 
         var bed = shelters?[person.Id];

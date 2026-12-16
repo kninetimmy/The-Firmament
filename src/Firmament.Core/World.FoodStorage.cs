@@ -18,7 +18,7 @@ public sealed partial class World
     private bool CanPack(Person p) =>
         p.Goal is { Action: "Ate", PatchId: int id } && p.Goal.Since == tick - 1 &&
         p.Provision == null && p.TimberFrom == null && p.Base == null && Adult(p, tick) &&
-        Frontier.InVale(p.At) && shelters![p.Id].Covered &&
+        (Frontier.InVale(p.At) || p.At == p.Home) && shelters![p.Id].Covered &&
         p.Memory.Any(s => s.PatchId == id && s.Tick == tick && s.Portions > 1);
 
     private static string Packing(Patch patch) =>
