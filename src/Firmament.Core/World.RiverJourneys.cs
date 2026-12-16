@@ -1,7 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 public record RiverTrip(int Since, Provision Food, Cell[] Course, int? AteAt = null, int? EndedAt = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Guided { get; init; }
+
     // Removing fruit from cover never gives it a fresh shelf life.
     public long EatBy => Math.Min(Food.SpoilsAt, (long)Since + 24);
 
@@ -21,21 +26,28 @@ public sealed partial class World
     private const string RiverFruit = "Found river fruit";
     private const int MaxCourse = 40;
 
-    public static bool IsRiverEvent(string kind) => kind is Departed or RoadMeal or Waycamp or TurnBack or RiverFruit;
+    private static bool IsTravel(string kind) =>
+        kind is Departed or Guided or RoadMeal or Waycamp or TurnBack or RiverFruit or CheckedRoute;
 
-    private string Departure(RiverTrip trip) =>
+    public static bool IsRiverEvent(string kind) => IsTravel(kind) || kind is ToldRoute or HeardRoute;
+
+    private string Departure(RiverTrip trip, RouteLesson? route) =>
         $"Took the portion from {patches[trip.Food.PatchId].Name} stored at hour {trip.Food.StoredAt}. " +
-        $"I'll follow fresh water to look for another food source. Eat before hour {trip.EatBy}.";
+        (route == null ? "I'll follow fresh water to look for another food source." :
+            $"I'll try {people[route.TeacherId].Name}'s route to {patches[route.PatchId].Name}.") +
+        $" Eat before hour {trip.EatBy}.";
 
     private Person? Depart(Person p)
     {
+        var route = p.Trip == null ? p.Directions : null;
         if (p.At != p.Home || p.Base != null || p.TimberFrom != null || p.Goal.Action == "Resting" ||
             p.Provision is not { StoredAt: not null } food || food.SpoilsAt - tick < 12 ||
-            p.Detour == 0 || !Adult(p, tick) || ChildOf(p.Id, tick) != null || p.Fatigue >= Tired / 2 ||
+            (p.Detour == 0 && route == null) || !Adult(p, tick) || ChildOf(p.Id, tick) != null || p.Fatigue >= Tired / 2 ||
             p.Hunger is < 12 or >= 32 || p.Thirst >= 36 || tick - p.Trip?.EndedAt < 7 * 24) return null;
 
-        var trip = new RiverTrip(tick, food, []);
-        return SetGoal(p with { Provision = null, Trip = trip }, Departed, Departure(trip), food.PatchId);
+        var trip = new RiverTrip(tick, food, []) { Guided = route != null };
+        return SetGoal(p with { Provision = null, Trip = trip }, trip.Guided ? Guided : Departed,
+            Departure(trip, route), food.PatchId);
     }
 
     private (Person Person, int? Claim) TravelRiver(Person p, RiverTrip trip, int thirstCost)
@@ -43,11 +55,21 @@ public sealed partial class World
         var bank = Valley.ToWater(terrain, p, frontier)
             ?? throw new InvalidOperationException($"No known water on {p.Name}'s river journey.");
         bool beside = bank.Distance == 0;
-        if (trip.AteAt == null && (p.Hunger >= Hungry - 4 || tick + 1 >= trip.EatBy))
+        var route = trip.Guided ? p.Directions : null;
+        bool arrived = route != null && trip.Course.Length == route.Course.Length;
+        if (trip.AteAt == null && (arrived || p.Hunger >= Hungry - 4 || tick + 1 >= trip.EatBy))
             return (EatProvisions(p, trip), null);
+        if (arrived) return CheckDirections(p, trip, route!);
         if (beside && p.Thirst >= Thirsty / 2) return (SeekWater(p, thirstCost), null);
         if (trip.Course.Length == 0)
         {
+            if (route != null && p.At != route.Course[0])
+            {
+                var walk = Valley.Route(terrain, p, route.Course[0], 0, Wraps)
+                    ?? throw new InvalidOperationException($"No path to the reported bank for {p.Name}.");
+                return (SetGoal(p with { At = walk.Step }, "Seeking the reported bank",
+                    $"Heading to the start of {people[route.TeacherId].Name}'s route."), null);
+            }
             if (!beside)
                 return (SetGoal(p with { At = bank.Step }, "Seeking the river",
                     $"The nearest familiar bank is {Steps(bank.Distance)} away. I have food for the journey."), null);
@@ -61,7 +83,7 @@ public sealed partial class World
             if (p.Fatigue >= Tired && p.Goal.Action != Waycamp)
                 return (SetGoal(p with { Fatigue = Math.Max(0, p.Fatigue - 1 - 8) }, Waycamp,
                     StopDetail(p.At), campSite: p.At), null);
-            if (trip.AteAt != null && p.Hunger >= Hungry / 3 &&
+            if (route == null && trip.AteAt != null && p.Hunger >= Hungry / 3 &&
                 p.Memory.FirstOrDefault(s => s.Tick == tick && s.Portions > 1 &&
                     !Frontier.InVale(patches[s.PatchId].Site)) is { } fruit)
             {
@@ -92,6 +114,8 @@ public sealed partial class World
     // neighbouring square at a time; never query the far shore or a fruit map.
     private Cell? BankStepFrom(Person p, RiverTrip trip)
     {
+        if (trip.Guided && p.Directions is { } route)
+            return trip.Course.Length < route.Course.Length ? route.Course[trip.Course.Length] : null;
         var adjacent = Valley.Neighbors(p.At, Wraps);
         int turn = (p.Home.X < 13) == (p.Home.Y < Valley.Height / 2) ? 1 : -1;
         int forward = trip.Course.Length == 1
@@ -138,12 +162,13 @@ public sealed partial class World
         if (!Frontier.HasJourneys(rules) || !Adult(p, e.Tick) || e.Tree != null || e.MealPartnerId != null ||
             (e.RiverStep != null) != (e.Kind == BankStep) || (e.CampSite != null) != (e.Kind == Waycamp))
             throw Error();
-        if (e.Kind == Departed)
+        if (e.Kind is Departed or Guided)
         {
             if (stored is not { StoredAt: int when } || when >= e.Tick || stored.PatchId != e.PatchId ||
                 stored.SpoilsAt - e.Tick < 12 || trip is { EndedAt: null }) throw Error();
-            trip = new(e.Tick, stored, []);
-            if (e.Detail != Departure(trip)) throw Error();
+            var route = trip == null ? p.Directions : null;
+            trip = new(e.Tick, stored, []) { Guided = route != null };
+            if ((e.Kind == Guided) != trip.Guided || e.Detail != Departure(trip, route)) throw Error();
             stored = null;
         }
         else
@@ -154,7 +179,8 @@ public sealed partial class World
             {
                 case BankStep:
                     var step = e.RiverStep!.Value;
-                    if (e.PatchId != null || e.Detail != BankDetail(trip, step) || !Frontier.Contains(step, Wraps) ||
+                    if (trip.Guided && trip.Course.Length == 0 && p.Directions!.Course[0] != step ||
+                        e.PatchId != null || e.Detail != BankDetail(trip, step) || !Frontier.Contains(step, Wraps) ||
                         !(Valley.Familiar(p.Home, step) || p.Trail?.Contains(step) == true) ||
                         (trip.Course.Length == 0 ? frontier!.Shore(step) is not { } water || !Frontier.Fresh(water.Code)
                             : BankStepFrom(p with { At = trip.Course[^1] }, trip) != step)) throw Error();
@@ -173,9 +199,13 @@ public sealed partial class World
                     break;
                 case TurnBack:
                 case RiverFruit:
-                    if (trip.AteAt == null || trip.AteAt >= e.Tick || trip.Course.Length == 0 ||
-                        (e.Kind == RiverFruit ? e.PatchId is not int id || patches[id].Site.Distance(trip.Course[^1], Wraps) > 1
-                            : e.PatchId != null)) throw Error();
+                case CheckedRoute:
+                    if (trip.AteAt == null || trip.AteAt >= e.Tick || trip.Course.Length == 0) throw Error();
+                    if (e.Kind == TurnBack && e.PatchId != null) throw Error();
+                    if (e.Kind == RiverFruit && (trip.Guided || e.PatchId is not int id ||
+                        patches[id].Site.Distance(trip.Course[^1], Wraps) > 1)) throw Error();
+                    if (e.Kind == CheckedRoute && (!trip.Guided || p.Directions is not { } directions ||
+                        e.PatchId != directions.PatchId || trip.Course.Length != directions.Course.Length)) throw Error();
                     trip = trip with { EndedAt = e.Tick };
                     break;
                 default:

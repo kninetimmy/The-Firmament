@@ -425,6 +425,22 @@ Open <http://127.0.0.1:51154/>. Choose **Migration journal**, search for **Dara*
 - **Moving.** A rest stop is not a new home. After the carried meal, travelers who see surplus fruit beside fresh water can join the ordinary harvest contest. The winner considers a base only after the claims resolve. The usual remaining food, water distance and home distance tests still apply.
 - **Reopening.** Restore the withdrawn portion from the storage record, rebuild each course from the journal, and check each riverside stop against the known trail and fresh water. Observation never supplies a path.
 
+### Teaching a river route
+
+`--route-teaching` selects `frontier-19` for a new world. It includes [river journeys](#river-journeys). Use a fresh name and a free port to compare [two accounts of one tree](ROADMAP.md#the-same-tree-twice):
+
+```powershell
+dotnet test --no-build --filter-class '*RouteTeachingTests'
+dotnet run --project src/Firmament.Host --no-build -- --new routes-1430 --route-teaching --seed 1430 --ticks 1552 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open routes-1430 --port 51155
+```
+
+Open <http://127.0.0.1:51155/>. In **Migration journal**, search for **Lio**. Revisit **H1024** and choose **Mara’s journey**. Return to the paused hour, then compare **H1153 · Lio** with **H1552 · Finn**. At each arrival, look for the student's own sighting under **Last seen**.
+
+- **Meeting.** After returning home, an adult can spend an hour teaching an available adult on the same or an adjacent cell. The teacher must have walked the course, seen the wild tree and found fresh water nearby. The student must know the starting bank. Both spend the hour and gain fatigue.
+- **Report.** Directions record the teacher, original departure, lesson hour, course and destination. They grant no sightings, trail or food. A student can follow the report on a first provisioned trip, even if they normally favour the shortest walk.
+- **Checking.** At the reported bank the student checks the tree for themselves. Only an actual harvest can lead to adopting the bed. Reopening pairs both accounts, reconstructs the route from the teacher's journey at that hour and checks each step the student took.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

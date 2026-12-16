@@ -161,7 +161,7 @@ export function inspectBed(world: World, id: number) {
   const traveling = trip && !trip.endedAt && alive(world.people[id]);
   element("provision").hidden = !food && !traveling;
   if (traveling) {
-    element("food-heading").textContent = "River journey";
+    element("food-heading").textContent = trip.guided ? "Following directions" : "River journey";
     const source = world.patches[trip.food.patchId].name;
     const supply = trip.ateAt ? `Eaten at H${trip.ateAt}` : `Eat before H${trip.eatBy}`;
     element("food-stock").textContent = `${trip.course.length} bank cells · ${source} · ${supply}`;

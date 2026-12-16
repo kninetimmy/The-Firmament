@@ -85,7 +85,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = CopyPerson(p) with { Caregiver = null, SawFireAt = null, Trip = null };
+            world.people[i] = CopyPerson(p with { Caregiver = null, SawFireAt = null, Trip = null, Directions = null });
         }
 
         if (seen.Count != world.patches.Length)
@@ -103,6 +103,7 @@ public sealed partial class World
         var meals = new HashSet<(int Child, int Hour)>();
         var exchanges = new Dictionary<(int Hour, int Person), Incident>();
         Incident? pickup = null;
+        Incident? teacher = null;
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
         var sightings = new Queue<CampSight>(world.people.SelectMany(p => p.Sites ?? [])
@@ -148,6 +149,12 @@ public sealed partial class World
                 continue;
             }
             if (e.Kind == TakeIn) pickup = e;
+            if (teacher != null || e.Kind == HeardRoute)
+            {
+                world.RestoreRoute(teacher, e, saved.Tick);
+                teacher = null;
+            }
+            if (e.Kind == ToldRoute) teacher = e;
             if (Frontier.HasFamilies(world.rules)) world.CheckFamilyEvent(e, goals, meals);
             else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
@@ -166,7 +173,7 @@ public sealed partial class World
                 world.RestoreFire(e, saved.Tick);
                 if (e.Kind == SawFire) continue;
             }
-            if (e.RiverStep != null || e.Kind == BankStep || IsRiverEvent(e.Kind))
+            if (e.RiverStep != null || e.Kind == BankStep || IsTravel(e.Kind))
                 world.RestoreRiver(e, ref provisions[e.PersonId]);
             if (e.Tree != null || e.Kind is Discover or Fell or Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
@@ -209,6 +216,9 @@ public sealed partial class World
         if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
         world.CheckJourneys(saved);
+        if (teacher != null || world.people.Any(p => p.Directions == null ?
+            saved.People[p.Id].Directions != null : !p.Directions.Matches(saved.People[p.Id].Directions)))
+            throw new InvalidDataException("Saved directions disagree with the route lessons.");
         if (world.fire != saved.Fire || world.people.Any(p => p.SawFireAt != saved.People[p.Id].SawFireAt))
             throw new InvalidDataException("The fire or its witnesses disagree with the journal.");
         foreach (var p in world.people)

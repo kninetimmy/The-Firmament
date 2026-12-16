@@ -30,8 +30,8 @@ public sealed partial class World
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
-        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false)
-        : this(seed, regrowth, riverJourneys ? Frontier.RiverJourneys :
+        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false)
+        : this(seed, regrowth, routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
             families ? Frontier.Families : timber ? Frontier.Timber :
@@ -77,7 +77,7 @@ public sealed partial class World
         p with
         {
             Memory = [.. p.Memory], Trail = p.Trail?.ToArray(), Sites = p.Sites?.ToArray(),
-            Trip = p.Trip?.Copy()
+            Trip = p.Trip?.Copy(), Directions = p.Directions?.Copy()
         };
 
     public void Advance()
@@ -96,6 +96,7 @@ public sealed partial class World
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
+        if (rules == Frontier.RouteTeaching) ArrangeRouteLessons(partners!);
         List<int> packers = [];
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
@@ -157,6 +158,8 @@ public sealed partial class World
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
+        if (previous.Goal.Action is ToldRoute or HeardRoute && previous.Goal.Since == tick)
+            return (person with { Fatigue = person.Fatigue + 1 }, null);
         if (previous.Goal.Action is SavedShare or StoredShare && ChildOf(person.Id, tick) is { } child)
             return (SetGoal(person, Feed, Feeding(child), previous.Goal.PatchId), null);
         if (previous.Goal.Action is Offer or WaitForShare && previous.Goal.MealPartnerId is int id &&
@@ -358,7 +361,7 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn) &&
+            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn or ToldRoute) &&
             !(action is Sleep or "In care" && person.Goal.Reason != reason))
             return person;
         Record(person, action, reason, patchId, campSite);
