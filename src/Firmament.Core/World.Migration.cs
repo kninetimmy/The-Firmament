@@ -10,7 +10,7 @@ public sealed partial class World
     private const string Adopt = "Adopted camp";
     private const string Leave = "Left camp";
     private const string Sleep = "Resting at camp";
-    private static bool UsesCamp(string action) => action is "Camped" or Adopt or Sleep;
+    private static bool UsesCamp(string action) => action is "Camped" or Adopt or Sleep or Waycamp;
 
     private Person ChooseBase(Person person, int patch, string work)
     {

@@ -408,6 +408,23 @@ Use a fresh save name and free port. Open <http://127.0.0.1:51153/>. Choose **Co
 - **Tending.** With one or two hours of fuel left, an adult in reach can spend an hour adding one of the plot's loose boughs. Urgent needs, caring for a child, commitments to others and carrying loads can get in the way. The first bough adds four hours, making a second attempt unnecessary. A bough already gathered for construction is unavailable.
 - **Recovery.** The clock determines burnout before decisions. The journal reconstructs the strike, each person's first sighting and every bough spent, then checks the fire and shelter stock against the checkpoint. The observer records how much loose wood was left when the fire went out.
 
+### River journeys
+
+`--river-journeys` selects `frontier-18` for a new world, including [the first fire](#the-first-fire). To compare [Dara and Pia](ROADMAP.md#beyond-the-last-bed), use a fresh save name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class '*RiverJourneyTests'
+dotnet run --project src/Firmament.Host --no-build -- --new river-1429 --river-journeys --seed 1429 --ticks 151 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open river-1429 --port 51154
+```
+
+Open <http://127.0.0.1:51154/>. Choose **Migration journal**, search for **Dara** and revisit **H114**. Follow **Departed** or **Stored** back to the original portion. Return to the paused hour and compare **H117** with **Pia** at **H151**.
+
+- **Leaving home.** Adults willing to take a detour can spend an hour withdrawing a real portion under their own roof. They must be rested, have no dependent, have at least twelve hours of freshness left and have gone a week since their last trip ended. The portion lasts at most another day, never beyond its original deadline.
+- **Walking.** Reach known fresh water, keep the bank on one side and inspect neighbouring ground one step at a time. The course records actual steps. Drink along the way, eat the packed meal once and rest at stone rings outside the Vale. A long bank, a lost bank or dwindling food can end the trip.
+- **Moving.** A rest stop is not a new home. After the carried meal, travelers who see surplus fruit beside fresh water can join the ordinary harvest contest. The winner considers a base only after the claims resolve. The usual remaining food, water distance and home distance tests still apply.
+- **Reopening.** Restore the withdrawn portion from the storage record, rebuild each course from the journal, and check each riverside stop against the known trail and fresh water. Observation never supplies a path.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

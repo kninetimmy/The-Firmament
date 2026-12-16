@@ -157,9 +157,22 @@ export function doorways(world: World) {
 }
 
 export function inspectBed(world: World, id: number) {
-  const food = world.people[id].provision;
-  element("provision").hidden = !food;
-  if (food) {
+  const { provision: food, trip } = world.people[id];
+  const traveling = trip && !trip.endedAt && alive(world.people[id]);
+  element("provision").hidden = !food && !traveling;
+  if (traveling) {
+    element("food-heading").textContent = "River journey";
+    const source = world.patches[trip.food.patchId].name;
+    const supply = trip.ateAt ? `Eaten at H${trip.ateAt}` : `Eat before H${trip.eatBy}`;
+    element("food-stock").textContent = `${trip.course.length} bank cells · ${source} · ${supply}`;
+    const start = element("food-packed");
+    start.dataset.hour = String(trip.since);
+    start.textContent = `Departed · H${trip.since}`;
+    const stock = element("food-stored");
+    stock.hidden = false;
+    stock.dataset.hour = String(trip.food.storedAt);
+    stock.textContent = `Stored · H${trip.food.storedAt}`;
+  } else if (food) {
     const { packedAt, storedAt, patchId, spoilsAt } = food;
     element("food-heading").textContent = storedAt ? "Under the home roof" : "Carrying home";
     element("food-stock").textContent =
