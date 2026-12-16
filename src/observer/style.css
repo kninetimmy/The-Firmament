@@ -374,6 +374,27 @@ time {
   color: var(--muted);
   font-size: 12px;
 }
+#camp-base {
+  margin-bottom: 20px;
+}
+.base-links {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+  font-size: 14px;
+}
+#locate-base {
+  padding: 0 10px;
+  background: #e9ebd4;
+  font-weight: 600;
+}
+#base-since {
+  color: #315f54;
+  text-decoration: underline;
+}
+#base-residents {
+  color: var(--muted);
+}
 #locate-bed {
   width: 100%;
   justify-content: start;

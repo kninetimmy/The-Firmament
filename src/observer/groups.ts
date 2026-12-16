@@ -1,6 +1,6 @@
 import { tile } from "./art";
 import { circumference, longitude } from "./frontier";
-import { type Cell, element, type World } from "./model";
+import { type Cell, element, isPlanet, type World } from "./model";
 
 type Group = {
   at: Cell;
@@ -16,7 +16,7 @@ function groupNearby(world: World, selected: number, pixels: number, distant: bo
   function nearby(at: Cell) {
     const match = groups.find((g) => {
       const dx = g.at.x - at.x;
-      const gap = world.rules === "frontier-6" ? longitude(dx, circumference / tile) : dx;
+      const gap = isPlanet(world) ? longitude(dx, circumference / tile) : dx;
       return Math.abs(gap) * pixels < (distant ? 128 : 62) && Math.abs(g.at.y - at.y) * pixels < 52;
     });
     if (match) return match;
@@ -94,7 +94,7 @@ export function openGroups(visit: (at: Cell) => void) {
     }
     for (const { at, button } of markers) {
       let left = Math.round(origin.x + (at.x + 0.5) * pixels);
-      if (world.rules === "frontier-6")
+      if (isPlanet(world))
         left = screen.width / 2 + longitude(left - screen.width / 2, circumference * scale);
       const top = Math.round(origin.y + (at.y + 0.5) * pixels);
       button.hidden = left < 0 || top < 0 || left > screen.width || top > screen.height;
