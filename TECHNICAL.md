@@ -300,6 +300,29 @@ foreach ($seed in 1427,1488,1429,1430) {
 }
 ```
 
+### Families and care
+
+`--families` selects `frontier-13` for a new world. It includes the [timber rules](#the-timber-trail). Existing worlds keep their own rules. The observer uses simple cloth wraps across all fixtures; it has no tailored clothing progression yet.
+
+```powershell
+dotnet test --no-build --filter-class '*FamilyTests'
+dotnet run --project src/Firmament.Host --no-build -- --families --seed 1430 --ticks 3054
+```
+
+To [follow Kit](ROADMAP.md#a-third-of-a-pear) in a saved world, use a new name and a free port. Saving each hour takes several minutes. To watch births from the start instead, run `dotnet run --project src/Firmament.Host --no-build -- --families --seed 1430 --paused --port 51147` and choose Historical.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new family-1430 --families --seed 1430 --ticks 3054 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open family-1430 --port 51147
+```
+
+Open <http://127.0.0.1:51147/>, press `/` and find **Kit**. Choose **Born · H366** to visit the birth. Return to the paused hour, choose **Shared meals** and search for **H451**. Select **Parent · Bela** to see what that hour cost. From Bela's record, revisit the lesson at **H29** to see the world before Kit's birth.
+
+- **Birth.** Each household has one seeded day per year after spring. An adult aged 20–39 can welcome a child while awake at a covered home with hunger below 30, thirst below 36, no current dependent and a free neighbouring plot. This is a household model with one recorded parent. Births occur after everyone's actions. Each new person gets a permanent ID and a separate future plot, starting without the parent's memories, roof or skills.
+- **Care.** A dependent travels, drinks and rests with the parent. Hunger rises by one every three hours. A hungry child can prompt a food trip. If the child needs at least 20 hunger relief and the adult can get below the hunger threshold on two thirds, the adult reserves a third of a real portion. They spend the following hour feeding the child. Losing the food claim yields nothing. No replacement caregiver is assigned on death.
+- **Learning.** From four, a child can watch roofing or practice with a parent who built a roof. At twelve, independent travel and work begin. The child can use their own sightings and lessons.
+- **Replay.** Reopening reconstructs births in journal order and checks parentage, plots, lessons and paired feeding records. A historical frame shows only people already born. The journal retains the dead.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
