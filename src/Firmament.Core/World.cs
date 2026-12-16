@@ -29,8 +29,9 @@ public sealed partial class World
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
-        bool timber = false, bool families = false, bool sharedCare = false)
-        : this(seed, regrowth, sharedCare ? Frontier.SharedCare : families ? Frontier.Families : timber ? Frontier.Timber :
+        bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false)
+        : this(seed, regrowth, foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
+            families ? Frontier.Families : timber ? Frontier.Timber :
             lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
             sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
             migration ? Frontier.Migration : planet ? Frontier.Planet :
@@ -80,7 +81,7 @@ public sealed partial class World
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
         if (frontier != null) RevealPatches(frontier);
-        if (rules == Frontier.SharedCare) ArrangeCare();
+        if (Frontier.HasSharedCare(rules)) ArrangeCare();
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
@@ -144,6 +145,9 @@ public sealed partial class World
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
         if (previous.Goal.Action == SavedShare && ChildOf(person.Id, tick) is { } child)
             return (SetGoal(person, Feed, Feeding(child), previous.Goal.PatchId), null);
+        if (previous.Goal.Action is Offer or WaitForShare && previous.Goal.MealPartnerId is int id &&
+            !people[id].Dead)
+            return (HandOver(person, people[id]), null);
 
         // A starving forager can still gather within reach, but cannot start another trip.
         if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
@@ -271,6 +275,7 @@ public sealed partial class World
         int taken = Math.Min(claims.Length, patch.Portions);
         var after = patch with { Portions = patch.Portions - taken };
         patches[patch.Id] = after;
+        Person? recipient = null;
         for (int i = 0; i < claims.Length; i++)
         {
             var person = claims[(first + i) % claims.Length];
@@ -278,20 +283,31 @@ public sealed partial class World
             if (i < taken)
             {
                 var child = ChildOf(person.Id, tick + 1);
-                bool share = child is { Hunger: >= ShareSize } && person.Hunger < Hungry + MealSize - ShareSize;
-                int hunger = Math.Max(0, person.Hunger - MealSize + (share ? ShareSize : 0));
+                bool canShare = person.Hunger < Hungry + MealSize - ShareSize;
+                bool feedChild = canShare && child is { Hunger: >= ShareSize };
+                if (rules == Frontier.FoodSharing && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
+                    recipient = FindRecipient(person, claims, first, taken);
+                int hunger = Math.Max(0, person.Hunger - MealSize + (feedChild || recipient != null ? ShareSize : 0));
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
-                string meal = share ? SavedShare : Frontier.HasTimberRules(rules) && person.Base == null && !Frontier.InVale(person.At) &&
+                if (recipient != null)
+                {
+                    people[person.Id] = MealGoal(person with { Hunger = hunger }, Offer, recipient, patch.Id,
+                        $"{Offering(recipient, patch)} Hunger fell from {person.Hunger} to {hunger}.{competition}");
+                    continue;
+                }
+                string meal = feedChild ? SavedShare : Frontier.HasTimberRules(rules) && person.Base == null && !Frontier.InVale(person.At) &&
                     person.Goal.Action is SeekWood or Discover ? TrailMeal : "Ate";
-                string reserved = share ? $" Set aside a third for {child!.Name}." : "";
+                string reserved = feedChild ? $" Set aside a third for {child!.Name}." : "";
                 people[person.Id] = SetGoal(person with { Hunger = hunger }, meal,
                     $"Took one portion at {patch.Name}.{reserved} Hunger fell from {person.Hunger} to {hunger}.{competition}", patch.Id);
             }
             else
             {
                 var last = claims[(first + taken - 1) % claims.Length];
-                people[person.Id] = SetGoal(person, "Missed out",
-                    $"{last.Name} took the last portion at {patch.Name}. Time to reconsider.", patch.Id);
+                people[person.Id] = person.Id == recipient?.Id
+                    ? MealGoal(person, WaitForShare, last, patch.Id, Waiting(last, patch))
+                    : SetGoal(person, "Missed out",
+                        $"{last.Name} took the last portion at {patch.Name}. Time to reconsider.", patch.Id);
             }
         }
     }

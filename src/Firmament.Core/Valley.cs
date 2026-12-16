@@ -20,7 +20,11 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
 }
 public record Sighting(int PatchId, int Portions, int Tick);
 public record Lead(int PersonId, int Tick, Cell From, Cell To);
-public record Goal(string Action, string Reason, int Since, int? PatchId = null);
+public record Goal(string Action, string Reason, int Since, int? PatchId = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MealPartnerId { get; init; }
+}
 public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
     Sighting[] Memory, Goal Goal, int Detour)
 {
@@ -58,6 +62,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 }
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MealPartnerId { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? CampSite { get; init; }
 

@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear) and [shared care](#one-step-from-iris). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris) and [adult food sharing](#the-last-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -285,6 +285,21 @@ Raising only Yara's hunger from 10 to 79 at 747 sent her looking for food instea
 All 91 tests passed. In Chrome we followed the family links at 748, found the meal at 754 and went back to 724, before Iris had a new caregiver. The reopened world matched the full headless state and all 35,968 incidents at 3,833.
 
 **Limit:** one adult can care for one dependent at a time. A child must be within reach.
+
+#### The last pear
+
+**Verified · `7414f81` · seed `1430` · rules `frontier-15` · save format `1`.** [Read both accounts](TECHNICAL.md#sharing-the-last-portion). The first 3,676 incidents matched the shared care run. Bela and Zev both reached for the last portion at Pear grove.
+
+| Hour | Who ate |
+|---|---|
+| 350 | [Bela kept two thirds](docs/bela-350.png). Her hunger fell from 44 to 4 instead of zero. The grove was empty. Zev was still hungry. |
+| 351 | Both stayed at the tree. [Zev received the remaining third](docs/zev-351.png). His hunger fell from 43 to 23. |
+| 494–495 | Zev won the last portion. Sela was beside him, but his child Iris needed the share. He fed Iris the following hour. |
+| 503–504 | Three people claimed one portion. Una shared with Quin. Mara could reach the tree from the other side, but she couldn't reach Una. |
+
+Moving only Bela to the opposite side of the tree at 349 left her the winner and Zev without a share. So did raising only Bela's hunger from 43 to 79. Four pairs of adults shared food by 900. Zev was still travelling with Iris then. Several meals changed, so his survival cannot be attributed to that first pear alone.
+
+All 95 tests passed. Chrome followed both accounts at 350 and 351, then Zev and Iris at 494 and 495. The reopened world matched the full headless state and all 9,181 incidents at 900. The previous `frontier-14` world still matched at 3,833.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

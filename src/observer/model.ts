@@ -35,7 +35,13 @@ export type Person = {
   thirst: number;
   fatigue: number;
   detour: number;
-  goal: { action: string; reason: string; since: number; patchId: number | null };
+  goal: {
+    action: string;
+    reason: string;
+    since: number;
+    patchId: number | null;
+    mealPartnerId?: number;
+  };
   memory: { patchId: number; portions: number; tick: number }[];
   lead?: { personId: number; tick: number; from: Cell; to: Cell };
   parentId?: number;
@@ -79,6 +85,7 @@ export function isPlanet(world: World) {
     "frontier-12",
     "frontier-13",
     "frontier-14",
+    "frontier-15",
   ].includes(world.rules);
 }
 
