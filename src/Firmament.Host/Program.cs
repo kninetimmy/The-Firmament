@@ -23,7 +23,7 @@ try
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
-            options.SharedCare, options.FoodSharing, options.FoodStorage);
+            options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -112,6 +112,9 @@ static async Task Run(Launch options, ValleyClock clock)
         var state = Published();
         return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp"));
     });
+
+    app.MapGet("/api/fire", () =>
+        Results.Ok(Published().Events.Where(e => e.Kind is "Saw fire" or "Tended fire")));
 
     app.MapGet("/api/history/{hour:int}", (int hour, CancellationToken cancellation) =>
     {

@@ -230,6 +230,30 @@ export function timberTree(cut: boolean) {
   return g.canvas;
 }
 
+export function firelight(state: "flame" | "embers" | "ash") {
+  const g = surface(16, 22);
+  const cold = state === "ash";
+  if (!cold) oval(g, "#ffb72a60", 8, 15, 8, 6);
+  oval(g, "#32282b", 8, 17, 7, 3);
+  oval(g, cold ? "#887d70" : "#c14322", 8, 17, 6, 2);
+  for (let i = 0; i < 4; i++) {
+    block(g, "#423230", 2 + 3 * i, 15 + i, 4, 2);
+    block(g, cold ? "#c3baa4" : "#fa9042", 3 + 3 * i, 15 + i, 2);
+  }
+  if (cold) return g.canvas;
+  if (state === "flame") {
+    block(g, "#f5edd4a8", 6, 1, 4, 2);
+    block(g, "#fff6e3af", 9, 4, 2);
+  }
+  const heights = state === "flame" ? [5, 8, 6, 10, 12, 8, 5, 7, 4] : [2, 3, 2, 4, 5, 3, 3, 2, 1];
+  for (const [i, h] of heights.entries()) block(g, "#a53818", 3 + i, 17 - h, 3, h);
+  for (const [i, h] of heights.entries()) {
+    block(g, "#ff941c", 4 + i, 18 - h, 1, h - 1);
+    block(g, "#fff489", 4 + i, 17 - Math.floor(h / 2), 1, Math.floor(h / 2));
+  }
+  return g.canvas;
+}
+
 export function stoneRing(ruins: boolean) {
   const g = surface(28, 20);
   oval(g, "#233d3955", 14, 12, 13, 7);

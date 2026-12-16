@@ -64,6 +64,7 @@ export type World = {
   camps?: Camp[];
   fellings?: { site: Cell; tick: number; personId: number }[];
   shelters?: ShelterPlot[];
+  fire?: { plotId: number; litAt: number; outAt: number; woodAtBurnout: number | null };
   events: { tick: number; personId: number; kind: string; detail: string }[];
 };
 export type Frame = {
@@ -88,6 +89,7 @@ export function isPlanet(world: World) {
     "frontier-14",
     "frontier-15",
     "frontier-16",
+    "frontier-17",
   ].includes(world.rules);
 }
 

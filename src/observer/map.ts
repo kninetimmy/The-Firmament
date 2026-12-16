@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { food, landscape, margin, stoneRing, tile, timberTree } from "./art";
+import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
@@ -144,6 +144,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     return { ...figure, tag, from: p.at };
   }
   const walkers = initial.world.people.map(addWalker);
+  const hearth = people.addChild(new Sprite());
+  hearth.anchor.set(0.5, 0.8);
+  const flames = (["flame", "embers", "ash"] as const).map((state) => {
+    const image = Texture.from(firelight(state));
+    image.source.scaleMode = "nearest";
+    return image;
+  });
 
   function occupants(id: number) {
     const { at } = frame.world.people[id];
@@ -180,6 +187,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
     homes = doorways(frame.world);
+    const { fire, tick } = frame.world;
+    hearth.visible = !!fire;
+    if (fire) {
+      const site = frame.world.people[fire.plotId].home;
+      hearth.position.set(center(site.x) + 14, center(site.y) + 6);
+      hearth.texture = flames[tick >= fire.outAt ? 2 : fire.outAt - tick <= 2 ? 1 : 0];
+    }
     const cuts = frame.world.fellings ?? [];
     for (const shape of stumps.slice(cuts.length)) shape.visible = false;
     cuts.forEach(({ site }, i) => {
@@ -500,5 +514,5 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       place(tag, x, y - 21);
     }
   });
-  return { update, follow, stop: () => app.stop() };
+  return { update, follow, locate, stop: () => app.stop() };
 }
