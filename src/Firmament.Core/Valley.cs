@@ -27,6 +27,12 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BornAt { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? WedgeAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? TimberFrom { get; init; }
+
     internal bool Dead => Goal.Action == World.Died;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -51,12 +57,18 @@ public record Incident(int Tick, int PersonId, string Kind, string Detail, int? 
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? CampSite { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? Tree { get; init; }
 }
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, Incident[] Events)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? HoursPerYear => Rules == Frontier.Lifetimes ? Frontier.HoursPerYear : null;
+    public int? HoursPerYear => Frontier.HasLifetimes(Rules) ? Frontier.HoursPerYear : null;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Felling[]? Fellings { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Camp[]? Camps { get; init; }
@@ -194,8 +206,31 @@ internal static class Valley
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
         Walk(terrain, person, wraps, here => here.Distance(target, wraps) <= reach);
 
-    private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived)
+    // Terrain at the edge of a trail is visible from that trail. A distant
+    // tree, its suitability and whether it is still standing are not.
+    public static Cell? Explore(string[] terrain, Person person, Frontier land)
     {
+        var trail = new HashSet<Cell>(person.Trail ?? []);
+        Cell? exit = null;
+        bool AtEdge(Cell here)
+        {
+            foreach (var next in Neighbors(here, land.Wraps))
+            {
+                if (!Frontier.Contains(next, land.Wraps) || Familiar(person.Home, next) ||
+                    trail.Contains(next) || Frontier.Water(land.Terrain(next))) continue;
+                exit = next;
+                return true;
+            }
+            return false;
+        }
+        var path = Walk(terrain, person, land.Wraps, AtEdge, trail);
+        return path?.Distance == 0 ? exit : path?.Step;
+    }
+
+    private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
+        HashSet<Cell>? trail = null)
+    {
+        if (trail == null && person.Trail is { Length: > 32 }) trail = [.. person.Trail];
         var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
         var visited = new HashSet<Cell> { person.At };
         frontier.Enqueue((person.At, person.At, 0));
@@ -208,7 +243,7 @@ internal static class Valley
             foreach (var next in Neighbors(here, wraps))
             {
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
-                    person.Trail?.Contains(next) == true;
+                    (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true;
                 if (known && visited.Add(next))
                     frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
             }

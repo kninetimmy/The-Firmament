@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { sapling, surface, tile } from "./art";
+import { sapling, surface, tile, timberTree } from "./art";
 import { type Cell, element } from "./model";
 
 const size = 32;
@@ -71,7 +71,7 @@ function overview(rows: string[], broad: boolean) {
   return g.canvas;
 }
 
-function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[]) {
+function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[], stems?: number[]) {
   const canvas = document.createElement("canvas");
   const unit = 12;
   canvas.width = canvas.height = size * unit;
@@ -126,12 +126,16 @@ function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[])
     const w = Math.round(h * 0.82);
     g.drawImage(tree, cx - Math.floor(w / 2), cy - h + 2, w, h);
   }
+  if (stems?.length) {
+    const stem = timberTree(false);
+    for (const i of stems) g.drawImage(stem, (i % size) * unit, Math.floor(i / size) * unit);
+  }
   return canvas;
 }
 
 type Region = { request: AbortController; rows?: string[]; sprite?: Sprite; failed?: boolean };
 
-export function openFrontier(scene: Container, planet: boolean) {
+export function openFrontier(scene: Container, planet: boolean, timber: boolean) {
   const layer = scene.addChild(new Container());
   const trees = [0, 1, 2].map(sapling);
   const regions = new Map<string, Region>();
@@ -171,12 +175,16 @@ export function openFrontier(scene: Container, planet: boolean) {
     try {
       const column = planet ? longitude(x, circumference / span) : x;
       const path = `/api/regions/${column}/${y}?step=${step}`;
-      const response = await fetch(path, { signal: entry.request.signal });
+      const response = await fetch(timber && step === 1 ? `${path}&stems=true` : path, {
+        signal: entry.request.signal,
+      });
       if (!response.ok) throw new Error(`Region ${key}: ${response.status}`);
-      const rows: string[] = await response.json();
+      const region: string[] | { rows: string[]; stems: number[] } = await response.json();
+      const rows = Array.isArray(region) ? region : region.rows;
+      const stems = Array.isArray(region) ? undefined : region.stems;
       if (entry.request.signal.aborted) return;
       const canvas =
-        step === 1 ? paint(rows, column, y, trees) : overview(rows, !planet && step >= 32);
+        step === 1 ? paint(rows, column, y, trees, stems) : overview(rows, !planet && step >= 32);
       const texture = Texture.from(canvas);
       texture.source.scaleMode = "nearest";
       entry.sprite = layer.addChild(new Sprite(texture));

@@ -17,7 +17,9 @@ public sealed class Frontier
     public const string SharedCamps = "frontier-9";
     public const string Teaching = "frontier-10";
     public const string Lifetimes = "frontier-11";
-    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching or Lifetimes;
+    public const string Timber = "frontier-12";
+    public static bool HasLifetimes(string rules) => rules is Lifetimes or Timber;
+    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching || HasLifetimes(rules);
     public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 
     private const int HoursPerSeason = 7 * 24;
@@ -155,6 +157,32 @@ public sealed class Frontier
             _ => [corner, (Corner)((trees + 1) % 4)]
         };
         return new(site, forks, 2 + Sample(site.X, site.Y, 8) % 3, false, []);
+    }
+
+    // Only straight young stems yield a building pole. The established forks
+    // over a bed and the trees bearing wild fruit are separate resources.
+    internal bool HasTimber(Cell site)
+    {
+        if (InVale(site) || !Contains(site, Wraps)) return false;
+        int density = Terrain(site) switch
+        {
+            'f' or 'p' => 44,
+            'g' or 'm' => 24,
+            's' => 10,
+            _ => 0
+        };
+        return Sample(site.X, site.Y, 31) < density && WildFruit(site, 0, false, true) == null;
+    }
+
+    // Immutable local survey. The selected hour's fellings belong to the
+    // snapshot, so revisiting an earlier hour can put the tree back.
+    public int[] TimberSites(int x, int y)
+    {
+        if (!HasRegion(x, y, 1, Wraps)) throw new ArgumentOutOfRangeException(nameof(x));
+        var sites = new List<int>();
+        for (int i = 0; i < RegionSize * RegionSize; i++)
+            if (HasTimber(new(x * RegionSize + i % RegionSize, y * RegionSize + i / RegionSize))) sites.Add(i);
+        return [.. sites];
     }
 
     internal Patch? WildFruit(Cell site, int id, bool regrowth, bool riverbanks)

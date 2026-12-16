@@ -1,0 +1,163 @@
+namespace Firmament.Core;
+
+public record Felling(Cell Site, int Tick, int PersonId);
+
+public sealed partial class World
+{
+    private const string SeekWood = "Seeking timber";
+    private const string Discover = "Discovered a wedge";
+    private const string Fell = "Cut timber";
+    private const string Supply = "Delivered timber";
+    private const string TrailMeal = "Ate on the timber trail";
+    private readonly Dictionary<Cell, Felling> fellings = [];
+
+    private static ShelterPlot Weather(ShelterPlot bed, int hour) =>
+        bed.Parts.LastOrDefault() is { Kind: PartKind.Roof } roof && hour - roof.Tick >= Frontier.HoursPerYear
+            ? bed with { Parts = bed.Parts[..^1] } : bed;
+
+    private void WeatherRoofs(int hour)
+    {
+        // The leafy covering lasts a year. The beam and supports stay in place.
+        for (int i = 0; i < shelters!.Length; i++) shelters[i] = Weather(shelters[i], hour);
+        for (int i = 0; i < camps.Count; i++)
+        {
+            var camp = camps[i];
+            var bed = Weather(camp.Shelter!, hour);
+            if (bed != camp.Shelter) camps[i] = camp with { Shelter = bed };
+        }
+    }
+
+    private bool CanCut(Person person, Cell site) =>
+        frontier!.HasTimber(site) && (person.WedgeAt != null || frontier.Sample(site.X, site.Y, 32) < 128) &&
+        (!fellings.TryGetValue(site, out var cut) || cut.Tick == tick);
+
+    private (Person Person, int? Claim)? TimberDecision(Person person)
+    {
+        if (person.Lesson == null) return null;
+        var bed = person.Base?.Site ?? person.Home;
+        if (person.TimberFrom is { } source)
+            return (BringTimber(person, bed, source), null);
+        if (person.Base == null && person.Goal.Action == TrailMeal && !Frontier.InVale(person.At))
+            return (MakeCamp(person, timber: true), null);
+
+        bool searching = person.Goal.Action is SeekWood or Discover;
+        if (!searching)
+        {
+            if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
+            var plot = person.Base == null ? shelters![person.Id] : camps.Single(c => c.Site == bed).Shelter!;
+            if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
+        }
+        else if (!Frontier.InVale(person.At) && person.Base == null && person.Hunger >= Hungry / 2)
+        {
+            // A real meal, subject to competing claims. Only the winner can
+            // consider a base here next hour, with the usual food and water tests.
+            var fruit = person.Memory.FirstOrDefault(s => s.Tick == tick && s.Portions > 1 &&
+                !Frontier.InVale(patches[s.PatchId].Site));
+            if (fruit != null && Valley.ToWater(terrain, person, frontier) is { Distance: <= MaxWaterWalk })
+                return (person, fruit.PatchId);
+        }
+
+        if (CanCut(person, person.At))
+        {
+            if (person.WedgeAt == null)
+                return (TimberGoal(person with { WedgeAt = tick }, Discover, person.At), null);
+            // A single stem can supply one load. Resolve a tie in stable decision
+            // order; the other worker loses this hour, not a second tree.
+            if (!fellings.TryAdd(person.At, new(person.At, tick, person.Id)))
+                return (SetGoal(person, "Missed timber", "Someone else took this stem. Only the stump remains."), null);
+            return (TimberGoal(person with { TimberFrom = person.At }, Fell, person.At), null);
+        }
+        if (person.Fatigue >= Tired) return null;
+        var land = frontier!;
+        var step = land.Neighbors(person.At).Where(c => CanCut(person, c))
+            .Cast<Cell?>().FirstOrDefault() ?? Valley.Explore(terrain, person, land);
+        if (step == null) return null;
+        return (SetGoal(person with { At = step.Value }, SeekWood,
+            $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null);
+    }
+
+    private Person BringTimber(Person person, Cell bed, Cell source)
+    {
+        if (person.At != bed)
+        {
+            var route = Valley.Route(terrain, person, bed, 0, Wraps)
+                ?? throw new InvalidOperationException($"No timber route back for {person.Name}.");
+            return SetGoal(person with { At = route.Step }, "Hauling timber",
+                $"Carrying one pole from ({source.X}, {source.Y}) to ({bed.X}, {bed.Y}). {Steps(route.Distance)} to go.");
+        }
+        if (person.Base == null) shelters![person.Id] = Stock(shelters[person.Id]);
+        else
+        {
+            int index = camps.FindIndex(c => c.Site == bed);
+            if (!campWork.TryAdd(index, Stock(camps[index].Shelter!)))
+                return SetGoal(person, "Holding timber", "Someone is working on the bed. I'll keep the pole for now.");
+        }
+        return TimberGoal(person with { TimberFrom = null }, Supply, source);
+    }
+
+    // The worker brought this pole to the frame. Do not gather it a second time.
+    private static ShelterPlot Stock(ShelterPlot bed) => bed.Gathered || bed.Covered
+        ? bed with { Branches = bed.Branches + 1 }
+        : bed with { Gathered = true };
+
+    private static string TimberDetail(string action, Cell tree, Cell bed) => action switch
+    {
+        Discover => $"A stone opened a split in a leaning stem at ({tree.X}, {tree.Y}). I can use it as a wedge.",
+        Fell => $"Cut one stem at ({tree.X}, {tree.Y}) with the wedge. A stump remains. I can carry one pole.",
+        Supply => $"Added one pole from ({tree.X}, {tree.Y}) to the wood at ({bed.X}, {bed.Y}).",
+        _ => throw new InvalidDataException($"Invalid timber action: {action}.")
+    };
+
+    private Person TimberGoal(Person person, string action, Cell tree)
+    {
+        var detail = TimberDetail(action, tree, person.Base?.Site ?? person.Home);
+        events.Add(new Incident(tick, person.Id, action, detail) { Tree = tree });
+        return person with { Goal = new(action, detail, tick), Fatigue = Math.Min(100, person.Fatigue + 1) };
+    }
+
+    private void RestoreTimber(Incident e, CampBase? camp, int?[] wedges, Cell?[] loads)
+    {
+        int id = e.PersonId;
+        var person = people[id];
+        var bed = camp?.Site ?? person.Home;
+        InvalidDataException Error() => new($"Invalid timber history for {person.Name} at hour {e.Tick}.");
+        if (rules != Frontier.Timber || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
+            person.Lesson == null || person.Lesson.Tick >= e.Tick || person.Trail?.Contains(site) != true ||
+            !frontier!.HasTimber(site) || e.Detail != TimberDetail(e.Kind, site, bed)) throw Error();
+
+        switch (e.Kind)
+        {
+            case Discover:
+                if (wedges[id] != null || frontier.Sample(site.X, site.Y, 32) >= 128 ||
+                    fellings.TryGetValue(site, out var cut) && cut.Tick < e.Tick) throw Error();
+                wedges[id] = e.Tick;
+                break;
+            case Fell:
+                if (wedges[id] == null || wedges[id] >= e.Tick || loads[id] != null ||
+                    !fellings.TryAdd(site, new(site, e.Tick, id))) throw Error();
+                loads[id] = site;
+                break;
+            case Supply:
+                if (loads[id] != site || fellings[site].Tick >= e.Tick) throw Error();
+                loads[id] = null;
+                if (camp == null) shelters![id] = Stock(shelters![id]);
+                else
+                {
+                    int index = camps.FindIndex(c => c.Site == bed);
+                    if (index < 0 || camps[index].IsRuin(e.Tick)) throw Error();
+                    var stocked = Stock(camps[index].Shelter!);
+                    if (!campWork.TryAdd(index, stocked)) throw Error();
+                    camps[index] = camps[index].Use(e.Tick) with { Shelter = stocked };
+                }
+                break;
+        }
+    }
+
+    private void CheckTimber(Snapshot saved, int?[] wedges, Cell?[] loads)
+    {
+        if ((rules == Frontier.Timber) != (saved.Fellings != null) ||
+            (saved.Fellings != null && !fellings.Values.SequenceEqual(saved.Fellings)) ||
+            people.Any(p => p.WedgeAt != wedges[p.Id] || p.TimberFrom != loads[p.Id]))
+            throw new InvalidDataException("Timber, tools or stumps disagree with the journal.");
+    }
+}

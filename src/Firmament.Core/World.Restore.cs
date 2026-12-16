@@ -96,6 +96,8 @@ public sealed partial class World
         var demonstrations = new Dictionary<(int Hour, int Teacher), Incident>();
         var expectedLessons = new List<Incident>();
         var bases = new CampBase?[world.people.Length];
+        var wedges = new int?[world.people.Length];
+        var loads = new Cell?[world.people.Length];
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
         var sightings = new Queue<CampSight>(world.people.SelectMany(p => p.Sites ?? [])
@@ -107,12 +109,15 @@ public sealed partial class World
             {
                 sightings.Dequeue();
                 var camp = world.camps.Find(c => c.Site == sight.Site);
+                var bed = camp?.Shelter;
+                if (bed != null && world.rules == Frontier.Timber) bed = Weather(bed, sight.Tick);
                 if (camp == null || sight.Ruins != camp.IsRuin(sight.Tick) ||
-                    sight.Roofed != (!sight.Ruins && camp.Shelter?.Covered == true))
+                    sight.Roofed != (!sight.Ruins && bed?.Covered == true))
                     throw new InvalidDataException($"Invalid shared bed sighting at hour {sight.Tick}.");
             }
             world.campWork.Clear();
             world.DecayShelters(Math.Min(next, saved.Tick));
+            if (world.rules == Frontier.Timber) world.WeatherRoofs(Math.Min(next, saved.Tick));
         }
         foreach (var e in saved.Events)
         {
@@ -123,9 +128,12 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
             if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
-            if (world.rules == Frontier.Lifetimes || e.Kind == Died)
+            if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
-            if (e.Kind == Teach)
+            if (e.Kind == Died) loads[e.PersonId] = null;
+            if (e.Tree != null || e.Kind is Discover or Fell or Supply)
+                world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
+            else if (e.Kind == Teach)
             {
                 if (!world.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
                     throw new InvalidDataException($"Invalid demonstration at hour {hour}.");
@@ -157,7 +165,8 @@ public sealed partial class World
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         StartHour(saved.Tick + 1);
-        if (world.rules == Frontier.Lifetimes)
+        world.CheckTimber(saved, wedges, loads);
+        if (Frontier.HasLifetimes(world.rules))
             foreach (var p in world.people)
                 if (!p.Dead && world.CauseOfDeath(p, p.Goal, saved.Tick) != null)
                     throw new InvalidDataException($"Missing death record for {p.Name}.");

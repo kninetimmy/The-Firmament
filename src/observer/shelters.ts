@@ -54,7 +54,32 @@ export function drawBed(bed: ShelterPlot) {
   return g.canvas;
 }
 
+function inspectTimber(world: World, id: number) {
+  const cuts = world.fellings;
+  element("timber").hidden = !cuts;
+  if (!cuts) return;
+  const { wedgeAt, timberFrom, name } = world.people[id];
+  const last = cuts.findLast((c) => c.personId === id);
+  const load = timberFrom ? `Carrying a pole from (${timberFrom.x}, ${timberFrom.y}).` : "";
+  const tool = wedgeAt === undefined ? `${name} has yet to discover the wedge.` : "";
+  element("wood-status").textContent =
+    `${cuts.length} ${cuts.length === 1 ? "tree" : "trees"} cut across the valley and beyond. ${load || tool}`;
+  const lesson = element("wood-lesson");
+  lesson.hidden = wedgeAt === undefined;
+  if (wedgeAt !== undefined) {
+    lesson.textContent = `Wedge · H${wedgeAt}`;
+    lesson.dataset.hour = String(wedgeAt);
+  }
+  const cut = element("wood-cut");
+  cut.hidden = !last;
+  if (last) {
+    cut.dataset.hour = String(last.tick);
+    cut.textContent = `Last cut · H${last.tick}`;
+  }
+}
+
 export function inspectBed(world: World, id: number) {
+  inspectTimber(world, id);
   const bed = world.shelters?.[id];
   element("shelter").hidden = !bed;
   if (!bed) return;

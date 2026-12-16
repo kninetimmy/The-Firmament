@@ -26,6 +26,8 @@ export type Camp = {
 export type Person = {
   id: number;
   bornAt?: number;
+  wedgeAt?: number;
+  timberFrom?: Cell;
   name: string;
   home: Cell;
   at: Cell;
@@ -51,6 +53,7 @@ export type World = {
   patches: { id: number; name: string; site: Cell; portions: number; regrowHours: number }[];
   people: Person[];
   camps?: Camp[];
+  fellings?: { site: Cell; tick: number; personId: number }[];
   shelters?: ShelterPlot[];
   events: { tick: number; personId: number; kind: string; detail: string }[];
 };
@@ -71,6 +74,7 @@ export function isPlanet(world: World) {
     "frontier-9",
     "frontier-10",
     "frontier-11",
+    "frontier-12",
   ].includes(world.rules);
 }
 

@@ -376,8 +376,18 @@ time {
   color: var(--muted);
   font-size: 12px;
 }
+#timber,
 #camp-base {
   margin-bottom: 20px;
+}
+#wood-status {
+  margin-top: 6px;
+}
+#timber button {
+  font-size: 14px;
+  margin-right: 10px;
+  color: #315f54;
+  text-decoration: underline;
 }
 .base-links {
   display: flex;

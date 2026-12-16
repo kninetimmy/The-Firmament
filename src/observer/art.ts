@@ -200,6 +200,28 @@ export function landscape(world: World) {
   return g.canvas;
 }
 
+export function timberTree(cut: boolean) {
+  const g = surface(12, 12);
+  oval(g, "#344c37", 6, 8, 5, 3);
+  oval(g, "#82964d", 6, 8, 4, 2);
+  if (cut) {
+    oval(g, "#78934e", 6, 5, 5, 5);
+    block(g, "#423427", 3, 6, 6, 4);
+    block(g, "#90532d", 4, 6, 3, 3);
+    oval(g, "#edb760", 5, 6, 3, 1);
+    block(g, "#af693f", 4, 6, 3);
+    block(g, "#ffe697", 4, 5, 3);
+  } else {
+    block(g, "#493525", 5, 4, 3, 6);
+    block(g, "#f3bd70", 5, 5, 1, 4);
+    oval(g, "#234733", 6, 4, 4, 3);
+    oval(g, "#73a648", 5, 3, 3, 3);
+    block(g, "#c8de77", 4, 1, 3);
+    block(g, "#c8de77", 3, 2, 2);
+  }
+  return g.canvas;
+}
+
 export function stoneRing(ruins: boolean) {
   const g = surface(28, 20);
   oval(g, "#233d3955", 14, 12, 13, 7);

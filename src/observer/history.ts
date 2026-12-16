@@ -146,5 +146,23 @@ export function openJournal(locate: (id: number) => void, revisit: (world: World
     );
   }
 
-  return { find, history, jump };
+  function migrations(world: World) {
+    show("Migration journal", "Name, day, place or reason");
+    void load<World["events"]>("/api/migrations", "Reading base decisions…", (events) => {
+      const entries = events
+        .filter((e) => e.tick <= world.tick)
+        .reverse()
+        .map((e) => ({
+          title: `Day ${1 + Math.floor(e.tick / 24)} · H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+          detail: e.detail,
+          choose() {
+            locate(e.personId);
+            jump(e.tick);
+          },
+        }));
+      list(entries, world.tick);
+    });
+  }
+
+  return { find, history, jump, migrations };
 }
