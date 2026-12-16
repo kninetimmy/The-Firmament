@@ -517,6 +517,8 @@ Run the fixed cohort from the repository root with the .NET 10 SDK:
 dotnet run --file tests/MeasurePopulation.cs -c Release
 ```
 
+For the [housing comparison](ROADMAP.md#housing-and-population), run the same command once per mode, adding `-- councils`, `-- camp-families` or `-- inheritance` after `Release`. Run them in sequence so the file-based app can reuse its output directory. The last columns count camp births, people who reclaimed a home, claims directly from a parent, and coverings replaced on reclaimed frames. One person may repair repeatedly.
+
 The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founders each, regrowth on, no observer inputs and no new ages. Each runs 200 years (134,400 hours) in memory. The runner observes once at the end, then counts people alive at the closing hours of years 25, 50, 100 and 200 from recorded births and deaths. It reports the first camp adoption, distinct migrants, the last hour a roofer died, and how many deposits went to the busiest camp. Every deposited portion must be eaten, spoiled or still in stock.
 
 “20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
@@ -537,6 +539,25 @@ In the field journal at <http://127.0.0.1:51928/>, open **Camp councils**. Choos
 - **Shortage.** Requests are resolved together before new deposits. Rotate equal claims by seed, hour and camp founding time. The last portion goes to its contributor first if they still live there and are present. If they don't ask, it stays put. A refusal costs an hour; the claimant tries another source before asking again.
 - **Council.** At a stocked camp without a keeper, at least two resident adults on site must have an hour free. Each spends that hour voting. A contributor protects the sole portion if the nearby tree is down to one or fewer and hunger is due before spoilage. Otherwise they back sharing. Each side nominates a supporter with the most portions still on the shelf, rotating ties. A strict majority opens the reserve. A tie keeps contributor priority and elects that side's nominee.
 - **Authority.** An awake, available keeper at the bed applies the vote. While absent, contributor priority applies. Death, departure from residence or loss of the roof ends the office. A new meeting can elect a successor. These are spoken decisions. `/api/councils` exposes the observer's record of ballots, rulings and office changes; people have no access to this archive.
+
+### Camp births and reclaimed homes
+
+`--camp-families` selects `frontier-25`, including [camp councils](#the-last-portion-and-the-vote). `--inheritance` selects `frontier-26` and adds claims and repairs. Use fresh names and a free port:
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.CampFamilyTests' 'Firmament.Tests.InheritanceTests'
+dotnet run --project src/Firmament.Host --no-build -- --new camp-1427 --camp-families --seed 1427 --ticks 665 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open camp-1427 --port 51930
+```
+
+At <http://127.0.0.1:51930/>, open **Migration journal**, search for **H581 · Kit** and select the birth. **Return** takes you to Dina's first meal with Kit. The paired `--councils` run has no birth at that hour.
+
+For the [repair](ROADMAP.md#the-beam-rae-left), start `--inheritance --seed 1430` in a temporary world. Choose **Historical** and run through hour 8712. In **Migration journal**, search for **H8712 · Uma**. Under **Shelter at home**, select **Reclaimed** for the move or **Previous resident** for Rae's last hour. Each part links to its builder and the hour of work.
+
+- **Family day.** A resident at rest at their adopted, roofed camp can welcome a child. The existing age, hunger, thirst, care and family-day tests still apply. The child starts at the shared bed with a separate neighbouring land plot reserved for independence. A camp birth conveys no patches, tools, lessons, food claims or council office.
+- **Vacancy.** From independence at twelve, someone born during the run with no camp base and no roof of their own can spend a free hour moving into a vacant bed within one step. The previous resident must have died. A remaining roof or an improvement from no beam to a beam makes the move worthwhile. Prefer a parent's or caregiver's former bed, then a covered one. Rotate the order of claims; only one person can occupy a plot. Each person can reclaim once.
+- **Continuity.** The original plot anchors childhood geography, family day and lifespan. A claim redirects shelter work, rest, stored food, fire and births to the existing bed. Its parts, wood and builders stay on that plot. A novice can study the supports in person. Replacing a weathered covering takes material and time; the old beam survives.
+- **Replay.** The host checks the entire history on reopening these worlds. For long runs, use a temporary world or the cohort runner to avoid writing a checkpoint every hour.
 
 ### Map scales
 
