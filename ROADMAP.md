@@ -410,6 +410,29 @@ All 120 tests passed. The hour before founding matched 671,999 ordinary empty ho
 
 **Limit:** the survey samples the planet. It can miss a suitable site. This proves continuity across an empty millennium, not survival through an inhabited one.
 
+#### Ten valleys
+
+**Measured · `97710d4` · `frontier-22` · regrowth on.** [Run the cohort](TECHNICAL.md#population-across-generations). All ten worlds died out within 122 years. The population fell from 300 to 167 at year 25, 52 at year 50 and two at year 100. At year 200 there was nobody left.
+
+| Seed | Living at 25/50/100 | Born / reached 20 / became parents | Last birth H | Deaths: hunger / age | Extinction H | First base H | Migrants | Last roofer died H | Busiest camp / all deposits | Spoiled |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1421 | 15/2/0 | 2/2/0 | 7171 | 5/27 | 56227 | 91 | 21 | 56227 | 583/3176 | 668 |
+| 1422 | 20/7/0 | 4/4/0 | 1171 | 1/33 | 56047 | 116 | 27 | 56047 | 633/4071 | 922 |
+| 1423 | 14/7/1 | 5/5/1 | 29496 | 7/28 | 81912 | 119 | 18 | 59064 | 398/2979 | 674 |
+| 1424 | 13/2/0 | 0/0/0 | — | 7/23 | 36073 | 117 | 8 | 36073 | 40/127 | 25 |
+| 1425 | 16/4/0 | 1/1/0 | 230 | 5/26 | 51974 | 121 | 12 | 51974 | 45/135 | 34 |
+| 1426 | 16/2/0 | 1/1/0 | 229 | 5/26 | 52645 | 149 | 13 | 35034 | 63/202 | 38 |
+| 1427 | 16/3/0 | 2/2/0 | 408 | 3/29 | 52056 | 117 | 20 | 52056 | 332/3570 | 866 |
+| 1428 | 20/9/0 | 5/5/0 | 1632 | 4/31 | 56923 | 122 | 20 | 56923 | 219/695 | 152 |
+| 1429 | 12/3/0 | 4/3/0 | 641 | 10/24 | 51713 | 117 | 11 | 51713 | 23/54 | 9 |
+| 1430 | 25/13/1 | 9/9/1 | 18491 | 0/39 | 68891 | 93 | 30 | 61780 | 552/3159 | 673 |
+
+**Replacement failed.** Of 33 people born after founding, 32 reached 20. Only two had children. Hunger accounted for 47 deaths and old age for 286. On `1430` every death was from age. Food grew back, but a family day requires a covered private home, enough food and water, no dependent and a free neighbouring plot. A shared camp roof does not qualify.
+
+Through year 60 on `1430`, Kit's last home roof went up at hour 8497. It lost its covering 672 hours later. Kit turned 20 at 13800. Of the first eight children, only Tess had a home roof at any point from age 20 to 40. Tess roofed the bed at 17951 and had Alba at 18491. This explains a specific missed opportunity; the cohort does not isolate each requirement's effect.
+
+Camps received 18,168 portions; 4,061 spoiled. Between eight and thirty people per world adopted a base. On `1423` the last roofer died 22,848 hours before the last resident. These are ten fixed histories, not a forecast for other rules.
+
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
@@ -478,7 +501,7 @@ This is the signature end-to-end test. Start with synthetic depth so it can be r
 Treat these as proposed acceptance targets, not performance claims. Establish a benchmark after Genesis; revise a target explicitly when measurements warrant it. **The finish line is capability, not a guaranteed plot.**
 
 - [ ] **Autonomy:** run one eight-hour unattended session with the viewer closed and zero deliberate interventions. Record elapsed simulated time, population, causes of major changes and what can be learned on return.
-- [ ] **Variation:** run a recorded cohort of at least ten disposable seeds. Examine survival, extinction, settlement timing, mobility, knowledge loss and concentration of resources. Investigate universal collapse or a suspiciously identical timeline; don't reroll failures out of the report.
+- [x] **Variation:** [run a recorded cohort](#ten-valleys) of at least ten disposable seeds. Examine survival, extinction, settlement timing, mobility, knowledge loss and concentration of resources. Investigate universal collapse or a suspiciously identical timeline; don't reroll failures out of the report.
 - [ ] **Explainability:** trace a personal decision, a multigenerational practice, an institutional decision and a revised scientific belief to evidence. The observer can distinguish what happened from what people thought happened.
 - [ ] **Continuity:** demonstrate interruption, restore, backup recovery, rejection of a corrupt copy, same-world extinction and a distant new age. Verify no duplicate founding or external effects.
 - [ ] **Presentation:** move through all four zoom levels, follow an individual, inspect a historical record, switch knowledge perspectives and return to a quiet full-screen world. Explain a trip without opening debug logs.

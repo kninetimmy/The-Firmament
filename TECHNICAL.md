@@ -509,6 +509,18 @@ At <http://127.0.0.1:51927/>, open the field journal. The world can stay empty o
 - **Time.** A year is 672 hours. Advance the first empty year normally. By then stores have spoiled, fires are cold, roofs have weathered and regrowing patches have filled. The rest of the interval changes only the clock under these rules. Revisit any intervening hour through `/api/history/{hour}`.
 - **Recovery.** `POST /api/ages/1/begin` with `X-Observer: clock` names the age that ended. A living population or stale age returns `409`. The new-age journal records extinction, request and founding hours, bank and first founder ID. Named worlds archive the prior checkpoint and both journal cursors in `age_checkpoints` in the same transaction as the new checkpoint. One history batch spans the interval, retaining the actual hour of each incident. Reopening replays the recorded transitions and checks the full state and history. This can take longer as inhabited history grows.
 
+### Population across generations
+
+Run the fixed cohort from the repository root with the .NET 10 SDK:
+
+```powershell
+dotnet run --file tests/MeasurePopulation.cs -c Release
+```
+
+The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founders each, regrowth on, no observer inputs and no new ages. Each runs 200 years (134,400 hours) in memory. The runner observes once at the end, then counts people alive at the closing hours of years 25, 50, 100 and 200 from recorded births and deaths. It reports the first camp adoption, distinct migrants, the last hour a roofer died, and how many deposits went to the busiest camp. Every deposited portion must be eaten, spoiled or still in stock.
+
+“20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
