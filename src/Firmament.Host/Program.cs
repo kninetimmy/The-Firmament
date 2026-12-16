@@ -24,7 +24,7 @@ try
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
-            options.RouteTeaching);
+            options.RouteTeaching, options.Embers);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -116,7 +116,7 @@ static async Task Run(Launch options, ValleyClock clock)
     });
 
     app.MapGet("/api/fire", () =>
-        Results.Ok(Published().Events.Where(e => e.Kind is "Saw fire" or "Tended fire")));
+        Results.Ok(Published().Events.Where(e => World.IsFireEvent(e.Kind))));
 
     app.MapGet("/api/history/{hour:int}", (int hour, CancellationToken cancellation) =>
     {

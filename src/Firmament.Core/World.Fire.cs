@@ -1,7 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 // The last fuel count is historical: wood can arrive after the ashes cool.
-public record Hearth(int PlotId, int LitAt, int OutAt, int? WoodAtBurnout = null);
+public record Hearth(int PlotId, int LitAt, int OutAt, int? WoodAtBurnout = null)
+{
+    // PlotId identifies the kindler's home, even when they light their adopted bed.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? CampSite { get; init; }
+}
 
 public sealed partial class World
 {
@@ -9,7 +16,11 @@ public sealed partial class World
     private const string Tended = "Tended fire";
     private const int BurnHours = 4;
     private readonly Hearth? lightning;
-    private Hearth? fire;
+    // Index zero is the original strike. A relit site gets a new journal identity.
+    private readonly List<Hearth> fires = [];
+
+    public static bool IsFireEvent(string kind) =>
+        kind is SawFire or Tended or TookEmber or Carrying or Kindled or LostEmber or Cooled;
 
     // One strike in the first three days. Neither attendance nor the state
     // of construction influences where or when the fallen limb catches.
@@ -20,66 +31,127 @@ public sealed partial class World
         return new(plot, hour, hour + BurnHours);
     }
 
+    private Cell FireSite(Hearth hearth) => hearth.CampSite ?? people[hearth.PlotId].Home;
+
+    private ShelterPlot Fuel(Hearth hearth) => hearth.CampSite is { } site
+        ? camps.Single(c => c.Site == site).Shelter! : shelters![hearth.PlotId];
+
+    // Shared construction, timber deliveries and fires compete for the same bed.
+    private ShelterPlot? SpendBough(Hearth hearth, int hour, bool restoring)
+    {
+        var bed = Fuel(hearth);
+        if (bed.Branches == 0) return null;
+        var after = bed with { Branches = bed.Branches - 1 };
+        if (hearth.CampSite == null) shelters![hearth.PlotId] = after;
+        else
+        {
+            int index = camps.FindIndex(c => c.Site == bed.Site);
+            if (camps[index].IsRuin(hour) || !campWork.TryAdd(index, after)) return null;
+            // During restore there is no end-of-hour VisitCamps pass.
+            if (restoring) camps[index] = camps[index].Use(hour) with { Shelter = after };
+        }
+        return bed;
+    }
+
     private void AdvanceFire(int hour)
     {
         if (lightning == null || hour < lightning.LitAt) return;
-        fire ??= lightning;
-        if (hour >= fire.OutAt && fire.WoodAtBurnout == null)
-            fire = fire with { WoodAtBurnout = shelters![fire.PlotId].Branches };
+        if (fires.Count == 0) fires.Add(lightning);
+        for (int i = 0; i < fires.Count; i++)
+        {
+            var fire = fires[i];
+            if (hour >= fire.OutAt && fire.WoodAtBurnout == null)
+                fires[i] = fire with { WoodAtBurnout = Fuel(fire).Branches };
+        }
     }
 
-    private static string Sighting(Cell site) =>
-        $"A fallen limb is burning at ({site.X}, {site.Y}). The smaller twigs catch as the flame reaches them.";
+    private int NearbyFire(Person p)
+    {
+        // Lightning precedes decisions. A neighbour's new flame is visible next hour.
+        for (int i = 0; i < fires.Count; i++)
+        {
+            var fire = fires[i];
+            if (tick < fire.OutAt && (i == 0 || fire.LitAt < tick) &&
+                p.At.Distance(FireSite(fire), Wraps) <= 1) return i;
+        }
+        return -1;
+    }
+
+    private string Sighting(int index)
+    {
+        var site = FireSite(fires[index]);
+        string source = index == 0 ? "A fallen limb" : "A bough beside the bed";
+        return $"{source} is burning at ({site.X}, {site.Y}). The smaller twigs catch as the flame reaches them.";
+    }
 
     private Person NoticeFire(Person p)
     {
-        if (fire == null || tick >= fire.OutAt || p.SawFireAt != null || p.Goal.Action is "Resting" or Sleep)
-            return p;
-        var site = shelters![fire.PlotId].Site;
-        if (p.At.Distance(site, Wraps) > 1) return p;
-        Record(p, SawFire, Sighting(site), null);
+        if (p.SawFireAt != null || p.Goal.Action is "Resting" or Sleep) return p;
+        int index = NearbyFire(p);
+        if (index < 0) return p;
+        events.Add(FireRecord(p, SawFire, Sighting(index), index));
         return p with { SawFireAt = tick };
+    }
+
+    private Incident FireRecord(Person p, string kind, string detail, int index) =>
+        new(tick, p.Id, kind, detail) { FireId = rules == Frontier.Embers ? index : null };
+
+    private Person FireGoal(Person p, string kind, string detail, int index)
+    {
+        events.Add(FireRecord(p, kind, detail, index));
+        return p with { Goal = new(kind, detail, tick) };
     }
 
     private static string Tending(ShelterPlot bed, int until) =>
         $"The flame was low at ({bed.Site.X}, {bed.Site.Y}). Spent an hour adding a fallen bough. " +
         $"{bed.Branches - 1} left here for shelter. Enough fuel until hour {until}.";
 
-    // Both the living world and the journal draw from the same loose wood.
     // The first bough restores the flame, so a second keeper won't spend one.
-    private string? AddFuel(Person p, int hour)
+    private string? AddFuel(Person p, int index, int hour, bool restoring = false)
     {
-        if (fire == null || fire.OutAt - hour is not (1 or 2) || !Adult(p, hour) ||
-            p.SawFireAt is not int seen || seen >= hour) return null;
-        var bed = shelters![fire.PlotId];
-        if (bed.Branches == 0) return null;
-        shelters[fire.PlotId] = bed with { Branches = bed.Branches - 1 };
-        fire = fire with { OutAt = fire.OutAt + BurnHours };
-        return Tending(bed, fire.OutAt);
+        var fire = fires[index];
+        if (fire.OutAt - hour is not (1 or 2) || !Adult(p, hour) ||
+            p.SawFireAt is not int seen || seen >= hour || SpendBough(fire, hour, restoring) is not { } bed) return null;
+        fires[index] = fire with { OutAt = fire.OutAt + BurnHours };
+        return Tending(bed, fires[index].OutAt);
     }
 
     private Person? TendFire(Person p)
     {
-        if (fire == null || tick >= fire.OutAt || p.TimberFrom != null || p.Fatigue >= Tired ||
-            p.Goal.Action is "Resting" or Sleep || p.At.Distance(shelters![fire.PlotId].Site, Wraps) > 1)
-            return null;
-        return AddFuel(p, tick) is { } detail ? SetGoal(p, Tended, detail) : null;
+        if (p.TimberFrom != null || p.Fatigue >= Tired || p.Goal.Action is "Resting" or Sleep) return null;
+        int index = NearbyFire(p);
+        if (index < 0) return null;
+        if (rules == Frontier.Embers && p.At != (p.Base?.Site ?? p.Home) && TakeEmber(p, index, tick) is { } ember)
+            return FireGoal(p with { Ember = ember }, TookEmber, Taking(ember), index);
+        return AddFuel(p, index, tick) is { } detail ? FireGoal(p, Tended, detail, index) : null;
     }
 
-    private void RestoreFire(Incident e, int savedHour)
+    private void RestoreFire(Incident e, int savedHour, CampBase? residence)
     {
-        var p = people[e.PersonId];
+        var p = people[e.PersonId] with { Base = residence };
         InvalidDataException Error() => new($"Invalid fire record for {p.Name} at hour {e.Tick}.");
-        if (fire == null || e.Tick >= fire.OutAt || e.PatchId != null || e.CampSite != null ||
-            e.Tree != null || e.MealPartnerId != null) throw Error();
-        var site = shelters![fire.PlotId].Site;
+        int index = e.FireId ?? 0;
+        if ((rules == Frontier.Embers) != e.FireId.HasValue || index < 0 || index >= fires.Count ||
+            e.PatchId != null || e.CampSite != null || e.Tree != null || e.MealPartnerId != null ||
+            e.RiverStep != null) throw Error();
+        var fire = fires[index];
+        if (e.Tick >= fire.OutAt || index > 0 && fire.LitAt >= e.Tick) throw Error();
+        var site = FireSite(fire);
         if (e.Kind == SawFire)
         {
-            if (p.SawFireAt != null || e.Detail != Sighting(site) ||
+            if (p.SawFireAt != null || e.Detail != Sighting(index) ||
                 e.Tick == savedHour && p.At.Distance(site, Wraps) > 2) throw Error();
-            people[p.Id] = p with { SawFireAt = e.Tick };
+            people[p.Id] = people[p.Id] with { SawFireAt = e.Tick };
+            return;
         }
-        else if (e.Detail != AddFuel(p, e.Tick) ||
-            e.Tick == savedHour && (p.At.Distance(site, Wraps) > 1 || p.Goal.Action != Tended)) throw Error();
+        if (p.Ember != null || e.Tick == savedHour && (p.At.Distance(site, Wraps) > 1 || p.Goal.Action != e.Kind))
+            throw Error();
+        if (e.Kind == TookEmber)
+        {
+            if (rules != Frontier.Embers || TakeEmber(p, index, e.Tick) is not { } ember ||
+                e.Detail != Taking(ember) || e.Tick == savedHour && p.At == ember.Destination) throw Error();
+            people[p.Id] = people[p.Id] with { Ember = ember };
+        }
+        else if (e.Kind != Tended || e.Detail != AddFuel(p, index, e.Tick, restoring: true)) throw Error();
     }
 }

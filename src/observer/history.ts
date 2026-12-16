@@ -1,4 +1,4 @@
-import { alive, type Cell, element, lifeLabel, type World } from "./model";
+import { alive, type Cell, element, hearths, lifeLabel, type World } from "./model";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
 
@@ -174,39 +174,46 @@ export function openJournal(
   function fire(world: World) {
     const hearth = world.fire;
     if (!hearth) return;
-    const { plotId, litAt, outAt, woodAtBurnout } = hearth;
+    const { plotId, litAt } = hearth;
     const site = world.people[plotId].home;
     // The selected person may not have been born when the lightning struck.
-    function visit(hour: number, id = plotId) {
+    function visit(hour: number, id: number, place?: Cell) {
       locate(id);
-      jump(hour, site);
+      jump(hour, place);
     }
     show(`First fire · (${site.x}, ${site.y})`, "");
     void load<World["events"]>("/api/fire", "Reading the fire record…", (events) => {
-      const entries: Entry[] = [
+      const entries: (Entry & { hour: number })[] = [
         {
+          hour: litAt,
           title: `H${litAt} · Lightning`,
           detail: "A fallen limb caught fire. Enough wood for four hours.",
-          choose: () => visit(litAt),
+          choose: () => visit(litAt, plotId, site),
         },
       ];
+      for (const { outAt, plotId, campSite, woodAtBurnout } of hearths(world)) {
+        if (world.tick < outAt) continue;
+        const place = campSite ?? world.people[plotId].home;
+        entries.push({
+          hour: outAt,
+          title: `H${outAt} · Cold ashes at (${place.x}, ${place.y})`,
+          detail: woodAtBurnout
+            ? "Loose wood remained, but nobody fed the last embers in time."
+            : "The last bough burned through. No loose wood remained here.",
+          choose: () => visit(outAt, plotId, place),
+        });
+      }
       for (const e of events) {
         if (e.tick > world.tick) break;
         entries.push({
+          hour: e.tick,
           title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
           detail: e.detail,
           choose: () => visit(e.tick, e.personId),
         });
       }
-      if (world.tick >= outAt)
-        entries.push({
-          title: `H${outAt} · Cold ashes`,
-          detail: woodAtBurnout
-            ? "Loose wood remained, but nobody fed the last embers in time."
-            : "The last bough burned through. No loose wood remained here.",
-          choose: () => visit(outAt),
-        });
-      list(entries, world.tick);
+      const ordered = entries.sort((a, b) => a.hour - b.hour);
+      list(ordered, world.tick);
     });
   }
 

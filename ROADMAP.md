@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed) and [route teaching](#the-same-tree-twice). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice) and [carrying fire](#two-embers-at-the-ford). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -84,7 +84,9 @@ Sixteen tests passed, including 800 hours of needs checks on seeds `1407`, `1408
 
 **Verified · `035b8c2` · seed `1407` · rules `valley-3` · save format `1`.** [Save and resume](TECHNICAL.md#save-and-resume). We terminated a disposable host at hour 94 while paused and at hour 95 while running. The boot command restored both the hour and the clock setting each time. At hour 96 **Save & exit** in Chrome shut down the host. The boot command left it off. A manual launch restored the same state and all 926 incidents.
 
-All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration, an actual reboot before sign-in and recovery from a separate backup remain unverified.
+All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration and an actual reboot before sign-in remain unverified.
+
+**[Separate backup](TECHNICAL.md#restore-a-separate-backup) · `8dc805e` · seed `1430` · rules `frontier-19`.** We copied a closed save to a separate folder and restored it under a fresh name. The world ID and clock journal matched. `--boot` held hour 1,024 and all 11,442 incidents. After resuming, the complete state and all 13,187 incidents matched uninterrupted replay at hour 1,158. **Save & exit** kept it off at the next boot command. The host rejected a truncated copy without changing it. The original and backup stayed byte-identical.
 
 #### The first expedition
 
@@ -147,7 +149,7 @@ All 52 tests passed. Chrome at 1440 × 900 and 3840 × 2160 loaded the full surv
 
 Ana took the last portion at Low orchard at 624. One hour later Dara and Kira stood together beside it. [Dara remembered four portions. Kira remembered one.](docs/low-orchard.png) We terminated the running host there. The boot command restored hour 625, both memories and all 5,709 incidents. At 626 both saw the empty orchard. Dara turned east toward Pear grove. Kira turned west toward Hill pears.
 
-All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot and backup checks](#the-same-hour-twice) remain open.
+All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot check](#the-same-hour-twice) remains open.
 
 ### 2 · The first settlement
 
@@ -364,6 +366,23 @@ Raising only Lio's thirst to 47 before the lesson sent him for water. On seed `1
 All 108 tests passed. Chrome followed Lio's account back to Mara's departure, checked his sighting and revisited Finn's arrival. The reopened world matched the headless state and all 18,127 incidents at 1,552. The earlier `frontier-18` run still matched at 151.
 
 **Limit:** an adult can learn one route before a first expedition. Only a traveler who personally walked the route can teach it.
+
+#### Two embers at the ford
+
+**Verified · `8138e3e` · seed `1453` · rules `frontier-20` · save format `1`.** [Follow the two carriers](TECHNICAL.md#carrying-fire). Mara had kept a fallen limb burning at `(12, 10)` since lightning struck at hour 4. Lio took a glowing stick at 18. Hale took another at 19. Each cost the fire an hour.
+
+| Hour | Where the heat went |
+|---|---|
+| 20 | [Hale headed home. Lio turned for Low orchard.](docs/hale-20.png) His hunger had reached 40. |
+| 22 | The original fire went out. Both sticks were still hot. |
+| 24–25 | Hale reached home at 24 and spent the next hour lighting one of three boughs. Lio ate at the orchard. |
+| 26–29 | Lio's stick went cold. Bram and Gwen saw Hale's fire. It went out at 29 with a bough still available. |
+
+Raising only Hale's thirst to 46 at hour 20 sent Hale for water instead. The second ember cooled at 27. On `1417`, Yara carried fire away from Zev's bed. His fire went out at 37. He took an ember from hers at 38 and lit a new fire at the original site at 43.
+
+All 113 tests passed, including a controlled return to an adopted camp using its own wood. We reopened `1453` with both embers in hand at 20. Chrome followed the carriers, rewound to the pickup and returned to 33. The complete state and all 401 incidents matched headless replay. A copy of the earlier `frontier-19` save still matched at 1,024.
+
+**Limit:** there is still only one lightning strike. Once every flame and ember is cold, nobody can start over.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

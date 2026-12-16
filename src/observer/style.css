@@ -457,11 +457,13 @@ ul:where(#bed-parts, #camp-parts) > li {
 #students {
   margin-top: 8px;
 }
+#ember,
 #meal-partner,
 #last-hour {
   margin-top: 8px;
   font-size: 14px;
 }
+#ember,
 #meal-partner,
 #last-hour,
 #shelter button[data-hour],

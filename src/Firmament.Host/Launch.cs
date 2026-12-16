@@ -22,6 +22,7 @@ internal sealed class Launch
     public bool SharedCare { get; private set; }
     public bool FoodSharing { get; private set; }
     public bool FoodStorage { get; private set; }
+    public bool Embers { get; private set; }
     public bool RouteTeaching { get; private set; }
     public bool RiverJourneys { get; private set; }
     public bool FirstFire { get; private set; }
@@ -47,6 +48,10 @@ internal sealed class Launch
                     break;
                 case "--frontier":
                     options.Explore = true;
+                    break;
+                case "--embers":
+                    options.Explore = true;
+                    options.Embers = true;
                     break;
                 case "--route-teaching":
                     options.Explore = true;
@@ -128,7 +133,7 @@ internal sealed class Launch
                     break;
                 default:
                     throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
-                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care | --food-sharing | --food-storage | --first-fire | --river-journeys | --route-teaching] [--no-regrowth] [--port N]");
+                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care | --food-sharing | --food-storage | --first-fire | --river-journeys | --route-teaching | --embers] [--no-regrowth] [--port N]");
             }
         }
         bool opening = options.Name != null && !options.Create;

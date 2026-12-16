@@ -28,6 +28,7 @@ export type Person = {
   bornAt?: number;
   wedgeAt?: number;
   timberFrom?: Cell;
+  ember?: { fireId: number; destination: Cell; takenAt: number; coldAt: number };
   provision?: { patchId: number; packedAt: number; storedAt: number | null; spoilsAt: number };
   trip?: {
     guided?: boolean;
@@ -61,6 +62,13 @@ export type Person = {
   lesson?: { tick: number; teacherId: number | null; practiced?: boolean };
   sites?: { site: Cell; tick: number; ruins: boolean; roofed?: boolean }[];
 };
+export type Hearth = {
+  plotId: number;
+  campSite?: Cell;
+  litAt: number;
+  outAt: number;
+  woodAtBurnout: number | null;
+};
 export type World = {
   rules: string;
   hoursPerYear?: number;
@@ -74,7 +82,8 @@ export type World = {
   camps?: Camp[];
   fellings?: { site: Cell; tick: number; personId: number }[];
   shelters?: ShelterPlot[];
-  fire?: { plotId: number; litAt: number; outAt: number; woodAtBurnout: number | null };
+  fire?: Hearth;
+  kindled?: Hearth[];
   events: { tick: number; personId: number; kind: string; detail: string }[];
 };
 export type Frame = {
@@ -85,6 +94,10 @@ export type Frame = {
   saveName: string | null;
   failure: string | null;
 };
+
+export function hearths(world: World) {
+  return world.fire ? [world.fire, ...(world.kindled ?? [])] : [];
+}
 
 export function isPlanet(world: World) {
   return [
@@ -102,6 +115,7 @@ export function isPlanet(world: World) {
     "frontier-17",
     "frontier-18",
     "frontier-19",
+    "frontier-20",
   ].includes(world.rules);
 }
 
