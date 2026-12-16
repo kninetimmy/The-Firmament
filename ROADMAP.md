@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring) and [the first migration](#three-people-and-one-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank) and [shared roofs](#the-shared-roof). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -198,11 +198,26 @@ All 68 tests passed. A checkpoint reopened at 592 preserved Una's outdated sight
 
 #### The dry bank
 
-**Seeds `1419`–`1434` · rules `frontier-8` · save format `1`.** [Compare the banks](TECHNICAL.md#the-dry-bank). Through hour 672, the sixteen groups found 33 wild trees instead of 27, ate 218 wild meals instead of 184 and cleared 34 distinct camps instead of 31. Five histories changed.
+**Verified · `2f45946` · seeds `1419`–`1434` · rules `frontier-8` · save format `1`.** [Compare the banks](TECHNICAL.md#the-dry-bank). Through hour 672, the sixteen groups found 33 wild trees instead of 27, ate 218 wild meals instead of 184 and cleared 34 distinct camps instead of 31. Five histories changed.
 
 On `1425` Dina drank beside a tree at hour 232, ate at 233 and adopted the bank at `(17, 20)` at 234. On `1426` Zev reached across the valley boundary for a pear at 245. He was still standing inside the valley, so he walked home. On `1429` the springs remained good for drinking and nobody found a wild pear.
 
-**Next unfinished gate:** show people returning to a shared place because of work done there. Foragers can share a base today, but they still build roofs only at their original homes.
+#### The shared roof
+
+**Verified · `e7dde0d` · seed `1427` · rules `frontier-9` · save format `1`.** [Follow Rae](TECHNICAL.md#the-shared-roof). Rae cleared a bed at `(17, 19)` at hour 354. Yara moved in at 588. The site had four boughs and no tree forks.
+
+| Hour | What changed |
+|---|---|
+| 590–596 | Yara set two posts, raised a beam and covered it. Rae watched the last step and learned the method. |
+| 622–623 | Rae ate the last pear. Under the riverbank rules both residents gave up the bed. With Yara's roof they stayed. |
+| 674 | [Rae started the eleven-step walk back](docs/rae-at-674.png) after eating at Bend pears. The tree beside camp had fruit again. Rae still remembered it empty at 662. |
+| 680–686 | Rae stopped for water, reached the bed at 685 and recovered twelve fatigue in the first hour under the roof. |
+
+On `1709` Yara set a post at 551 and raised a beam at 559. Sela gathered the last bough and laid the roof at 561. Yara came back from the spring for it at 595. On `1430` Wren got as far as the beam at 591. The pear ran out, the residents left and by 686 the frame was gone. One unused bough remained.
+
+All 73 tests passed. Chrome revisited 594, 596 and 674 in the reopened world. The state and all 6,494 incidents at 686 matched headless replay.
+
+**Next unfinished gate:** follow a practice beyond the lives of its founders. Show how it survives through teaching or observation, and how it can be lost.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

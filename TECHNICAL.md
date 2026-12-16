@@ -185,6 +185,32 @@ foreach ($seed in 1419..1434) {
 | 1430 | 4 → 4 | 26 → 26 | 4 → 4 | 7 → 7 |
 | All 16 seeds | 27 → 33 | 184 → 218 | 31 → 34 | 31 → 41 |
 
+### The shared roof
+
+`--shared-camps` selects `frontier-9` for a new world. It includes the [riverbanks](#the-dry-bank). Compare it with `--riverbanks` to see the same landscape with building restricted to home.
+
+```powershell
+dotnet test --no-build --filter-class '*SharedCampTests'
+foreach ($rules in '--riverbanks', '--shared-camps') {
+    $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed 1427 --ticks 686 | ConvertFrom-Json
+    $rae = $run.people | Where-Object name -eq Rae
+    $run.events | Where-Object { $_.personId -eq $rae.id -and $_.tick -in 596,622,623,674,680,681,686 } | Select-Object tick, kind, detail
+}
+```
+
+To [follow Rae](ROADMAP.md#the-shared-roof) in the observer, use an unused disposable name and a free port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new pear-roof --shared-camps --seed 1427 --ticks 686 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open pear-roof --port 51144
+```
+
+Open <http://127.0.0.1:51144/>, press `/` and find **Rae**. Under **Current base**, select the beam at **H594**. Return to the paused hour and select the roof at **H596**. Use **Search full history** to revisit **H674**. Compare the fruit on the map with the count Rae remembers.
+
+- **Work.** After hunger and thirst, an awake resident who knows the method and has less than 48 fatigue can gather or place one bough. The first eligible resident in decision order gets the hour. Everyone sees the result after decisions. A second resident can finish the same frame. A nearby witness can learn by watching the roof go up.
+- **Return.** The food and water tests for adopting a camp still apply. A resident who remembers a finished roof can keep the bed after seeing the tree empty. Food and water trips take precedence. Seeing ruins or forgetting the roof with no remembered fruit ends the commitment. A supported roof recovers up to twelve fatigue per hour instead of eight.
+- **Decay.** Work counts as a use of the bed. When the camp falls to ruins, the frame and gathered wood are lost. The local supply does not refill. Reopening reconstructs the work from its journal and checks each remembered roof against what stood at the last sighting.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
