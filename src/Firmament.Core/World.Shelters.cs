@@ -103,7 +103,7 @@ public sealed partial class World
             {
                 var witness = plans[before.Id].Person;
                 if (witness.Dead || !CanLearn(witness, tick) || witness.Lesson != null ||
-                    witness.Goal.Action is "Resting" or "Rested" or Fed || UsesCamp(witness.Goal.Action) ||
+                    witness.Goal.Action is "Resting" or "Rested" or Fed or Gave or Received || UsesCamp(witness.Goal.Action) ||
                     before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };

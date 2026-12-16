@@ -20,6 +20,7 @@ internal sealed class Launch
     public bool Timber { get; private set; }
     public bool Families { get; private set; }
     public bool SharedCare { get; private set; }
+    public bool FoodSharing { get; private set; }
     public string? Name { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
@@ -42,6 +43,10 @@ internal sealed class Launch
                     break;
                 case "--frontier":
                     options.Explore = true;
+                    break;
+                case "--food-sharing":
+                    options.Explore = true;
+                    options.FoodSharing = true;
                     break;
                 case "--shared-care":
                     options.Explore = true;
@@ -103,7 +108,7 @@ internal sealed class Launch
                     break;
                 default:
                     throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
-                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care] [--no-regrowth] [--port N]");
+                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care | --food-sharing] [--no-regrowth] [--port N]");
             }
         }
         bool opening = options.Name != null && !options.Create;

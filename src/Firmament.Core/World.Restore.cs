@@ -100,6 +100,7 @@ public sealed partial class World
         var wedges = new int?[world.people.Length];
         var loads = new Cell?[world.people.Length];
         var meals = new HashSet<(int Child, int Hour)>();
+        var exchanges = new Dictionary<(int Hour, int Person), Incident>();
         Incident? pickup = null;
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
@@ -133,6 +134,11 @@ public sealed partial class World
             hour = e.Tick;
             if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
+            if (e.MealPartnerId != null || e.Kind is Offer or WaitForShare or Gave or Received)
+            {
+                if (e.Tree != null || e.CampSite != null || !exchanges.TryAdd((hour, e.PersonId), e))
+                    throw new InvalidDataException($"Invalid food exchange at hour {hour}.");
+            }
             if (pickup != null || e.Kind == NewCare)
             {
                 world.RestoreCare(pickup, e, goals);
@@ -175,10 +181,11 @@ public sealed partial class World
                 (world.CanWatch && e.Kind == "Watched") ||
                 (world.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
                 (world.HasSharedCamps && e.Kind == "Saw roof")) continue;
-            goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
+            goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId) { MealPartnerId = e.MealPartnerId };
         }
         StartHour(saved.Tick + 1);
         if (meals.Count != 0) throw new InvalidDataException("Missing record of a child's meal.");
+        world.CheckExchanges(exchanges, saved.Tick);
         if (pickup != null || !world.people.Select(p => p.Caregiver).SequenceEqual(saved.People.Select(p => p.Caregiver)))
             throw new InvalidDataException("Saved caregivers disagree with the care history.");
         if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);

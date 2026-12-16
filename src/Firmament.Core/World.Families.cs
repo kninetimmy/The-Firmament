@@ -87,7 +87,7 @@ public sealed partial class World
     {
         // A new caregiver can arrive while hunger is already at 100. Keep the
         // original hour of collapse without naming someone who may be gone.
-        Person Stranded() => SetGoal(child, "Out of leads", rules == Frontier.SharedCare
+        Person Stranded() => SetGoal(child, "Out of leads", Frontier.HasSharedCare(rules)
             ? "Too hungry to walk. I need someone to share a meal."
             : adult.Dead ? $"Too hungry to walk. {adult.Name} is gone."
             : $"Too hungry to walk. Waiting for {adult.Name} to find food.");
@@ -104,7 +104,7 @@ public sealed partial class World
         {
             int hunger = Math.Max(0, child.Hunger - ShareSize);
             return SetGoal(child with { Hunger = hunger }, Fed,
-                $"{adult.Name} shared a third of a portion. Hunger fell from {child.Hunger} to {hunger}.");
+                $"{Receiving(adult)} Hunger fell from {child.Hunger} to {hunger}.");
         }
         if (adult.Goal.Action == "Drank" && adult.Goal.Since == tick)
             child = child with { Thirst = 0 };

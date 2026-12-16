@@ -86,6 +86,9 @@ function inspect({ world }: Frame, id: number) {
   const outcome = [
     "Born",
     "Saved a share",
+    "Offered a share",
+    "Shared food",
+    "Received a share",
     "Received food",
     "Ate",
     "Ate on the timber trail",
@@ -97,6 +100,12 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  const partner = element("meal-partner");
+  partner.hidden = goal.mealPartnerId === undefined;
+  if (goal.mealPartnerId !== undefined) {
+    partner.dataset.relative = String(goal.mealPartnerId);
+    partner.textContent = `Read ${world.people[goal.mealPartnerId].name}’s account`;
+  }
   const { base } = person;
   element("camp-base").hidden = !base;
   element("bed-heading").textContent = young
