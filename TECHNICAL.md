@@ -133,6 +133,28 @@ foreach ($rules in '--planet', '--shelters') {
 }
 ```
 
+### The first migration
+
+`--migration` selects `frontier-7` for a new world. It uses the [same planet](#the-planet) as `--planet`. After building, use an unused name for this disposable save:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new pear-camp --migration --seed 1430 --ticks 579 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open pear-camp --port 51143
+```
+
+Open <http://127.0.0.1:51143/>, press `/` and search for `Base` or `Wren`. **Locate camp** centers the bed. **Adopted H579** revisits Wren's decision. Return to the live world and resume past 595. Search Una's history for `H592` and then `H595` to [compare the map with her memory](ROADMAP.md#three-people-and-one-pear).
+
+A tired forager camping after a meal can adopt the cleared bed if they see food left, can reach fresh water within four known steps and can make that round trip in fewer steps than walking home. Hunger and thirst still take priority. Sleep at camp restores up to eight fatigue per hour. The original roof stays where it was built. A forager gives up a base on seeing the food patch empty or the bed in ruins. Someone away fetching water can be the last to know.
+
+```powershell
+dotnet test --no-build --filter-class '*MigrationTests'
+foreach ($rules in '--planet', '--migration') {
+    $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed 1430 --ticks 375 | ConvertFrom-Json
+    $vale = $run.people | Where-Object name -eq Vale
+    $run.events | Where-Object { $_.personId -eq $vale.id -and $_.tick -ge 355 } | Select-Object tick, kind, detail
+}
+```
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
