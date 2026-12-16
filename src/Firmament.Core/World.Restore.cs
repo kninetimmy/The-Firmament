@@ -99,6 +99,7 @@ public sealed partial class World
         var bases = new CampBase?[world.people.Length];
         var wedges = new int?[world.people.Length];
         var loads = new Cell?[world.people.Length];
+        var provisions = new Provision?[world.people.Length];
         var meals = new HashSet<(int Child, int Hour)>();
         var exchanges = new Dictionary<(int Hour, int Person), Incident>();
         Incident? pickup = null;
@@ -149,7 +150,16 @@ public sealed partial class World
             if (Frontier.HasFamilies(world.rules)) world.CheckFamilyEvent(e, goals, meals);
             else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
-            if (e.Kind == Died) loads[e.PersonId] = null;
+            if (e.Kind == Died)
+            {
+                loads[e.PersonId] = null;
+                provisions[e.PersonId] = null;
+            }
+            if (e.Kind is Packed or Stored or AteStored or StoredShare or Spoiled)
+            {
+                world.RestoreFood(e, goals[e.PersonId], ref provisions[e.PersonId]);
+                if (e.Kind == Spoiled) continue;
+            }
             if (e.Tree != null || e.Kind is Discover or Fell or Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
             else if (e.Kind == Teach)
@@ -190,6 +200,11 @@ public sealed partial class World
             throw new InvalidDataException("Saved caregivers disagree with the care history.");
         if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
+        foreach (var p in world.people)
+            if (p.Provision != provisions[p.Id] || p.Provision is { } food &&
+                (saved.Tick >= food.SpoilsAt || food.StoredAt != null && !world.shelters![p.Id].Covered ||
+                    p.TimberFrom != null || p.Base != null))
+                throw new InvalidDataException($"Saved food disagrees with {p.Name}'s history.");
         if (Frontier.HasLifetimes(world.rules))
             foreach (var p in world.people)
                 if (!p.Dead && world.CauseOfDeath(p, p.Goal, saved.Tick) != null)

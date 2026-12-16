@@ -29,8 +29,10 @@ public sealed partial class World
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
-        bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false)
-        : this(seed, regrowth, foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
+        bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
+        bool foodStorage = false)
+        : this(seed, regrowth, foodStorage ? Frontier.FoodStorage :
+            foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
             families ? Frontier.Families : timber ? Frontier.Timber :
             lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
             sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
@@ -77,6 +79,7 @@ public sealed partial class World
         if (Frontier.HasLifetimes(rules)) EndLives();
         if (HasSharedCamps) DecayShelters(tick);
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
+        if (rules == Frontier.FoodStorage) SpoilFood();
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -85,13 +88,14 @@ public sealed partial class World
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = CanTeach ? PairForLessons() : null;
+        List<int> packers = [];
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
         {
             // Adults precede dependents in birth order. A child follows the
             // planned step but cannot eat a portion the adult hasn't won yet.
             var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
-            plans[p.Id] = Decide(p, partners?[p.Id], guardian);
+            plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers);
         }
         if (CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
@@ -103,6 +107,7 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
+        foreach (int id in packers) PackSurplus(people[id]);
         if (HasCamps) VisitCamps();
         if (Frontier.HasFamilies(rules)) WelcomeChildren();
     }
@@ -110,7 +115,7 @@ public sealed partial class World
     private int HourlyThirst(char terrainHere) =>
         Frontier.ThirstCost(terrainHere) + (CurrentSeason == Season.Summer ? 1 : 0);
 
-    private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian)
+    private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian, List<int> packers)
     {
         if (previous.Dead) return (previous, null);
         int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
@@ -143,21 +148,30 @@ public sealed partial class World
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
-        if (previous.Goal.Action == SavedShare && ChildOf(person.Id, tick) is { } child)
+        if (previous.Goal.Action is SavedShare or StoredShare && ChildOf(person.Id, tick) is { } child)
             return (SetGoal(person, Feed, Feeding(child), previous.Goal.PatchId), null);
         if (previous.Goal.Action is Offer or WaitForShare && previous.Goal.MealPartnerId is int id &&
             !people[id].Dead)
             return (HandOver(person, people[id]), null);
 
-        // A starving forager can still gather within reach, but cannot start another trip.
-        if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
-            return (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
-
         if (person.Thirst >= Thirsty && person.Hunger < 100)
             return (SeekWater(person, thirstCost), null);
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
+        {
+            // A starving forager can eat within reach, but cannot start another trip.
+            if (person.Provision is { StoredAt: not null } meal && (person.At == person.Home || person.Hunger < 100))
+                return (RetrieveFood(person, meal), null);
+            if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
+                return (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
             return SeekFood(person);
+        }
         if (partner != null) return (TakeLesson(person, partner), null);
+        if (person.Provision is { StoredAt: null } load) return (BringFood(person, load), null);
+        if (rules == Frontier.FoodStorage && CanPack(person))
+        {
+            packers.Add(person.Id);
+            return (person, null);
+        }
         if (Frontier.HasTimberRules(rules) && TimberDecision(person) is { } timber) return timber;
         return (SeekCover(person), null);
     }
@@ -268,6 +282,11 @@ public sealed partial class World
         return (person with { At = walk.Step }, null);
     }
 
+    private static bool CanSpareThird(Person p) => p.Hunger < Hungry + MealSize - ShareSize;
+
+    private static int AfterMeal(Person p, bool shared) =>
+        Math.Max(0, p.Hunger - MealSize + (shared ? ShareSize : 0));
+
     private void Resolve(Patch patch, Person[] claims)
     {
         // Rotate priority in stable ID order; record the result even for an unsuccessful claim.
@@ -283,11 +302,11 @@ public sealed partial class World
             if (i < taken)
             {
                 var child = ChildOf(person.Id, tick + 1);
-                bool canShare = person.Hunger < Hungry + MealSize - ShareSize;
+                bool canShare = CanSpareThird(person);
                 bool feedChild = canShare && child is { Hunger: >= ShareSize };
-                if (rules == Frontier.FoodSharing && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
+                if (Frontier.HasFoodSharing(rules) && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
                     recipient = FindRecipient(person, claims, first, taken);
-                int hunger = Math.Max(0, person.Hunger - MealSize + (feedChild || recipient != null ? ShareSize : 0));
+                int hunger = AfterMeal(person, feedChild || recipient != null);
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
                 if (recipient != null)
                 {

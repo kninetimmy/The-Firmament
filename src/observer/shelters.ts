@@ -79,6 +79,23 @@ function inspectTimber(world: World, id: number) {
 }
 
 export function inspectBed(world: World, id: number) {
+  const food = world.people[id].provision;
+  element("provision").hidden = !food;
+  if (food) {
+    const { packedAt, storedAt, patchId, spoilsAt } = food;
+    element("food-heading").textContent = storedAt ? "Under the home roof" : "Carrying home";
+    element("food-stock").textContent =
+      `1 portion from ${world.patches[patchId].name} · Spoils at H${spoilsAt}`;
+    const packed = element("food-packed");
+    packed.dataset.hour = String(packedAt);
+    packed.textContent = `Packed · H${packedAt}`;
+    const stored = element("food-stored");
+    stored.hidden = !storedAt;
+    if (storedAt) {
+      stored.dataset.hour = String(storedAt);
+      stored.textContent = `Stored · H${storedAt}`;
+    }
+  }
   const young = dependent(world, world.people[id]);
   if (young) element("timber").hidden = true;
   else inspectTimber(world, id);
