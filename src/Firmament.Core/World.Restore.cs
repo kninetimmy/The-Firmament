@@ -42,7 +42,7 @@ public sealed partial class World
             }
             world.patches = [.. expected];
         }
-        if (world.rules == Frontier.Families) world.RestoreBirths(saved);
+        if (Frontier.HasFamilies(world.rules)) world.RestoreBirths(saved);
         if (!saved.Terrain.SequenceEqual(world.terrain) || saved.Patches.Length != world.patches.Length ||
             saved.People.Length != world.people.Length)
             throw new InvalidDataException("The saved valley does not match its seed and rules.");
@@ -85,7 +85,7 @@ public sealed partial class World
             if (founder.Memory.Any(m => !p.Memory.Any(s => s.PatchId == m.PatchId)) ||
                 (p.Goal.PatchId is int target && !p.Memory.Any(m => m.PatchId == target)))
                 throw new InvalidDataException($"Missing sighting for {p.Name}.");
-            world.people[i] = CopyPerson(p);
+            world.people[i] = CopyPerson(p) with { Caregiver = null };
         }
 
         if (seen.Count != world.patches.Length)
@@ -100,6 +100,7 @@ public sealed partial class World
         var wedges = new int?[world.people.Length];
         var loads = new Cell?[world.people.Length];
         var meals = new HashSet<(int Child, int Hour)>();
+        Incident? pickup = null;
         // Check remembered roofs against the last sighting, even if the camp
         // has since fallen down or somebody else finished the roof.
         var sightings = new Queue<CampSight>(world.people.SelectMany(p => p.Sites ?? [])
@@ -132,7 +133,14 @@ public sealed partial class World
             hour = e.Tick;
             if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
-            if (world.rules == Frontier.Families) world.CheckFamilyEvent(e, goals, meals);
+            if (pickup != null || e.Kind == NewCare)
+            {
+                world.RestoreCare(pickup, e, goals);
+                pickup = null;
+                continue;
+            }
+            if (e.Kind == TakeIn) pickup = e;
+            if (Frontier.HasFamilies(world.rules)) world.CheckFamilyEvent(e, goals, meals);
             else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
             if (e.Kind == Died) loads[e.PersonId] = null;
@@ -171,7 +179,9 @@ public sealed partial class World
         }
         StartHour(saved.Tick + 1);
         if (meals.Count != 0) throw new InvalidDataException("Missing record of a child's meal.");
-        if (world.rules == Frontier.Families) world.CheckDependents(saved.Tick);
+        if (pickup != null || !world.people.Select(p => p.Caregiver).SequenceEqual(saved.People.Select(p => p.Caregiver)))
+            throw new InvalidDataException("Saved caregivers disagree with the care history.");
+        if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
         if (Frontier.HasLifetimes(world.rules))
             foreach (var p in world.people)

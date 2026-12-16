@@ -52,13 +52,26 @@ function inspect({ world }: Frame, id: number) {
       meals.dataset.meals = "true";
       links.append(birth, meals);
     }
-    const relatives =
-      person.parentId === undefined ? children : [world.people[person.parentId], ...children];
-    for (const relative of relatives) {
-      const title = relative.id === person.parentId ? "Parent" : "Child";
+    function relation(title: string, relativeId: number) {
+      const relative = world.people[relativeId];
       const link = text("button", `${title} · ${relative.name}${alive(relative) ? "" : " (died)"}`);
       link.dataset.relative = String(relative.id);
       links.append(link);
+    }
+    if (person.parentId !== undefined) relation("Parent", person.parentId);
+    for (const child of children) relation("Child", child.id);
+    if (person.caregiver) {
+      const { personId, since } = person.caregiver;
+      const active = living && young && alive(world.people[personId]);
+      relation(active ? "Caregiver" : "Former caregiver", personId);
+      const handoff = text("button", `Taken in · H${since}`);
+      handoff.dataset.hour = String(since);
+      links.append(handoff);
+    }
+    for (const child of world.people) {
+      if (child.caregiver?.personId !== id) continue;
+      const active = living && alive(child) && dependent(world, child);
+      relation(active ? "Caring for" : "Cared for", child.id);
     }
   }
   element("family").hidden = !links.childElementCount;
