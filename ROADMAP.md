@@ -478,6 +478,25 @@ Only the first two data columns below are the council control. “Parents” cou
 
 On `1421` the control had no births. With camp families there were 80 births and 40 people alive at year 200. On `1424` neither run produced a birth. Every world that died out under the camp rules had at most one camp birth. Survival to the cutoff is no guarantee of replacement: `1430` still had nine residents, but its last birth was over 22 years earlier.
 
+**Reclaimed homes (`frontier-26`).** The same five worlds survived, with 121 people at year 200 instead of 116. There were 289 births, 196 at camp. Of the 263 who reached 20, 168 became parents. Residents made 44 claims, one directly from a parent. They replaced 11 coverings on reclaimed frames. The repair count measures work, not distinct houses.
+
+| Seed | Born / reached 20 / parents | Born at camp | Claims / from parent / repairs | Living at 25/50/100/200 | End H | Change at 200 vs camp families |
+|---|---|---|---|---|---|---|
+| 1421 | 80/72/53 | 64 | 7/1/1 | 18/11/22/40 | alive | 0 |
+| 1422 | 64/55/39 | 46 | 6/0/1 | 23/15/17/34 | alive | 1 |
+| 1423 | 42/39/27 | 31 | 10/0/4 | 17/12/14/16 | alive | 0 |
+| 1424 | 0/0/0 | 0 | 0/0/0 | 12/2/0/0 | 36073 | 0 |
+| 1425 | 2/2/0 | 1 | 0/0/0 | 17/5/0/0 | 56860 | 0 |
+| 1426 | 2/2/0 | 1 | 1/0/0 | 15/3/0/0 | 53064 | 0 |
+| 1427 | 36/34/20 | 20 | 6/0/3 | 21/11/13/14 | alive | -4 |
+| 1428 | 6/5/0 | 1 | 2/0/0 | 17/8/0/0 | 56912 | 0 |
+| 1429 | 5/4/0 | 1 | 1/0/0 | 13/4/0/0 | 51713 | 0 |
+| 1430 | 52/50/29 | 31 | 11/0/2 | 27/18/17/17 | alive | 8 |
+
+Two worlds finished with more people, one with fewer and seven with the same number. On `1430`, the population at year 200 rose from nine to seventeen. The last birth moved from hour 119,142 to 131,413. On `1427` the population fell from eighteen to fourteen. All five extinctions occurred at exactly the same hours as with camp families alone.
+
+**What changed survival?** In these ten matched histories, allowing births under shared roofs took survival from zero worlds to five. Reclaiming homes changed who lived where and how many people remained, but saved no additional world. The five losses all had zero or one camp birth, and nobody born in those worlds became a parent. A useful next comparison is to follow the failed family days in those five worlds and identify the first unmet condition.
+
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
