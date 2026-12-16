@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford) and [shared camp food](#a-meal-under-joris-roof). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof) and [a new age after extinction](#the-stones-dina-left). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -399,6 +399,16 @@ In a comparison at hour 231, the tree had two portions and Jori was too hungry t
 Across all camps on `1427`, 14 portions went under roofs by hour 236. Residents ate nine, three spoiled and two remained. All 117 tests passed. We reopened at 232, followed the deposit, meal and a loss in Chrome, and matched all 2,720 incidents and the full state at 236. The screenshot shows the combined view with on-demand fruit labels.
 
 **Limit:** one portion per roofed camp. Residents have to be there to draw from it. Nobody knows the contents of a distant store.
+
+#### The stones Dina left
+
+**Verified · `3c6ec08` · seed `1427` · rules `frontier-22` · save format `1`.** [Run the extinction fixture](TECHNICAL.md#begin-a-new-age) with regrowth off. Dina cleared a sleeping place at `(17, 19)` at hour 98. Its last use was at 235. [Dina was the last to die](docs/age-ended-368.png), at 368.
+
+The observer chose **Begin a New Age**. At hour 672,368, [Aster and 29 others](docs/aster-672368.png) settled by fresh water at `(-29933, -6334)`. They knew how to reach water. None knew how to roof a bed or where to find the two stone rings. The observer could still read who cleared each one and how often it was used.
+
+All 120 tests passed. The hour before founding matched 671,999 ordinary empty hours. In Chrome the transition took about half a second. A duplicate request returned `409`. Reopening preserved the world ID and all 1,307 incidents. We also forced a failed commit, retried from the old hour and recovered the original paused world from the archived checkpoint.
+
+**Limit:** the survey samples the planet. It can miss a suitable site. This proves continuity across an empty millennium, not survival through an inhabited one.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

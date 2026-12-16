@@ -105,7 +105,7 @@ Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.
 
 #### Recovery contract
 
-Save format 1 stores a world ID and a checkpoint for each committed hour, replacing the prior checkpoint in the same SQLite transaction that appends that hour's incidents. The ordered clock journal records pause, resume and suspension at their actual hours. The host validates the checkpoint, references, history and journal on load. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
+Save format 1 stores a world ID and a checkpoint for each ordinary committed hour, replacing the prior checkpoint in the same SQLite transaction that appends that hour's incidents. [New ages](#begin-a-new-age) also preserve the checkpoint from just before each founding request. The ordered clock journal records pause, resume and suspension at their actual hours. The host validates the checkpoint, references, history and journal on load. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
 
 ### Beyond Alder Vale
 
@@ -492,6 +492,22 @@ Open <http://127.0.0.1:51161/>. In **Migration journal**, search for **H232 · G
 - **Stocking.** An adult standing at a roofed base can spend an hour picking fruit from the nearby tree for a single shared space. Meal claims resolve first. Only surplus beyond the last portion can go under the roof.
 - **Eating.** The first hungry resident at the bed in decision order can take the portion. A caregiver can reserve a third for the next hour. Other claimants reconsider using their own sightings.
 - **Loss and recovery.** The same expiry as [home storage](#food-under-shelter) applies: 48 hours from picking, or 24 in summer. Roof loss spoils the food before decisions. The portion stays with the bed if its contributor leaves. Reopening checks the contributor, camp, tree, pickup hour and use or loss against the journal.
+
+### Begin a New Age
+
+`--ages` selects `frontier-22`, including [shared camp food](#shared-camp-food). For a short extinction fixture, switch off regrowth and stop at the last death. Use a fresh save name and a free port:
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.AgeTests'
+dotnet run --project src/Firmament.Host --no-build -- --new ages-1427 --ages --no-regrowth --seed 1427 --ticks 368 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open ages-1427 --port 51927
+```
+
+At <http://127.0.0.1:51927/>, open the field journal. The world can stay empty or keep aging. **Begin a New Age** advances it 1,000 years from the hour of the request and selects Aster. **End of age 1** returns to Dina at her last hour. Return to the paused world and expand **Observer’s camp records** to locate the stone rings. [See the two ages](ROADMAP.md#the-stones-dina-left).
+
+- **Placement.** Sample one location per 512 × 512 square on the existing planet. A fresh bank must be at least 1,024 steps from prior homes and camps, with no previously recorded fruit patch within eight steps. Look for 30 wooded plots and at least six wild fruit trees within eight walking steps. Prefer more trees, then greater separation. If the survey finds no suitable bank, report it and leave the clock available. Each adult starts with a route from home to water. They must discover food, ruins and methods for themselves.
+- **Time.** A year is 672 hours. Advance the first empty year normally. By then stores have spoiled, fires are cold, roofs have weathered and regrowing patches have filled. The rest of the interval changes only the clock under these rules. Revisit any intervening hour through `/api/history/{hour}`.
+- **Recovery.** `POST /api/ages/1/begin` with `X-Observer: clock` names the age that ended. A living population or stale age returns `409`. The new-age journal records extinction, request and founding hours, bank and first founder ID. Named worlds archive the prior checkpoint and both journal cursors in `age_checkpoints` in the same transaction as the new checkpoint. One history batch spans the interval, retaining the actual hour of each incident. Reopening replays the recorded transitions and checks the full state and history. This can take longer as inhabited history grows.
 
 ### Map scales
 
