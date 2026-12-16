@@ -25,7 +25,7 @@ try
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
             options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils,
-            options.CampFamilies, options.Inheritance);
+            options.CampFamilies, options.Inheritance, options.Expeditions);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -113,7 +113,8 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         var state = Published();
         return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp" ||
-            World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind)));
+            World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind) ||
+            state.Rules == Frontier.Expeditions && World.IsExpeditionEvent(e.Kind)));
     });
 
     if (Frontier.HasCouncils(clock.Published.Rules))

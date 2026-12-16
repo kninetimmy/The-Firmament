@@ -26,9 +26,8 @@ public sealed partial class World
 
     // All meal claims resolve first. In decision order, take only what still
     // leaves fruit for the next visitor. A failed attempt costs the hour too.
-    private void PackSurplus(Person p)
+    private void PackSurplus(Person p, int id)
     {
-        int id = p.Base?.PatchId ?? p.Goal.PatchId!.Value;
         var patch = patches[id];
         if (patch.Portions <= 1)
         {
@@ -38,6 +37,11 @@ public sealed partial class World
         }
         patches[id] = patch with { Portions = patch.Portions - 1 };
         var updated = Remember(p, patches[id]);
+        if (p.Expedition is { } expedition)
+        {
+            people[p.Id] = PackForTrail(updated, expedition, patch);
+            return;
+        }
         if (p.Base is { } camp)
         {
             people[p.Id] = StockCamp(updated, camp);

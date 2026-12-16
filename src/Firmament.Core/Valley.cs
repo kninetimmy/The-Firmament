@@ -38,6 +38,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     public Cell? TimberFrom { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TimberExpedition? Expedition { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Provision? Provision { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

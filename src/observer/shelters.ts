@@ -157,10 +157,22 @@ export function doorways(world: World) {
 }
 
 export function inspectBed(world: World, id: number) {
-  const { provision: food, trip } = world.people[id];
+  const { provision: food, trip, expedition } = world.people[id];
   const traveling = trip && !trip.endedAt && alive(world.people[id]);
-  element("provision").hidden = !food && !traveling;
-  if (traveling) {
+  element("provision").hidden = !food && !traveling && !expedition;
+  if (expedition) {
+    const { from, since, resumeAt, food } = expedition;
+    element("food-heading").textContent = "Timber expedition";
+    const mark = resumeAt ? ` · Trail marked at (${resumeAt.x}, ${resumeAt.y})` : "";
+    const supply = food
+      ? `${world.patches[food.patchId].name} · Eat before H${food.spoilsAt}`
+      : "No packed food";
+    element("food-stock").textContent = `${supply}${mark}`;
+    const start = element("food-packed");
+    start.dataset.hour = String(since);
+    start.textContent = `Left (${from.x}, ${from.y}) · H${since}`;
+    element("food-stored").hidden = true;
+  } else if (traveling) {
     element("food-heading").textContent = trip.guided ? "Following directions" : "River journey";
     const source = world.patches[trip.food.patchId].name;
     const supply = trip.ateAt ? `Eaten at H${trip.ateAt}` : `Eat before H${trip.eatBy}`;

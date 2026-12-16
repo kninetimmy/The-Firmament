@@ -10,7 +10,7 @@ public sealed partial class World
     private const string Adopt = "Adopted camp";
     private const string Leave = "Left camp";
     private const string Sleep = "Resting at camp";
-    private static bool UsesCamp(string action) => action is "Camped" or Adopt or Sleep or Waycamp;
+    private static bool UsesCamp(string action) => action is "Camped" or Adopt or Sleep or Waycamp or TimberStop;
 
     private Person ChooseBase(Person person, int patch, string work)
     {
@@ -27,6 +27,9 @@ public sealed partial class World
         int distance = water.Value.Distance;
         if (2 * distance >= home.Distance) return Pass("A round trip for water takes at least as long as walking home.");
 
+        if (person.Base is { } old)
+            Record(person, Leave, $"Left the bed at ({old.Site.X}, {old.Site.Y}) for the new food and water here.",
+                old.PatchId, old.Site);
         var camp = new CampBase(person.At, patch, tick);
         string source = distance == 0 ? "beside the bed" : $"{Steps(distance)} away";
         return SetGoal(person with { Base = camp }, Adopt,

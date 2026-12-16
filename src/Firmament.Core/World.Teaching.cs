@@ -6,7 +6,7 @@ public sealed partial class World
     private const string Practice = "Practiced shelter";
 
     private bool HasSpareHour(Person p) =>
-        !p.Dead && p.Trip is not { EndedAt: null } &&
+        !p.Dead && p.Trip is not { EndedAt: null } && p.Expedition == null &&
         p.Goal.Action is not ("Resting" or Sleep or SavedShare or StoredShare or CampShare or Offer or WaitForShare) &&
         !(p.Goal.Action == TakeIn && p.Goal.Since == tick) &&
         p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
