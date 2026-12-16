@@ -260,6 +260,7 @@ async function start() {
     update(frame, selected);
     inspect(frame, selected);
   }
+  show(!window.matchMedia("(max-width: 700px)").matches);
   const { update, follow, locate, stop } = await openMap(live, select);
 
   function render() {

@@ -116,18 +116,43 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   const groves = scene.addChild(new Container());
   function addPatch(patch: Frame["world"]["patches"][number]) {
-    const shapes = [false, true].map((full) => {
+    return [false, true].map((full) => {
       const bush = groves.addChild(sprite(food(patch.id, full)));
       bush.anchor.set(0.5, 0.8);
       bush.position.set(center(patch.site.x), center(patch.site.y));
       return bush;
     });
-    const label = document.createElement("span");
-    label.className = "patch";
-    labels.append(label);
-    return { shapes, label };
   }
   const patches = initial.world.patches.map(addPatch);
+  const patchNote = element("patch-note");
+  const highlight = groves
+    .addChild(new Graphics())
+    .circle(0, 0, 19)
+    .stroke({ color: 0x533819, width: 4 })
+    .circle(0, 0, 19)
+    .stroke({ color: 0xffe093, width: 2 });
+  let inspected: number | undefined;
+
+  // The canopy is above its ground cell. Prefer the nearest one when touch targets overlap.
+  function inspectFruit(e: PointerEvent) {
+    inspected = undefined;
+    if (level() === "world" || level() === "region") return;
+    const box = root.getBoundingClientRect();
+    const s = scene.scale.x;
+    let nearest = Math.max(e.pointerType === "touch" ? 18 : 8, 20 * s);
+    for (const patch of frame.world.patches) {
+      const { x, y } = patches[patch.id][0];
+      const distance = Math.hypot(
+        e.clientX - box.left - scene.x - x * s,
+        e.clientY - box.top - scene.y - (y - 12) * s,
+      );
+      if (distance < nearest) {
+        inspected = patch.id;
+        nearest = distance;
+      }
+    }
+  }
+
   const people = scene.addChild(new Container());
   function addWalker(p: Person) {
     const figure = walker(p.id);
@@ -169,6 +194,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   function update(next: Frame, id: number) {
+    if (id !== selected || next.world.tick < frame.world.tick) inspected = undefined;
     selected = id;
     for (const p of next.world.people.slice(walkers.length)) walkers.push(addWalker(p));
     if (next.world.tick !== frame.world.tick) {
@@ -258,17 +284,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
             ? `Remembered by ${names}`
             : "Nobody remembers");
     });
-    for (const patch of patches.slice(frame.world.patches.length)) {
-      patch.label.hidden = true;
-      for (const sprite of patch.shapes) sprite.visible = false;
-    }
+    for (const pair of patches.slice(frame.world.patches.length))
+      for (const sprite of pair) sprite.visible = false;
     for (const patch of frame.world.patches) {
-      if (!patches[patch.id]) patches[patch.id] = addPatch(patch);
-      const { shapes, label } = patches[patch.id];
-      label.hidden = false;
-      shapes[0].visible = patch.portions === 0;
-      shapes[1].visible = patch.portions > 0;
-      label.textContent = `${patch.name} · ${patch.portions || "empty"}`;
+      patches[patch.id] ??= addPatch(patch);
+      const [bare, full] = patches[patch.id];
+      bare.visible = patch.portions === 0;
+      full.visible = patch.portions > 0;
     }
     walkers.forEach(({ tag, body }, i) => {
       body.visible = i < frame.world.people.length && alive(frame.world.people[i]);
@@ -291,6 +313,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   function follow(value: boolean) {
+    inspected = undefined;
     following = value;
     const button = element("follow");
     button.setAttribute("aria-pressed", String(value));
@@ -299,6 +322,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   }
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
+    inspected = undefined;
     if (zoom === 0 && factor <= 1) return;
     const before = scale();
     const min = minimum();
@@ -341,7 +365,23 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     focus = { x: width / 2, y: height / 2 };
     zoom = fit;
   };
-  root.onpointerdown = (e) => root.setPointerCapture(e.pointerId);
+  let press: (Cell & { dragging: boolean }) | undefined;
+  root.onpointerdown = (e) => {
+    if (!e.isPrimary) return;
+    root.setPointerCapture(e.pointerId);
+    press = { x: e.clientX, y: e.clientY, dragging: false };
+  };
+  root.onpointerup = (e) => {
+    if (!e.isPrimary) return;
+    if (press && !press.dragging) inspectFruit(e);
+    press = undefined;
+  };
+  root.onlostpointercapture = () => {
+    press = undefined;
+  };
+  root.onpointerleave = (e) => {
+    if (e.pointerType === "mouse") inspected = undefined;
+  };
   root.ondblclick = (e) => {
     if (level() !== "world") return;
     const x = (e.offsetX - scene.x) / scale();
@@ -353,7 +393,16 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     element("region").click();
   };
   root.onpointermove = (e) => {
-    if (root.hasPointerCapture(e.pointerId)) pan(-e.movementX, -e.movementY);
+    if (!e.isPrimary) return;
+    if (!press) {
+      if (e.pointerType === "mouse") inspectFruit(e);
+      return;
+    }
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+    if (!press.dragging && Math.hypot(dx, dy) < 5) return;
+    press = { x: e.clientX, y: e.clientY, dragging: true };
+    pan(-dx, -dy);
   };
   element("view").onwheel = (e) => {
     e.preventDefault();
@@ -457,6 +506,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       app.renderer.background.color = current === "world" ? "#132e29" : "#244c3d";
       for (const button of scales)
         button.setAttribute("aria-pressed", String(button.id === current));
+      if (wide) patchNote.hidden = true;
       labels.hidden = wide;
       groups.hidden = !wide;
       people.visible = groves.visible = sites.visible = !wide;
@@ -482,32 +532,23 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const point = position(p.id, progress);
       return { x: near(point.x), y: point.y };
     });
-    const occupied = positions.filter((_, id) => alive(frame.world.people[id]));
-    for (const site of homes.roofs) occupied.push({ x: near(center(site.x)), y: center(site.y) });
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
-    for (const patch of frame.world.patches) {
-      const { label } = patches[patch.id];
-      const site = near(center(patch.site.x));
-      if (planet) for (const shape of patches[patch.id].shapes) shape.x = site;
-      const y = center(patch.site.y);
-      const half = label.offsetWidth / (2 * s);
-      const left = -scene.x / s;
-      const right = left + app.screen.width / s;
-      const x =
-        frontier && site >= left && site <= right
-          ? clamp(site, left + half + 4, right - half - 4)
-          : site;
-      const height = label.offsetHeight / s;
-      const clear = (cx: number, top: number) =>
-        occupied.every(
-          (p) => Math.abs(p.x - cx) > half + 10 || p.y + 6 < top || p.y - 21 > top + height,
-        );
-      if (clear(x, y - 48)) place(label, x, y - 48);
-      else if (clear(x, y + 10)) place(label, x, y + 10);
-      else if (clear(x + tile + half, y - 32)) place(label, x + tile + half, y - 32);
-      else place(label, x - tile - half, y - 32);
+    if (planet) {
+      for (const patch of frame.world.patches) {
+        const x = near(center(patch.site.x));
+        for (const shape of patches[patch.id]) shape.x = x;
+      }
+    }
+    const patch = inspected === undefined ? undefined : frame.world.patches[inspected];
+    highlight.visible = !!patch;
+    if (patchNote.hidden === !!patch) patchNote.hidden = !patch;
+    if (patch) {
+      const { x, y } = patches[patch.id][0];
+      highlight.position.set(x, y - 12);
+      const text = `${patch.name} · ${patch.portions || "empty"}`;
+      if (patchNote.textContent !== text) patchNote.textContent = text;
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;

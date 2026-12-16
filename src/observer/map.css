@@ -50,6 +50,10 @@ canvas {
 #groups {
   z-index: 1;
 }
+:where(#patch-note:not([hidden])) + #terrain-note {
+  display: none;
+}
+#patch-note,
 #terrain-note {
   position: absolute;
   top: 24px;
@@ -62,6 +66,10 @@ canvas {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+#patch-note {
+  color: #ffeabc;
+  z-index: 2;
 }
 #survey-key {
   position: absolute;
@@ -106,8 +114,7 @@ canvas {
   color: #c5d7c8;
   font-size: 12px;
 }
-.tag,
-.patch {
+.tag {
   position: absolute;
   top: 0;
   left: 0;
@@ -117,8 +124,6 @@ canvas {
     sans-serif;
   white-space: nowrap;
   user-select: none;
-}
-.tag {
   pointer-events: auto;
   align-items: end;
   background: none;
@@ -129,7 +134,6 @@ canvas {
   background: none;
 }
 .tag span,
-.patch,
 .compass,
 .camera,
 #news,
@@ -169,14 +173,8 @@ canvas {
 .crowded .tag:is(:hover, :focus-visible):not([aria-pressed="true"]) {
   z-index: 1;
 }
-.patch {
-  padding: 3px 8px;
-  font-size: 12px;
-  color: #ffeabc;
-}
 @media (min-width: 1900px) {
-  .tag,
-  .patch {
+  .tag {
     font-size: 16px;
   }
 }
@@ -310,6 +308,7 @@ canvas {
 @media (min-width: 1900px) {
   #scales,
   #survey-key,
+  #patch-note,
   #terrain-note,
   .camera {
     zoom: 1.2;
@@ -329,6 +328,7 @@ canvas {
   #scales button {
     padding: 0 8px;
   }
+  #patch-note,
   #terrain-note {
     top: 66px;
     left: 12px;
@@ -348,6 +348,7 @@ canvas {
     top: 8px;
     right: 8px;
   }
+  #patch-note,
   #terrain-note {
     top: 58px;
     left: 8px;

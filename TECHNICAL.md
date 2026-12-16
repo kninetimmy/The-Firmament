@@ -488,6 +488,8 @@ Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and 
 | `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
 | `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
 
+At Town or Person scale, tap a fruit tree or hover over it to see [one stock count](docs/town-stock.png) in place of the terrain note. Tap clear ground or pan to dismiss it. On phones the map opens with the field journal folded away. Use the book icon or select a person to open it.
+
 The wheel zooms around the pointer when the camera is free. **Home** fits Alder Vale. The small valley fixtures offer Town and Person. Regional counts group nearby markers on screen, so a larger display can show more groups. People and sites come from the hour on display, including when revisiting history.
 
 At a distance, `/api/regions/{x}/{y}?step=N` returns 128 × 128 samples spaced `2`, `8`, `32` or `64` cells apart. The two widest spacings use an 8 × 8 forest tally per square. At full extent, 16 requests cover the frontier. Zoom in for exact ground: `step=1` or an omitted step returns the original 32 × 32 cells.
