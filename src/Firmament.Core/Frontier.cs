@@ -12,10 +12,12 @@ public sealed class Frontier
     public const string Seasonal = "frontier-4";
     public const string Shelters = "frontier-5";
     public const string Planet = "frontier-6";
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters or Planet;
+    public const string Migration = "frontier-7";
+    public static bool IsPlanet(string rules) => rules is Planet or Migration;
+    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 
     internal static Season? SeasonAt(string rules, int hour) =>
-        rules is Seasonal or Shelters or Planet ? (Season)(hour / (7 * 24) % 4) : null;
+        rules is Seasonal or Shelters || IsPlanet(rules) ? (Season)(hour / (7 * 24) % 4) : null;
 
     public const int RegionSize = 32;
     private const int OverviewSize = 128;

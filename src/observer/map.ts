@@ -3,7 +3,7 @@ import { food, landscape, margin, stoneRing, tile } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
-import { type Camp, type Cell, element, type Frame } from "./model";
+import { type Camp, type Cell, element, type Frame, isPlanet, residents } from "./model";
 import { drawBed } from "./shelters";
 
 function sprite(canvas: HTMLCanvasElement) {
@@ -26,7 +26,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   root.append(app.canvas);
   new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
-  const planet = initial.world.rules === "frontier-6";
+  const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-") ? openFrontier(scene, planet) : null;
   const land = scene.addChild(sprite(landscape(initial.world)));
   const width = land.width - 2 * margin;
@@ -67,6 +67,10 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   const sites = scene.addChild(new Container());
   const beds = initial.world.shelters?.map(() => new Map<number, Sprite>());
   element("locate-bed").onclick = () => locate(frame.world.people[selected].home);
+  element("locate-base").onclick = () => {
+    const base = frame.world.people[selected].base;
+    if (base) locate(base.site);
+  };
   function locate(site: Cell) {
     follow(false);
     focus = { x: center(site.x), y: center(site.y) };
@@ -175,14 +179,20 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       shapes[0].visible = !ruins;
       shapes[1].visible = ruins;
       button.classList.toggle("ruin", ruins);
-      heading.textContent = `${ruins ? "Stone ring" : "Camp"} (${site.x}, ${site.y}) · Locate`;
+      const based = residents(frame.world, site);
+      const kind = ruins ? "Stone ring" : based.length ? "Base" : "Camp";
+      heading.textContent = `${kind} (${site.x}, ${site.y}) · Locate`;
       const known = frame.world.people.filter((p) =>
         p.sites?.some((s) => s.site.x === site.x && s.site.y === site.y),
       );
       const names = known.map((p) => p.name).join(", ");
       history.textContent =
-        `${uses} ${uses === 1 ? "stay" : "stays"} · Last used H${lastUsed} · ` +
-        (names ? `Remembered by ${names}` : "Nobody remembers");
+        `${uses} ${uses === 1 ? "use" : "uses"} · Last used H${lastUsed} · ` +
+        (based.length
+          ? `Base for ${based.map((p) => p.name).join(", ")}`
+          : names
+            ? `Remembered by ${names}`
+            : "Nobody remembers");
     });
     for (const patch of patches.slice(frame.world.patches.length)) {
       patch.label.hidden = true;

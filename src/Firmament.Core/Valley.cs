@@ -38,6 +38,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShelterLesson? Lesson { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampBase? Base { get; init; }
 }
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
 {

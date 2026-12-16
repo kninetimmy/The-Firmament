@@ -35,6 +35,7 @@ export type Person = {
   memory: { patchId: number; portions: number; tick: number }[];
   lead?: { personId: number; tick: number; from: Cell; to: Cell };
   parentId?: number;
+  base?: { site: Cell; patchId: number; since: number };
   lesson?: { tick: number; teacherId: number | null };
   sites?: { site: Cell; tick: number; ruins: boolean }[];
 };
@@ -58,6 +59,14 @@ export type Frame = {
   saveName: string | null;
   failure: string | null;
 };
+
+export function isPlanet(world: World) {
+  return world.rules === "frontier-6" || world.rules === "frontier-7";
+}
+
+export function residents(world: World, site: Cell) {
+  return world.people.filter((p) => p.base?.site.x === site.x && p.base.site.y === site.y);
+}
 
 export function element(id: string) {
   const item = document.getElementById(id);

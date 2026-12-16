@@ -93,6 +93,7 @@ public sealed partial class World
             throw new InvalidDataException("The founding observations are missing or damaged.");
         int hour = 0;
         var lastWork = new int[world.people.Length];
+        var bases = new CampBase?[world.people.Length];
         foreach (var e in saved.Events)
         {
             if (e is null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
@@ -107,8 +108,11 @@ public sealed partial class World
                 lastWork[e.PersonId] = hour;
                 if (e.Kind == Learn) continue;
             }
-            if (e.Kind == "Camped" || e.CampSite != null)
-                world.RestoreCampUse(e, goals[e.PersonId]);
+            if (UsesCamp(e.Kind) || e.Kind == Leave || e.CampSite != null)
+            {
+                world.RestoreCampUse(e, goals[e.PersonId], bases);
+                if (e.Kind == Leave) continue;
+            }
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
                 (world.Wraps && e.Kind == "Saw water") ||
                 (world.CanWatch && e.Kind == "Watched") ||
@@ -116,6 +120,8 @@ public sealed partial class World
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
         world.CheckCamps(saved);
+        if (!world.people.Select(p => p.Base).SequenceEqual(bases))
+            throw new InvalidDataException("Saved bases disagree with the migration history.");
         world.CheckShelters(saved, lastWork);
         if (!world.people.Select(p => p.Goal).SequenceEqual(goals))
             throw new InvalidDataException("Saved goals disagree with the last recorded decisions.");

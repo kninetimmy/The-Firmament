@@ -21,9 +21,12 @@ public sealed partial class World
         bool cleared = camp != null && !camp.IsRuin(tick);
         string work = cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
         int rest = cleared ? 8 : 4;
-        return SetGoal(person with { Fatigue = person.Fatigue - 1 - rest }, "Camped",
-            $"Tired after eating far from home. {work} at ({site.X}, {site.Y}). " +
-            $"Spent an hour here and recovered {rest} fatigue.", campSite: site);
+        string reason = $"Tired after eating far from home. {work} at ({site.X}, {site.Y}). " +
+            $"Spent an hour here and recovered {rest} fatigue.";
+        var camper = person with { Fatigue = person.Fatigue - 1 - rest };
+        if (rules == Frontier.Migration && person.Goal.PatchId is int patch)
+            return ChooseBase(camper, patch, reason);
+        return SetGoal(camper, "Camped", reason, campSite: site);
     }
 
     private void UseCamp(Cell site, int personId, int hour)
@@ -48,7 +51,7 @@ public sealed partial class World
     {
         // Commit in person order. Two sleepers on the same ground leave one ring.
         foreach (var p in people)
-            if (p.Goal.Action == "Camped" && p.Goal.Since == tick)
+            if (UsesCamp(p.Goal.Action) && p.Goal.Since == tick)
                 UseCamp(p.At, p.Id, tick);
 
         if (camps.Count == 0) return;
@@ -61,7 +64,7 @@ public sealed partial class World
                 if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
                     bool ruins = camp.IsRuin(tick);
-                    if (old?.Ruins != ruins && !(p.Goal.Action == "Camped" && p.At == camp.Site))
+                    if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Action) && p.At == camp.Site))
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
                         if (ruins)
@@ -79,13 +82,20 @@ public sealed partial class World
         }
     }
 
-    private void RestoreCampUse(Incident use, Goal previous)
+    private void RestoreCampUse(Incident use, Goal previous, CampBase?[] bases)
     {
-        if (!HasCamps || use.Kind != "Camped" || use.CampSite is not { } site ||
-            !Frontier.Contains(site, Wraps) || Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true ||
-            previous.Action != "Ate" || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
-            patches[patch].Site.Distance(site, Wraps) > 1)
+        if (!HasCamps || use.CampSite is not { } site || !Frontier.Contains(site, Wraps) ||
+            Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true)
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
+        if (use.Kind is "Camped" or Adopt)
+        {
+            if (previous.Action != "Ate" || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
+                patches[patch].Site.Distance(site, Wraps) > 1 || bases[use.PersonId] != null ||
+                (use.Kind == Adopt && patch != use.PatchId))
+                throw new InvalidDataException($"Missing meal before camping at hour {use.Tick}.");
+        }
+        if (use.Kind != "Camped") RestoreMigration(use, site, bases);
+        if (use.Kind == Leave) return;
         UseCamp(site, use.PersonId, use.Tick);
     }
 

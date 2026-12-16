@@ -2,7 +2,7 @@ import { food } from "./art";
 import { portrait } from "./forager";
 import { openJournal } from "./history";
 import { openMap } from "./map";
-import { element, type Frame } from "./model";
+import { element, type Frame, residents } from "./model";
 import { inspectBed } from "./shelters";
 
 function text(tag: string, content: string) {
@@ -34,6 +34,21 @@ function inspect({ world }: Frame, id: number) {
   element("decision").textContent = `${outcome ? "Outcome" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  const { base } = person;
+  element("camp-base").hidden = !base;
+  element("bed-heading").textContent = base ? "Original shelter" : "Shelter at home";
+  if (base) {
+    const { site, patchId, since } = base;
+    element("locate-base").textContent = `Locate camp (${site.x}, ${site.y})`;
+    element("base-since").textContent = `Adopted H${since}`;
+    element("base-since").dataset.hour = String(since);
+    const sight = person.memory.find((m) => m.patchId === patchId);
+    element("base-food").textContent = sight
+      ? `${world.patches[patchId].name} · Last saw ${sight.portions} at H${sight.tick}`
+      : "";
+    const names = residents(world, site).map((p) => p.name);
+    element("base-residents").textContent = `Observer’s record · Base for ${names.join(", ")}`;
+  }
   inspectBed(world, id);
 
   const { lead } = person;

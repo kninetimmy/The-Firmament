@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork) and [a planet with oceans](#the-eastern-spring). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring) and [the first migration](#three-people-and-one-pear). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -181,7 +181,22 @@ With no regrowth Vale found a spring at `(30, 11)` at hour 69. At [hour 72](docs
 
 All 64 tests passed, including reopening the world at 69. In Chrome, panning east took the observer from `32,723` to `−32,684` without advancing the paused clock. After resuming, the complete state and all 851 incidents at hour 84 matched headless replay.
 
-**Next unfinished gate:** can a forager choose a new base near known fresh water and food? Compare staying, returning home and losing the opportunity. Then show people choosing to return to a shared place because of work done there. Today's founders still build at their original homes.
+#### Three people and one pear
+
+**Verified · `7de855b` · seed `1430` · rules `frontier-7` · save format `1`.** [Compare the two journeys](TECHNICAL.md#the-first-migration). Vale ate at the wild pears at hour 355. Under the planet rules, Vale camped and started home at 357. With migration, the same bed at `(35, 8)` became a base. Water was three steps away along a known trail. The walk home was 22.
+
+| Hour | Evidence |
+|---|---|
+| 371–375 | Vale drank at the spring and returned to the camp. |
+| 545, 579 | Una and then Wren adopted the same bed. [Three people counted on one remaining pear.](docs/wren-at-579.png) |
+| 591–592 | Vale ate the last pear. Vale and Wren gave up the camp. [Una was coming back from water, remembering one portion at 588.](docs/una-at-592.png) |
+| 595 | Una saw the empty tree and turned for home. |
+
+Ivo passed up another camp at 613 because no known fresh water was close enough. On `1429` the foragers drank at springs but made no camps through hour 672. A difficult seed can still defeat expansion.
+
+All 68 tests passed. A checkpoint reopened at 592 preserved Una's outdated sighting. Chrome revisited the camp decisions at 545, 579, 592 and 595. The live state and all 5,973 incidents at 611 matched headless replay.
+
+**Next unfinished gate:** show people returning to a shared place because of work done there. Foragers can share a base today, but they still build roofs only at their original homes.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 

@@ -16,14 +16,15 @@ public sealed partial class World
     private readonly List<Incident> events = [];
     private int tick;
 
-    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters or Frontier.Planet;
-    private bool Wraps => rules == Frontier.Planet;
+    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
+    private bool Wraps => Frontier.IsPlanet(rules);
     private bool CanWatch => rules == Frontier.Watching || HasCamps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
-        bool seasons = false, bool shelters = false, bool planet = false)
-        : this(seed, regrowth, planet ? Frontier.Planet : shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
+        bool seasons = false, bool shelters = false, bool planet = false, bool migration = false)
+        : this(seed, regrowth, migration ? Frontier.Migration : planet ? Frontier.Planet :
+            shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
         if (frontier != null && firstWeek) throw new ArgumentException("The first week has no frontier.");
@@ -41,7 +42,7 @@ public sealed partial class World
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (HasCamps) Valley.LinkFamilies(people);
-        if (rules is Frontier.Shelters or Frontier.Planet) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
+        if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -112,6 +113,8 @@ public sealed partial class World
             }
         }
 
+        if (person.Base is { } camp) person = ReconsiderCamp(person, camp);
+
         // A starving forager can still gather within reach, but cannot start another trip.
         if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
             return (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
@@ -150,6 +153,7 @@ public sealed partial class World
 
     private Person SeekCover(Person person)
     {
+        if (person.Base is { } camp) return ReturnToCamp(person, camp);
         if (HasCamps && person.Goal.Action == "Ate" &&
             person.Fatigue >= Tired && !Frontier.InVale(person.At))
             return MakeCamp(person);

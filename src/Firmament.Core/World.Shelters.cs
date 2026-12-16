@@ -89,7 +89,7 @@ public sealed partial class World
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;
-                if (witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" or "Camped" ||
+                if (witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" || UsesCamp(witness.Goal.Action) ||
                     before.At.Distance(builder.Home) > 1 || witness.At.Distance(builder.Home) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };
