@@ -13,22 +13,22 @@ const faces = [
   ["#39263c", "#61324a", "#965264", "#ea9969", "#b95e4c"],
   ["#84402b", "#be6130", "#f09344", "#f6b47a", "#c26b47"],
 ];
-const mantles = [
-  ["#983b38", "#d95138", "#ff9461"],
-  ["#2d466b", "#397eaa", "#80c9df"],
-  ["#613e74", "#a161a5", "#df9bd1"],
-  ["#9b5026", "#e59828", "#ffcf5b"],
-  ["#1e5d60", "#329684", "#79d4ac"],
-  ["#856449", "#e2c58e", "#fff2bd"],
-  ["#903550", "#d24e6e", "#ff9b94"],
-  ["#3e397a", "#696ac4", "#a7aff9"],
+const wraps = [
+  ["#803f30", "#bb6340", "#efad77"],
+  ["#364d59", "#658a96", "#b3cfcc"],
+  ["#674656", "#a16e79", "#e2ac9a"],
+  ["#87522e", "#c48c40", "#f4ce80"],
+  ["#2c5955", "#55957c", "#aacda1"],
+  ["#866445", "#d1b484", "#ffedbe"],
+  ["#763838", "#ad5151", "#ee9b7a"],
+  ["#4f435a", "#877a9d", "#cfc0d0"],
 ];
 
 type Palette = Record<string, string>;
 function dyes(id: number): Palette {
   const style = id % faces.length;
   const [h, a, l, s, t] = faces[style];
-  const [d, c, b] = mantles[(style + Math.floor(id / faces.length)) % mantles.length];
+  const [d, c, b] = wraps[(style + Math.floor(id / faces.length)) % wraps.length];
   return {
     h,
     a,
@@ -41,7 +41,6 @@ function dyes(id: number): Palette {
     "#": "#252334", // ink
     w: "#fff2be", // linen
     y: "#ffc45a", // ochre
-    k: "#50363c", // hide
     r: "#985735",
   };
 }
@@ -96,48 +95,55 @@ const head = {
   ],
 };
 
-const cloak = {
+// One overlapping length of cloth from shoulder to knee in every pose.
+const wrap = {
   south: [
     "....########....",
-    "..##bbccccdd##..",
-    ".#bbcccyydcccd#.",
-    ".#bcccywwydccd#.",
-    "#bbcccdyyddccdd#",
-    "#bcccdcyydcdccd#",
-    "#ccdddcwccddddd#",
-    ".##ddccwccdd##..",
-    "..#rkkkyykkk#...",
-    "..#bcccdccdd#...",
-    ".#cccdd#cdddd#..",
-    ".######.######..",
+    "...#bbcctttt#...",
+    "..#bbccccttdd#..",
+    "..#cbbcccccdd#..",
+    "...#cbbccccd#...",
+    "...#ccbbccdd#...",
+    "...#ccdcbbdd#...",
+    "...#bcccddbb#...",
+    "..#bbcccccddd#..",
+    "..#bcccdcccdd#..",
+    "..#cccdcccdcd#..",
+    ".#bbccdccdddd#..",
+    "..#######ddd#...",
+    ".........###....",
   ],
   side: [
     ".....#######....",
-    "....#bbccccd#...",
-    "...#bbcccccdy#..",
-    "..#bbcccccdwy#..",
-    "..#bcccccddyc#..",
-    ".#bcccccdddcd#..",
-    ".#cccccdddccd#..",
-    "#cccccdddkkkr#..",
-    "#ccdddd#rrkk#...",
-    ".#ddd#cccddd#...",
-    "..##.##ccddd#...",
-    "......######....",
+    "....#bbccctt#...",
+    "....#bbccctt#...",
+    "....#ccbbccd#...",
+    "....#dccbbcd#...",
+    "....#dccdcbb#...",
+    "....#dccdcdd#...",
+    "....#cccccdd#...",
+    "....#bcccccdd#..",
+    "...#bbcccccdd#..",
+    "...#bcccddcdd#..",
+    "...#cccdccddd#..",
+    "...#ddd######...",
+    "....###.........",
   ],
   north: [
     "....########....",
-    "..##bbccccdd##..",
-    ".#bbcccccccccd#.",
-    ".#bcccyccccccd#.",
-    "#bbcccyyccdccdd#",
-    "#bcccdwyydccddd#",
-    "#cccdccwycddcdd#",
-    ".#ccdcccycddcd#.",
-    ".#cddccccccddd#.",
-    "..#ddcccccddd#..",
-    "...##dccddd##...",
-    ".....######.....",
+    "...#ttttcbbd#...",
+    "..#tttccbbccd#..",
+    "..#ccccbbccdd#..",
+    "...#ccbbccdd#...",
+    "...#cbbcccdd#...",
+    "...#bbccccdd#...",
+    "...#dcccccdd#...",
+    "..#bbcccccddd#..",
+    "..#bcccdcccdd#..",
+    "..#cccdcccdcd#..",
+    "..#bbcdccdddd#..",
+    "...#ccd######...",
+    "....###.........",
   ],
 };
 
@@ -169,13 +175,13 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     box("#", knee - 2, 21 - rise, 4, 6);
     box("#", ankle - 2, sole - 3, 4, 4);
     box("#", ankle - 2 + (side ? 1 : sign), sole - 1, 4, 2);
-    box(sign === 1 ? "r" : "k", ankle - 1, sole - 3, 2, 3);
-    box("k", ankle - 1 + (side ? 1 : sign), sole - 1, 2);
+    box(sign === 1 ? "s" : "t", ankle - 1, sole - 3, 2, 3);
+    box("t", ankle - 1 + (side ? 1 : sign), sole - 1, 2);
   }
 
   function arm(x: number, y: number) {
     box("#", x - 2, y - 4, 4, 6);
-    box("d", x - 1, y - 3, 2, 3);
+    box("t", x - 1, y - 3, 2, 3);
     box("s", x - 1, y, 2, 2);
     box("#", x - 1, y + 2, 2);
   }
@@ -184,14 +190,13 @@ function paint(g: CanvasRenderingContext2D, id: number, view: View, step: number
     arm(9 + sway, 21 - rise + Math.sign(swing));
     arm(23 + sway, 21 - rise - Math.sign(swing));
   }
-  stamp(cloak[view], 8 + sway, 13 - rise);
+  stamp(wrap[view], 8 + sway, 13 - rise);
   if (side) {
     const hand = 16 - swing;
     box("#", Math.min(14, hand - 1), 18 - rise, 4 + Math.abs(swing), 3);
     arm(hand, 21 - rise - Number(Math.abs(swing) === 3));
-    box("b", 14, 17 - rise, 3);
-    box("c", 14, 18 - rise, 3, 2);
-    box("y", hand - 1, 20 - rise, 2);
+    box("s", 14, 17 - rise, 3);
+    box("t", 14, 18 - rise, 3, 2);
   }
 
   const x = 9 + sway;
