@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough) and [river journeys](#beyond-the-last-bed). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed) and [route teaching](#the-same-tree-twice). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -348,6 +348,22 @@ At hour 2,247, the first-fire run had seven adoptions at three distinct sites. T
 All 106 tests passed. Chrome followed Dara from her stop back to departure and storage, then revisited her adoption and Pia's turn. The reopened world matched the full replay and all 1,725 incidents at 151.
 
 **Limit:** one carried portion and at most 40 cells of riverbank per trip. Temporary camps mark a place to rest; they do not guarantee a meal.
+
+#### The same tree twice
+
+**Verified · `f71abb5` · seed `1430` · rules `frontier-19` · save format `1`.** [Follow the two reports](TECHNICAL.md#teaching-a-river-route). The first 11,428 incidents matched the river-journey run through hour 1,023.
+
+| Hour | What the student knew |
+|---|---|
+| 1,024 | [Mara taught her parent Lio](docs/lio-1024.png) the route she walked on the journey that began at 57. Lio knew where to start. The tree was still missing from his sightings. |
+| 1,115–1,153 | Lio took his own portion from Low orchard, ate it at 1,134 and followed 28 bank cells to the wild pears at `(14, -10)`. He saw one portion. |
+| 1,357–1,552 | Ena taught Finn a different route to that tree. He set out at 1,507, followed 33 bank cells and [found it empty](docs/finn-1552.png). |
+
+Raising only Lio's thirst to 47 before the lesson sent him for water. On seed `1429`, four adults learned a route but none had set out on the strength of those directions by 2,247.
+
+All 108 tests passed. Chrome followed Lio's account back to Mara's departure, checked his sighting and revisited Finn's arrival. The reopened world matched the headless state and all 18,127 incidents at 1,552. The earlier `frontier-18` run still matched at 151.
+
+**Limit:** an adult can learn one route before a first expedition. Only a traveler who personally walked the route can teach it.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
