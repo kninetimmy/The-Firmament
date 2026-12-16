@@ -23,7 +23,8 @@ try
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
-            options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys);
+            options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
+            options.RouteTeaching);
         store?.Initialize(world.Observe(), mode);
     }
 

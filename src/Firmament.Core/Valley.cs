@@ -46,6 +46,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RiverTrip? Trip { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RouteLesson? Directions { get; init; }
+
     internal bool Dead => Goal.Action == World.Died;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -377,6 +377,7 @@ time {
   font-size: 12px;
 }
 #family,
+#directions,
 #provision,
 #timber,
 #camp-base {
@@ -390,6 +391,7 @@ time {
   flex-wrap: wrap;
 }
 #relations button,
+#directions button,
 #provision button,
 #timber button {
   font-size: 14px;

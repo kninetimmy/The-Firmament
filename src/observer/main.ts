@@ -98,6 +98,9 @@ function inspect({ world }: Frame, id: number) {
     "Ate stored food",
     "Reserved a stored share",
     "Tended fire",
+    "Taught a route",
+    "Learned a route",
+    "Checked a route",
     "Missed out",
     "Drank",
     "Rested",
@@ -132,6 +135,23 @@ function inspect({ world }: Frame, id: number) {
     element("base-residents").textContent = `Observer’s record · Base for ${names.join(", ")}`;
   }
   inspectBed(world, id);
+
+  const route = person.directions;
+  element("directions").hidden = !route;
+  if (route) {
+    const teacher = world.people[route.teacherId];
+    const seen = person.memory.some((m) => m.patchId === route.patchId);
+    element("reported-place").textContent =
+      `${teacher.name} described ${route.course.length} bank cells to fresh water near ` +
+      `${world.patches[route.patchId].name}. ${seen ? "Now seen in person." : "Fruit unconfirmed."}`;
+    const lesson = element("route-lesson");
+    lesson.textContent = `Learned · H${route.tick}`;
+    lesson.dataset.hour = String(route.tick);
+    const source = element("route-source");
+    source.textContent = `${teacher.name}’s journey · H${route.since}`;
+    source.dataset.hour = String(route.since);
+    source.dataset.relative = String(teacher.id);
+  }
 
   const { lead } = person;
   element("lead").hidden = !lead;

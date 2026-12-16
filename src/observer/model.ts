@@ -30,6 +30,7 @@ export type Person = {
   timberFrom?: Cell;
   provision?: { patchId: number; packedAt: number; storedAt: number | null; spoilsAt: number };
   trip?: {
+    guided?: boolean;
     since: number;
     course: Cell[];
     food: { patchId: number; packedAt: number; storedAt: number };
@@ -37,6 +38,7 @@ export type Person = {
     ateAt: number | null;
     endedAt: number | null;
   };
+  directions?: { teacherId: number; tick: number; since: number; patchId: number; course: Cell[] };
   name: string;
   home: Cell;
   at: Cell;
@@ -99,6 +101,7 @@ export function isPlanet(world: World) {
     "frontier-16",
     "frontier-17",
     "frontier-18",
+    "frontier-19",
   ].includes(world.rules);
 }
 
