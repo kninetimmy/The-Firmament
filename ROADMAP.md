@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home) and [the first fire](#the-last-bough). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough) and [river journeys](#beyond-the-last-bed). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -336,6 +336,18 @@ Raising only Kira's thirst from 28 to 46 at hour 39 sent her for water instead. 
 All 103 tests passed. Chrome followed the strike, both witnesses, Kira's first hour tending the flame and the cold ashes. The reopened world matched headless replay through all 605 incidents at hour 54. The [open-front shelters](docs/mara-mina.png) on `frontier-16` also matched replay through 9,772 incidents at 912.
 
 **Limit:** a single natural ignition. People can keep the flame alive locally. They cannot yet carry it elsewhere or start another.
+
+#### Beyond the last bed
+
+**Verified · `a8ca328` · seed `1429` · rules `frontier-18` · save format `1`.** [Trace the two journeys](TECHNICAL.md#river-journeys). Dara took the Hill pears stored at 69 out from under her roof at 91. She ate them at 102. At 114 she [rested on the north bank](docs/dara-114.png). At 116 she ate wild fruit there. With one portion left and water beside the bed, she adopted the camp at 117, sixteen steps from home.
+
+Pia took a meal south at 101, rested at four stone rings and turned back at 151. She had walked 35 bank cells without taking a base on that journey.
+
+At hour 2,247, the first-fire run had seven adoptions at three distinct sites. The same seed with provisions had sixteen adoptions at six sites. Of 26 expeditions, six ended in a claim for fruit and twenty turned back. The extra sites were still in the same dry region.
+
+All 106 tests passed. Chrome followed Dara from her stop back to departure and storage, then revisited her adoption and Pia's turn. The reopened world matched the full replay and all 1,725 incidents at 151.
+
+**Limit:** one carried portion and at most 40 cells of riverbank per trip. Temporary camps mark a place to rest; they do not guarantee a meal.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
