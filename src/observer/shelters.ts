@@ -1,9 +1,79 @@
-import { block, oval, stoneRing, surface } from "./art";
+import { block, oval, sapling, stoneRing, surface } from "./art";
 import { alive, type Corner, dependent, element, type ShelterPlot, type World } from "./model";
 
 const corners: Corner[] = ["NW", "NE", "SE", "SW"];
 
+export function treeCover(bed: ShelterPlot) {
+  const g = surface(32, 36);
+  const west = (bed.site.x + bed.site.y) % 2 === 0;
+  oval(g, "#47603966", 17, 26, 13, 6);
+  oval(g, "#c3a761", 15, 24, 11, 5);
+  oval(g, "#dfc27b", 14, 24, 9, 4);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sapling(west ? 0 : 1), west ? 0 : 14, 1, 18, 22);
+  return g.canvas;
+}
+
+// The ridge follows the high edge. Keep the cutaway on the south so faces
+// are legible in the same opening whichever way the beam runs.
+function roofedBed(bed: ShelterPlot) {
+  const g = surface(32, 36);
+  const ink = "#352e29";
+  const edge = bed.parts.find((part) => part.kind === "Beam")?.from;
+  if (!edge) throw new Error("Covered shelter has no beam.");
+  const lean = edge === "NW" || edge === "SW" ? -1 : 1;
+  const [dark, mid, sun, tip] = [
+    ["#384731", "#687933", "#a6ab46", "#e5d580"],
+    ["#594126", "#9a632e", "#cd933d", "#f6d27b"],
+    ["#314937", "#52754a", "#92aa59", "#e3d478"],
+  ][Math.abs(bed.site.x + bed.site.y + corners.indexOf(edge)) % 3];
+  oval(g, "#203b365e", 17, 26, 14, 7);
+  oval(g, "#97613b", 16, 27, 13, 5);
+  oval(g, "#d7a85e", 15, 28, 11, 4);
+  block(g, ink, 3, 11, 26, 18);
+  block(g, "#593929", 5, 17, 22, 11);
+  block(g, "#251f24", 7, 15, 18, 12);
+  block(g, "#694432", 8, 24, 16, 4);
+  for (const x of [4, 25]) {
+    block(g, "#95512b", x, 15, 3, 13);
+    block(g, "#e3a654", x, 17, 1, 10);
+    for (const y of [18, 25]) {
+      block(g, ink, x - 1, y, 5, 2);
+      block(g, "#f8cf78", x, y, 3);
+    }
+  }
+  block(g, ink, 5, 28, 22, 2);
+  block(g, "#b8763e", 6, 28, 19);
+  block(g, "#efbf73", 7, 28, 9);
+  block(g, "#8f6238", 11, 31, 8);
+  // Three overlapping courses of leafy boughs, lashed to a ridge pole.
+  for (let row = 2; row >= 0; row--) {
+    const y = 3 + row * 4;
+    const left = 5 - 2 * row + (2 - row) * lean;
+    const width = 22 + 4 * row;
+    block(g, ink, left, y, width, 5);
+    for (let j = 1; j < width - 1; j++) {
+      const x = left + j;
+      const end = (x * 7 + row * 3 + bed.site.x) & 3;
+      block(g, ink, x, y + 3, 1, 2 + (end >> 1));
+      block(g, dark, x, y, 1, 4 + (end >> 1));
+      if (end !== 0) block(g, mid, x, y, 1, 2 + end);
+      if (j < width - 5 && end !== 1) block(g, sun, x, y, 1, end === 2 ? 3 : 2);
+      if (j < width / 2 && end === 2) block(g, tip, x, y + 1);
+    }
+  }
+  const ridge = 4 + 2 * lean;
+  block(g, ink, ridge, 1, 24, 3);
+  block(g, "#cb8342", ridge + 1, 2, 22);
+  for (const x of [ridge + 3, ridge + 18]) {
+    block(g, ink, x, 0, 3, 5);
+    block(g, "#f4cb78", x + 1, 1, 1, 3);
+  }
+  return g.canvas;
+}
+
 export function drawBed(bed: ShelterPlot) {
+  if (bed.covered) return roofedBed(bed);
   const g = surface(28, 28);
   oval(g, "#24393866", 14, 17, 13, 9);
   oval(g, "#bb8954", 14, 16, 12, 8);
@@ -22,24 +92,11 @@ export function drawBed(bed: ShelterPlot) {
     } else block(g, "#ffda85", x - 1, y - 1, 3, 1);
   }
 
-  // Draw from the high edge down the slope, then expose the supporting beam.
   const beam = bed.parts.find((p) => p.kind === "Beam");
   if (beam) {
     g.save();
     g.translate(14, 14);
     g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
-    if (bed.covered) {
-      block(g, "#314735", -11, -8, 22, 17);
-      for (let row = 2; row >= 0; row--) {
-        const y = row * 5 - 8;
-        for (let x = -10; x < 10; x += 2) {
-          const offset = (x + 10 + row * 2) % 3;
-          block(g, "#334834", x, y, 2, 7 + offset);
-          block(g, row === 2 ? "#668042" : "#829344", x, y, 2, 6 + offset);
-          block(g, "#c1bd55", x, y, 1, 4 + offset);
-        }
-      }
-    }
     block(g, "#482f24", -11, -10, 22, 3);
     block(g, "#d38540", -10, -10, 19, 1);
     for (const x of [-9, 8]) block(g, "#f4d286", x, -11, 1, 5);
@@ -76,6 +133,27 @@ function inspectTimber(world: World, id: number) {
     cut.dataset.hour = String(last.tick);
     cut.textContent = `Last cut · H${last.tick}`;
   }
+}
+
+export function doorways(world: World) {
+  const seats = new Map<number, { offset: number; scale: number }>();
+  const roofs: ShelterPlot["site"][] = [];
+  function seat(bed: ShelterPlot) {
+    if (!bed.covered) return;
+    roofs.push(bed.site);
+    const inside = world.people.filter(
+      (p) => alive(p) && p.at.x === bed.site.x && p.at.y === bed.site.y,
+    );
+    inside.forEach((p, i) => {
+      const offset = inside.length === 1 ? 0 : (i / (inside.length - 1) - 0.5) * 9;
+      const scale = dependent(world, p) ? 0.46 : inside.length === 1 ? 0.7 : 0.55;
+      seats.set(p.id, { offset, scale });
+    });
+  }
+  world.shelters?.forEach(seat);
+  for (const camp of world.camps ?? [])
+    if (camp.shelter && world.tick - camp.lastUsed < camp.decayHours) seat(camp.shelter);
+  return { seats, roofs };
 }
 
 export function inspectBed(world: World, id: number) {
