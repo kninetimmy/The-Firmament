@@ -135,6 +135,12 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
             if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
+            // Spoilage belongs to the camp even if the gatherer has since left or died.
+            if (e.Kind == CampLoss)
+            {
+                world.RestoreCampStore(e, null, saved.Tick);
+                continue;
+            }
             if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
             if (e.MealPartnerId != null || e.Kind is Offer or WaitForShare or Gave or Received)
@@ -204,6 +210,8 @@ public sealed partial class World
                 lastWork[e.PersonId] = hour;
                 if (e.Kind == Learn) continue;
             }
+            else if (IsCampFoodEvent(e.Kind))
+                world.RestoreCampStore(e, bases[e.PersonId], saved.Tick);
             else if (UsesCamp(e.Kind) || e.Kind == Leave || e.CampSite != null)
             {
                 world.RestoreCampUse(e, goals[e.PersonId], bases);

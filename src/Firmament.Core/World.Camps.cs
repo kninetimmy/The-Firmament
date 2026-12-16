@@ -9,6 +9,9 @@ public record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, int Uses
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShelterPlot? Shelter { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampPortion? Store { get; init; }
+
     public bool IsRuin(int hour) => hour - LastUsed >= DecayHours;
 
     internal Camp Use(int hour) => this with { LastUsed = hour, Uses = Uses + 1 };
@@ -134,7 +137,8 @@ public sealed partial class World
             throw new InvalidDataException("Saved camps disagree with their history.");
         for (int i = 0; i < camps.Count; i++)
         {
-            if (!camps[i].Matches(saved.Camps![i]))
+            if (!camps[i].Matches(saved.Camps![i]) ||
+                camps[i].Store is { } portion && SpoiledAtCamp(camps[i], portion, saved.Tick))
                 throw new InvalidDataException("Saved camp or shelter disagrees with its history.");
         }
         foreach (var p in people)

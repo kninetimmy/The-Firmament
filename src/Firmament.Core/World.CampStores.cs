@@ -1,0 +1,115 @@
+namespace Firmament.Core;
+
+// The food belongs to the bed. Keep the contributor even after they move away.
+public record CampPortion(int GathererId, Provision Food);
+
+public sealed partial class World
+{
+    private const string StockedCamp = "Stocked camp";
+    private const string CampMeal = "Ate from camp";
+    private const string CampShare = "Reserved a camp share";
+    private const string CampLoss = "Camp food spoiled";
+
+    public static bool IsCampFoodEvent(string kind) =>
+        kind is StockedCamp or CampMeal or CampShare or CampLoss;
+
+    // Adoption requires fruit within reach. Picking and stowing it at that
+    // same bed costs one hour, after all ordinary meal claims resolve.
+    private bool CanStockCamp(Person p, List<int> packers)
+    {
+        if (p.Base is not { } home || p.At != home.Site || p.TimberFrom != null || p.Provision != null ||
+            p.Fatigue >= Tired || p.Goal.Action == Sleep || !Adult(p, tick) ||
+            !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
+            packers.Any(id => people[id].Base?.Site == home.Site)) return false;
+        var camp = camps.Single(c => c.Site == home.Site);
+        return camp.Store == null && camp.Shelter!.Covered;
+    }
+
+    private string Stocking(Camp camp, Provision food) =>
+        $"Spent an hour picking a spare portion at {patches[food.PatchId].Name} for the shared roof " +
+        $"at ({camp.Site.X}, {camp.Site.Y}). Any resident here can eat it before hour {food.SpoilsAt}.";
+
+    private Person StockCamp(Person p, CampBase home)
+    {
+        int index = camps.FindIndex(c => c.Site == home.Site);
+        var camp = camps[index];
+        var food = new Provision(home.PatchId, tick, tick);
+        camps[index] = camp.Use(tick) with { Store = new(p.Id, food) };
+        return SetGoal(p, StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
+    }
+
+    private string FromCamp(Camp camp, CampPortion portion, bool share) =>
+        $"Ate {(share ? "two thirds of " : "")}the portion {people[portion.GathererId].Name} left at camp " +
+        $"({camp.Site.X}, {camp.Site.Y}) at hour {portion.Food.PackedAt}.";
+
+    // Only a resident standing at the bed knows what is on the shelf.
+    // The first hungry resident in decision order takes it exactly once.
+    private Person? EatAtCamp(Person p)
+    {
+        if (p.Base is not { } home || p.At != home.Site) return null;
+        int index = camps.FindIndex(c => c.Site == home.Site);
+        var camp = camps[index];
+        if (camp.Store is not { } portion) return null;
+        camps[index] = camp.Use(tick) with { Store = null };
+        var (hunger, share, reserved) = DivideStoredMeal(p);
+        return SetGoal(p with { Hunger = hunger }, share ? CampShare : CampMeal,
+            $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
+            portion.Food.PatchId, home.Site);
+    }
+
+    private static bool SpoiledAtCamp(Camp camp, CampPortion portion, int hour) =>
+        !camp.Shelter!.Covered || hour >= portion.Food.SpoilsAt;
+
+    private string CampSpoilage(Camp camp, CampPortion portion)
+    {
+        string why = camp.Shelter!.Covered ? "The fruit was too old." : "The roof gave way.";
+        return $"{why} The portion {people[portion.GathererId].Name} stored at camp ({camp.Site.X}, {camp.Site.Y}) " +
+            $"at hour {portion.Food.PackedAt} spoiled uneaten.";
+    }
+
+    private void SpoilCampStores()
+    {
+        for (int i = 0; i < camps.Count; i++)
+        {
+            var camp = camps[i];
+            if (camp.Store is not { } portion || !SpoiledAtCamp(camp, portion, tick)) continue;
+            Record(people[portion.GathererId], CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
+            camps[i] = camp with { Store = null };
+        }
+    }
+
+    private void RestoreCampStore(Incident e, CampBase? home, int savedHour)
+    {
+        InvalidDataException Error() => new($"Invalid camp food record at hour {e.Tick}.");
+        if (rules != Frontier.CampStores || e.CampSite is not { } site || e.PatchId is not int patch ||
+            e != new Incident(e.Tick, e.PersonId, e.Kind, e.Detail, patch) { CampSite = site }) throw Error();
+        int index = camps.FindIndex(c => c.Site == site);
+        if (index < 0) throw Error();
+        var camp = camps[index];
+        var p = people[e.PersonId];
+        if (e.Kind == CampLoss)
+        {
+            if (camp.Store is not { } loss || loss.GathererId != p.Id || loss.Food.PatchId != patch ||
+                e.Tick > loss.Food.SpoilsAt || !SpoiledAtCamp(camp, loss, e.Tick) ||
+                e.Detail != CampSpoilage(camp, loss)) throw Error();
+            camps[index] = camp with { Store = null };
+            return;
+        }
+
+        if (home?.Site != site || home.Since >= e.Tick || camp.IsRuin(e.Tick) || !camp.Shelter!.Covered ||
+            !p.Memory.Any(m => m.PatchId == patch) || e.Tick == savedHour && p.At != site) throw Error();
+        if (e.Kind == StockedCamp)
+        {
+            var food = new Provision(patch, e.Tick, e.Tick);
+            if (camp.Store != null || !Adult(p, e.Tick) || home.PatchId != patch ||
+                e.Detail != Stocking(camp, food)) throw Error();
+            camps[index] = camp.Use(e.Tick) with { Store = new(p.Id, food) };
+            return;
+        }
+        if (camp.Store is not { } portion || portion.Food.PatchId != patch ||
+            portion.Food.PackedAt >= e.Tick || SpoiledAtCamp(camp, portion, e.Tick) ||
+            !e.Detail.StartsWith(FromCamp(camp, portion, e.Kind == CampShare), StringComparison.Ordinal))
+            throw Error();
+        camps[index] = camp.Use(e.Tick) with { Store = null };
+    }
+}

@@ -31,8 +31,8 @@ public sealed partial class World
         bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
-        bool embers = false)
-        : this(seed, regrowth, embers ? Frontier.Embers :
+        bool embers = false, bool campStores = false)
+        : this(seed, regrowth, campStores ? Frontier.CampStores : embers ? Frontier.Embers :
             routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
             firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
             foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
@@ -93,8 +93,9 @@ public sealed partial class World
         if (HasSharedCamps) DecayShelters(tick);
         if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
         if (Frontier.HasFoodStorage(rules)) SpoilFood();
+        if (rules == Frontier.CampStores) SpoilCampStores();
         AdvanceFire(tick);
-        if (rules == Frontier.Embers) CoolEmbers();
+        if (Frontier.HasEmbers(rules)) CoolEmbers();
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -167,7 +168,7 @@ public sealed partial class World
         if (previous.Goal.Action == TakeIn && previous.Goal.Since == tick) return (person, null);
         if (previous.Goal.Action is ToldRoute or HeardRoute && previous.Goal.Since == tick)
             return (person with { Fatigue = person.Fatigue + 1 }, null);
-        if (previous.Goal.Action is SavedShare or StoredShare && ChildOf(person.Id, tick) is { } child)
+        if (previous.Goal.Action is SavedShare or StoredShare or CampShare && ChildOf(person.Id, tick) is { } child)
             return (SetGoal(person, Feed, Feeding(child), previous.Goal.PatchId), null);
         if (previous.Goal.Action is Offer or WaitForShare && previous.Goal.MealPartnerId is int id &&
             !people[id].Dead)
@@ -182,6 +183,7 @@ public sealed partial class World
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
         {
             // A starving forager can eat within reach, but cannot start another trip.
+            if (rules == Frontier.CampStores && EatAtCamp(person) is { } fed) return (fed, null);
             if (person.Provision is { StoredAt: not null } meal && (person.At == person.Home || person.Hunger < 100))
                 return (RetrieveFood(person, meal), null);
             if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
@@ -193,7 +195,8 @@ public sealed partial class World
         if (person.Ember != null) return (BringEmber(person, person.Ember), null);
         if (fires.Count > 0 && TendFire(person) is { } tending) return (tending, null);
         if (Frontier.HasJourneys(rules) && Depart(person) is { } traveler) return (traveler, null);
-        if (Frontier.HasFoodStorage(rules) && CanPack(person))
+        if (Frontier.HasFoodStorage(rules) && CanPack(person) ||
+            rules == Frontier.CampStores && CanStockCamp(person, packers))
         {
             packers.Add(person.Id);
             return (person, null);
@@ -369,7 +372,7 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn or ToldRoute) &&
+            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn or ToldRoute or StockedCamp or CampMeal or CampShare) &&
             !(action is Sleep or "In care" && person.Goal.Reason != reason))
             return person;
         Record(person, action, reason, patchId, campSite);
