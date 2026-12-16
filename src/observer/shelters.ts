@@ -1,4 +1,4 @@
-import { block, oval, surface } from "./art";
+import { block, oval, stoneRing, surface } from "./art";
 import { type Corner, element, type ShelterPlot, type World } from "./model";
 
 const corners: Corner[] = ["NW", "NE", "SE", "SW"];
@@ -58,13 +58,26 @@ export function inspectBed(world: World, id: number) {
   const bed = world.shelters?.[id];
   element("shelter").hidden = !bed;
   if (!bed) return;
-  const { lesson } = world.people[id];
+  const { lesson, base } = world.people[id];
+  const camp = world.camps?.find((c) => c.site.x === base?.site.x && c.site.y === base.site.y);
+  element("camp-work").hidden = !camp?.shelter;
+  if (camp?.shelter) {
+    const { covered, parts } = camp.shelter;
+    const ruins = world.tick - camp.lastUsed >= camp.decayHours;
+    element("camp-art").replaceChildren(ruins ? stoneRing(true) : drawBed(camp.shelter));
+    element("camp-roof").textContent = ruins
+      ? "Stone ring"
+      : covered
+        ? "Shared roof"
+        : parts.length
+          ? "Shared frame"
+          : "Cleared bed";
+    showWork(world, camp.shelter, "camp");
+  }
   const state = bed.covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";
   element("bed-art").replaceChildren(drawBed(bed));
   element("bed-name").textContent = `${state} · Locate (${bed.site.x}, ${bed.site.y})`;
-  const forks = bed.forks.length ? `Tree forks: ${bed.forks.join(", ")}` : "No tree forks";
-  const stock = `${bed.branches} ${bed.branches === 1 ? "bough" : "boughs"} left`;
-  element("bed-stock").textContent = `${forks} · ${stock}${bed.gathered ? " · 1 gathered" : ""}`;
+  showWork(world, bed, "bed");
   const when = element("lesson-hour");
   when.hidden = !lesson;
   if (lesson) {
@@ -78,7 +91,13 @@ export function inspectBed(world: World, id: number) {
     delete when.dataset.hour;
     element("bed-lesson").textContent = "Has yet to learn how to support a roof.";
   }
+}
 
+function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {
+  const forks = bed.forks.length ? `Tree forks: ${bed.forks.join(", ")}` : "No tree forks";
+  const stock = `${bed.branches} ${bed.branches === 1 ? "bough" : "boughs"} left`;
+  element(`${prefix}-stock`).textContent =
+    `${forks} · ${stock}${bed.gathered ? " · 1 gathered" : ""}`;
   const rows = bed.parts.map(({ kind, from, to, builderId, tick }) => {
     const row = document.createElement("li");
     const label = document.createElement("b");
@@ -91,5 +110,5 @@ export function inspectBed(world: World, id: number) {
     row.append(label, world.people[builderId].name, hour);
     return row;
   });
-  element("bed-parts").replaceChildren(...rows);
+  element(`${prefix}-parts`).replaceChildren(...rows);
 }

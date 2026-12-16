@@ -36,7 +36,7 @@ public sealed partial class World
             foreach (var patch in saved.Patches.Skip(world.patches.Length))
             {
                 if (patch == null || !sites.Add(patch.Site) ||
-                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth) is not { } generated)
+                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth, world.HasRiverbanks) is not { } generated)
                     throw new InvalidDataException("Invalid wild fruit site.");
                 expected.Add(generated);
             }
@@ -94,6 +94,24 @@ public sealed partial class World
         int hour = 0;
         var lastWork = new int[world.people.Length];
         var bases = new CampBase?[world.people.Length];
+        // Check remembered roofs against the last sighting, even if the camp
+        // has since fallen down or somebody else finished the roof.
+        var sightings = new Queue<CampSight>(world.people.SelectMany(p => p.Sites ?? [])
+            .Where(s => s != null).OrderBy(s => s.Tick));
+        void StartHour(int next)
+        {
+            if (world.rules != Frontier.SharedCamps) return;
+            while (sightings.TryPeek(out var sight) && sight.Tick < next)
+            {
+                sightings.Dequeue();
+                var camp = world.camps.Find(c => c.Site == sight.Site);
+                if (camp == null || sight.Ruins != camp.IsRuin(sight.Tick) ||
+                    sight.Roofed != (!sight.Ruins && camp.Shelter?.Covered == true))
+                    throw new InvalidDataException($"Invalid shared bed sighting at hour {sight.Tick}.");
+            }
+            world.campWork.Clear();
+            world.DecayShelters(Math.Min(next, saved.Tick));
+        }
         foreach (var e in saved.Events)
         {
             if (e is null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
@@ -101,14 +119,18 @@ public sealed partial class World
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
                 throw new InvalidDataException($"Invalid history at or after hour {hour}.");
+            if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
-            if (e.Kind is Study or Learn or "Gathered wood" or "Set post" or "Raised beam" or "Laid roof")
+            if (e.Kind is Study or Learn || IsWork(e.Kind))
             {
-                world.RestoreShelterWork(e, lastWork[e.PersonId]);
+                if (e.CampSite is { } site && IsWork(e.Kind))
+                    world.RestoreCampWork(e, site, bases[e.PersonId], lastWork[e.PersonId]);
+                else
+                    world.RestoreShelterWork(e, lastWork[e.PersonId]);
                 lastWork[e.PersonId] = hour;
                 if (e.Kind == Learn) continue;
             }
-            if (UsesCamp(e.Kind) || e.Kind == Leave || e.CampSite != null)
+            else if (UsesCamp(e.Kind) || e.Kind == Leave || e.CampSite != null)
             {
                 world.RestoreCampUse(e, goals[e.PersonId], bases);
                 if (e.Kind == Leave) continue;
@@ -116,9 +138,11 @@ public sealed partial class World
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
                 (world.Wraps && e.Kind == "Saw water") ||
                 (world.CanWatch && e.Kind == "Watched") ||
-                (world.HasCamps && e.Kind is "Saw camp" or "Found ruins")) continue;
+                (world.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
+                (world.rules == Frontier.SharedCamps && e.Kind == "Saw roof")) continue;
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId);
         }
+        StartHour(saved.Tick + 1);
         world.CheckCamps(saved);
         if (!world.people.Select(p => p.Base).SequenceEqual(bases))
             throw new InvalidDataException("Saved bases disagree with the migration history.");

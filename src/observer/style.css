@@ -395,6 +395,11 @@ time {
 #base-residents {
   color: var(--muted);
 }
+#camp-section {
+  display: flex;
+  align-items: center;
+}
+#camp-section,
 #locate-bed {
   width: 100%;
   justify-content: start;
@@ -403,21 +408,28 @@ time {
   gap: 12px;
   font-size: 14px;
 }
+#camp-art,
 #bed-art {
   border-radius: 6px;
   background: #cbd3aa;
 }
+#camp-art canvas {
+  width: 64px;
+  display: block;
+}
 #bed-art canvas {
   width: 84px;
 }
-#bed-stock {
+#bed-stock,
+#camp-stock {
   display: block;
   color: var(--muted);
 }
-ul:where(#bed-parts) > li {
+ul:where(#bed-parts, #camp-parts) > li {
   padding: 0;
 }
-#shelter button[data-hour] {
+#shelter button[data-hour],
+#camp-work button[data-hour] {
   min-height: 26px;
   color: #315f54;
   text-decoration: underline;

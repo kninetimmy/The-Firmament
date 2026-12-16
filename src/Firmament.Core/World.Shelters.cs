@@ -24,6 +24,13 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         Supports(roof.From) && Supports(roof.To) &&
         Parts.Any(b => b.Kind == PartKind.Beam && b.From == roof.From && b.To == roof.To));
 
+    internal ShelterPlot Copy() => this with { Forks = [.. Forks], Parts = [.. Parts] };
+
+    internal bool Matches(ShelterPlot? other) =>
+        other?.Forks != null && other.Parts != null && other.Site == Site &&
+        other.Branches == Branches && other.Gathered == Gathered &&
+        other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
+
     internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour)
     {
         if (Covered || (!Gathered && Branches == 0)) return null;
@@ -34,9 +41,10 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         var to = Next(from);
         var kind = !Supports(from) || !Supports(to) ? PartKind.Post :
             Parts.Any(p => p.Kind == PartKind.Beam) ? PartKind.Roof : PartKind.Beam;
+        string place = Frontier.InVale(Site) ? "Tired at home." : $"At the shared bed ({Site.X}, {Site.Y}).";
         if (!Gathered)
             return (this with { Gathered = true, Branches = Branches - 1 }, "Gathered wood",
-                $"Tired at home. Gathered a fallen bough for a {kind.ToString().ToLowerInvariant()}. " +
+                $"{place} Gathered a fallen bough for a {kind.ToString().ToLowerInvariant()}. " +
                 $"{Branches - 1} left here. One hour of work raised fatigue by 2.");
 
         if (kind == PartKind.Post)
@@ -52,6 +60,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
             PartKind.Beam => ("Raised beam", $"Rested a branch across the supports at {from} and {to}."),
             _ => ("Laid roof", $"Leaned a leafy bough on the {from}–{to} beam. The bed is covered.")
         };
+        if (!Frontier.InVale(Site)) detail = $"{place} {detail}";
         if (Branches == 0 && !plot.Covered) detail += " No wood left here. The bed is still open.";
         return (plot, action, detail + " One hour of work raised fatigue by 2.");
     }
@@ -59,9 +68,9 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
 
 public sealed partial class World
 {
-    // Each founder works only at their own distinct home. Other people see
-    // the result after all decisions, including travel, have been made.
+    // Home plots are indexed by founder. A shared bed belongs to its camp.
     private readonly ShelterPlot[]? shelters;
+    private static bool IsWork(string kind) => kind is "Gathered wood" or "Set post" or "Raised beam" or "Laid roof";
     private const string Study = "Studied forks";
     private const string Learn = "Learned shelter";
     private const string Example = "Tired at home. A fallen limb caught between two tree forks holds leaves above the ground. I could copy that.";
@@ -78,8 +87,8 @@ public sealed partial class World
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail);
     }
 
-    private static string Demonstration(Person teacher) =>
-        $"Watched {teacher.Name} lean leafy branches on a supported beam at ({teacher.Home.X}, {teacher.Home.Y}). I could try that at home.";
+    private static string Demonstration(Person teacher, Cell site) =>
+        $"Watched {teacher.Name} lean leafy branches on a supported beam at ({site.X}, {site.Y}). I could try that at home.";
 
     private void WatchRoofing((Person Person, int? Claim)[] plans)
     {
@@ -90,10 +99,10 @@ public sealed partial class World
             {
                 var witness = plans[before.Id].Person;
                 if (witness.Lesson != null || witness.Goal.Action is "Resting" or "Rested" || UsesCamp(witness.Goal.Action) ||
-                    before.At.Distance(builder.Home) > 1 || witness.At.Distance(builder.Home) > 1) continue;
+                    before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };
-                Record(witness, Learn, Demonstration(builder), null);
+                Record(witness, Learn, Demonstration(builder, builder.At), null);
             }
         }
     }
@@ -104,7 +113,7 @@ public sealed partial class World
     {
         int id = e.PersonId;
         var lesson = people[id].Lesson;
-        if (shelters == null || e.Tick <= last || e.PatchId != null || lesson == null)
+        if (shelters == null || e.Tick <= last || e.PatchId != null || lesson == null || e.CampSite != null)
             throw new InvalidDataException($"Invalid shelter history at hour {e.Tick}.");
 
         var bed = shelters[id];
@@ -116,9 +125,12 @@ public sealed partial class World
                 {
                     if (bed.Forks.Length == 2 && e.Kind == Study && e.Detail == Example) return;
                 }
-                else if (teacher >= 0 && teacher < people.Length && teacher != id &&
-                    e.Kind == Learn && e.Detail == Demonstration(people[teacher]) &&
-                    shelters[teacher].Parts.Any(p => p.Kind == PartKind.Roof && p.Tick == e.Tick)) return;
+                else if (teacher >= 0 && teacher < people.Length && teacher != id && e.Kind == Learn)
+                {
+                    bool Watched(ShelterPlot plot) => plot.Parts.Any(p => p.Kind == PartKind.Roof &&
+                        p.BuilderId == teacher && p.Tick == e.Tick) && e.Detail == Demonstration(people[teacher], plot.Site);
+                    if (Watched(shelters[teacher]) || camps.Any(c => c.Shelter != null && Watched(c.Shelter))) return;
+                }
             }
             throw new InvalidDataException($"Invalid shelter lesson for {people[id].Name}.");
         }
@@ -138,11 +150,7 @@ public sealed partial class World
             if ((lastWork[id] > 0) != (person.Lesson != null))
                 throw new InvalidDataException($"Missing shelter history for {person.Name}.");
             if (shelters == null) continue;
-            var expected = shelters[id];
-            var actual = saved.Shelters![id];
-            if (actual?.Forks == null || actual.Parts == null || actual.Site != expected.Site ||
-                actual.Branches != expected.Branches || actual.Gathered != expected.Gathered ||
-                !actual.Forks.SequenceEqual(expected.Forks) || !actual.Parts.SequenceEqual(expected.Parts))
+            if (!shelters[id].Matches(saved.Shelters![id]))
                 throw new InvalidDataException($"Saved shelter disagrees with {person.Name}'s work.");
         }
     }

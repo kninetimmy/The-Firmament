@@ -1,0 +1,38 @@
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    // One pair of hands can work on the span in an hour. The first eligible
+    // resident in decision order reserves it; all decisions see the old bed.
+    private readonly Dictionary<int, ShelterPlot> campWork = [];
+
+    private Person? WorkAtCamp(Person person, int index)
+    {
+        if (person.Lesson == null || person.Fatigue >= 2 * Tired || person.Goal.Action == Sleep ||
+            campWork.ContainsKey(index) || camps[index].IsRuin(tick) ||
+            camps[index].Shelter?.Work(person.Id, tick) is not { } work) return null;
+        campWork.Add(index, work.After);
+        return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail, campSite: person.At);
+    }
+
+    private void DecayShelters(int hour)
+    {
+        for (int i = 0; i < camps.Count; i++)
+        {
+            var camp = camps[i];
+            if (camp.IsRuin(hour) && camp.Shelter is { } bed && (bed.Gathered || bed.Parts.Length > 0))
+                camps[i] = camp with { Shelter = bed with { Gathered = false, Parts = [] } };
+        }
+    }
+
+    private void RestoreCampWork(Incident e, Cell site, CampBase? camp, int last)
+    {
+        int index = camps.FindIndex(c => c.Site == site);
+        if (rules != Frontier.SharedCamps || camp?.Site != site || camp.Since >= e.Tick ||
+            last == 0 || last >= e.Tick || e.PatchId != null || index < 0 || camps[index].IsRuin(e.Tick) ||
+            camps[index].Shelter?.Work(e.PersonId, e.Tick) is not { } work ||
+            e.Kind != work.Action || e.Detail != work.Detail || !campWork.TryAdd(index, work.After))
+            throw new InvalidDataException($"Invalid shared shelter work at hour {e.Tick}.");
+        camps[index] = camps[index].Use(e.Tick) with { Shelter = work.After };
+    }
+}
