@@ -1,21 +1,43 @@
+using System.Text.Json;
+
 namespace Firmament.Core;
 
 public sealed partial class World
 {
-    // These rules have no external simulation inputs. Replay a separate world
-    // and check every incident, including ordering within the requested hour.
-    public static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation = default)
+    public static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation = default) =>
+        Replay(published, hour, cancellation).Observe();
+
+    private static World Replay(Snapshot published, int hour, CancellationToken cancellation)
     {
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0, published.Rules);
-        while (replay.tick < hour)
+        void Reach(int target)
         {
-            cancellation.ThrowIfCancellationRequested();
-            replay.Advance();
+            while (replay.tick < target)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (replay.rules == Frontier.Ages && replay.people.All(p => p.Dead))
+                    replay.AdvanceEmptyTo(target);
+                else replay.Advance();
+                if (replay.events.Count > published.Events.Length)
+                    throw new InvalidDataException("Incomplete recorded history.");
+            }
         }
-        if (!published.Events.TakeWhile(e => e.Tick <= hour).SequenceEqual(replay.events))
+        foreach (var age in published.NewAges ?? [])
+        {
+            if (age == null || age.RequestedAt < replay.tick || age.FoundedAt > published.Tick ||
+                (long)age.FoundedAt - age.RequestedAt != Interval)
+                throw new InvalidDataException("Invalid new age interval.");
+            if (age.FoundedAt > hour) break;
+            Reach(age.RequestedAt);
+            if (replay.BeginNewAge(replay.newAges.Count + 1) != null || replay.newAges[^1] != age)
+                throw new InvalidDataException($"Invalid founding at hour {age.FoundedAt}.");
+        }
+        Reach(hour);
+        if (!published.Events.TakeWhile(e => e != null && e.Tick <= hour).SequenceEqual(replay.events) ||
+            hour == published.Tick && published.Events.Length != replay.events.Count)
             throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
-        return replay.Observe();
+        return replay;
     }
 
     public static World Restore(Snapshot saved)
@@ -25,6 +47,20 @@ public sealed partial class World
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||
             saved.Patches[0] is null)
             throw new InvalidDataException("Invalid valley seed, hour or patch list.");
+
+        if ((saved.Rules == Frontier.Ages) != (saved.NewAges != null))
+            throw new InvalidDataException("New age journal does not match the rules.");
+        if (saved.NewAges != null)
+        {
+            // Verify the entire disposable fixture, including the founder identities,
+            // their local trails and stocks on both sides of each recorded input.
+            var replay = Replay(saved, saved.Tick, default);
+            var json = new JsonSerializerOptions { IgnoreReadOnlyProperties = true };
+            byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [] }, json);
+            if (!State(replay.Observe()).AsSpan().SequenceEqual(State(saved)))
+                throw new InvalidDataException("Checkpoint disagrees with the replayed ages.");
+            return replay;
+        }
 
         // Reconstruct the immutable geography and identities from the recorded rules.
         bool regrowth = saved.Patches[0].RegrowHours != 0;

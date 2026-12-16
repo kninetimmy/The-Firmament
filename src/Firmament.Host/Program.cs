@@ -24,7 +24,7 @@ try
             options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
-            options.RouteTeaching, options.Embers, options.CampStores);
+            options.RouteTeaching, options.Embers, options.CampStores, options.Ages);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -153,6 +153,19 @@ static async Task Run(Launch options, ValleyClock clock)
             return Results.Ok(new { tick = clock.Published.Tick });
         }
     }
+
+    if (clock.Published.Rules == Frontier.Ages)
+        app.MapPost("/api/ages/{age:int}/begin", (int age, HttpRequest request) =>
+        {
+            if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();
+            lock (gate)
+            {
+                if (app.Lifetime.ApplicationStopping.IsCancellationRequested) return Results.Conflict();
+                var reason = clock.BeginNewAge(age);
+                if (clock.Failure != null) return Results.Problem(clock.Failure);
+                return reason == null ? Results.NoContent() : Results.Conflict(reason);
+            }
+        });
 
     app.MapPost("/api/paused/{value:bool}", (bool value, HttpRequest request) =>
         ChangeClock(request, value ? ClockMode.Paused : ClockMode.Running));

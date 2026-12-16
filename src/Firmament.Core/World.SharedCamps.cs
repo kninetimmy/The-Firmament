@@ -10,7 +10,7 @@ public sealed partial class World
     {
         if (person.Lesson == null || person.Fatigue >= 2 * Tired || person.Goal.Action == Sleep ||
             campWork.ContainsKey(index) || camps[index].IsRuin(tick) ||
-            camps[index].Shelter?.Work(person.Id, tick) is not { } work) return null;
+            camps[index].Shelter?.Work(person.Id, tick, shared: true) is not { } work) return null;
         campWork.Add(index, work.After);
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail, campSite: person.At);
     }
@@ -30,7 +30,7 @@ public sealed partial class World
         int index = camps.FindIndex(c => c.Site == site);
         if (!HasSharedCamps || camp?.Site != site || camp.Since >= e.Tick ||
             last == 0 || last >= e.Tick || e.PatchId != null || index < 0 || camps[index].IsRuin(e.Tick) ||
-            camps[index].Shelter?.Work(e.PersonId, e.Tick) is not { } work ||
+            camps[index].Shelter?.Work(e.PersonId, e.Tick, shared: true) is not { } work ||
             e.Kind != work.Action || e.Detail != work.Detail || !campWork.TryAdd(index, work.After))
             throw new InvalidDataException($"Invalid shared shelter work at hour {e.Tick}.");
         camps[index] = camps[index].Use(e.Tick) with { Shelter = work.After };

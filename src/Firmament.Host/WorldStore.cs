@@ -63,6 +63,13 @@ public sealed class WorldStore : IDisposable
             INSERT INTO inputs VALUES (1, 0, $mode);
             INSERT INTO checkpoint VALUES (1, $world, X'', 0, 1);
             """, ("$mode", (int)mode), ("$world", Guid.NewGuid().ToString("D")));
+        if (start.Rules == Frontier.Ages)
+            Execute(transaction, """
+                CREATE TABLE age_checkpoints (
+                    hour INTEGER PRIMARY KEY, founded INTEGER NOT NULL, state BLOB NOT NULL,
+                    event_count INTEGER NOT NULL, input_id INTEGER NOT NULL
+                ) STRICT;
+                """);
         Commit(transaction, start);
     }
 
@@ -74,8 +81,22 @@ public sealed class WorldStore : IDisposable
 
     private void Commit(SqliteTransaction transaction, Snapshot next)
     {
-        if (next.Tick != hour + 1 || next.Events.Length < eventCount)
-            throw new InvalidOperationException("The checkpoint must follow the last committed hour.");
+        if (next.Events.Length < eventCount)
+            throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
+        if (next.Tick != hour + 1)
+        {
+            if (next.Rules != Frontier.Ages || next.NewAges?.LastOrDefault() is not { } age ||
+                age.RequestedAt != hour || age.FoundedAt != next.Tick || next.Tick <= hour)
+                throw new InvalidOperationException("The checkpoint must follow the last committed hour.");
+
+            // Retain the previous checkpoint and both journal cursors in the same
+            // transaction as the founding. History through the old hour stays put.
+            if (Execute(transaction, """
+                INSERT INTO age_checkpoints
+                SELECT $hour, $founded, state, event_count, input_id FROM checkpoint WHERE id = 1;
+                """, ("$hour", hour), ("$founded", next.Tick)) != 1)
+                throw new IOException("Could not archive the extinct age.");
+        }
         byte[] state = JsonSerializer.SerializeToUtf8Bytes(next with { Events = [] }, Json);
         byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events[eventCount..], Json);
         int written = Execute(transaction, """
@@ -134,22 +155,42 @@ public sealed class WorldStore : IDisposable
                 throw new InvalidDataException("Invalid checkpoint metadata.");
         }
 
+        var ages = state.NewAges ?? [];
+        if (state.Rules != Frontier.Ages && state.NewAges != null)
+            throw new InvalidDataException("Unexpected new age journal.");
+        if (state.Rules == Frontier.Ages)
+        {
+            command.CommandText = "SELECT hour, founded FROM age_checkpoints ORDER BY hour";
+            using var reader = command.ExecuteReader();
+            foreach (var age in ages)
+                if (age == null || !reader.Read() || reader.GetInt64(0) != age.RequestedAt ||
+                    reader.GetInt64(1) != age.FoundedAt)
+                    throw new InvalidDataException("Missing or inconsistent pre-founding checkpoint.");
+            if (reader.Read()) throw new InvalidDataException("Unexpected pre-founding checkpoint.");
+        }
+
         var history = new List<Incident>();
         command.CommandText = "SELECT hour, events FROM history ORDER BY hour";
         using (var reader = command.ExecuteReader())
         {
             int expected = 0;
+            int transition = 0;
             while (reader.Read())
             {
+                // One batch spans an empty interval, including any camp spoilage
+                // at its actual hour. All ordinary hours still require their own row.
+                int first = expected;
+                if (transition < ages.Length && ages[transition].RequestedAt == expected - 1)
+                    expected = ages[transition++].FoundedAt;
                 if (reader.GetInt64(0) != expected || expected > state.Tick)
                     throw new InvalidDataException($"Unexpected history at hour {expected}.");
                 var batch = JsonSerializer.Deserialize<Incident[]>((byte[])reader[1], Json);
-                if (batch is null || batch.Any(e => e is null || e.Tick != expected))
+                if (batch is null || batch.Any(e => e is null || e.Tick < first || e.Tick > expected))
                     throw new InvalidDataException($"Invalid incidents at hour {expected}.");
                 history.AddRange(batch);
                 expected++;
             }
-            if (expected - 1 != state.Tick || history.Count != count)
+            if (transition != ages.Length || expected - 1 != state.Tick || history.Count != count)
                 throw new InvalidDataException("Missing history at the checkpoint.");
         }
 
@@ -164,6 +205,7 @@ public sealed class WorldStore : IDisposable
                 long tick = reader.GetInt64(1);
                 long value = reader.GetInt64(2);
                 if (reader.GetInt64(0) != ++lastId || tick < lastHour || tick > state.Tick ||
+                    ages.Any(a => tick > a.RequestedAt && tick < a.FoundedAt) ||
                     (lastId == 1 && tick != 0) || value is < 0 or > 2)
                     throw new InvalidDataException($"Invalid clock input {lastId}.");
                 mode = (ClockMode)value;

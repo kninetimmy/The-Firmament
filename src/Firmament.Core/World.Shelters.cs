@@ -35,7 +35,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
-    internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour)
+    internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour, bool shared = false)
     {
         if (Covered || (!Gathered && Branches == 0)) return null;
 
@@ -45,7 +45,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         var to = Next(from);
         var kind = !Supports(from) || !Supports(to) ? PartKind.Post :
             Parts.Any(p => p.Kind == PartKind.Beam) ? PartKind.Roof : PartKind.Beam;
-        string place = Frontier.InVale(Site) ? "Tired at home." : $"At the shared bed ({Site.X}, {Site.Y}).";
+        string place = !shared ? "Tired at home." : $"At the shared bed ({Site.X}, {Site.Y}).";
         if (!Gathered)
             return (this with { Gathered = true, Branches = Branches - 1 }, "Gathered wood",
                 $"{place} Gathered a fallen bough for a {kind.ToString().ToLowerInvariant()}. " +
@@ -64,7 +64,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
             PartKind.Beam => ("Raised beam", $"Rested a branch across the supports at {from} and {to}."),
             _ => ("Laid roof", $"Leaned a leafy bough on the {from}–{to} beam. The bed is covered.")
         };
-        if (!Frontier.InVale(Site)) detail = $"{place} {detail}";
+        if (shared) detail = $"{place} {detail}";
         if (Branches == 0 && !plot.Covered) detail += " No wood left here. The bed is still open.";
         return (plot, action, detail + " One hour of work raised fatigue by 2.");
     }

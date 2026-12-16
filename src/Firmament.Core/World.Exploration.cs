@@ -65,6 +65,7 @@ public sealed partial class World
         // Only the four adjacent cells are visible. Nothing scores distant fruit.
         int DistanceToEdge(Cell c)
         {
+            if (!Frontier.InVale(person.Home)) return -c.Distance(person.Home, Wraps);
             // Compare local steps, not the jump in coordinates at the date line.
             int x = Wraps ? person.At.X + Frontier.Longitude(c.X - person.At.X) : c.X;
             return Math.Min(Math.Min(c.Y - 2, 14 - c.Y), person.Home.X < 13 ? x - 4 : 24 - x);

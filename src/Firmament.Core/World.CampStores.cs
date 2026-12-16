@@ -81,7 +81,7 @@ public sealed partial class World
     private void RestoreCampStore(Incident e, CampBase? home, int savedHour)
     {
         InvalidDataException Error() => new($"Invalid camp food record at hour {e.Tick}.");
-        if (rules != Frontier.CampStores || e.CampSite is not { } site || e.PatchId is not int patch ||
+        if (!Frontier.HasCampStores(rules) || e.CampSite is not { } site || e.PatchId is not int patch ||
             e != new Incident(e.Tick, e.PersonId, e.Kind, e.Detail, patch) { CampSite = site }) throw Error();
         int index = camps.FindIndex(c => c.Site == site);
         if (index < 0) throw Error();

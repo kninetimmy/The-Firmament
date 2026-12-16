@@ -55,6 +55,19 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     {
         if (Mode != ClockMode.Running || Failure != null) return;
         world.Advance();
+        Publish();
+    }
+
+    public string? BeginNewAge(int expectedAge)
+    {
+        if (Failure != null || Mode == ClockMode.Suspended) return "The clock is stopped.";
+        if (world.BeginNewAge(expectedAge) is { } reason) return reason;
+        Publish();
+        return Failure;
+    }
+
+    private void Publish()
+    {
         var next = world.Observe();
         if (Write(() => store?.Save(next))) Published = next;
     }

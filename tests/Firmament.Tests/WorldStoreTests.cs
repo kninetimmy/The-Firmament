@@ -144,6 +144,67 @@ public class WorldStoreTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(FileName));
     }
 
+    [Fact]
+    public void FoundingRollsBackAsOneUnitAndRetainsARecoverableCheckpoint()
+    {
+        var world = new World(1427, regrowth: false, ages: true);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Running);
+            var clock = new ValleyClock(world, store, ClockMode.Running);
+            while (clock.Published.Tick < 368 && clock.Failure == null) clock.Advance();
+            Assert.Null(clock.Failure);
+            clock.Set(ClockMode.Paused);
+        }
+        var before = world.Observe();
+        Edit("""
+            CREATE TRIGGER fail_age BEFORE UPDATE ON checkpoint
+            BEGIN SELECT RAISE(ABORT, 'founding refused'); END;
+            """);
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (loaded, mode) = store.Load();
+            var clock = new ValleyClock(loaded, store, mode);
+            Assert.Contains("founding refused", clock.BeginNewAge(1));
+            Assert.Equal(before.Tick, clock.Published.Tick);
+            Assert.Empty(clock.Published.NewAges!);
+        }
+        Edit("DROP TRIGGER fail_age");
+        Snapshot committed;
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (loaded, mode) = store.Load();
+            var clock = new ValleyClock(loaded, store, mode);
+            Assert.Equal(before.Tick, clock.Published.Tick);
+            Assert.Null(clock.BeginNewAge(1));
+            clock.Set(ClockMode.Running);
+            clock.Advance();
+            Assert.Null(clock.Failure);
+            committed = clock.Published;
+            Assert.Single(committed.NewAges!);
+        }
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (loaded, mode) = store.Load();
+            var clock = new ValleyClock(loaded, store, mode);
+            Assert.NotNull(clock.BeginNewAge(1));
+            Assert.Equal(JsonSerializer.Serialize(committed), JsonSerializer.Serialize(clock.Published));
+        }
+
+        // Exercise recovery on this disposable database, including the clock cursor.
+        Edit("""
+            UPDATE checkpoint SET (state, event_count, input_id) =
+                (SELECT state, event_count, input_id FROM age_checkpoints);
+            DELETE FROM inputs WHERE id > (SELECT input_id FROM checkpoint);
+            DELETE FROM history WHERE hour > (SELECT hour FROM age_checkpoints);
+            DELETE FROM age_checkpoints;
+            """);
+        using var recovered = new WorldStore(FileName, create: false);
+        var (original, paused) = recovered.Load();
+        Assert.Equal(ClockMode.Paused, paused);
+        Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(original.Observe()));
+    }
+
     private void Edit(string sql)
     {
         using var db = new SqliteConnection(new SqliteConnectionStringBuilder

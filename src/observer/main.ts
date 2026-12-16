@@ -45,7 +45,7 @@ function inspect({ world }: Frame, id: number) {
   const links = element("relations");
   links.replaceChildren();
   if (world.careHours) {
-    if (person.bornAt && person.bornAt > 0) {
+    if (person.parentId !== undefined && person.bornAt && person.bornAt > 0) {
       const birth = text("button", `Born · H${person.bornAt}`);
       birth.dataset.hour = String(person.bornAt);
       const meals = text("button", "Shared meals");
@@ -245,7 +245,8 @@ async function read(): Promise<Frame> {
 async function start() {
   let live = await read();
   let past: Frame | undefined;
-  let selected = 0;
+  let selected = live.world.newAges?.at(-1)?.firstId ?? 0;
+  const begin = element("begin-age") as HTMLButtonElement;
   const clock = element("clock") as HTMLButtonElement;
   const speed = element("speed") as HTMLSelectElement;
   const suspend = element("suspend") as HTMLButtonElement;
@@ -266,14 +267,34 @@ async function start() {
   show(!window.matchMedia("(max-width: 700px)").matches);
   const { update, follow, locate, stop } = await openMap(live, select);
 
+  if (selected) locate(live.world.people[selected].home);
+
   function render() {
     const next = past ?? live;
     const { world, paused } = next;
+    const { newAges, extinctAt } = world;
+    element("ages").hidden = !newAges;
+    if (newAges) {
+      const age = newAges.length + 1;
+      element("age-title").textContent =
+        extinctAt === undefined ? `Age ${age}` : `Age ${age} ended · H${extinctAt}`;
+      element("extinction").hidden = !!past || extinctAt === undefined;
+      const history = element("age-history");
+      history.replaceChildren();
+      const last = newAges.at(-1);
+      if (last) {
+        const end = text("button", `End of age ${age - 1} · H${last.extinctAt}`);
+        end.dataset.hour = String(last.extinctAt);
+        const start = text("button", `Founding · H${last.foundedAt}`);
+        start.dataset.hour = String(last.foundedAt);
+        history.append(end, start);
+      }
+    }
     const fire = element("first-fire");
     fire.hidden = !world.fire;
     if (world.fire)
       fire.textContent =
-        world.rules === "frontier-20" || world.rules === "frontier-21"
+        world.rules === "frontier-20" || world.rules === "frontier-21" || newAges
           ? "Fire journal"
           : world.tick < world.fire.outAt
             ? "First fire"
@@ -320,6 +341,8 @@ async function start() {
     (world, site) => {
       if (world.seed !== live.world.seed || world.rules !== live.world.rules)
         throw new Error("The world changed. Refresh the viewer.");
+      if (!world.people[selected])
+        selected = world.people.find((p) => p.goal.since === world.extinctAt)?.id ?? 0;
       past = { ...live, world, paused: true };
       inspector.scrollTop = 0;
       if (site) locate(site);
@@ -329,6 +352,11 @@ async function start() {
     },
   );
   back.onclick = () => {
+    const founded = live.world.newAges?.at(-1);
+    if (past && founded && past.world.tick < founded.foundedAt) {
+      selected = founded.firstId;
+      locate(live.world.people[selected].at);
+    }
     past = undefined;
     render();
   };
@@ -349,7 +377,7 @@ async function start() {
   };
   render();
   report(live.failure ?? "");
-  clock.disabled = speed.disabled = suspend.disabled = !!live.failure;
+  clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
   function cycle(step: number) {
     const count = (past ?? live).world.people.length;
     select((selected + count + step) % count);
@@ -373,24 +401,27 @@ async function start() {
   }
   let pending = poll();
   let generation = 0;
-  async function refresh(command?: "pause" | "pace" | "suspend") {
+  async function refresh(command?: "pause" | "pace" | "suspend" | "begin") {
     if (command && past) return;
     const editingPace = command === "pace" && document.activeElement === speed;
     const request = ++generation;
     clearTimeout(pending);
     try {
       if (command) {
-        clock.disabled = speed.disabled = suspend.disabled = true;
+        clock.disabled = speed.disabled = suspend.disabled = begin.disabled = true;
         const url = {
           pause: `/api/paused/${!live.paused}`,
           pace: `/api/pace/${speed.value}`,
           suspend: "/api/suspend",
+          begin: `/api/ages/${(live.world.newAges?.length ?? 0) + 1}/begin`,
         }[command];
         const response = await fetch(url, {
           method: "POST",
           headers: { "X-Observer": "clock" },
         });
-        if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
+        if (command === "begin" && response.status === 409)
+          element("age-error").textContent = await response.json();
+        else if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
         if (command === "suspend" && live.saveName) {
           const { tick } = await response.json();
           generation++;
@@ -416,6 +447,13 @@ async function start() {
         next.secondsPerDay !== live.secondsPerDay ||
         next.failure !== live.failure
       ) {
+        const founding = next.world.newAges?.at(-1);
+        if (!past && founding && founding.foundedAt > live.world.tick) {
+          element("age-error").textContent = "";
+          selected = founding.firstId;
+          locate(next.world.people[selected].home);
+          inspector.scrollTop = 0;
+        }
         live = next;
         if (past) returnLabel();
         else render();
@@ -426,7 +464,7 @@ async function start() {
     } finally {
       if (request === generation) {
         if (command === "pace") speed.value = String(live.secondsPerDay);
-        clock.disabled = speed.disabled = suspend.disabled = !!live.failure;
+        clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
         if (editingPace && document.activeElement === document.body) speed.focus();
         pending = poll();
       }
@@ -435,6 +473,7 @@ async function start() {
   clock.onclick = () => refresh("pause");
   speed.onchange = () => refresh("pace");
   suspend.onclick = () => refresh("suspend");
+  begin.onclick = () => refresh("begin");
 }
 
 start().catch((error) => report(`Cannot open the valley: ${error}`));

@@ -73,6 +73,14 @@ export type Hearth = {
 export type World = {
   rules: string;
   hoursPerYear?: number;
+  extinctAt?: number;
+  newAges?: {
+    extinctAt: number;
+    requestedAt: number;
+    foundedAt: number;
+    bank: Cell;
+    firstId: number;
+  }[];
   careHours?: number;
   season?: "Spring" | "Summer" | "Autumn" | "Winter";
   seed: number;
@@ -118,6 +126,7 @@ export function isPlanet(world: World) {
     "frontier-19",
     "frontier-20",
     "frontier-21",
+    "frontier-22",
   ].includes(world.rules);
 }
 

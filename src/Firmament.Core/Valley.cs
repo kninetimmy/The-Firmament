@@ -96,6 +96,13 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     Person[] People, Incident[] Events)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NewAge[]? NewAges { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ExtinctAt => Rules == Frontier.Ages && People.All(p => p.Dead)
+        ? People.Max(p => p.Goal.Since) : null;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? HoursPerYear => Frontier.HasLifetimes(Rules) ? Frontier.HoursPerYear : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -228,7 +235,7 @@ internal static class Valley
 
     // West-bank foragers know the crossing. East-bank foragers stay on their side.
     internal static bool Familiar(Cell home, Cell cell) =>
-        cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
+        Frontier.InVale(home) && cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
     internal static Cell[] Neighbors(Cell cell, bool wraps = false) =>
     [
