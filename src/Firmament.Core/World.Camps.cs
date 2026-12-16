@@ -24,7 +24,7 @@ public sealed partial class World
         string reason = $"Tired after eating far from home. {work} at ({site.X}, {site.Y}). " +
             $"Spent an hour here and recovered {rest} fatigue.";
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
-        if (rules == Frontier.Migration && person.Goal.PatchId is int patch)
+        if (CanMigrate && person.Goal.PatchId is int patch)
             return ChooseBase(camper, patch, reason);
         return SetGoal(camper, "Camped", reason, campSite: site);
     }

@@ -18,12 +18,15 @@ public sealed partial class World
 
     private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
     private bool Wraps => Frontier.IsPlanet(rules);
+    private bool HasRiverbanks => rules == Frontier.Riverbanks;
+    private bool CanMigrate => rules == Frontier.Migration || HasRiverbanks;
     private bool CanWatch => rules == Frontier.Watching || HasCamps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
-        bool seasons = false, bool shelters = false, bool planet = false, bool migration = false)
-        : this(seed, regrowth, migration ? Frontier.Migration : planet ? Frontier.Planet :
+        bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
+        bool riverbanks = false)
+        : this(seed, regrowth, riverbanks ? Frontier.Riverbanks : migration ? Frontier.Migration : planet ? Frontier.Planet :
             shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {

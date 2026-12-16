@@ -155,6 +155,36 @@ foreach ($rules in '--planet', '--migration') {
 }
 ```
 
+### The dry bank
+
+`--riverbanks` selects `frontier-8`. Hot badlands and scrub touching a river, spring or lake along an edge get the marsh chance of wild pears (14 in 256). The ground stays hot. Salt water does not help. The same seeded draw still decides whether a tree grows, and only a forager's sight reveals it.
+
+Compare [one year](ROADMAP.md#the-dry-bank) per seed. Count distinct wild trees seen within picking distance, meals actually eaten from them, sites ever cleared and decisions to adopt a base (including returns).
+
+```powershell
+dotnet test --no-build --filter-class '*RiverbankTests'
+foreach ($seed in 1419..1434) {
+    foreach ($rules in '--migration', '--riverbanks') {
+        $run = dotnet run --project src/Firmament.Host --no-build -- $rules --seed $seed --ticks 672 | ConvertFrom-Json
+        $wild = @($run.patches | Where-Object name -like 'Wild pears*')
+        [pscustomobject]@{
+            Seed = $seed; Rules = $run.rules; Trees = $wild.Count
+            Meals = @($run.events | Where-Object { $_.kind -eq 'Ate' -and $_.patchId -in $wild.id }).Count
+            Camps = $run.camps.Count
+            Adoptions = @($run.events | Where-Object kind -eq 'Adopted camp').Count
+        }
+    }
+}
+```
+
+| Seed | Trees | Meals | Camps | Adoptions |
+|---|---:|---:|---:|---:|
+| 1425 | 1 → 2 | 5 → 17 | 2 → 3 | 1 → 5 |
+| 1426 | 0 → 1 | 0 → 1 | 0 → 0 | 0 → 0 |
+| 1429 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 1430 | 4 → 4 | 26 → 26 | 4 → 4 | 7 → 7 |
+| All 16 seeds | 27 → 33 | 184 → 218 | 31 → 34 | 31 → 41 |
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

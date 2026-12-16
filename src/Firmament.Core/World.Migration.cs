@@ -74,7 +74,7 @@ public sealed partial class World
     private void RestoreMigration(Incident e, Cell site, CampBase?[] bases)
     {
         var person = people[e.PersonId];
-        if (rules != Frontier.Migration || e.PatchId is not int patch ||
+        if (!CanMigrate || e.PatchId is not int patch ||
             !person.Memory.Any(s => s.PatchId == patch))
             throw new InvalidDataException($"Invalid migration at hour {e.Tick}.");
 

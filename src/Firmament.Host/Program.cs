@@ -21,7 +21,7 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
-            options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration);
+            options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration, options.Riverbanks);
         store?.Initialize(world.Observe(), mode);
     }
 

@@ -196,6 +196,12 @@ Ivo passed up another camp at 613 because no known fresh water was close enough.
 
 All 68 tests passed. A checkpoint reopened at 592 preserved Una's outdated sighting. Chrome revisited the camp decisions at 545, 579, 592 and 595. The live state and all 5,973 incidents at 611 matched headless replay.
 
+#### The dry bank
+
+**Seeds `1419`–`1434` · rules `frontier-8` · save format `1`.** [Compare the banks](TECHNICAL.md#the-dry-bank). Through hour 672, the sixteen groups found 33 wild trees instead of 27, ate 218 wild meals instead of 184 and cleared 34 distinct camps instead of 31. Five histories changed.
+
+On `1425` Dina drank beside a tree at hour 232, ate at 233 and adopted the bank at `(17, 20)` at 234. On `1426` Zev reached across the valley boundary for a pear at 245. He was still standing inside the valley, so he walked home. On `1429` the springs remained good for drinking and nobody found a wild pear.
+
 **Next unfinished gate:** show people returning to a shared place because of work done there. Foragers can share a base today, but they still build roofs only at their original homes.
 
 **Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.

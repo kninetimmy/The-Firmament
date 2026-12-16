@@ -61,7 +61,7 @@ export type Frame = {
 };
 
 export function isPlanet(world: World) {
-  return world.rules === "frontier-6" || world.rules === "frontier-7";
+  return ["frontier-6", "frontier-7", "frontier-8"].includes(world.rules);
 }
 
 export function residents(world: World, site: Cell) {

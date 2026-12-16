@@ -36,7 +36,7 @@ public sealed partial class World
             foreach (var patch in saved.Patches.Skip(world.patches.Length))
             {
                 if (patch == null || !sites.Add(patch.Site) ||
-                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth) is not { } generated)
+                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth, world.HasRiverbanks) is not { } generated)
                     throw new InvalidDataException("Invalid wild fruit site.");
                 expected.Add(generated);
             }

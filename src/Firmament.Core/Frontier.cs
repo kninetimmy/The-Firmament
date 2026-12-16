@@ -13,7 +13,8 @@ public sealed class Frontier
     public const string Shelters = "frontier-5";
     public const string Planet = "frontier-6";
     public const string Migration = "frontier-7";
-    public static bool IsPlanet(string rules) => rules is Planet or Migration;
+    public const string Riverbanks = "frontier-8";
+    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks;
     public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
 
     internal static Season? SeasonAt(string rules, int hour) =>
@@ -151,10 +152,13 @@ public sealed class Frontier
         return new(site, forks, 2 + Sample(site.X, site.Y, 8) % 3, false, []);
     }
 
-    internal Patch? WildFruit(Cell site, int id, bool regrowth)
+    internal Patch? WildFruit(Cell site, int id, bool regrowth, bool riverbanks)
     {
         if (!Contains(site, Wraps) || InVale(site)) return null;
         char biome = Terrain(site);
+        // A wet root zone changes fruit odds, not the heat of the walk.
+        if (riverbanks && biome is 'd' or 's' && Shore(site) is { } shore && Fresh(shore.Code))
+            biome = 'm';
         int abundance = biome switch
         {
             'f' => 24,
