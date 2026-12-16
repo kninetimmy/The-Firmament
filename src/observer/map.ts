@@ -3,7 +3,15 @@ import { food, landscape, margin, stoneRing, tile } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { openGroups } from "./groups";
-import { type Camp, type Cell, element, type Frame, isPlanet, residents } from "./model";
+import {
+  type Camp,
+  type Cell,
+  element,
+  type Frame,
+  isPlanet,
+  residents,
+  type ShelterPlot,
+} from "./model";
 import { drawBed } from "./shelters";
 
 function sprite(canvas: HTMLCanvasElement) {
@@ -94,7 +102,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const history = document.createElement("span");
     button.append(heading, origin, history);
     element("camp-list").append(button);
-    return { shapes, heading, history, button };
+    return { shapes, heading, history, button, stages: new Map<number, Sprite>() };
   }
 
   const groves = scene.addChild(new Container());
@@ -133,6 +141,17 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     return frame.world.people.filter((p) => p.at.x === at.x && p.at.y === at.y);
   }
 
+  // Journal jumps can revisit a frame before the beam or roof went up.
+  function drawStage(bed: ShelterPlot, stages: Map<number, Sprite>) {
+    const stage = bed.parts.length * 2 + Number(bed.gathered);
+    for (const [key, shape] of stages) shape.visible = key === stage;
+    if (!stage || stages.has(stage)) return;
+    const shape = sites.addChild(sprite(drawBed(bed)));
+    shape.anchor.set(0.5);
+    shape.position.set(center(bed.site.x), center(bed.site.y));
+    stages.set(stage, shape);
+  }
+
   function update(next: Frame, id: number) {
     selected = id;
     if (next.world.tick !== frame.world.tick) {
@@ -149,18 +168,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
-    // Work alternates gathering and placing. Cache each visible stage so
-    // journal jumps can show the same site before the beam or roof went up.
     frame.world.shelters?.forEach((bed, i) => {
       const stages = beds?.[i];
-      if (!stages) return;
-      const stage = bed.parts.length * 2 + Number(bed.gathered);
-      for (const [key, shape] of stages) shape.visible = key === stage;
-      if (!stage || stages.has(stage)) return;
-      const shape = sites.addChild(sprite(drawBed(bed)));
-      shape.anchor.set(0.5);
-      shape.position.set(center(bed.site.x), center(bed.site.y));
-      stages.set(stage, shape);
+      if (stages) drawStage(bed, stages);
     });
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
@@ -169,18 +179,26 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     for (const record of records.slice(campCount)) {
       record.button.hidden = true;
       for (const sprite of record.shapes) sprite.visible = false;
+      for (const sprite of record.stages.values()) sprite.visible = false;
     }
     frame.world.camps?.forEach((camp, i) => {
       const { site, lastUsed, uses, decayHours } = camp;
       records[i] ??= addCamp(camp);
-      const { shapes, heading, history, button } = records[i];
+      const { shapes, heading, history, button, stages } = records[i];
+      if (camp.shelter) drawStage(camp.shelter, stages);
       button.hidden = false;
       const ruins = frame.world.tick - lastUsed >= decayHours;
       shapes[0].visible = !ruins;
       shapes[1].visible = ruins;
       button.classList.toggle("ruin", ruins);
       const based = residents(frame.world, site);
-      const kind = ruins ? "Stone ring" : based.length ? "Base" : "Camp";
+      const kind = ruins
+        ? "Stone ring"
+        : camp.shelter?.covered
+          ? "Roofed camp"
+          : based.length
+            ? "Base"
+            : "Camp";
       heading.textContent = `${kind} (${site.x}, ${site.y}) · Locate`;
       const known = frame.world.people.filter((p) =>
         p.sites?.some((s) => s.site.x === site.x && s.site.y === site.y),
@@ -381,7 +399,9 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
     if (planet) {
       frame.world.camps?.forEach((camp, i) => {
-        for (const shape of records[i].shapes) shape.x = near(center(camp.site.x));
+        const x = near(center(camp.site.x));
+        for (const shape of records[i].shapes) shape.x = x;
+        for (const shape of records[i].stages.values()) shape.x = x;
       });
     }
     const positions = frame.world.people.map((p) => {

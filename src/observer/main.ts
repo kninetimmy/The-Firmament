@@ -71,10 +71,10 @@ function inspect({ world }: Frame, id: number) {
   });
   element("memory").replaceChildren(...memories);
 
-  const sites = (person.sites ?? []).map(({ site, tick, ruins }) => {
+  const sites = (person.sites ?? []).map(({ site, tick, ruins, roofed }) => {
     const row = document.createElement("li");
     row.append(
-      text("b", ruins ? "Stone ring" : "Sleeping place"),
+      text("b", ruins ? "Stone ring" : roofed ? "Roofed bed" : "Sleeping place"),
       text("span", `(${site.x}, ${site.y})`),
       text("time", `H${tick}`),
     );

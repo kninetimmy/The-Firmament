@@ -1,13 +1,27 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 // The observer keeps the founding record. Even a fresh sighting conveys
 // neither the builder's identity nor a route to any other site.
 public record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, int Uses, int DecayHours)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ShelterPlot? Shelter { get; init; }
+
     public bool IsRuin(int hour) => hour - LastUsed >= DecayHours;
+
+    internal Camp Use(int hour) => this with { LastUsed = hour, Uses = Uses + 1 };
+
+    internal bool Matches(Camp? other) => other != null && this == other with { Shelter = Shelter } &&
+        (Shelter?.Matches(other.Shelter) ?? other.Shelter == null);
 }
 
-public record CampSight(Cell Site, int Tick, bool Ruins);
+public record CampSight(Cell Site, int Tick, bool Ruins)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Roofed { get; init; }
+}
 
 public sealed partial class World
 {
@@ -19,8 +33,10 @@ public sealed partial class World
         var site = person.At;
         var camp = camps.Find(c => c.Site == site);
         bool cleared = camp != null && !camp.IsRuin(tick);
-        string work = cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
-        int rest = cleared ? 8 : 4;
+        bool roofed = camp?.Shelter?.Covered == true;
+        string work = roofed ? "Reused the roofed bed" :
+            cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
+        int rest = roofed ? 12 : cleared ? 8 : 4;
         string reason = $"Tired after eating far from home. {work} at ({site.X}, {site.Y}). " +
             $"Spent an hour here and recovered {rest} fatigue.";
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
@@ -40,15 +56,21 @@ public sealed partial class World
                 'd' or 's' => 120,
                 _ => 72
             };
-            camps.Add(new(site, personId, hour, hour, 1, decay));
+            camps.Add(new(site, personId, hour, hour, 1, decay)
+            {
+                Shelter = rules == Frontier.SharedCamps ? frontier.Bed(site) : null
+            });
             return;
         }
-        var camp = camps[index];
-        camps[index] = camp with { LastUsed = hour, Uses = camp.Uses + 1 };
+        camps[index] = camps[index].Use(hour);
     }
 
     private void VisitCamps()
     {
+        foreach (var (index, bed) in campWork)
+            camps[index] = camps[index].Use(tick) with { Shelter = bed };
+        campWork.Clear();
+
         // Commit in person order. Two sleepers on the same ground leave one ring.
         foreach (var p in people)
             if (UsesCamp(p.Goal.Action) && p.Goal.Since == tick)
@@ -72,7 +94,10 @@ public sealed partial class World
                         else
                             Record(p, "Saw camp", $"A sleeping place edged with stones at {place}.", null);
                     }
-                    (memories ??= []).Add(new(camp.Site, tick, ruins));
+                    bool roofed = camp.Shelter?.Covered == true;
+                    if (roofed && old?.Roofed != true)
+                        Record(p, "Saw roof", $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
+                    (memories ??= []).Add(new(camp.Site, tick, ruins) { Roofed = roofed });
                 }
                 else if (old != null && tick - old.Tick < RememberCampHours)
                     (memories ??= []).Add(old);
@@ -101,9 +126,13 @@ public sealed partial class World
 
     private void CheckCamps(Snapshot saved)
     {
-        if (HasCamps != (saved.Camps != null) ||
-            (saved.Camps != null && !camps.SequenceEqual(saved.Camps)))
+        if (HasCamps != (saved.Camps != null) || (saved.Camps != null && camps.Count != saved.Camps.Length))
             throw new InvalidDataException("Saved camps disagree with their history.");
+        for (int i = 0; i < camps.Count; i++)
+        {
+            if (!camps[i].Matches(saved.Camps![i]))
+                throw new InvalidDataException("Saved camp or shelter disagrees with its history.");
+        }
         foreach (var p in people)
         {
             if (p.Sites == null) continue;
@@ -111,7 +140,7 @@ public sealed partial class World
             if (p.Sites.Length == 0) throw new InvalidDataException($"Empty list of camp sightings for {p.Name}.");
             foreach (var sight in p.Sites)
             {
-                if (sight == null || !seen.Add(sight.Site) ||
+                if (sight == null || !seen.Add(sight.Site) || (sight.Roofed && rules != Frontier.SharedCamps) ||
                     camps.Find(c => c.Site == sight.Site) is not { } camp ||
                     sight.Tick < camp.Founded || saved.Tick - sight.Tick is < 0 or >= RememberCampHours ||
                     p.Trail?.Any(c => c.Distance(sight.Site, Wraps) <= 1) != true ||

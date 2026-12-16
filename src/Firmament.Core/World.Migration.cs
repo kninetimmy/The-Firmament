@@ -36,13 +36,17 @@ public sealed partial class World
 
     private Person ReconsiderCamp(Person person, CampBase camp)
     {
-        // Stock can change while the forager is away. Only their own sight
-        // of the empty tree or the ruined bed can break the commitment.
-        bool empty = person.Memory.Any(s => s.PatchId == camp.PatchId && s.Tick == tick && s.Portions == 0);
-        bool ruined = person.Sites?.Any(s => s.Site == camp.Site && s.Ruins) == true;
-        if (!empty && !ruined) return person;
+        var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
+        var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
+        bool empty = food.Portions == 0 && (food.Tick == tick || rules == Frontier.SharedCamps);
+        bool ruined = sight?.Ruins == true;
+        if (rules == Frontier.SharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
+            ruined = camps.Single(c => c.Site == camp.Site).IsRuin(tick);
+        if (!ruined && (!empty || sight?.Roofed == true)) return person;
 
         string why = empty ? $"Found {patches[camp.PatchId].Name} empty." : "Only the stone ring remains.";
+        if (rules == Frontier.SharedCamps && ruined) why = "Only the stone ring remains.";
+        else if (empty && food.Tick < tick) why = $"I last saw {patches[camp.PatchId].Name} empty and remember no roof.";
         Record(person, Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
             "I'll return to my old home for rest.", camp.PatchId, camp.Site);
         return person with { Base = null };
@@ -51,20 +55,32 @@ public sealed partial class World
     private Person ReturnToCamp(Person person, CampBase camp)
     {
         var site = camp.Site;
+        var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
+        bool forRoof = rules == Frontier.SharedCamps && food.Portions == 0;
         if (person.At != site)
         {
             var walk = Valley.Route(terrain, person, site, 0, Wraps)
                 ?? throw new InvalidOperationException($"No known route to {person.Name}'s camp.");
-            return SetGoal(person with { At = walk.Step }, "Returning to camp",
-                $"Heading back to ({site.X}, {site.Y}), {Steps(walk.Distance)} along my trail. " +
-                $"I remember fruit at {patches[camp.PatchId].Name} and water nearby.", camp.PatchId);
+            string why = forRoof ? $"I last saw the tree empty at hour {food.Tick}. I'm going back for the roof." :
+                $"I remember fruit at {patches[camp.PatchId].Name} and water nearby.";
+            return SetGoal(person with { At = walk.Step }, forRoof ? "Returning to the roof" : "Returning to camp",
+                $"Heading back to ({site.X}, {site.Y}), {Steps(walk.Distance)} along my trail. {why}", camp.PatchId);
         }
 
+        int index = camps.FindIndex(c => c.Site == site);
+        if (rules == Frontier.SharedCamps && WorkAtCamp(person, index) is { } working) return working;
         if (person.Fatigue < Tired && person.Goal.Action != Sleep)
-            return SetGoal(person, "At camp", $"Staying near {patches[camp.PatchId].Name} and fresh water.");
+            return forRoof ? SetGoal(person, "Under the roof", "The tree was empty. The roof is still here.") :
+                SetGoal(person, "At camp", $"Staying near {patches[camp.PatchId].Name} and fresh water.");
 
-        int fatigue = Math.Max(0, person.Fatigue - 9);
+        bool covered = camps[index].Shelter?.Covered == true;
+        int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
+        if (covered)
+            return fatigue == 0
+                ? SetGoal(rested, "Rested", "Woke under the shared roof with no fatigue.")
+                : SetGoal(rested, Sleep, $"Under the shared roof at ({site.X}, {site.Y}). Recovering twelve fatigue per hour.",
+                    camp.PatchId, site);
         return fatigue == 0
             ? SetGoal(rested, "Rested", "Woke at the cleared bed with no fatigue.")
             : SetGoal(rested, Sleep, $"Sleeping on the cleared ground at ({site.X}, {site.Y}). " +

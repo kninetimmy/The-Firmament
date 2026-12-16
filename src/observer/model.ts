@@ -16,6 +16,7 @@ export type ShelterPlot = {
 };
 export type Camp = {
   site: Cell;
+  shelter?: ShelterPlot;
   builderId: number;
   founded: number;
   lastUsed: number;
@@ -37,7 +38,7 @@ export type Person = {
   parentId?: number;
   base?: { site: Cell; patchId: number; since: number };
   lesson?: { tick: number; teacherId: number | null };
-  sites?: { site: Cell; tick: number; ruins: boolean }[];
+  sites?: { site: Cell; tick: number; ruins: boolean; roofed?: boolean }[];
 };
 export type World = {
   rules: string;
@@ -61,7 +62,7 @@ export type Frame = {
 };
 
 export function isPlanet(world: World) {
-  return ["frontier-6", "frontier-7", "frontier-8"].includes(world.rules);
+  return ["frontier-6", "frontier-7", "frontier-8", "frontier-9"].includes(world.rules);
 }
 
 export function residents(world: World, site: Cell) {

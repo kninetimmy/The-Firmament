@@ -18,15 +18,16 @@ public sealed partial class World
 
     private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
     private bool Wraps => Frontier.IsPlanet(rules);
-    private bool HasRiverbanks => rules == Frontier.Riverbanks;
+    private bool HasRiverbanks => rules is Frontier.Riverbanks or Frontier.SharedCamps;
     private bool CanMigrate => rules == Frontier.Migration || HasRiverbanks;
     private bool CanWatch => rules == Frontier.Watching || HasCamps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
     public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
         bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
-        bool riverbanks = false)
-        : this(seed, regrowth, riverbanks ? Frontier.Riverbanks : migration ? Frontier.Migration : planet ? Frontier.Planet :
+        bool riverbanks = false, bool sharedCamps = false)
+        : this(seed, regrowth, sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
+            migration ? Frontier.Migration : planet ? Frontier.Planet :
             shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
@@ -54,8 +55,8 @@ public sealed partial class World
     public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
         people.Select(CopyPerson).ToArray(), [.. events])
     {
-        Camps = HasCamps ? [.. camps] : null,
-        Shelters = shelters?.Select(s => s with { Forks = [.. s.Forks], Parts = [.. s.Parts] }).ToArray()
+        Camps = HasCamps ? camps.Select(c => c.Shelter == null ? c : c with { Shelter = c.Shelter.Copy() }).ToArray() : null,
+        Shelters = shelters?.Select(s => s.Copy()).ToArray()
     };
 
     private static Person CopyPerson(Person p) =>
@@ -64,6 +65,7 @@ public sealed partial class World
     public void Advance()
     {
         tick++;
+        if (rules == Frontier.SharedCamps) DecayShelters(tick);
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
@@ -272,7 +274,7 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(HasCamps && action == "Ate"))
+            !(HasCamps && action == "Ate") && !(action == Sleep && person.Goal.Reason != reason))
             return person;
         Record(person, action, reason, patchId, campSite);
         return person with { Goal = new(action, reason, tick, patchId) };
