@@ -69,6 +69,26 @@ The host never invents elapsed hours while offline. A normal shutdown or sudden 
 
 To carry a **temporary** valley into a save, pause it and record its exact seed, rules, regrowth setting and hour. For example, `.\Firmament.Host.exe --new trial --seed 1407 --ticks 92 --paused` replays a renewing `valley-3` to hour 92, saves it paused, prints the snapshot and exits. Add `--first-week` for `valley-2` or `--no-regrowth` for the finite control. Compare the snapshot with the original `/api/world` response's `world` before closing the temporary host. This works because these rules have no outside simulation inputs.
 
+#### Restore a separate backup
+
+Start with a **closed** named world. Wait for the host to exit cleanly. If a `-journal`, `-wal` or `-shm` file is present, reopen the original with its sidecars and close it cleanly before copying. Don't copy a running database. For a disposable trial from the published folder:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+.\Firmament.Host.exe --new recovery-source --route-teaching --seed 1430 --ticks 1024 --paused | Out-Null
+if ($LASTEXITCODE) { throw 'Use a fresh world name.' }
+$worlds = Join-Path $env:LOCALAPPDATA 'The Firmament\Worlds'
+$source = Join-Path $worlds 'world-recovery-source.sqlite3'
+$backup = Join-Path $env:LOCALAPPDATA 'The Firmament\recovery-backup.sqlite3'
+$restored = Join-Path $worlds 'world-recovery-check.sqlite3'
+if (Get-ChildItem -Path "$source-*","$restored-*" -ErrorAction Stop) { throw 'Check SQLite sidecars first.' }
+[IO.File]::Copy($source, $backup, $false)
+[IO.File]::Copy($backup, $restored, $false)
+.\Firmament.Host.exe --open recovery-check --boot --port 51158
+```
+
+The copies refuse to overwrite existing files. Expect a paused world at hour 1,024. [Compare the complete state](#run-alder-vale) on port `51158` with `--route-teaching --seed 1430`, resume past hour 1,153, pause and compare again. **Save & exit** on the restored copy should make the same boot command exit without starting. Keep the original and the backup closed during the trial. A second folder tests restoration; use independent storage for protection against drive failure.
+
 #### Optional Windows startup
 
 Use an elevated PowerShell window **under the account that owns the save**. Run the preview, then register once:

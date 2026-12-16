@@ -84,7 +84,9 @@ Sixteen tests passed, including 800 hours of needs checks on seeds `1407`, `1408
 
 **Verified · `035b8c2` · seed `1407` · rules `valley-3` · save format `1`.** [Save and resume](TECHNICAL.md#save-and-resume). We terminated a disposable host at hour 94 while paused and at hour 95 while running. The boot command restored both the hour and the clock setting each time. At hour 96 **Save & exit** in Chrome shut down the host. The boot command left it off. A manual launch restored the same state and all 926 incidents.
 
-All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration, an actual reboot before sign-in and recovery from a separate backup remain unverified.
+All 29 tests passed, including interrupted and uninterrupted futures, a failed transaction, a second writer and rejected saves. The Windows task was checked with `-WhatIf`. Registration and an actual reboot before sign-in remain unverified.
+
+**[Separate backup](TECHNICAL.md#restore-a-separate-backup) · `8dc805e` · seed `1430` · rules `frontier-19`.** We copied a closed save to a separate folder and restored it under a fresh name. The world ID and clock journal matched. `--boot` held hour 1,024 and all 11,442 incidents. After resuming, the complete state and all 13,187 incidents matched uninterrupted replay at hour 1,158. **Save & exit** kept it off at the next boot command. The host rejected a truncated copy without changing it. The original and backup stayed byte-identical.
 
 #### The first expedition
 
@@ -147,7 +149,7 @@ All 52 tests passed. Chrome at 1440 × 900 and 3840 × 2160 loaded the full surv
 
 Ana took the last portion at Low orchard at 624. One hour later Dara and Kira stood together beside it. [Dara remembered four portions. Kira remembered one.](docs/low-orchard.png) We terminated the running host there. The boot command restored hour 625, both memories and all 5,709 incidents. At 626 both saw the empty orchard. Dara turned east toward Pear grove. Kira turned west toward Hill pears.
 
-All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot and backup checks](#the-same-hour-twice) remain open.
+All 20 season and save tests passed. The recovered world matched uninterrupted headless replay at hours 625, 626 and 672, including all 6,091 incidents at 672. The trial exercised a process interruption; the [Windows reboot check](#the-same-hour-twice) remains open.
 
 ### 2 · The first settlement
 
