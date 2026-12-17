@@ -39,7 +39,8 @@ public sealed class Frontier
     public const string FoodAndWater = "frontier-31";
     public const string Trust = "frontier-32";
     public const string Trade = "frontier-33";
-    public static bool HasTrade(string rules) => rules == Trade;
+    public const string Traditions = "frontier-34";
+    public static bool HasTrade(string rules) => rules is Trade or Traditions;
     public static bool HasTrust(string rules) => rules == Trust || HasTrade(rules);
     public static bool HasFoodAndWater(string rules) => rules == FoodAndWater || HasTrust(rules);
     public static bool HasPoleSharing(string rules) => rules == PoleSharing || HasFoodAndWater(rules);

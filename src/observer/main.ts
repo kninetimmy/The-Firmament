@@ -77,6 +77,19 @@ function inspect({ world }: Frame, id: number) {
   element("family").hidden = !links.childElementCount;
   const encounters = element("encounters");
   encounters.replaceChildren();
+  if (person.custom) {
+    const { teacherId, learnedAt, keeperId, voteAt, shareLast } = person.custom;
+    const rule = shareLast ? "Share the last portion" : "Contributor first";
+    const lesson = text(
+      "button",
+      `${rule} · ${world.people[teacherId].name} taught me at H${learnedAt}`,
+    );
+    lesson.dataset.hour = String(learnedAt);
+    const vote = text("button", `Original vote · H${voteAt}`);
+    vote.dataset.relative = String(keeperId);
+    vote.dataset.hour = String(voteAt);
+    encounters.append(lesson, vote);
+  }
   for (const e of person.encounters?.toReversed() ?? []) {
     const link = text("button", `H${e.tick} · ${world.people[e.otherId].name} ${e.action}`);
     link.dataset.hour = String(e.tick);
@@ -399,6 +412,7 @@ async function start() {
     "frontier-31",
     "frontier-32",
     "frontier-33",
+    "frontier-34",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {

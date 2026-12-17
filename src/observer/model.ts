@@ -37,6 +37,15 @@ export type Camp = {
 export type Person = {
   id: number;
   encounters?: { otherId: number; tick: number; action: string; refused: boolean }[];
+  custom?: {
+    teacherId: number;
+    learnedAt: number;
+    site: Cell;
+    keeperId: number;
+    voteAt: number;
+    origin: Cell;
+    shareLast: boolean;
+  };
   bornAt?: number;
   claim?: { plotId: number; previousId: number; since: number };
   wedgeAt?: number;
@@ -178,6 +187,7 @@ export function isPlanet(world: World) {
     "frontier-31",
     "frontier-32",
     "frontier-33",
+    "frontier-34",
   ].includes(world.rules);
 }
 
