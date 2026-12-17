@@ -25,7 +25,8 @@ try
             options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
             options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils,
-            options.CampFamilies, options.Inheritance, options.Expeditions, options.Settlements, options.TimberRegrowth);
+            options.CampFamilies, options.Inheritance, options.Expeditions, options.Settlements, options.TimberRegrowth,
+            options.PoleSharing);
         store?.Initialize(world.Observe(), mode);
     }
 

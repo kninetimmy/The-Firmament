@@ -9,9 +9,11 @@ public sealed partial class World
     private const string StoredPole = "Stocked woodpile";
     private const string Renewed = "Renewed camp roof";
     private const string LostPole = "Woodpile lost";
+    private const string GavePole = "Shared a pole";
+    private const string GotPole = "Received a pole";
 
     public static bool IsSettlementEvent(Incident e) =>
-        e.Kind is StockRun or StoredPole or Renewed or LostPole ||
+        e.Kind is StockRun or StoredPole or Renewed or LostPole or GavePole or GotPole ||
         e.Tree != null && e.CampSite != null && IsWork(e.Kind);
 
     // Only the builder standing at the bed can inspect the stock. Reserve the
@@ -25,10 +27,7 @@ public sealed partial class World
             {
                 if (sight.Site.Distance(p.At, Wraps) != 1) continue;
                 int nearby = camps.FindIndex(c => c.Site == sight.Site);
-                var neighbor = camps[nearby];
-                if (neighbor.IsRuin(tick) || neighbor.Woodpile is not { Length: > 1 } ||
-                    !neighbor.Shelter!.Covered || campWork.ContainsKey(nearby)) continue;
-                return BuildNextDoor(p, bed, nearby);
+                if (TakeSpare(nearby) is { } pole) return BuildNextDoor(p, bed, sight.Site, pole);
             }
             return null;
         }
@@ -77,20 +76,25 @@ public sealed partial class World
             $"Used a pole at ({p.At.X}, {p.At.Y}) {when}. Kept the beam. {Origin(pole)}", camp.Site, pole);
     }
 
-    private Person BuildNextDoor(Person p, ShelterPlot bed, int index)
+    private CampPole? TakeSpare(int index)
     {
         var camp = camps[index];
-        var pile = camp.Woodpile!;
-        var pole = pile[^1];
-        var work = bed.Work(p.Id, tick, pole: pole)
-            ?? throw new InvalidOperationException("Cannot use the spare pole at this home.");
+        if (camp.IsRuin(tick) || camp.Woodpile is not { Length: > 1 } pile ||
+            !camp.Shelter!.Covered || campWork.ContainsKey(index)) return null;
         campWork.Add(index, camp.Shelter!);
         camps[index] = camp with { Woodpile = pile[..^1] };
+        return pile[^1];
+    }
+
+    private Person BuildNextDoor(Person p, ShelterPlot bed, Cell site, CampPole pole)
+    {
+        var work = bed.Work(p.Id, tick, pole: pole)
+            ?? throw new InvalidOperationException("Cannot use the spare pole at this home.");
         shelters![p.PlotId] = work.After;
         var part = work.After.Parts[^1].Kind.ToString().ToLowerInvariant();
-        string detail = $"Used a shared pole from ({camp.Site.X}, {camp.Site.Y}) for a {part} at " +
+        string detail = $"Used a shared pole from ({site.X}, {site.Y}) for a {part} at " +
             $"({bed.Site.X}, {bed.Site.Y}). {Origin(pole)}";
-        return PoleWork(p, work.Action, detail, camp.Site, pole);
+        return PoleWork(p, work.Action, detail, site, pole);
     }
 
     private Person PoleWork(Person p, string action, string detail, Cell site, CampPole pole)
