@@ -217,6 +217,18 @@ export function residents(world: World, site: Cell) {
   return world.people.filter((p) => p.base?.site.x === site.x && p.base.site.y === site.y);
 }
 
+export function households(world: World, site: Cell) {
+  const based = residents(world, site).filter(alive);
+  const ids = new Set(based.map((p) => p.id));
+  const children = world.people.filter((p) => {
+    const carer = p.caregiver?.personId ?? p.parentId;
+    return (
+      alive(p) && dependent(world, p) && carer !== undefined && ids.has(carer) && !ids.has(p.id)
+    );
+  });
+  return [...based, ...children];
+}
+
 export function element(id: string) {
   const item = document.getElementById(id);
   if (!item) throw new Error(`Missing element: ${id}`);

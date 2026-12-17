@@ -51,6 +51,12 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
         return state with { Events = [.. trail] };
     }
 
+    // Both camps keep an account of a bargain. Show each side its own entry.
+    public static IEnumerable<Incident> CampEvents(Snapshot state, Cell site, int through) =>
+        state.Events.TakeWhile(e => e.Tick <= through).Where(e => e.Exchange is { } trade
+            ? e.PersonId == trade.BuyerId && trade.From == site || e.PersonId == trade.SellerId && trade.To == site
+            : e.CampSite == site);
+
     public void Advance()
     {
         if (Mode != ClockMode.Running || Failure != null) return;

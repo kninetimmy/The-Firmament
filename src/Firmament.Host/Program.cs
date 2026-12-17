@@ -125,6 +125,15 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     });
 
+    app.MapGet("/api/camps/{x:int}/{y:int}/events", (int x, int y, int through) =>
+    {
+        var state = Published();
+        var site = new Cell(x, y);
+        if (through < 0 || through > state.Tick ||
+            state.Camps?.Any(c => c.Site == site && c.Founded <= through) != true) return Results.NotFound();
+        return Results.Ok(ValleyClock.CampEvents(state, site, through));
+    });
+
     app.MapGet("/api/migrations", () =>
     {
         var state = Published();

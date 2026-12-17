@@ -28,7 +28,11 @@ function sprite(canvas: HTMLCanvasElement) {
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
 
-export async function openMap(initial: Frame, select: (id: number) => void) {
+export async function openMap(
+  initial: Frame,
+  select: (id: number) => void,
+  inspectCamp: (camp: Camp) => void,
+) {
   const root = element("map");
   const labels = element("markers");
   const groups = element("groups");
@@ -408,7 +412,17 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
   };
   root.onpointerup = (e) => {
     if (!e.isPrimary) return;
-    if (press && !press.dragging) inspectFruit(e);
+    if (press && !press.dragging && (level() === "town" || level() === "person")) {
+      const box = root.getBoundingClientRect();
+      const x = (e.clientX - box.left - scene.x) / scene.scale.x;
+      const y = (e.clientY - box.top - scene.y) / scene.scale.y;
+      const camp = frame.world.camps?.find((_, i) => {
+        const marker = records[i].shapes[0];
+        return Math.abs(marker.x - x) < tile / 2 && Math.abs(marker.y - y) < tile / 2;
+      });
+      if (camp) inspectCamp(camp);
+      else inspectFruit(e);
+    }
     press = undefined;
   };
   root.onlostpointercapture = () => {

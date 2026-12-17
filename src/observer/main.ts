@@ -300,13 +300,16 @@ async function start() {
     inspect(frame, selected);
   }
   show(!window.matchMedia("(max-width: 700px)").matches);
-  const { update, follow, locate, stop } = await openMap(live, select);
+  const { update, follow, locate, stop } = await openMap(live, select, (camp) =>
+    journal.settlements((past ?? live).world, camp),
+  );
 
   if (selected) locate(live.world.people[selected].home);
 
   function render() {
     const next = past ?? live;
     const { world, paused } = next;
+    element("settlements").hidden = !world.camps?.length;
     const { newAges, extinctAt } = world;
     element("ages").hidden = !newAges;
     if (newAges) {
@@ -385,6 +388,7 @@ async function start() {
       returnLabel();
       render();
     },
+    locate,
   );
   back.onclick = () => {
     const founded = live.world.newAges?.at(-1);
@@ -397,6 +401,7 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
+  element("settlements").onclick = () => journal.settlements((past ?? live).world);
   element("food-memory").onclick = () => journal.foodMemory((past ?? live).world, selected);
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
