@@ -8,14 +8,20 @@ public sealed partial class World
 {
     private const int Year = Frontier.HoursPerYear;
 
-    public static void Main()
+    public static void Main(string[] args)
     {
+        var pair = args switch
+        {
+            [] => new[] { Frontier.Settlements, Frontier.TimberRegrowth },
+            ["--decisions"] => new[] { Frontier.TimberRegrowth, Frontier.FoodAndWater },
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions]")
+        };
         var cases = from seed in Enumerable.Range(1421, 10)
-                    from renew in new[] { false, true }
-                    select (seed, renew);
+                    from rules in pair
+                    select (seed, rules);
         Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = 4 }, trial =>
         {
-            var world = new World(trial.seed, settlements: !trial.renew, timberRegrowth: trial.renew);
+            var world = new World(trial.seed, regrowth: true, trial.rules);
             Console.WriteLine(JsonSerializer.Serialize(world.Measure()));
         });
     }
