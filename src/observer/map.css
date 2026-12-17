@@ -70,6 +70,7 @@ canvas {
 #patch-note {
   color: #ffeabc;
   z-index: 2;
+  max-width: calc(100% - 24px);
 }
 #survey-key {
   position: absolute;
@@ -247,11 +248,10 @@ canvas {
   transform: translateX(-50%);
   padding: 10px 14px;
 }
-#scales {
+#scales,
+#fruit-view {
   position: absolute;
   margin: 0;
-  top: 20px;
-  right: 20px;
   z-index: 2;
   display: flex;
   gap: 2px;
@@ -264,10 +264,30 @@ canvas {
   font-size: 13px;
   font-weight: 600;
 }
-#scales button {
+#scales {
+  top: 20px;
+  right: 20px;
+}
+#fruit-view {
+  bottom: 74px;
+  left: 20px;
+  align-items: center;
+  min-width: 0;
+  max-width: calc(100% - 100px);
+}
+#fruit-view span {
+  padding: 0 8px;
+  color: #d6dfcd;
+}
+#map:is([data-level="world"], [data-level="region"]) ~ #fruit-view {
+  display: none;
+}
+#scales button,
+#fruit-view button {
   padding: 0 12px;
 }
 #scales [aria-pressed="true"],
+#fruit-view [aria-pressed="true"],
 .group.selected {
   color: var(--ink);
   background: var(--gold);
@@ -307,6 +327,7 @@ canvas {
 }
 @media (min-width: 1900px) {
   #scales,
+  #fruit-view,
   #survey-key,
   #patch-note,
   #terrain-note,
@@ -325,7 +346,8 @@ canvas {
     top: 12px;
     right: 12px;
   }
-  #scales button {
+  #scales button,
+  #fruit-view button {
     padding: 0 8px;
   }
   #patch-note,
@@ -344,6 +366,11 @@ canvas {
   }
 }
 @media (max-width: 700px) {
+  #fruit-view {
+    bottom: 50px;
+    left: 8px;
+    max-width: calc(100% - 70px);
+  }
   #scales {
     top: 8px;
     right: 8px;
