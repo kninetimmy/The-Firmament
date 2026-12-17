@@ -607,6 +607,22 @@ At <http://127.0.0.1:51969/>, press `/` and find **Kit**. Under **Timber trail**
 - **History.** `fellings` retains every cut in order, including repeat visits to the same site. `timberRegrowHours` tells the observer when to reveal the underlying tree again. Its absence means stumps are permanent. Reopening a save replays the original rules and checks the entire cutting history, including earlier harvests at sites cut again.
 - **Controls.** To isolate timber, compare `--settlements` with `--timber-regrowth` on the same seed. Both renew fruit. `--no-regrowth` disables both kinds of renewal under the new rules.
 
+### Timber across generations
+
+Run both timber rules from the repository root. This is a long headless study, separate from the test suite. It can take hours.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+dotnet run --project tests/TimberStudy -c Release --no-build | ConvertFrom-Json | Sort-Object seed, rules
+```
+
+Each line is one world's census. The runner compiles alongside the simulation sources so it can count residents at the close of each hour without making a copy of the whole journal every hour. It runs up to four independent worlds at a time. Completion order varies; match by seed and rules.
+
+- **Population.** Run `1421`–`1430` with 30 founders and renewing food, once under `--settlements` and once under `--timber-regrowth`. No new ages, saves or observer inputs. Count the living at years 25, 50, 100 and 200. Births and parents exclude founding kinship. `extinctAt` is the last death, even though the clock continues to year 200.
+- **Settlement.** Count each site once per threshold. At least one living resident must name the usable camp as a base every hour. An empty hour or a ruin breaks the run. Handoffs and trips away are allowed. `longest` is in hours; `generation` counts sites reaching 20 years.
+- **Knowledge.** `roofers` counts living people who know how to support a roof. `learned` counts those who learned it from another person, by watching or practicing. `gaps` counts intervals when everyone who knew the method was gone but someone was still alive. It excludes the time before the first discovery and after extinction. Knowing the method does not put a roof over anyone's head.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

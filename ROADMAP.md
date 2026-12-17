@@ -501,6 +501,41 @@ We replayed five worlds that died out under `--settlements`, with 30 founders ea
 
 On `1425` the residents harvested 121 poles from just six sites. On `1429` nobody ever cut a stem, so there was nothing to regrow. The three extinctions occurred at exactly the same hours as before. This comparison covers only the five previous losses. It tells us neither how the other five worlds would fare nor how long the two surviving populations will last.
 
+#### A forest for the grandchildren
+
+**Measured · `f299034` · `frontier-28` → `frontier-29`.** [Repeat the ten pairs](TECHNICAL.md#timber-across-generations). Each world began with 30 founders and renewing food. Only timber renewal changed. Nobody intervened or began a new age.
+
+At year 50, counting heads alone would have argued against regrowth. Two fewer people were alive. Yet 68 sites had already stayed occupied for a decade, compared with 32 under finite timber.
+
+| Across ten worlds | Finite timber | Five-year regrowth |
+|---|---:|---:|
+| Living at years 25 / 50 / 100 / 200 | 198 / 125 / 194 / 221 | 196 / 123 / 259 / 1,013 |
+| Worlds inhabited at year 200 | 5 | 7 |
+| Born / reached 20 / became parents | 533 / 484 / 320 | 1,584 / 1,178 / 990 |
+| Sites held for at least 1 / 10 / 20 years | 1,176 / 112 / 15 | 1,021 / 259 / 106 |
+| Living roofers at year 200 | 176 | 934 |
+| Of those, learned from another person | 141 | 922 |
+| Deaths from hunger over 200 years | 48 | 205 |
+
+Each arrow below compares the same seed. The first three counts are at year 200. The last counts distinct sites with a continuous 20-year stay at any time. A resident may travel and another resident may take over. A ruin or an hour without a resident breaks the run.
+
+| Seed | Living | Know roofing | Learned it from someone | Sites held 20 years |
+|---|---:|---:|---:|---:|
+| 1421 | 89 → 321 | 71 → 298 | 59 → 292 | 6 → 25 |
+| 1422 | 30 → 159 | 23 → 144 | 21 → 143 | 3 → 22 |
+| 1423 | 49 → 152 | 36 → 140 | 25 → 138 | 1 → 14 |
+| 1424 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 1425 | 0 → 5 | 0 → 5 | 0 → 4 | 0 → 1 |
+| 1426 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 1427 | 41 → 115 | 37 → 107 | 28 → 107 | 0 → 18 |
+| 1428 | 0 → 15 | 0 → 14 | 0 → 13 | 1 → 3 |
+| 1429 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 1430 | 12 → 246 | 9 → 226 | 8 → 225 | 4 → 23 |
+
+At `(14, 18)` on `1421`, residents kept a camp going for 47,590 hours, nearly 71 years. On `1428` the finite-timber world spent its last 8,657 inhabited hours without anyone who knew how to roof a shelter. With regrowth, 14 of the 15 people still alive at year 200 knew how. Thirteen had learned from another person.
+
+The three remaining losses were `1424`, `1426` and `1429`. Regrowth also left `1425` with just five residents and no birth in the final 18 years. More people died of hunger across the renewing worlds; these counts do not adjust for how many people lived or how long they lived. Survival to the cutoff does not establish a stable population.
+
 #### Ten valleys
 
 **Measured · `97710d4` · `frontier-22` · regrowth on.** [Run the cohort](TECHNICAL.md#population-across-generations). All ten worlds died out within 122 years. The population fell from 300 to 167 at year 25, 52 at year 50 and two at year 100. At year 200 there was nobody left.

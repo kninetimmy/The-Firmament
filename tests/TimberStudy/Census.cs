@@ -1,0 +1,110 @@
+using System.Text.Json;
+
+namespace Firmament.Core;
+
+// Compile this census alongside the core sources so it can read the end of
+// each hour without copying the entire incident journal into every sample.
+public sealed partial class World
+{
+    private const int Year = Frontier.HoursPerYear;
+
+    public static void Main()
+    {
+        var cases = from seed in Enumerable.Range(1421, 10)
+                    from renew in new[] { false, true }
+                    select (seed, renew);
+        Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = 4 }, trial =>
+        {
+            var world = new World(trial.seed, settlements: !trial.renew, timberRegrowth: trial.renew);
+            Console.WriteLine(JsonSerializer.Serialize(world.Measure()));
+        });
+    }
+
+    private object Measure()
+    {
+        var occupied = new HashSet<Cell>();
+        var stays = new Dictionary<Cell, (int Last, int Run, int Best)>();
+        var census = new List<object>();
+        int lastBirth = 0;
+        int lastRoofer = 0;
+        int gaps = 0;
+        int longestGap = 0;
+        int without = 0;
+        int decadeAt50 = 0;
+        if (people.Length != 30) throw new InvalidDataException("Unexpected founding party.");
+
+        for (int h = 1; h <= 200 * Year; h++)
+        {
+            Advance();
+            occupied.Clear();
+            int alive = 0, roofers = 0, learned = 0;
+            foreach (var p in people)
+            {
+                if (p.Dead) continue;
+                alive++;
+                if (p.BornAt == h) lastBirth = h;
+                if (p.Lesson != null) roofers++;
+                if (p.Lesson?.TeacherId != null) learned++;
+                if (p.Base != null) occupied.Add(p.Base.Site);
+            }
+            if (roofers > 0) lastRoofer = h;
+            if (alive > 0 && roofers == 0 && lastRoofer > 0)
+            {
+                if (without == 0) gaps++;
+                longestGap = Math.Max(longestGap, ++without);
+            }
+            else without = 0;
+
+            // A handoff counts. An empty hour or a ruin interrupts the run.
+            foreach (var camp in camps)
+            {
+                if (camp.IsRuin(h) || !occupied.Contains(camp.Site)) continue;
+                var old = stays.GetValueOrDefault(camp.Site);
+                int run = old.Last == h - 1 ? old.Run + 1 : 1;
+                stays[camp.Site] = (h, run, Math.Max(run, old.Best));
+            }
+            if (h == 50 * Year) decadeAt50 = Lasted(10);
+            if (h % Year == 0 && h / Year is 25 or 50 or 100 or 200)
+                census.Add(new { year = h / Year, alive, roofers, learned });
+        }
+
+        int Lasted(int years) => stays.Values.Count(s => s.Best >= years * Year);
+        var longest = stays.MaxBy(s => s.Value.Best);
+        var children = people.Where(p => p.BornAt > 0).ToArray();
+        int End(Person p) => p.Dead ? p.Goal.Since : tick + 1;
+        var parents = children.Select(p => p.ParentId!.Value).ToHashSet();
+        var cuts = events.Where(e => e.Kind == "Cut timber").ToArray();
+        var recorded = cuts.Select(e => new Felling(e.Tree!.Value, e.Tick, e.PersonId));
+        if (!recorded.SequenceEqual(fellings) || children.Length != events.Count(e => e.Kind == "Born") ||
+            people.Count(p => p.Dead) != events.Count(e => e.Kind == "Died") ||
+            lastBirth != (children.LastOrDefault()?.BornAt ?? 0))
+            throw new InvalidDataException($"Census disagrees with {rules} seed {seed}.");
+
+        return new
+        {
+            seed,
+            rules,
+            census,
+            births = children.Length,
+            adults = children.Count(p => End(p) - p.BornAt >= 20 * Year),
+            parents = children.Count(p => parents.Contains(p.Id)),
+            lastBirth,
+            extinctAt = people.All(p => p.Dead) ? people.Max(p => p.Goal.Since) : (int?)null,
+            hunger = people.Count(p => p.Dead && p.Goal.Reason.Contains("died of hunger")),
+            decadeAt50,
+            oneYear = Lasted(1),
+            decade = Lasted(10),
+            generation = Lasted(20),
+            longest = longest.Value.Best,
+            site = longest.Value.Best > 0 ? longest.Key : (Cell?)null,
+            lastRoofer,
+            gaps,
+            longestGap,
+            students = children.Count(p => p.Lesson?.TeacherId != null),
+            practiced = children.Count(p => p.Lesson?.Practiced == true),
+            cuts = cuts.Length,
+            recuts = cuts.Length - cuts.Select(e => e.Tree).Distinct().Count(),
+            incidents = events.Count
+        };
+    }
+}
