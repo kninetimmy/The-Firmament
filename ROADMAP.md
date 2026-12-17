@@ -487,6 +487,8 @@ Of 1,098 poles deposited, 871 went into shared roofs, five into four neighboring
 
 With [finite timber](#the-pole-next-door), Kit had an uncovered beam and no child at the same hour. The two histories had already diverged by then: Kit lived at a different address.
 
+All 137 tests passed. Reopening the saved world at hour 16504 matched the complete headless state and all 157,521 incidents. In Chrome, the journal led from Kit's cut to Fen's and back to the site at the hour of regrowth. Returning to the paused world left its state intact. A `frontier-28` save from `663bb37` also reopened with all 41,263 incidents intact at hour 3834.
+
 We replayed five worlds that died out under `--settlements`, with 30 founders each, fruit regrowth on, no interventions or new ages and the same birth rules. Each run stopped at extinction or year 200. A repeat harvest is a cut at a site already cut at least once.
 
 | Seed | Births, finite → renewing timber | Repeat harvests | Outcome with regrowth |

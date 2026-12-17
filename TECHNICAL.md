@@ -593,7 +593,7 @@ At <http://127.0.0.1:51966/>, open **Migration journal** and search for **H9407 
 
 ### Returning timber
 
-`--timber-regrowth` selects `frontier-29`, including [shared woodpiles](#shared-woodpiles). Use a fresh name and a free port. Saving every hour through Roan's birth can take several minutes.
+`--timber-regrowth` selects `frontier-29`, including [shared woodpiles](#shared-woodpiles). Use a fresh name and a free port. On the development machine, saving every hour through Roan's birth took about 36 minutes. A headless run without `--new` took 19 seconds and exited after printing the snapshot.
 
 ```powershell
 dotnet test --no-build --filter-class 'Firmament.Tests.TimberRegrowthTests'
