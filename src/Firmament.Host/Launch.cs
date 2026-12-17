@@ -22,6 +22,7 @@ internal sealed class Launch
     public bool SharedCare { get; private set; }
     public bool FoodSharing { get; private set; }
     public bool FoodStorage { get; private set; }
+    public bool TimberRegrowth { get; private set; }
     public bool Settlements { get; private set; }
     public bool Expeditions { get; private set; }
     public bool Inheritance { get; private set; }
@@ -56,6 +57,10 @@ internal sealed class Launch
                     break;
                 case "--frontier":
                     options.Explore = true;
+                    break;
+                case "--timber-regrowth":
+                    options.Explore = true;
+                    options.TimberRegrowth = true;
                     break;
                 case "--settlements":
                     options.Explore = true;
@@ -173,7 +178,7 @@ internal sealed class Launch
                     break;
                 default:
                     throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
-                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care | --food-sharing | --food-storage | --first-fire | --river-journeys | --route-teaching | --embers | --camp-stores | --ages | --reserves | --councils | --camp-families | --inheritance | --expeditions | --settlements] [--no-regrowth] [--port N]");
+                        "[--seed N] [--ticks N | --paused] [--first-week | --frontier | --seasons | --shelters | --planet | --migration | --riverbanks | --shared-camps | --teaching | --lifetimes | --timber | --families | --shared-care | --food-sharing | --food-storage | --first-fire | --river-journeys | --route-teaching | --embers | --camp-stores | --ages | --reserves | --councils | --camp-families | --inheritance | --expeditions | --settlements | --timber-regrowth] [--no-regrowth] [--port N]");
             }
         }
         bool opening = options.Name != null && !options.Create;

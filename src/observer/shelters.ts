@@ -119,8 +119,8 @@ function inspectTimber(world: World, id: number) {
   const last = cuts.findLast((c) => c.personId === id);
   const load = timberFrom ? `Carrying a pole from (${timberFrom.x}, ${timberFrom.y}).` : "";
   const tool = wedgeAt === undefined ? `${name} has yet to discover the wedge.` : "";
-  element("wood-status").textContent =
-    `${cuts.length} ${cuts.length === 1 ? "tree" : "trees"} cut across the valley and beyond. ${load || tool}`;
+  const status = element("wood-status");
+  status.textContent = `${cuts.length} ${cuts.length === 1 ? "pole" : "poles"} cut across the valley and beyond. ${load || tool}`;
   const lesson = element("wood-lesson");
   lesson.hidden = wedgeAt === undefined;
   if (wedgeAt !== undefined) {
@@ -132,6 +132,36 @@ function inspectTimber(world: World, id: number) {
   if (last) {
     cut.dataset.hour = String(last.tick);
     cut.textContent = `Last cut · H${last.tick}`;
+  }
+  const previous = element("wood-previous");
+  const regrew = element("wood-regrew");
+  previous.hidden = regrew.hidden = true;
+  const interval = world.timberRegrowHours;
+  if (!last || !interval) return;
+
+  const { x, y } = last.site;
+  const here = cuts.filter((c) => c.site.x === x && c.site.y === y);
+  const prior = here.findLast((c) => c.tick < last.tick);
+  if (prior) {
+    previous.hidden = false;
+    previous.dataset.hour = String(prior.tick);
+    previous.dataset.relative = String(prior.personId);
+    previous.textContent = `Previous cut · ${world.people[prior.personId].name} · H${prior.tick}`;
+  }
+  const latest = here[here.length - 1];
+  const ready = latest.tick + interval;
+  status.append(` At (${x}, ${y}): `);
+  if (latest !== last)
+    status.append(`${world.people[latest.personId].name} cut again at H${latest.tick}. `);
+  status.append(ready > world.tick ? `New stem due H${ready}.` : "A new stem stands here.");
+  const grown = here.findLast((c) => c.tick + interval <= world.tick);
+  if (grown) {
+    const growth = grown.tick + interval;
+    regrew.hidden = false;
+    regrew.dataset.hour = String(growth);
+    regrew.dataset.treeX = String(x);
+    regrew.dataset.treeY = String(y);
+    regrew.textContent = `Regrew · H${growth}`;
   }
 }
 

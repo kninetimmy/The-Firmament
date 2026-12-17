@@ -375,12 +375,16 @@ async function start() {
     "frontier-26",
     "frontier-27",
     "frontier-28",
+    "frontier-29",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;
-    const { hour, relative, meals } = event.target.dataset;
-    if (hour) journal.jump(Number(hour));
+    const { hour, relative, meals, treeX, treeY } = event.target.dataset;
+    if (hour) {
+      const site = treeX && treeY ? { x: Number(treeX), y: Number(treeY) } : undefined;
+      journal.jump(Number(hour), site);
+    }
     if (relative) {
       select(Number(relative));
       follow(true);

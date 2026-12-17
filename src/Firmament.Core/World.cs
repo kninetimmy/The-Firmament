@@ -32,8 +32,10 @@ public sealed partial class World
         bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
         bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
-        bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false)
-        : this(seed, regrowth, settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
+        bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
+        bool timberRegrowth = false)
+        : this(seed, regrowth, timberRegrowth ? Frontier.TimberRegrowth :
+            settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
             inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
             councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
             campStores ? Frontier.CampStores : embers ? Frontier.Embers :
@@ -78,7 +80,7 @@ public sealed partial class World
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
-        Fellings = Frontier.HasTimberRules(rules) ? [.. fellings.Values] : null
+        Fellings = Frontier.HasTimberRules(rules) ? [.. fellings] : null
     };
 
     private static Person CopyPerson(Person p) =>

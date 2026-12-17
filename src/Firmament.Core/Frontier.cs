@@ -34,7 +34,9 @@ public sealed class Frontier
     public const string Inheritance = "frontier-26";
     public const string Expeditions = "frontier-27";
     public const string Settlements = "frontier-28";
-    public static bool HasExpeditions(string rules) => rules is Expeditions or Settlements;
+    public const string TimberRegrowth = "frontier-29";
+    public static bool HasSettlements(string rules) => rules is Settlements or TimberRegrowth;
+    public static bool HasExpeditions(string rules) => rules == Expeditions || HasSettlements(rules);
     public static bool HasInheritance(string rules) => rules == Inheritance || HasExpeditions(rules);
     public static bool HasCampFamilies(string rules) => rules == CampFamilies || HasInheritance(rules);
     public static bool HasCouncils(string rules) => rules == Councils || HasCampFamilies(rules);
@@ -56,6 +58,9 @@ public sealed class Frontier
 
     private const int HoursPerSeason = 7 * 24;
     public const int HoursPerYear = 4 * HoursPerSeason;
+    internal static int? TimberRegrowHours(string rules, bool regrowth) =>
+        rules == TimberRegrowth && regrowth ? 5 * HoursPerYear : null;
+
     internal static Season? SeasonAt(string rules, int hour) =>
         rules is Seasonal or Shelters || IsPlanet(rules) ? (Season)(hour / HoursPerSeason % 4) : null;
 

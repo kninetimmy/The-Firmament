@@ -81,6 +81,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
 
   const sites = scene.addChild(new Container());
   const stumps: Sprite[] = [];
+  let cuts = initial.world.fellings ?? [];
   const stump = timberTree(true);
   const beds: Map<number, Sprite>[] = [];
   element("locate-bed").onclick = () => {
@@ -228,15 +229,20 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
       const left = fire.outAt - frame.world.tick;
       hearth.texture = flames[left <= 0 ? 2 : left <= 2 ? 1 : 0];
     });
-    const cuts = frame.world.fellings ?? [];
+    // The terrain already shows each standing stem. Cover it only while the
+    // stump is present at the selected hour, including on a visit to the past.
+    const { fellings = [], tick, timberRegrowHours } = frame.world;
+    cuts = timberRegrowHours
+      ? fellings.filter((cut) => tick - cut.tick < timberRegrowHours)
+      : fellings;
     for (const shape of stumps.slice(cuts.length)) shape.visible = false;
     cuts.forEach(({ site }, i) => {
       if (!stumps[i]) {
         const shape = sites.addChildAt(sprite(stump), 0);
         shape.width = shape.height = tile;
-        shape.position.set(site.x * tile, site.y * tile);
         stumps.push(shape);
       }
+      stumps[i].position.set(site.x * tile, site.y * tile);
       stumps[i].visible = true;
     });
     for (const stages of beds.slice(frame.world.people.length))
@@ -522,7 +528,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     }
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
     if (planet) {
-      frame.world.fellings?.forEach(({ site }, i) => {
+      cuts.forEach(({ site }, i) => {
         stumps[i].x = near(center(site.x)) - tile / 2;
       });
       frame.world.camps?.forEach((camp, i) => {
