@@ -102,6 +102,40 @@ public class WorldStoreTests : IDisposable
         Assert.Equal(5, busy.SqliteErrorCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FirstWriteUsesTheLogAndCleanShutdownLeavesACopyableWorld(bool legacy)
+    {
+        using (var store = new WorldStore(FileName, create: true))
+            store.Initialize(new World().Observe(), ClockMode.Paused);
+        if (legacy) Edit("PRAGMA journal_mode = DELETE");
+
+        var before = File.ReadAllBytes(FileName);
+        using (var read = new WorldStore(FileName, create: false)) read.Load();
+        Assert.Equal(before, File.ReadAllBytes(FileName));
+
+        Snapshot committed;
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (world, _) = store.Load();
+            world.Advance();
+            committed = world.Observe();
+            store.Save(committed);
+            Assert.True(File.Exists(FileName + "-wal"));
+            var busy = Assert.Throws<SqliteException>(() => new WorldStore(FileName, create: false));
+            Assert.Equal(5, busy.SqliteErrorCode);
+        }
+
+        Assert.False(File.Exists(FileName + "-wal"));
+        var copy = Path.Combine(directory.FullName, "backup.sqlite3");
+        File.Copy(FileName, copy);
+        using var backup = new WorldStore(copy, create: false);
+        var (restored, mode) = backup.Load();
+        Assert.Equal(ClockMode.Paused, mode);
+        Assert.Equal(JsonSerializer.Serialize(committed), JsonSerializer.Serialize(restored.Observe()));
+    }
+
     [Fact]
     public void AFailedWriteRollsBackHistoryAndStopsBeforePublishingTheTick()
     {
@@ -127,6 +161,7 @@ public class WorldStoreTests : IDisposable
 
     [Theory]
     [InlineData("PRAGMA user_version = 999")]
+    [InlineData("PRAGMA journal_mode = DELETE; PRAGMA user_version = 999")]
     [InlineData("DELETE FROM inputs")]
     [InlineData("DELETE FROM history")]
     [InlineData("UPDATE inputs SET mode = 99")]
