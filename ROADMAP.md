@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door) and [timber regrowth](#the-fifth-harvest). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest) and [sharing a spare pole](#a-pole-for-jori). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -535,6 +535,20 @@ Each arrow below compares the same seed. The first three counts are at year 200.
 At `(14, 18)` on `1421`, residents kept a camp going for 47,590 hours, nearly 71 years. On `1428` the finite-timber world spent its last 8,657 inhabited hours without anyone who knew how to roof a shelter. With regrowth, 14 of the 15 people still alive at year 200 knew how. Thirteen had learned from another person.
 
 The three remaining losses were `1424`, `1426` and `1429`. Regrowth also left `1425` with just five residents and no birth in the final 18 years. More people died of hunger across the renewing worlds; these counts do not adjust for how many people lived or how long they lived. Survival to the cutoff does not establish a stable population.
+
+#### A pole for Jori
+
+**Verified · `8e2b549` · seed `1427` · `frontier-30`.** [Follow the handoff](TECHNICAL.md#sharing-a-spare-pole). At hour 207 Gwen and Jori stood one step from Dara's camp. Both had gone looking for timber for the same uncovered beam. Gwen was still carrying food.
+
+| Hour | What happened |
+|---|---|
+| 208 | Jori asked for a pole. Dara handed over the one stored at 183 and kept the one stored at 137. Neither walked that hour. |
+| 209–210 | Jori detoured for a drink, still carrying the pole. |
+| 213–214 | Jori delivered it to `(10, -9)` and covered the shared beam. |
+
+Under `frontier-29`, the beam was still bare at 214. On `1422` at hour 784, Esme passed Wren's camp with just one pole left in its woodpile. Wren needed it that very hour to renew the roof.
+
+Reopening at 214 matched the headless world and all 2,585 incidents. The migration journal led back to the handoff and returned to the paused hour. This shows one earlier repair. The effect on long-term survival is unknown.
 
 #### Ten valleys
 

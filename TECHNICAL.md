@@ -626,6 +626,20 @@ Each line is one world's census. The runner compiles alongside the simulation so
 - **Settlement.** Count each site once per threshold. At least one living resident must name the usable camp as a base every hour. An empty hour or a ruin breaks the run. Handoffs and trips away are allowed. `longest` is in hours; `generation` counts sites reaching 20 years.
 - **Knowledge.** `roofers` counts living people who know how to support a roof. `learned` counts those who learned it from another person, by watching or practicing. `gaps` counts intervals when everyone who knew the method was gone but someone was still alive. It excludes the time before the first discovery and after extinction. Knowing the method does not put a roof over anyone's head.
 
+### Sharing a spare pole
+
+`--pole-sharing` selects `frontier-30` with [timber regrowth](#returning-timber). Use a fresh save name and a free port.
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.PoleSharingTests'
+dotnet run --project src/Firmament.Host --no-build -- --new pole-1427 --pole-sharing --seed 1427 --ticks 214 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open pole-1427 --port 51971
+```
+
+At <http://127.0.0.1:51971/>, open **Migration journal**, search **Received a pole** and select Jori at hour 208. **Timber trail** shows the load. **Return to paused** brings you back to [the finished roof](ROADMAP.md#a-pole-for-jori).
+
+A timber seeker who remembers leaving an uncovered camp can ask a resident within one step. Both must be adult builders with free hands, time to spare and no dependent. The resident must stand at a different, covered camp with two poles. The handoff takes an hour from each person and reserves the camp's work slot. The older pole stays. The seeker carries the other home along familiar ground, subject to the usual needs. Both accounts record the original supplier, tree and deposit hour.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
