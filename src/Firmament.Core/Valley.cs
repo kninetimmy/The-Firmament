@@ -110,7 +110,10 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public int? ReserveCapacity => Frontier.HasReserves(Rules) ? World.ReserveCapacity : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? WoodpileCapacity => Rules == Frontier.Settlements ? World.WoodpileCapacity : null;
+    public int? WoodpileCapacity => Frontier.HasSettlements(Rules) ? World.WoodpileCapacity : null;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TimberRegrowHours => Frontier.TimberRegrowHours(Rules, Patches[0].RegrowHours != 0);
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ExtinctAt => Frontier.HasAges(Rules) && People.All(p => p.Dead)

@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home) and [shared woodpiles](#the-pole-next-door). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door) and [timber regrowth](#the-fifth-harvest). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -471,6 +471,35 @@ All 132 tests passed. In Chrome at phone width, the journal led from Rae's first
 The longest run with woodpiles was 12,820 hours (19.1 years) on `1428`. More camps lasted a decade, but none made a full twenty years in this comparison.
 
 Of 1,098 poles deposited, 871 went into shared roofs, five into four neighboring households, 219 were lost to ruin and three remained in stock. In 90 renewals the builder used another resident's pole. Each deposit traced to a cut, and each pole had exactly one use, loss or remaining place in stock.
+
+#### The fifth harvest
+
+**Verified · `ecbaa9f` · seed `1425` · `frontier-29` · save format `1`.** [Visit Kit's home](TECHNICAL.md#returning-timber). A straight stem grows back five years after each cut. Nobody gets a message when it's ready.
+
+| Hour | What happened at `(29, 8)` and under Kit's roof |
+|---|---|
+| 746, 4170 | Wren cut the first two stems. |
+| 8387, 12348 | Ari and then Fen cut a stem at the same spot. |
+| 15708 | Five years after Fen's cut, a new stem was ready. |
+| 16269 | Kit cut the fifth stem. |
+| 16276–16277 | Kit delivered the pole to `(24, 7)` and covered the beam the following hour. |
+| 16504 | Roan was born under Kit's roof. |
+
+With [finite timber](#the-pole-next-door), Kit had an uncovered beam and no child at the same hour. The two histories had already diverged by then: Kit lived at a different address.
+
+All 137 tests passed. Reopening the saved world at hour 16504 matched the complete headless state and all 157,521 incidents. In Chrome, the journal led from Kit's cut to Fen's and back to the site at the hour of regrowth. Returning to the paused world left its state intact. A `frontier-28` save from `663bb37` also reopened with all 41,263 incidents intact at hour 3834.
+
+We replayed five worlds that died out under `--settlements`, with 30 founders each, fruit regrowth on, no interventions or new ages and the same birth rules. Each run stopped at extinction or year 200. A repeat harvest is a cut at a site already cut at least once.
+
+| Seed | Births, finite → renewing timber | Repeat harvests | Outcome with regrowth |
+|---|---:|---:|---|
+| 1424 | 0 → 0 | 6 | Extinct at H36073 |
+| 1425 | 4 → 15 | 115 | 5 alive at year 200 |
+| 1426 | 3 → 3 | 2 | Extinct at H54416 |
+| 1428 | 6 → 50 | 815 | 15 alive at year 200 |
+| 1429 | 4 → 4 | 0 | Extinct at H54408 |
+
+On `1425` the residents harvested 121 poles from just six sites. On `1429` nobody ever cut a stem, so there was nothing to regrow. The three extinctions occurred at exactly the same hours as before. This comparison covers only the five previous losses. It tells us neither how the other five worlds would fare nor how long the two surviving populations will last.
 
 #### Ten valleys
 

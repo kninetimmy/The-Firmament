@@ -9,7 +9,8 @@ public sealed partial class World
     private const string Fell = "Cut timber";
     private const string Supply = "Delivered timber";
     private const string TrailMeal = "Ate on the timber trail";
-    private readonly Dictionary<Cell, Felling> fellings = [];
+    private readonly List<Felling> fellings = [];
+    private readonly Dictionary<Cell, int> lastCut = [];
 
     private static ShelterPlot Weather(ShelterPlot bed, int hour) =>
         bed.Parts.LastOrDefault() is { Kind: PartKind.Roof } roof && hour - roof.Tick >= Frontier.HoursPerYear
@@ -27,9 +28,23 @@ public sealed partial class World
         }
     }
 
+    // Only the latest cut controls today's supply. Earlier cuts still belong
+    // to the builders who made them, even after a thousand empty years.
+    private bool Standing(Cell site, int hour, bool beforeClaims = false) =>
+        !lastCut.TryGetValue(site, out int cut) || beforeClaims && cut == hour ||
+        hour - cut >= Frontier.TimberRegrowHours(rules, patches[0].RegrowHours != 0);
+
+    private bool TryFell(Cell site, int hour, int id)
+    {
+        if (!Standing(site, hour)) return false;
+        lastCut[site] = hour;
+        fellings.Add(new(site, hour, id));
+        return true;
+    }
+
     private bool CanCut(Person person, Cell site) =>
         frontier!.HasTimber(site) && (person.WedgeAt != null || frontier.Sample(site.X, site.Y, 32) < 128) &&
-        (!fellings.TryGetValue(site, out var cut) || cut.Tick == tick);
+        Standing(site, tick, beforeClaims: true);
 
     private (Person Person, int? Claim)? TimberDecision(Person person, List<(int Id, int Patch)> packers)
     {
@@ -46,7 +61,7 @@ public sealed partial class World
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
             int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
             var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
-            if (rules == Frontier.Settlements && SettlementWork(person, plot, index, packers) is { } work)
+            if (Frontier.HasSettlements(rules) && SettlementWork(person, plot, index, packers) is { } work)
                 return (work, null);
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
             if (Frontier.HasExpeditions(rules) && Adult(person, tick) && person.Provision == null &&
@@ -81,7 +96,7 @@ public sealed partial class World
             return TimberGoal(person with { WedgeAt = tick }, Discover, person.At);
         // A single stem can supply one load. Resolve a tie in stable decision
         // order; the other worker loses this hour, not a second tree.
-        if (!fellings.TryAdd(person.At, new(person.At, tick, person.Id)))
+        if (!TryFell(person.At, tick, person.Id))
             return SetGoal(person, "Missed timber", "Someone else took this stem. Only the stump remains.");
         return TimberGoal(person with { TimberFrom = person.At, Expedition = null }, Fell, person.At);
     }
@@ -102,7 +117,7 @@ public sealed partial class World
             var camp = camps[index];
             if (campWork.ContainsKey(index))
                 return SetGoal(person, "Holding timber", "Someone is working on the bed. I'll keep the pole for now.");
-            if (rules == Frontier.Settlements && camp.Shelter!.Covered &&
+            if (Frontier.HasSettlements(rules) && camp.Shelter!.Covered &&
                 (camp.Woodpile?.Length ?? 0) < WoodpileCapacity)
                 return StorePole(person, index, source);
             campWork.Add(index, Stock(camp.Shelter!));
@@ -144,16 +159,16 @@ public sealed partial class World
         {
             case Discover:
                 if (wedges[id] != null || frontier.Sample(site.X, site.Y, 32) >= 128 ||
-                    fellings.TryGetValue(site, out var cut) && cut.Tick < e.Tick) throw Error();
+                    !Standing(site, e.Tick, beforeClaims: true)) throw Error();
                 wedges[id] = e.Tick;
                 break;
             case Fell:
                 if (wedges[id] == null || wedges[id] >= e.Tick || loads[id] != null ||
-                    !fellings.TryAdd(site, new(site, e.Tick, id))) throw Error();
+                    !TryFell(site, e.Tick, id)) throw Error();
                 loads[id] = site;
                 break;
             case Supply:
-                if (loads[id] != site || fellings[site].Tick >= e.Tick) throw Error();
+                if (loads[id] != site || lastCut[site] >= e.Tick) throw Error();
                 loads[id] = null;
                 if (camp == null) shelters![id] = Stock(shelters![id]);
                 else
@@ -171,7 +186,7 @@ public sealed partial class World
     private void CheckTimber(Snapshot saved, int?[] wedges, Cell?[] loads)
     {
         if (Frontier.HasTimberRules(rules) != (saved.Fellings != null) ||
-            (saved.Fellings != null && !fellings.Values.SequenceEqual(saved.Fellings)) ||
+            (saved.Fellings != null && !fellings.SequenceEqual(saved.Fellings)) ||
             people.Any(p => p.WedgeAt != wedges[p.Id] || p.TimberFrom != loads[p.Id]))
             throw new InvalidDataException("Timber, tools or stumps disagree with the journal.");
     }

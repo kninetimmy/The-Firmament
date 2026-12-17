@@ -591,6 +591,22 @@ At <http://127.0.0.1:51966/>, open **Migration journal** and search for **H9407 
 - **Upkeep.** In the final day of a roof's year, a resident who knows how to build can use the oldest pole to replace the covering on the same beam. A late repair can cover an exposed beam, but cannot recover spoiled food. An abandoned bed loses its woodpile when it falls to ruin.
 - **Neighbors.** An independent builder standing at their uncovered home, out of local wood, can use a spare from a covered camp exactly one step away. The oldest pole stays for camp repairs. The neighbor pays one hour and two fatigue for one part. Work at the shared bed, deliveries, and withdrawals compete for the same work slot. The part records the builder and links back to the supplier.
 
+### Returning timber
+
+`--timber-regrowth` selects `frontier-29`, including [shared woodpiles](#shared-woodpiles). Use a fresh name and a free port. On the development machine, saving every hour through Roan's birth took about 36 minutes. A headless run without `--new` took 19 seconds and exited after printing the snapshot.
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.TimberRegrowthTests'
+dotnet run --project src/Firmament.Host --no-build -- --new returning-1425 --timber-regrowth --seed 1425 --ticks 16504 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open returning-1425 --port 51969
+```
+
+At <http://127.0.0.1:51969/>, press `/` and find **Kit**. Under **Timber trail**, choose **Regrew · H15708** to see the stem at `(29, 8)`. Return to the paused hour. **Last cut · H16269** takes you to Kit. **Previous cut · Fen · H12348** goes back one harvest at that site. [Follow the pole home](ROADMAP.md#the-fifth-harvest).
+
+- **Timing.** Each cut leaves a stump for five full years (3,360 hours). One stem is available at the beginning of the due hour. Waiting longer never banks extra poles. Cutting it starts the interval again. The usual wedge, travel and carrying rules apply. No one learns where the stem is by waiting.
+- **History.** `fellings` retains every cut in order, including repeat visits to the same site. `timberRegrowHours` tells the observer when to reveal the underlying tree again. Its absence means stumps are permanent. Reopening a save replays the original rules and checks the entire cutting history, including earlier harvests at sites cut again.
+- **Controls.** To isolate timber, compare `--settlements` with `--timber-regrowth` on the same seed. Both renew fruit. `--no-regrowth` disables both kinds of renewal under the new rules.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.

@@ -60,7 +60,7 @@ public sealed partial class World
         // checks the remaining fruit and the known walk to water after harvest.
         if (trip.Food == null && p.Hunger >= Hungry / 2 && !Frontier.InVale(p.At) &&
             p.At.Distance(trip.From, Wraps) > MaxWaterWalk &&
-            !(rules == Frontier.Settlements && p.Base is { } home &&
+            !(Frontier.HasSettlements(rules) && p.Base is { } home &&
                 p.Sites?.Any(s => s.Site == home.Site && s.Roofed && !s.Ruins) == true) &&
             p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions > 1 &&
                 !Frontier.InVale(patches[m.PatchId].Site)) is { } fruit &&

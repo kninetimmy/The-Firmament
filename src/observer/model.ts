@@ -91,6 +91,7 @@ export type World = {
   hoursPerYear?: number;
   reserveCapacity?: number;
   woodpileCapacity?: number;
+  timberRegrowHours?: number;
   extinctAt?: number;
   newAges?: {
     extinctAt: number;
@@ -151,6 +152,7 @@ export function isPlanet(world: World) {
     "frontier-26",
     "frontier-27",
     "frontier-28",
+    "frontier-29",
   ].includes(world.rules);
 }
 
