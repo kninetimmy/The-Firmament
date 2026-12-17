@@ -33,8 +33,8 @@ public sealed partial class World
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
         bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
         bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
-        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false)
-        : this(seed, regrowth, foodAndWater ? Frontier.FoodAndWater :
+        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false, bool trust = false)
+        : this(seed, regrowth, trust ? Frontier.Trust : foodAndWater ? Frontier.FoodAndWater :
             poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
             settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
             inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
@@ -92,6 +92,7 @@ public sealed partial class World
         p with
         {
             Memory = [.. p.Memory],
+            Encounters = p.Encounters?.ToArray(),
             Trail = p.Trail?.ToArray(),
             Sites = p.Sites?.ToArray(),
             Trip = p.Trip?.Copy(),
@@ -211,7 +212,7 @@ public sealed partial class World
 
         if (person.Thirst >= Thirsty && person.Hunger < 100)
         {
-            if (rules == Frontier.FoodAndWater && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
+            if (Frontier.HasFoodAndWater(rules) && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
                 return ChooseFoodOrWater(person, fruit, thirstCost);
             return (SeekWater(person, thirstCost), null);
         }
@@ -374,7 +375,7 @@ public sealed partial class World
                 bool canShare = CanSpareThird(person);
                 bool feedChild = canShare && child is { Hunger: >= ShareSize };
                 if (Frontier.HasFoodSharing(rules) && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
-                    recipient = FindRecipient(person, claims, first, taken);
+                    recipient = FindRecipient(person, claims, first, taken, patch.Id);
                 int hunger = AfterMeal(person, feedChild || recipient != null);
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
                 if (recipient != null)

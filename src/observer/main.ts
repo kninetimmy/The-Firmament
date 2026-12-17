@@ -75,6 +75,14 @@ function inspect({ world }: Frame, id: number) {
     }
   }
   element("family").hidden = !links.childElementCount;
+  const encounters = element("encounters");
+  encounters.replaceChildren();
+  for (const e of person.encounters?.toReversed() ?? []) {
+    const link = text("button", `H${e.tick} · ${world.people[e.otherId].name} ${e.action}`);
+    link.dataset.hour = String(e.tick);
+    encounters.append(link);
+  }
+  element("trust").hidden = !encounters.childElementCount;
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
     : "Takes the shortest familiar route to food.";
@@ -389,6 +397,7 @@ async function start() {
     "frontier-29",
     "frontier-30",
     "frontier-31",
+    "frontier-32",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {

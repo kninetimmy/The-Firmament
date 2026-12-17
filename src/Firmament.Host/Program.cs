@@ -26,7 +26,7 @@ try
             options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
             options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils,
             options.CampFamilies, options.Inheritance, options.Expeditions, options.Settlements, options.TimberRegrowth,
-            options.PoleSharing, options.FoodAndWater);
+            options.PoleSharing, options.FoodAndWater, options.Trust);
         store?.Initialize(world.Observe(), mode);
     }
 

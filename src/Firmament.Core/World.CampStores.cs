@@ -63,6 +63,8 @@ public sealed partial class World
 
     private Person EatPortion(Person p, Camp camp, CampPortion portion)
     {
+        if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
+            p = RememberEncounter(p, contributor, "provided my camp meal");
         var (hunger, share, reserved) = DivideStoredMeal(p);
         return SetGoal(p with { Hunger = hunger }, share ? CampShare : CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",

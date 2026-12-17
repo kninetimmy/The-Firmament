@@ -29,6 +29,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     Sighting[] Memory, Goal Goal, int Detour)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Encounter[]? Encounters { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BornAt { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

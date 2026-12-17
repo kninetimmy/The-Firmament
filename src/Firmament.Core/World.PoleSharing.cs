@@ -31,6 +31,7 @@ public sealed partial class World
                 string place = $"({site.X}, {site.Y})";
                 people[resident.Id] = PoleWork(resident, GavePole,
                     $"Gave {seeker.Name} the spare at {place}. Kept one pole for our roof. {Origin(pole)}", site, pole);
+                returning = RememberEncounter(returning, resident, "gave me a pole");
                 people[seeker.Id] = PoleWork(returning with { TimberFrom = pole.Tree }, GotPole,
                     $"Asked {resident.Name} at {place} for a pole. I'll carry it back to ({trip.From.X}, {trip.From.Y}). " +
                     Origin(pole), site, pole);

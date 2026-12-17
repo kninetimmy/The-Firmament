@@ -92,6 +92,8 @@ public sealed partial class World
         var owner = people[portion.GathererId];
         var claimant = waiting.FirstOrDefault(id => id != owner.Id, -1);
         if (claimant < 0) return false;
+        if (!mandate.Open)
+            people[claimant] = RememberEncounter(people[claimant], keeper, "denied my request for food", refused: true);
         string ruling = mandate.Open ? $"Shared with {people[waiting[first]].Name}."
             : $"Kept for {owner.Name}, the contributor.";
         Record(keeper, mandate.Open ? Released : Protected,

@@ -104,7 +104,8 @@ public sealed partial class World
         {
             var founder = world.people[i];
             var p = saved.People[i];
-            if (p is null || p.Claim != null || p.Expedition != null || p.Id != i || p.Name != founder.Name ||
+            if (p is null || p.Claim != null || p.Expedition != null || p.Encounters != null ||
+                p.Id != i || p.Name != founder.Name ||
                 p.Home != founder.Home || p.BornAt != founder.BornAt ||
                 p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||
                 p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100 ||
