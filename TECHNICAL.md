@@ -107,6 +107,8 @@ Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.
 
 Save format 1 stores a world ID and a checkpoint for each ordinary committed hour, replacing the prior checkpoint in the same SQLite transaction that appends that hour's incidents. [New ages](#begin-a-new-age) also preserve the checkpoint from just before each founding request. The ordered clock journal records pause, resume and suspension at their actual hours. The host validates the checkpoint, references, history and journal on load. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
 
+The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
+
 ### Beyond Alder Vale
 
 After building, run these from the repository root. The first command creates a separate save, advances to the moment Cai loses a contested meal and exits. Use only the second command to return to it.
