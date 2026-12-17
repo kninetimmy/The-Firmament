@@ -799,7 +799,11 @@ dotnet run --project src/Firmament.Host --no-build -- --open journal
 2. Select **Search full history**, type `H250` and choose **Seeking water**. Search also matches an event's name and explanation. The hours beside recent incidents jump directly to that hour.
 3. Compare Dina's needs, remembered patches and map. The header shows the historical hour. **Return** brings back the latest published hour. The live clock keeps its own setting while you look back.
 
-`GET /api/people/{id}/events` reads one person's events through the stated live hour. `GET /api/history/{hour}` replays a separate world from the recorded seed, rules and regrowth setting outside the clock lock. It checks the ordered incidents against the published history through that hour. Unknown people and unavailable hours return 404; conflicting histories return 409. The map receives the same six recent incidents per person as the live view. Replay work grows with the requested hour. These rules have no outside simulation inputs.
+`GET /api/people/{id}/events` reads one person's events through the stated live hour. `GET /api/history/{hour}` replays a separate world outside the clock lock. It checks the ordered incidents against the published history through that hour. Unknown people and unavailable hours return 404; conflicting histories return 409. The map receives the same six recent incidents per person as the live view.
+
+New runs keep an in-memory checkpoint every 336 hours (half a year). At 128 checkpoints the host doubles the spacing and keeps the checkpoints on that interval. The journal remains intact. A visit starts from a private copy of the nearest preceding checkpoint or from founding. A food comparison starts early enough to observe the previous walk. Older hours can take longer as checkpoints spread out.
+
+The checkpoints never enter the save. Opening a world with new-age support still replays its full history to validate it, rebuilding the index along the way. Older saves that use the original restore path still replay from founding.
 
 ```powershell
 dotnet test --no-build --filter-class '*HistoryTests'
