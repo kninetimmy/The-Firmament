@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest) and [sharing a spare pole](#a-pole-for-jori). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori) and [choosing between food and water](#ari-at-the-pears). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -549,6 +549,21 @@ The three remaining losses were `1424`, `1426` and `1429`. Regrowth also left `1
 Under `frontier-29`, the beam was still bare at 214. On `1422` at hour 784, Esme passed Wren's camp with just one pole left in its woodpile. Wren needed it that very hour to renew the roof.
 
 Reopening at 214 matched the headless world and all 2,585 incidents. The migration journal led back to the handoff and returned to the paused hour. This shows one earlier repair. The effect on long-term survival is unknown.
+
+#### Ari at the pears
+
+**Verified · `b6217b6` · seed `1427` · `frontier-31`.** [Revisit the choice](TECHNICAL.md#food-or-water). At hour 18 Ari saw five portions at Bend pears. Hunger was 43, thirst 48. The river was seven steps away. From the bank it would take five steps to get back within reach of the pears.
+
+| Rules | First meal after the choice | Drink | Both needs met by |
+|---|---|---|---|
+| `--pole-sharing` | H32 at Pear grove | H25, thirst 62 | H32 |
+| `--food-and-water` | H18 at Bend pears | H26, thirst 64 | H26 |
+
+Ari got a meal fourteen hours sooner for the price of waiting one more hour for water. In a separate in-memory replay, changing only Ari's thirst at the decision from 83 to 84 reversed the choice. Going straight to water would bring thirst to 98. Stopping for a meal would bring it to 100.
+
+**What could go wrong?** On `1425` at hour 153, Wren chose the last portion at Pear grove. Dina won it. Both the decision and the empty-handed outcome are in Wren's history. On `1422` at hour 188, Cora passed four portions in the summer heat and reached water at thirst 97.
+
+Reopening Ari's world at hour 26 matched all 292 incidents and the full headless state. The new rule also changed later encounters: on `1427`, Yara handed Jori a pole at hour 211. [Dara's handoff](#a-pole-for-jori) belongs to `frontier-30`.
 
 #### Ten valleys
 

@@ -640,6 +640,22 @@ At <http://127.0.0.1:51971/>, open **Migration journal**, search **Received a po
 
 A timber seeker who remembers leaving an uncovered camp can ask a resident within one step. Both must be adult builders with free hands, time to spare and no dependent. The resident must stand at a different, covered camp with two poles. The handoff takes an hour from each person and reserves the camp's work slot. The older pole stays. The seeker carries the other home along familiar ground, subject to the usual needs. Both accounts record the original supplier, tree and deposit hour.
 
+### Food or water
+
+`--food-and-water` selects `frontier-31`, including [pole sharing](#sharing-a-spare-pole). Use a fresh save name and a free port.
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.FoodAndWaterTests'
+dotnet run --project src/Firmament.Host --no-build -- --new bend-1427 --food-and-water --seed 1427 --ticks 26 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open bend-1427 --port 51972
+```
+
+At <http://127.0.0.1:51972/>, press `/`, find **Ari**, open **Search full history** and choose **H18 · Food or water**. **Why** shows what Ari saw and estimated before the harvest. The outcome shows who ate. **Return to paused** takes you to the drink at hour 26. [Compare the two histories](ROADMAP.md#ari-at-the-pears).
+
+- **When.** After existing commitments, a forager with hunger 40–99 and thirst at least 48 weighs fruit seen within reach this hour against the walk to familiar fresh water. Among patches in reach, choose the one with the most fruit, breaking ties by patch ID.
+- **Estimate.** Use familiar ground and the current season's heat for the walk. Trying for fruit costs one extra hour at the starting spot. The return distance is the walk from the bank back within reach of this patch. Weather, other needs and competing claims can change the outcome.
+- **Choice.** Try for food if hunger would stop the walk to water and back. Otherwise, try for food when it saves a return walk and projected thirst stays below 100. Drink first in the remaining cases. The normal harvest queue still decides who eats.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
