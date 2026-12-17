@@ -44,9 +44,12 @@ public sealed partial class World
         if (!searching)
         {
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
-            var plot = person.Base == null ? shelters![person.PlotId] : camps.Single(c => c.Site == bed).Shelter!;
+            int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
+            var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
+            if (rules == Frontier.Settlements && SettlementWork(person, plot, index, packers) is { } work)
+                return (work, null);
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
-            if (rules == Frontier.Expeditions && Adult(person, tick) && person.Provision == null &&
+            if (Frontier.HasExpeditions(rules) && Adult(person, tick) && person.Provision == null &&
                 ChildOf(person.Id, tick) == null)
                 return (StartExpedition(person, packers), null);
         }
@@ -96,8 +99,13 @@ public sealed partial class World
         else
         {
             int index = camps.FindIndex(c => c.Site == bed);
-            if (!campWork.TryAdd(index, Stock(camps[index].Shelter!)))
+            var camp = camps[index];
+            if (campWork.ContainsKey(index))
                 return SetGoal(person, "Holding timber", "Someone is working on the bed. I'll keep the pole for now.");
+            if (rules == Frontier.Settlements && camp.Shelter!.Covered &&
+                (camp.Woodpile?.Length ?? 0) < WoodpileCapacity)
+                return StorePole(person, index, source);
+            campWork.Add(index, Stock(camp.Shelter!));
         }
         return TimberGoal(person with { TimberFrom = null }, Supply, source);
     }

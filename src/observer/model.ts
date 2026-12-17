@@ -1,5 +1,6 @@
 export type Cell = { x: number; y: number };
 export type Corner = "NW" | "NE" | "SE" | "SW";
+type CampPole = { supplierId: number; tree: Cell; storedAt: number };
 export type ShelterPlot = {
   site: Cell;
   forks: Corner[];
@@ -12,6 +13,7 @@ export type ShelterPlot = {
     to: Corner;
     builderId: number;
     tick: number;
+    pole?: CampPole;
   }[];
 };
 type CampPortion = {
@@ -24,6 +26,7 @@ export type Camp = {
   builderId: number;
   store?: CampPortion;
   reserve?: CampPortion[];
+  woodpile?: CampPole[];
   mandate?: { keeperId: number; since: number; forSharing: number; against: number; open: boolean };
   founded: number;
   lastUsed: number;
@@ -87,6 +90,7 @@ export type World = {
   rules: string;
   hoursPerYear?: number;
   reserveCapacity?: number;
+  woodpileCapacity?: number;
   extinctAt?: number;
   newAges?: {
     extinctAt: number;
@@ -146,6 +150,7 @@ export function isPlanet(world: World) {
     "frontier-25",
     "frontier-26",
     "frontier-27",
+    "frontier-28",
   ].includes(world.rules);
 }
 

@@ -450,6 +450,20 @@ time {
 ul:where(#bed-parts, #camp-parts) > li {
   padding: 0;
 }
+#camp-woodpile:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  margin-block: 10px;
+  font-size: 14px;
+}
+ul li:where(:has(> .pole-source)) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.pole-source {
+  flex-basis: 100%;
+  justify-content: start;
+}
 #population {
   margin-bottom: 10px;
   text-wrap: balance;

@@ -20,8 +20,10 @@ public sealed partial class World
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
-            if (camp.IsRuin(hour) && camp.Shelter is { } bed && (bed.Gathered || bed.Parts.Length > 0))
-                camps[i] = camp with { Shelter = bed with { Gathered = false, Parts = [] } };
+            if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
+            if (camp.Woodpile != null) LoseWoodpile(camp);
+            if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null)
+                camps[i] = camp with { Shelter = bed with { Gathered = false, Parts = [] }, Woodpile = null };
         }
     }
 
