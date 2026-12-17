@@ -575,6 +575,22 @@ At <http://127.0.0.1:51965/>, open **Migration journal** and search for **H1126 
 - **On the trail.** An interruption for water or rest marks the current cell. Walk to known fresh water. A tired traveller outside the Vale can leave a stone ring there and recover eight fatigue per hour. Retrace known steps to the mark. The food lasts less than a day on the road; eat before spoilage or cutting a pole. Hunger without provisions ends the search.
 - **Moving.** More than four cells from the starting bed, a traveller can compete for a meal at a newly sighted wild patch. Only a successful meal leads to a camp decision. The usual remaining-fruit, fresh-water and distance tests apply. A new base replaces the previous one; a rest stop alone does not. A cut pole still has to be carried back and delivered.
 
+### Shared woodpiles
+
+`--settlements` selects `frontier-28`, including [timber expeditions](#timber-expeditions). Use a fresh name and a free port. Writing an hourly checkpoint through Mina's first repair can take several minutes.
+
+```powershell
+dotnet test --no-build --filter-class 'Firmament.Tests.SettlementTests'
+dotnet run --project src/Firmament.Host --no-build -- --new woodpile-1430 --settlements --seed 1430 --ticks 9621 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open woodpile-1430 --port 51966
+```
+
+At <http://127.0.0.1:51966/>, open **Migration journal** and search for **H9407 · Mina**. Under **Shelter at home**, follow **Pole from Mara · H9307**. The woodpile then held two poles. **Return to paused** to see where the other one went. [Read the two households' history](ROADMAP.md#the-pole-next-door).
+
+- **Supply.** After sleeping at a covered camp, a fed adult builder with no dependent and free hands can set out for a spare pole. A remembered sound roof gives the traveller a reason to come back. The usual hunger, water, cutting and carrying costs apply. A delivery to a covered bed fills the two-place woodpile before adding to loose wood. Each pole records the tree, supplier and delivery hour.
+- **Upkeep.** In the final day of a roof's year, a resident who knows how to build can use the oldest pole to replace the covering on the same beam. A late repair can cover an exposed beam, but cannot recover spoiled food. An abandoned bed loses its woodpile when it falls to ruin.
+- **Neighbors.** An independent builder standing at their uncovered home, out of local wood, can use a spare from a covered camp exactly one step away. The oldest pole stays for camp repairs. The neighbor pays one hour and two fatigue for one part. Work at the shared bed, deliveries, and withdrawals compete for the same work slot. The part records the builder and links back to the supplier.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
