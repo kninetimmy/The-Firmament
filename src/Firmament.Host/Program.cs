@@ -110,6 +110,21 @@ static async Task Run(Launch options, ValleyClock clock)
         return Results.Ok(new { state.Tick, events = state.Events.Where(e => e.PersonId == id) });
     });
 
+    app.MapGet("/api/people/{id:int}/food-memory/{hour:int}", (int id, int hour, CancellationToken cancellation) =>
+    {
+        var state = Published();
+        if (id < 0 || id >= state.People.Length || hour < 1 || hour > state.Tick) return Results.NotFound();
+        try
+        {
+            var comparison = World.CompareFoodMemory(state, id, hour, cancellation);
+            return Results.Ok(new { comparison });
+        }
+        catch (InvalidDataException error)
+        {
+            return Results.Conflict(error.Message);
+        }
+    });
+
     app.MapGet("/api/migrations", () =>
     {
         var state = Published();

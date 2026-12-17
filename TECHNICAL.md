@@ -656,6 +656,20 @@ At <http://127.0.0.1:51972/>, press `/`, find **Ari**, open **Search full histor
 - **Estimate.** Use familiar ground and the current season's heat for the walk. Trying for fruit costs one extra hour at the starting spot. The return distance is the walk from the bank back within reach of this patch. Weather, other needs and competing claims can change the outcome.
 - **Choice.** Try for food if hunger would stop the walk to water and back. Otherwise, try for food when it saves a return walk and projected thirst stays below 100. Drink first in the remaining cases. The normal harvest queue still decides who eats.
 
+### Compare food memories
+
+Use a fresh save name and a free port. This example uses the same rules as [Ari's decision](#food-or-water).
+
+```powershell
+dotnet test --no-build --filter-class '*FoodMemoryTests'
+dotnet run --project src/Firmament.Host --no-build -- --new bela-1427 --food-and-water --seed 1427 --ticks 64 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open bela-1427 --port 51973
+```
+
+Open <http://127.0.0.1:51973/>. In the **Field journal**, find **Bela** and tap **Compare food memories** under **Seeking Bend pears**. The links revisit the latest count (H25), the previous walk (H20) and the original count (H0). **Return to paused** brings back the decision at H64. For a [choice that stays the same](ROADMAP.md#bela-remembers-six), find **Cora**, open **Search full history** and select **H45 · Seeking Hill pears**.
+
+`GET /api/people/{id}/food-memory/{hour}` takes the starting hour of a recorded walk toward fruit. The host replays through the preceding hour, checks the journal and changes just the remembered portion count for the previous destination to the count used on that walk. It keeps the sighting time, runs one ordinary hour and discards the replay. The comparison is absent when there is no earlier walk, the count stayed the same, the patch is visible again or the replay produces no comparable walk. The save and rules stay unchanged.
+
 ### Map scales
 
 Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and try the [four views](docs/map-scales.png) using the buttons or their first letters.
