@@ -1,6 +1,6 @@
 import { food } from "./art";
 import { portrait } from "./forager";
-import { openJournal } from "./history";
+import { describeChoice, openJournal } from "./history";
 import { openMap } from "./map";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
@@ -119,6 +119,14 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  const choice = world.events.findLast(
+    (e) => e.personId === id && e.tick === world.tick && e.mealChoice,
+  );
+  element("meal-choice").hidden = !choice;
+  if (choice) {
+    element("meal-order").textContent = `Why · ${choice.detail} · H${choice.tick}`;
+    element("meal-estimate").textContent = describeChoice(world, choice);
+  }
   const ember = element("ember");
   ember.hidden = !person.ember;
   if (person.ember) {
@@ -377,6 +385,7 @@ async function start() {
     "frontier-28",
     "frontier-29",
     "frontier-30",
+    "frontier-31",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {

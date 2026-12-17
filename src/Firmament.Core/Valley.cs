@@ -86,6 +86,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MealChoice? MealChoice { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MealPartnerId { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -260,11 +263,13 @@ internal static class Valley
         new(wraps ? Frontier.Longitude(cell.X - 1) : cell.X - 1, cell.Y), new(cell.X, cell.Y - 1)
     ];
 
-    public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier) =>
+    public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier,
+        List<Cell>? course = null) =>
         Walk(terrain, person, frontier?.Wraps == true, here =>
             Neighbors(here, frontier?.Wraps == true).Any(cell =>
                 Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
-            (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)));
+            (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
+            course: course);
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
@@ -292,24 +297,35 @@ internal static class Valley
     }
 
     private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
-        HashSet<Cell>? trail = null)
+        HashSet<Cell>? trail = null, List<Cell>? course = null)
     {
         if (trail == null && person.Trail is { Length: > 32 }) trail = [.. person.Trail];
         var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
         var visited = new HashSet<Cell> { person.At };
+        Dictionary<Cell, Cell>? previous = course == null ? null : [];
         frontier.Enqueue((person.At, person.At, 0));
         while (frontier.TryDequeue(out var path))
         {
             var (step, here, distance) = path;
             if (arrived(here))
+            {
+                if (course != null)
+                {
+                    for (var at = here; at != person.At; at = previous![at]) course.Add(at);
+                    course.Reverse();
+                }
                 return (step, distance);
+            }
 
             foreach (var next in Neighbors(here, wraps))
             {
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
                     (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true;
                 if (known && visited.Add(next))
+                {
+                    previous?.Add(next, here);
                     frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
+                }
             }
         }
         return null;

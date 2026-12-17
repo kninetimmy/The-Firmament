@@ -86,6 +86,25 @@ export type Hearth = {
   outAt: number;
   woodAtBurnout: number | null;
 };
+type MealChoice = {
+  hunger: number;
+  thirst: number;
+  portions: number;
+  waterSteps: number;
+  returnSteps: number;
+  thirstDirect: number;
+  thirstAfterStop: number;
+  hungerBlocksWalk: boolean;
+  foodFirst: boolean;
+};
+export type Incident = {
+  tick: number;
+  personId: number;
+  kind: string;
+  detail: string;
+  patchId: number | null;
+  mealChoice?: MealChoice;
+};
 export type World = {
   rules: string;
   hoursPerYear?: number;
@@ -112,7 +131,7 @@ export type World = {
   shelters?: ShelterPlot[];
   fire?: Hearth;
   kindled?: Hearth[];
-  events: { tick: number; personId: number; kind: string; detail: string }[];
+  events: Incident[];
 };
 export type Frame = {
   world: World;
@@ -154,6 +173,7 @@ export function isPlanet(world: World) {
     "frontier-28",
     "frontier-29",
     "frontier-30",
+    "frontier-31",
   ].includes(world.rules);
 }
 

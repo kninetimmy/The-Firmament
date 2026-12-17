@@ -335,6 +335,14 @@ article {
 article .eyebrow {
   color: #476243;
 }
+#meal-choice {
+  border-top: 1px solid #c8d1b5;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+#meal-estimate {
+  margin-top: 5px;
+}
 h3 {
   font-size: 22px;
   margin: 7px 0;
