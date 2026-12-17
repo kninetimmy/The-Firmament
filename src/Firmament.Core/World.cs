@@ -33,8 +33,9 @@ public sealed partial class World
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
         bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
         bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
-        bool timberRegrowth = false, bool poleSharing = false)
-        : this(seed, regrowth, poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
+        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false)
+        : this(seed, regrowth, foodAndWater ? Frontier.FoodAndWater :
+            poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
             settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
             inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
             councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
@@ -121,7 +122,7 @@ public sealed partial class World
         if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
         if (Frontier.HasCouncils(rules)) Convene(partners!);
         if (Frontier.HasInheritance(rules)) ClaimHomes(partners!);
-        if (rules == Frontier.PoleSharing) SharePoles(partners!);
+        if (Frontier.HasPoleSharing(rules)) SharePoles(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
@@ -204,7 +205,11 @@ public sealed partial class World
         if (person.Expedition is { } expedition) return ContinueExpedition(person, expedition, thirstCost);
 
         if (person.Thirst >= Thirsty && person.Hunger < 100)
+        {
+            if (rules == Frontier.FoodAndWater && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
+                return ChooseFoodOrWater(person, fruit, thirstCost);
             return (SeekWater(person, thirstCost), null);
+        }
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
         {
             // A starving forager can eat within reach, but cannot start another trip.
@@ -235,9 +240,9 @@ public sealed partial class World
         return (SeekCover(person), null);
     }
 
-    private Person SeekWater(Person person, int thirstCost)
+    private Person SeekWater(Person person, int thirstCost, (Cell Step, int Distance)? route = null)
     {
-        var bank = Valley.ToWater(terrain, person, frontier)
+        var bank = route ?? Valley.ToWater(terrain, person, frontier)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
         string heat = CurrentSeason == Season.Summer
             ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "

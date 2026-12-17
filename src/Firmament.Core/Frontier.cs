@@ -36,7 +36,9 @@ public sealed class Frontier
     public const string Settlements = "frontier-28";
     public const string TimberRegrowth = "frontier-29";
     public const string PoleSharing = "frontier-30";
-    private static bool HasTimberRegrowth(string rules) => rules is TimberRegrowth or PoleSharing;
+    public const string FoodAndWater = "frontier-31";
+    public static bool HasPoleSharing(string rules) => rules is PoleSharing or FoodAndWater;
+    private static bool HasTimberRegrowth(string rules) => rules == TimberRegrowth || HasPoleSharing(rules);
     public static bool HasSettlements(string rules) => rules == Settlements || HasTimberRegrowth(rules);
     public static bool HasExpeditions(string rules) => rules == Expeditions || HasSettlements(rules);
     public static bool HasInheritance(string rules) => rules == Inheritance || HasExpeditions(rules);

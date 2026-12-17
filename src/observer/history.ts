@@ -1,6 +1,26 @@
-import { alive, type Cell, element, hearths, lifeLabel, type World } from "./model";
+import { alive, type Cell, element, hearths, type Incident, lifeLabel, type World } from "./model";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
+
+export function describeChoice(world: World, event: Incident) {
+  const c = event.mealChoice;
+  if (!c || event.patchId === null) return event.detail;
+  const steps = (n: number) => (n === 1 ? "one step" : `${n} steps`);
+  const fruit = `${c.portions} ${c.portions === 1 ? "portion" : "portions"} at ${world.patches[event.patchId].name}`;
+  const reason = c.hungerBlocksWalk
+    ? "Hunger could stop me before I finish the walk."
+    : c.foodFirst
+      ? `If I drink first, I'll have to walk ${steps(c.returnSteps)} back for this fruit.`
+      : c.returnSteps === 0
+        ? "I can reach the fruit from the water."
+        : "If I stop for fruit, my thirst could reach 100.";
+  const water = c.waterSteps === 0 ? "Water is here" : `Water is ${steps(c.waterSteps)} away`;
+  return (
+    `I see ${fruit}. ${water}. ${reason} ` +
+    `Hunger ${c.hunger}, thirst ${c.thirst}. Estimated thirst before drinking: ` +
+    `${c.thirstDirect} if I go now, ${c.thirstAfterStop} if I stop for an hour.`
+  );
+}
 
 export function openJournal(
   locate: (id: number) => void,
@@ -145,7 +165,9 @@ export function openJournal(
           .reverse()
           .map((event) => ({
             title: `H${event.tick} · ${event.kind}`,
-            detail: event.detail,
+            detail: event.mealChoice
+              ? `${event.detail}. ${describeChoice(world, event)}`
+              : event.detail,
             choose: () => jump(event.tick),
           }));
         list(entries, world.tick);
