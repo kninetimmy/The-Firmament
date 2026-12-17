@@ -18,6 +18,7 @@ export type ShelterPlot = {
 };
 type CampPortion = {
   gathererId: number;
+  tradedAt?: number;
   food: { patchId: number; packedAt: number; spoilsAt: number };
 };
 export type Camp = {
@@ -176,6 +177,7 @@ export function isPlanet(world: World) {
     "frontier-30",
     "frontier-31",
     "frontier-32",
+    "frontier-33",
   ].includes(world.rules);
 }
 

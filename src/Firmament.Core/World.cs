@@ -33,8 +33,9 @@ public sealed partial class World
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
         bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
         bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
-        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false, bool trust = false)
-        : this(seed, regrowth, trust ? Frontier.Trust : foodAndWater ? Frontier.FoodAndWater :
+        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false, bool trust = false,
+        bool trade = false)
+        : this(seed, regrowth, trade ? Frontier.Trade : trust ? Frontier.Trust : foodAndWater ? Frontier.FoodAndWater :
             poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
             settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
             inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
@@ -195,7 +196,8 @@ public sealed partial class World
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == Reclaimed && previous.Goal.Since == tick)
             return (person with { At = Residence(person) }, null);
-        if (previous.Goal.Action is TakeIn or Voted or GavePole or GotPole && previous.Goal.Since == tick)
+        if (previous.Goal.Action is TakeIn or Voted or GavePole or GotPole or Bought or Sold or NoDeal &&
+            previous.Goal.Since == tick)
             return (person, null);
         if (previous.Goal.Action is ToldRoute or HeardRoute && previous.Goal.Since == tick)
             return (person with { Fatigue = person.Fatigue + 1 }, null);

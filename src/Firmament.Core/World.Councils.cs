@@ -98,7 +98,7 @@ public sealed partial class World
             : $"Kept for {owner.Name}, the contributor.";
         Record(keeper, mandate.Open ? Released : Protected,
             $"{people[claimant].Name} asked for the last portion at ({camp.Site.X}, {camp.Site.Y}). " +
-            $"{owner.Name} stocked it at hour {portion.Food.PackedAt}. " +
+            $"{owner.Name} stocked it at hour {portion.DepositedAt}. " +
             $"{keeper.Name} applied the vote of hour {mandate.Since}. {ruling}", null, camp.Site);
         return mandate.Open;
     }

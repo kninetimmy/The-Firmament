@@ -13,7 +13,7 @@ public sealed partial class World
     private const string GotPole = "Received a pole";
 
     public static bool IsSettlementEvent(Incident e) =>
-        e.Kind is StockRun or StoredPole or Renewed or LostPole or GavePole or GotPole ||
+        e.Kind is StockRun or StoredPole or Renewed or LostPole or GavePole or GotPole || e.Exchange != null ||
         e.Tree != null && e.CampSite != null && IsWork(e.Kind);
 
     // Only the builder standing at the bed can inspect the stock. Reserve the
