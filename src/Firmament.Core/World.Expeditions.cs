@@ -16,12 +16,15 @@ public sealed partial class World
     public static bool IsExpeditionEvent(string kind) => kind is SettingOut or PackedTrail or AteTrail or
         MarkedTrail or TimberStop or ResumedTrail or EndedSearch or TrailMeal or Fell or Supply;
 
-    private Person StartExpedition(Person p, List<(int Id, int Patch)> packers)
+    private Person StartExpedition(Person p, List<(int Id, int Patch)> packers, bool stocking = false)
     {
         var trip = new TimberExpedition(tick, p.At);
         var traveler = p with { Expedition = trip };
-        Record(p, SettingOut, $"No wood left at ({p.At.X}, {p.At.Y}). I'll look for a stem beyond the bed.", null);
-        // A roofless bed has no protected store. Take a fresh surplus through
+        if (stocking)
+            Record(p, StockRun, $"The roof at ({p.At.X}, {p.At.Y}) still holds. I'll fetch a spare pole.", null, p.At);
+        else
+            Record(p, SettingOut, $"No wood left at ({p.At.X}, {p.At.Y}). I'll look for a stem beyond the bed.", null);
+        // Leave any protected stores alone. Take a fresh surplus through
         // the ordinary harvest queue, with meals and earlier claims first.
         var spare = p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions > 1);
         if (spare != null)
@@ -57,6 +60,8 @@ public sealed partial class World
         // checks the remaining fruit and the known walk to water after harvest.
         if (trip.Food == null && p.Hunger >= Hungry / 2 && !Frontier.InVale(p.At) &&
             p.At.Distance(trip.From, Wraps) > MaxWaterWalk &&
+            !(rules == Frontier.Settlements && p.Base is { } home &&
+                p.Sites?.Any(s => s.Site == home.Site && s.Roofed && !s.Ruins) == true) &&
             p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions > 1 &&
                 !Frontier.InVale(patches[m.PatchId].Site)) is { } fruit &&
             Valley.ToWater(terrain, p, frontier) is { Distance: <= MaxWaterWalk })

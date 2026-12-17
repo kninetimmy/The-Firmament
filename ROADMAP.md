@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left) and [multi-day timber expeditions](#two-stops-and-a-new-home). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home) and [shared woodpiles](#the-pole-next-door). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -445,6 +445,32 @@ Fen had a different problem. At 8587 Fen reclaimed Gwen's bed without knowing ho
 On `1425`, Ena rested by water too. At 533 the food ran out and the search ended. Ena kept the previous base. Iris resumed the search 299 times by hour 27,300 without cutting a tree.
 
 All 132 tests passed. In Chrome at phone width, the journal led from Rae's first stop back to the packed meal. The reopened world at hour 1200 matched headless replay, including all 13,557 incidents.
+
+#### The pole next door
+
+**Verified · `e11b5b6` · seed `1430` · `frontier-28`.** [Follow the two poles](TECHNICAL.md#shared-woodpiles). At hour 458 Mina was born under the shared roof at `(13, -10)`. Mara taught Mina how to support a roof. At independence Mina had a separate plot one step north.
+
+| Hour | What the neighbors did |
+|---|---|
+| 1394 | Ena used a pole Mara had delivered at 268 to replace the common covering before it wore out. The beam and the camp's elected office survived. |
+| 8664 | The same site fell to ruin. Cora's stored pole was lost. |
+| 8969–8973 | Mara adopted the site again and covered the bed. |
+| 9200, 9307 | Mara brought back two poles, from `(20, -12)` and `(22, -12)`. |
+| 9407 | Mina used the spare on the roof at `(13, -9)`. One pole stayed in the woodpile. |
+| 9621 | Mara used the reserved pole on the shared roof. Mina's covering was still in place. |
+
+**How long did people stay?** Run seeds `1421`–`1430` for 50 years (33,600 hours) under each rule, starting with 30 founders, regrowth on, no interventions or new ages. Count a site once per threshold if the camp stayed usable with at least one living resident continuously naming it as their base. A resident could be away gathering supplies. A handoff counted; an empty hour or a ruin broke the run.
+
+| Across ten matched worlds | Expeditions (`frontier-27`) | Woodpiles (`frontier-28`) |
+|---|---:|---:|
+| Living at year 50 | 120 | 125 |
+| Sites held for at least one year | 535 | 321 |
+| Sites held for at least ten years | 6 | 32 |
+| Sites held for at least twenty years | 1 | 0 |
+
+The longest run with woodpiles was 12,820 hours (19.1 years) on `1428`. More camps lasted a decade, but none made a full twenty years in this comparison.
+
+Of 1,098 poles deposited, 871 went into shared roofs, five into four neighboring households, 219 were lost to ruin and three remained in stock. In 90 renewals the builder used another resident's pole. Each deposit traced to a cut, and each pole had exactly one use, loss or remaining place in stock.
 
 #### Ten valleys
 

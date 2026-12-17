@@ -281,6 +281,24 @@ export function inspectBed(world: World, id: number) {
         `Spoils at H${food.spoilsAt}`;
       store.append(link);
     }
+    const pile = element("camp-woodpile");
+    const poles = camp.woodpile ?? [];
+    pile.hidden = !world.woodpileCapacity || (!covered && !poles.length);
+    pile.replaceChildren();
+    if (!pile.hidden) {
+      const count = document.createElement("strong");
+      count.textContent = `Woodpile · ${poles.length} / ${world.woodpileCapacity}`;
+      pile.append(count);
+      for (const [i, pole] of poles.entries()) {
+        const link = document.createElement("button");
+        link.type = "button";
+        link.dataset.hour = String(pole.storedAt);
+        link.dataset.relative = String(pole.supplierId);
+        const use = i === 0 ? "Roof reserve" : "Spare for neighbors";
+        link.textContent = `${use} · ${world.people[pole.supplierId].name} · H${pole.storedAt}`;
+        pile.append(link);
+      }
+    }
     showWork(world, camp.shelter, "camp");
   }
   const state = bed.covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";
@@ -311,7 +329,7 @@ function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {
   const stock = `${bed.branches} ${bed.branches === 1 ? "bough" : "boughs"} left`;
   element(`${prefix}-stock`).textContent =
     `${forks} · ${stock}${bed.gathered ? " · 1 gathered" : ""}`;
-  const rows = bed.parts.map(({ kind, from, to, builderId, tick }) => {
+  const rows = bed.parts.map(({ kind, from, to, builderId, tick, pole }) => {
     const row = document.createElement("li");
     const label = document.createElement("b");
     label.textContent = `${kind} · ${from === to ? from : `${from}–${to}`}`;
@@ -322,6 +340,15 @@ function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {
     hour.textContent = `H${tick}`;
     hour.setAttribute("aria-label", `Revisit ${kind.toLowerCase()} at hour ${tick}`);
     row.append(label, world.people[builderId].name, hour);
+    if (pole) {
+      const supplier = document.createElement("button");
+      supplier.type = "button";
+      supplier.className = "pole-source";
+      supplier.dataset.hour = String(pole.storedAt);
+      supplier.dataset.relative = String(pole.supplierId);
+      supplier.textContent = `Pole from ${world.people[pole.supplierId].name} · H${pole.storedAt}`;
+      row.append(supplier);
+    }
     return row;
   });
   element(`${prefix}-parts`).replaceChildren(...rows);

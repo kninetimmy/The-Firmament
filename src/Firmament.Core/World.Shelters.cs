@@ -8,7 +8,11 @@ public enum Corner { NW, NE, SE, SW }
 [JsonConverter(typeof(JsonStringEnumConverter<PartKind>))]
 public enum PartKind { Post, Beam, Roof }
 
-public record ShelterPart(PartKind Kind, Corner From, Corner To, int BuilderId, int Tick);
+public record ShelterPart(PartKind Kind, Corner From, Corner To, int BuilderId, int Tick)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampPole? Pole { get; init; }
+}
 public record ShelterLesson(int Tick, int? TeacherId)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -35,9 +39,10 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
-    internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour, bool shared = false)
+    internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour,
+        bool shared = false, CampPole? pole = null)
     {
-        if (Covered || (!Gathered && Branches == 0)) return null;
+        if (Covered || (!Gathered && Branches == 0 && pole == null)) return null;
 
         // Prefer an edge with the fewest missing supports. Clockwise order breaks ties.
         var from = Enum.GetValues<Corner>().MaxBy(c =>
@@ -46,7 +51,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         var kind = !Supports(from) || !Supports(to) ? PartKind.Post :
             Parts.Any(p => p.Kind == PartKind.Beam) ? PartKind.Roof : PartKind.Beam;
         string place = !shared ? "Tired at home." : $"At the shared bed ({Site.X}, {Site.Y}).";
-        if (!Gathered)
+        if (!Gathered && pole == null)
             return (this with { Gathered = true, Branches = Branches - 1 }, "Gathered wood",
                 $"{place} Gathered a fallen bough for a {kind.ToString().ToLowerInvariant()}. " +
                 $"{Branches - 1} left here. One hour of work raised fatigue by 2.");
@@ -56,7 +61,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
             if (Supports(from)) from = to;
             to = from;
         }
-        var part = new ShelterPart(kind, from, to, builder, hour);
+        var part = new ShelterPart(kind, from, to, builder, hour) { Pole = pole };
         var plot = this with { Gathered = false, Parts = [.. Parts, part] };
         var (action, detail) = kind switch
         {
@@ -104,7 +109,7 @@ public sealed partial class World
     {
         foreach (var (builder, _) in plans)
         {
-            if (builder.Goal.Action is not ("Laid roof" or Repaired) || builder.Goal.Since != tick) continue;
+            if (builder.Goal.Action is not ("Laid roof" or Repaired or Renewed) || builder.Goal.Since != tick) continue;
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;

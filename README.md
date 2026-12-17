@@ -16,12 +16,12 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--expeditions`) start with thirty foragers. They teach, raise children, stock shared shelters and vote on who gets the last pear. Someone who sets out for timber can [come back with a pole or settle beside a different tree](TECHNICAL.md#timber-expeditions). You can follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
+The latest local rules (`--settlements`) start with thirty foragers. They teach, raise children, stock shared shelters and vote on who gets the last pear. A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions). Years later, someone else can [use it to keep a roof over the camp or help the household next door](TECHNICAL.md#shared-woodpiles). You can follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
 
 After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). Press **Resume** to start the clock.
 
 ```powershell
-dotnet run --project src/Firmament.Host --no-build -- --expeditions --seed 1430 --paused
+dotnet run --project src/Firmament.Host --no-build -- --settlements --seed 1430 --paused
 ```
 
 ![Uma under the roof she repaired. The field journal credits Rae for the post and beam, and Uma for the new covering.](docs/uma-8712.png)
@@ -32,7 +32,7 @@ Uma knew what to do. Quin, her parent, had practiced roofing with her. She gathe
 
 ### Can they keep a settlement alive?
 
-We ran the same ten seeds for 200 simulated years under each set of rules. Food regrew in every world. Nobody intervened.
+We ran the same ten seeds for 200 simulated years under each of the earlier rules below. Food regrew in every world. Nobody intervened.
 
 | Rules | Worlds still inhabited | People alive at year 200 | Births |
 |---|---:|---:|---:|
