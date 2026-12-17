@@ -51,6 +51,7 @@ public sealed partial class World
             explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
     {
         if (frontier != null && firstWeek) throw new ArgumentException("The first week has no frontier.");
+        history = new ReplayIndex();
     }
 
     private World(int seed, bool regrowth, string rules)
@@ -73,9 +74,12 @@ public sealed partial class World
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
-    public Snapshot Observe() => new(rules, seed, tick, [.. terrain], [.. patches],
-        people.Select(CopyPerson).ToArray(), [.. events])
+    public Snapshot Observe() => Capture([.. events], history);
+
+    private Snapshot Capture(Incident[] journal, ReplayIndex? index = null) => new(rules, seed, tick, [.. terrain],
+        [.. patches], people.Select(CopyPerson).ToArray(), journal)
     {
+        History = index,
         NewAges = Frontier.HasAges(rules) ? [.. newAges] : null,
         Camps = HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
@@ -148,6 +152,7 @@ public sealed partial class World
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
         if (HasCamps) VisitCamps();
         if (Frontier.HasFamilies(rules)) WelcomeChildren();
+        history?.Remember(this);
     }
 
     private int HourlyThirst(char terrainHere) =>

@@ -21,11 +21,8 @@ public sealed partial class World
 
         int patchId = trips[0].PatchId!.Value;
         Sighting? earlier = null;
-        var trial = Replay(published, hour - 1, cancellation, (tick, people) =>
-        {
-            if (tick == trips[0].Tick)
-                earlier = people[personId].Memory.FirstOrDefault(m => m.PatchId == patchId);
-        });
+        var trial = Replay(published, hour - 1, cancellation, (trips[0].Tick, people =>
+            earlier = people[personId].Memory.FirstOrDefault(m => m.PatchId == patchId)));
         var person = trial.people[personId];
         int index = Array.FindIndex(person.Memory, m => m.PatchId == patchId);
         if (earlier == null || index < 0) throw new InvalidDataException("Missing sighting for the previous walk.");

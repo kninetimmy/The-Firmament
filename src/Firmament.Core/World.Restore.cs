@@ -8,10 +8,13 @@ public sealed partial class World
         Replay(published, hour, cancellation).Observe();
 
     private static World Replay(Snapshot published, int hour, CancellationToken cancellation,
-        Action<int, Person[]>? inspect = null)
+        (int Hour, Action<Person[]> Read)? inspection = null, bool restoring = false)
     {
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
+        cancellation.ThrowIfCancellationRequested();
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0, published.Rules);
+        if (restoring) replay.history = new ReplayIndex();
+        else published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour);
         void Reach(int target)
         {
             while (replay.tick < target)
@@ -20,12 +23,12 @@ public sealed partial class World
                 if (Frontier.HasAges(replay.rules) && replay.people.All(p => p.Dead))
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
-                inspect?.Invoke(replay.tick, replay.people);
+                if (inspection is { } check && replay.tick == check.Hour) check.Read(replay.people);
                 if (replay.events.Count > published.Events.Length)
                     throw new InvalidDataException("Incomplete recorded history.");
             }
         }
-        foreach (var age in published.NewAges ?? [])
+        foreach (var age in (published.NewAges ?? []).Skip(replay.newAges.Count))
         {
             if (age == null || age.RequestedAt < replay.tick || age.FoundedAt > published.Tick ||
                 (long)age.FoundedAt - age.RequestedAt != Interval)
@@ -56,7 +59,7 @@ public sealed partial class World
         {
             // Verify the entire disposable fixture, including the founder identities,
             // their local trails and stocks on both sides of each recorded input.
-            var replay = Replay(saved, saved.Tick, default);
+            var replay = Replay(saved, saved.Tick, default, restoring: true);
             var json = new JsonSerializerOptions { IgnoreReadOnlyProperties = true };
             byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [] }, json);
             if (!State(replay.Observe()).AsSpan().SequenceEqual(State(saved)))
