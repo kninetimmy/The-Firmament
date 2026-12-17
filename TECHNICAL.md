@@ -595,7 +595,7 @@ At <http://127.0.0.1:51966/>, open **Migration journal** and search for **H9407 
 
 ### Returning timber
 
-`--timber-regrowth` selects `frontier-29`, including [shared woodpiles](#shared-woodpiles). Use a fresh name and a free port. On the development machine, saving every hour through Roan's birth took about 36 minutes. A headless run without `--new` took 19 seconds and exited after printing the snapshot.
+`--timber-regrowth` selects `frontier-29`, including [shared woodpiles](#shared-woodpiles). Use a fresh name and a free port. On the development machine the Release host took about 6 minutes 40 seconds to save through Roan's birth. Without `--new` it printed the snapshot and exited in 17 seconds.
 
 ```powershell
 dotnet test --no-build --filter-class 'Firmament.Tests.TimberRegrowthTests'
@@ -607,6 +607,7 @@ At <http://127.0.0.1:51969/>, press `/` and find **Kit**. Under **Timber trail**
 
 - **Timing.** Each cut leaves a stump for five full years (3,360 hours). One stem is available at the beginning of the due hour. Waiting longer never banks extra poles. Cutting it starts the interval again. The usual wedge, travel and carrying rules apply. No one learns where the stem is by waiting.
 - **History.** `fellings` retains every cut in order, including repeat visits to the same site. `timberRegrowHours` tells the observer when to reveal the underlying tree again. Its absence means stumps are permanent. Reopening a save replays the original rules and checks the entire cutting history, including earlier harvests at sites cut again.
+- **Save timing.** In one local trial of these 16,504 hours, the [write-ahead log](#recovery-contract) reduced elapsed time from about 35 minutes 35 seconds (`3ce2816`) to 6 minutes 40 seconds (`a726ed7`). The reopened world matched the headless state and all 157,521 incidents. These timings include printing the final snapshot and depend on the drive. The host still commits every hour.
 - **Controls.** To isolate timber, compare `--settlements` with `--timber-regrowth` on the same seed. Both renew fruit. `--no-regrowth` disables both kinds of renewal under the new rules.
 
 ### Map scales
