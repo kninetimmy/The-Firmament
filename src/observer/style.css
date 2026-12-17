@@ -500,12 +500,14 @@ ul li:where(:has(> .pole-source)) {
 #students {
   margin-top: 8px;
 }
+#food-memory,
 #ember,
 #meal-partner,
 #last-hour {
   margin-top: 8px;
   font-size: 14px;
 }
+#food-memory,
 #ember,
 #meal-partner,
 #last-hour,

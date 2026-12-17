@@ -104,6 +104,14 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+#matches h3 {
+  font-size: 18px;
+  margin: 8px 0 4px;
+}
+#matches p {
+  margin: 0 0 14px;
+  line-height: 1.4;
+}
 #matches button {
   width: 100%;
   display: grid;
@@ -112,6 +120,11 @@
   justify-content: stretch;
   padding: 10px 12px;
   text-align: left;
+}
+#matches h3 ~ button {
+  color: #315f54;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #matches button:focus-visible {
   outline-offset: -3px;

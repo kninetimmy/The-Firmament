@@ -1,6 +1,13 @@
 import { alive, type Cell, element, hearths, type Incident, lifeLabel, type World } from "./model";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
+type Sighting = World["people"][number]["memory"][number];
+type FoodMemory = {
+  previousTrip: number;
+  earlier: Sighting;
+  latest: Sighting;
+  alternativePatchId: number;
+};
 
 export function describeChoice(world: World, event: Incident) {
   const c = event.mealChoice;
@@ -175,6 +182,46 @@ export function openJournal(
     );
   }
 
+  function foodMemory(world: World, id: number) {
+    const { name, goal } = world.people[id];
+    show(`${name} · Memory · H${goal.since}`, "");
+    void load<{ comparison: FoodMemory | null }>(
+      `/api/people/${id}/food-memory/${goal.since}`,
+      "Replaying the decision…",
+      ({ comparison }) => {
+        if (!comparison) {
+          count.textContent = "There’s no change in remembered stock to test for this walk.";
+          return;
+        }
+        const { earlier, latest, previousTrip, alternativePatchId } = comparison;
+        const patch = world.patches[latest.patchId].name;
+        const target = world.patches[alternativePatchId].name;
+        const portions = (n: number) => `${n} ${n === 1 ? "portion" : "portions"}`;
+        const still = alternativePatchId === goal.patchId ? "still " : "";
+        count.textContent =
+          "Only the remembered count changes. Needs and surroundings stay the same.";
+        const decision = document.createElement("h3");
+        decision.textContent = `Recorded · ${goal.action}`;
+        const reason = document.createElement("p");
+        reason.textContent = goal.reason;
+        const whatIf = document.createElement("h3");
+        whatIf.textContent = `What if ${name} remembered ${earlier.portions} instead of ${latest.portions} at ${patch}?`;
+        const outcome = document.createElement("p");
+        outcome.textContent = `${name} would ${still}head for ${target}.`;
+        results.append(decision, reason, whatIf, outcome);
+        function revisit(hour: number, label: string) {
+          const link = document.createElement("button");
+          link.textContent = `H${hour} · ${label}`;
+          link.onclick = () => jump(hour);
+          results.append(link);
+        }
+        revisit(latest.tick, `${portions(latest.portions)} at ${patch}`);
+        revisit(previousTrip, `Previous walk to ${patch}`);
+        revisit(earlier.tick, `${portions(earlier.portions)} at ${patch}`);
+      },
+    );
+  }
+
   function camps(world: World, council = false) {
     show(council ? "Camp councils" : "Migration journal", "Name, day, place or reason");
     const path = council ? "/api/councils" : "/api/migrations";
@@ -240,5 +287,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, camps, fire };
+  return { find, history, jump, foodMemory, camps, fire };
 }

@@ -119,6 +119,8 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  element("food-memory").hidden =
+    goal.patchId === null || goal.action !== `Seeking ${world.patches[goal.patchId].name}`;
   const choice = world.events.findLast(
     (e) => e.personId === id && e.tick === world.tick && e.mealChoice,
   );
@@ -374,6 +376,7 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
+  element("food-memory").onclick = () => journal.foodMemory((past ?? live).world, selected);
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.camps((past ?? live).world);

@@ -7,7 +7,8 @@ public sealed partial class World
     public static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation = default) =>
         Replay(published, hour, cancellation).Observe();
 
-    private static World Replay(Snapshot published, int hour, CancellationToken cancellation)
+    private static World Replay(Snapshot published, int hour, CancellationToken cancellation,
+        Action<int, Person[]>? inspect = null)
     {
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0, published.Rules);
@@ -19,6 +20,7 @@ public sealed partial class World
                 if (Frontier.HasAges(replay.rules) && replay.people.All(p => p.Dead))
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
+                inspect?.Invoke(replay.tick, replay.people);
                 if (replay.events.Count > published.Events.Length)
                     throw new InvalidDataException("Incomplete recorded history.");
             }
