@@ -651,6 +651,12 @@ Two worlds finished with more people, one with fewer and seven with the same num
 - Add the switch between physical truth and a person's or group's knowledge. Reveal only what that group has learned, including inaccuracies.
 - **Exit:** a council can reject a useful proposal for an understandable reason. Its records match the real allocation. Two groups can disagree. A practice can survive a change of leadership or die with an institution. None of this requires generated prose.
 
+#### Gwen at the bank
+
+**Verified · `c1fd9fe` · seed `1427` · `frontier-31`.** [Switch the fruit map](TECHNICAL.md#fruit-on-the-map) at hour 56. [Gwen remembers one portion](docs/gwen-memory-56.png) at Redcurrant bank from hour 52. [The bank is empty](docs/gwen-actual-56.png). Hale, Gwen's adult child, ate the last portion at 55. Gwen sets out for the bank anyway.
+
+At hour 59 Gwen sees the empty bank and turns toward Low orchard. Bend pears held four portions at 56 but never appeared on Gwen's map. In Chrome at widths of 320, 390 and 1,280 pixels, switching views, changing people and revisiting the walk left the paused state and all 614 incidents intact.
+
 #### Who gets the last pear?
 
 **Verified · `f9ea552` and `4586644` · save format `1`.** [Compare the two rules](TECHNICAL.md#the-last-portion-and-the-vote) on seed `1427` at `(10, -9)`.
