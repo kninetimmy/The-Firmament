@@ -13,6 +13,7 @@ public sealed class WorldStore : IDisposable
     // Derived observer fields such as the season are reconstructed from the rules and hour.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict) { IgnoreReadOnlyProperties = true };
     private readonly SqliteConnection db;
+    private bool journalReady;
     private int hour = -1;
     private int eventCount;
 
@@ -48,10 +49,25 @@ public sealed class WorldStore : IDisposable
 
     public void Dispose() => db.Dispose();
 
+    private SqliteTransaction BeginWrite()
+    {
+        // WAL is persistent. Wait for the first write so inspecting an older
+        // save (including one that fails validation) doesn't change its mode.
+        if (!journalReady)
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode = WAL";
+            if (command.ExecuteScalar() is not "wal")
+                throw new IOException("SQLite could not enable the write-ahead log for this save.");
+            journalReady = true;
+        }
+        return db.BeginTransaction();
+    }
+
     public void Initialize(Snapshot start, ClockMode mode)
     {
         if (start.Tick != 0) throw new ArgumentException("A new world must start at hour zero.");
-        using var transaction = db.BeginTransaction();
+        using var transaction = BeginWrite();
         Execute(transaction, """
             PRAGMA user_version = 1;
             CREATE TABLE checkpoint (
@@ -75,7 +91,7 @@ public sealed class WorldStore : IDisposable
 
     public void Save(Snapshot next)
     {
-        using var transaction = db.BeginTransaction();
+        using var transaction = BeginWrite();
         Commit(transaction, next);
     }
 
@@ -111,7 +127,7 @@ public sealed class WorldStore : IDisposable
 
     public void Record(ClockMode mode)
     {
-        using var transaction = db.BeginTransaction();
+        using var transaction = BeginWrite();
         int written = Execute(transaction, """
             INSERT INTO inputs (hour, mode) VALUES ($hour, $mode);
             UPDATE checkpoint SET input_id = last_insert_rowid() WHERE id = 1;
