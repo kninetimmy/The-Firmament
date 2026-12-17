@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
+import { fruitLabel, fruitStock } from "./fruit";
 import { openGroups } from "./groups";
 import {
   alive,
@@ -136,6 +137,38 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     .circle(0, 0, 19)
     .stroke({ color: 0xffe093, width: 2 });
   let inspected: number | undefined;
+  const actual = element("actual-fruit");
+  const remembered = element("remembered-fruit");
+  let useMemory = false;
+  let stock = fruitStock(frame.world);
+
+  function showFruit(memory: boolean) {
+    useMemory = memory;
+    const person = frame.world.people[selected];
+    stock = fruitStock(frame.world, memory ? person : undefined);
+    actual.setAttribute("aria-pressed", String(!memory));
+    remembered.setAttribute("aria-pressed", String(memory));
+    remembered.textContent = `${person.name}’s memory`;
+    if (inspected !== undefined && !stock.has(inspected)) inspected = undefined;
+    for (const patch of frame.world.patches) patches[patch.id] ??= addPatch(patch);
+    patches.forEach(([bare, full], id) => {
+      const sight = stock.get(id);
+      bare.visible = sight?.portions === 0;
+      full.visible = !!sight?.portions;
+    });
+  }
+
+  function switchFruit(memory: boolean) {
+    const { goal } = frame.world.people[selected];
+    if (
+      goal.patchId !== null &&
+      goal.action === `Seeking ${frame.world.patches[goal.patchId].name}`
+    )
+      inspected ??= goal.patchId;
+    showFruit(memory);
+  }
+  actual.onclick = () => switchFruit(false);
+  remembered.onclick = () => switchFruit(true);
 
   // The canopy is above its ground cell. Prefer the nearest one when touch targets overlap.
   function inspectFruit(e: PointerEvent) {
@@ -144,14 +177,14 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
     const box = root.getBoundingClientRect();
     const s = scene.scale.x;
     let nearest = Math.max(e.pointerType === "touch" ? 18 : 8, 20 * s);
-    for (const patch of frame.world.patches) {
-      const { x, y } = patches[patch.id][0];
+    for (const id of stock.keys()) {
+      const { x, y } = patches[id][0];
       const distance = Math.hypot(
         e.clientX - box.left - scene.x - x * s,
         e.clientY - box.top - scene.y - (y - 12) * s,
       );
       if (distance < nearest) {
-        inspected = patch.id;
+        inspected = id;
         nearest = distance;
       }
     }
@@ -293,14 +326,7 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
             ? `Remembered by ${names}`
             : "Nobody remembers");
     });
-    for (const pair of patches.slice(frame.world.patches.length))
-      for (const sprite of pair) sprite.visible = false;
-    for (const patch of frame.world.patches) {
-      patches[patch.id] ??= addPatch(patch);
-      const [bare, full] = patches[patch.id];
-      bare.visible = patch.portions === 0;
-      full.visible = patch.portions > 0;
-    }
+    showFruit(useMemory);
     walkers.forEach(({ tag, body }, i) => {
       body.visible = i < frame.world.people.length && alive(frame.world.people[i]);
       const walker = walkers[i];
@@ -550,13 +576,13 @@ export async function openMap(initial: Frame, select: (id: number) => void) {
         for (const shape of patches[patch.id]) shape.x = x;
       }
     }
-    const patch = inspected === undefined ? undefined : frame.world.patches[inspected];
-    highlight.visible = !!patch;
-    if (patchNote.hidden === !!patch) patchNote.hidden = !patch;
-    if (patch) {
-      const { x, y } = patches[patch.id][0];
+    const sight = inspected === undefined ? undefined : stock.get(inspected);
+    highlight.visible = !!sight;
+    if (patchNote.hidden === !!sight) patchNote.hidden = !sight;
+    if (inspected !== undefined && sight) {
+      const { x, y } = patches[inspected][0];
       highlight.position.set(x, y - 12);
-      const text = `${patch.name} · ${patch.portions || "empty"}`;
+      const text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
       if (patchNote.textContent !== text) patchNote.textContent = text;
     }
     for (const p of frame.world.people) {

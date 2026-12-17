@@ -16,7 +16,7 @@ dotnet build --no-restore -warnaserror
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
 ```
 
-Open <http://127.0.0.1:5080/>, [choose a pace](#change-pace) and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. The map shows actual stock; **Last seen** shows that person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
+Open <http://127.0.0.1:5080/>, [choose a pace](#change-pace) and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. [Switch the fruit map](#fruit-on-the-map) between actual stock and the selected person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
 
 Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
 
@@ -27,6 +27,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
+node --test tests/fruit.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -669,6 +670,19 @@ dotnet run --project src/Firmament.Host --no-build -- --open bela-1427 --port 51
 Open <http://127.0.0.1:51973/>. In the **Field journal**, find **Bela** and tap **Compare food memories** under **Seeking Bend pears**. The links revisit the latest count (H25), the previous walk (H20) and the original count (H0). **Return to paused** brings back the decision at H64. For a [choice that stays the same](ROADMAP.md#bela-remembers-six), find **Cora**, open **Search full history** and select **H45 · Seeking Hill pears**.
 
 `GET /api/people/{id}/food-memory/{hour}` takes the starting hour of a recorded walk toward fruit. The host replays through the preceding hour, checks the journal and changes just the remembered portion count for the previous destination to the count used on that walk. It keeps the sighting time, runs one ordinary hour and discards the replay. The comparison is absent when there is no earlier walk, the count stayed the same, the patch is visible again or the replay produces no comparable walk. The save and rules stay unchanged.
+
+### Fruit on the map
+
+On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
+
+To see [Gwen follow a stale sighting](ROADMAP.md#gwen-at-the-bank), use a fresh save name and a free port.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new gwen-1427 --food-and-water --seed 1427 --ticks 56 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open gwen-1427 --port 51974
+```
+
+Open <http://127.0.0.1:51974/>, find **Gwen** in the field journal and switch between **Gwen’s memory** and **Actual**. Resume for three hours. At H59 Gwen sees the empty bank and turns toward Low orchard. Use **Search full history** to revisit H56 and compare again.
 
 ### Map scales
 
