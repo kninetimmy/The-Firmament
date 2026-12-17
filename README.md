@@ -16,15 +16,17 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--timber-regrowth`) start with thirty foragers. They teach, raise children, stock shared shelters and vote on who gets the last pear. A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it for the neighbors](TECHNICAL.md#shared-woodpiles). Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber). Someone else may find it.
+The latest local rules (`--pole-sharing`) start with thirty foragers. They teach, raise children, stock shared shelters and vote on who gets the last pear. A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
 
 Follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
 
-After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). Press **Resume** to start the clock.
+After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/).
 
 ```powershell
-dotnet run --project src/Firmament.Host --no-build -- --timber-regrowth --seed 1425 --paused
+dotnet run --project src/Firmament.Host --no-build -- --pole-sharing --seed 1427 --paused
 ```
+
+Choose **Historical** and press **Resume**. Once the clock reaches hour 214, open **Migration journal** and search for **Received a pole**. Select Jori at hour 208 to see [the handoff from Dara](ROADMAP.md#a-pole-for-jori). Six hours later, Jori had a roof. The walk home included a stop for a drink.
 
 ![Uma under the roof she repaired. The field journal credits Rae for the post and beam, and Uma for the new covering.](docs/uma-8712.png)
 

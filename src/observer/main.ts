@@ -376,6 +376,7 @@ async function start() {
     "frontier-27",
     "frontier-28",
     "frontier-29",
+    "frontier-30",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {

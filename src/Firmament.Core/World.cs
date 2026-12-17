@@ -33,8 +33,8 @@ public sealed partial class World
         bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
         bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
         bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
-        bool timberRegrowth = false)
-        : this(seed, regrowth, timberRegrowth ? Frontier.TimberRegrowth :
+        bool timberRegrowth = false, bool poleSharing = false)
+        : this(seed, regrowth, poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
             settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
             inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
             councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
@@ -121,6 +121,7 @@ public sealed partial class World
         if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
         if (Frontier.HasCouncils(rules)) Convene(partners!);
         if (Frontier.HasInheritance(rules)) ClaimHomes(partners!);
+        if (rules == Frontier.PoleSharing) SharePoles(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
@@ -187,7 +188,8 @@ public sealed partial class World
         if (guardian != null) return (Accompany(person, guardian, partner), null);
         if (previous.Goal.Action == Reclaimed && previous.Goal.Since == tick)
             return (person with { At = Residence(person) }, null);
-        if (previous.Goal.Action is TakeIn or Voted && previous.Goal.Since == tick) return (person, null);
+        if (previous.Goal.Action is TakeIn or Voted or GavePole or GotPole && previous.Goal.Since == tick)
+            return (person, null);
         if (previous.Goal.Action is ToldRoute or HeardRoute && previous.Goal.Since == tick)
             return (person with { Fatigue = person.Fatigue + 1 }, null);
         if (previous.Goal.Action is SavedShare or StoredShare or CampShare && ChildOf(person.Id, tick) is { } child)
