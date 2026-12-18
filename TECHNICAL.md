@@ -765,6 +765,21 @@ Open <http://127.0.0.1:51977/>. Press `/` and find **Ari**. In **Settlements**, 
 
 To compare the meal choices without writing a save, run both rules for each seed `1421`–`1430` through hour `6720` with default regrowth, no interventions and no new ages. Count `Sowed` and `Harvested` incidents separately; `SavedShare` may describe part of the same meal. Compare against [the 20 recorded results](docs/harvest-census.jsonl).
 
+### Council tallies
+
+`--tallies` selects `frontier-41`, including [farming, herds and weather](#fields-herds-and-weather). To [follow Una's tally](ROADMAP.md#the-marks-una-left), use an unused save name and port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new tally-1508 --tallies --seed 1508 --ticks 971 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open tally-1508 --port 51981
+```
+
+At <http://127.0.0.1:51981/>, open **Settlements**, search for `12, -17` and select the camp. Choose **Keeper: Rae** to revisit the vote at H964. Open the same settlement again. Rae holds office, but the tally still belongs to Una. Select **Council tally** to visit Una at H274. **Return to paused** brings you back to H971. In **Camp councils**, search for `12, -17` to trace the reading, vote and release.
+
+- **Marking.** An elected keeper at a covered camp can spend a free hour cutting the two counts on a stick. This takes the same work slot as tending a field. The old tally remains until the keeper marks a new one. Losing the roof ends the office; the tally survives until the camp falls to ruin.
+- **Reading.** At the next election, a resident with a taught custom follows it. Other voters present follow the local tally if one survives. A tie favors the contributor. With no custom or tally they judge the shelf, the nearby tree and their own need as before. Reading happens during the voting hour. A keeper still has to be there to apply the new vote.
+- **Evidence.** The observer can trace the author, date, voters and allocation. The marks convey only the counts. For a comparison, run the same seed through H971 with `--harvest-first` in a separate world.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
