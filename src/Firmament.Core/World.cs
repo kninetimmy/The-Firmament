@@ -107,6 +107,7 @@ public sealed partial class World
         }
         if (frontier != null) RevealPatches(frontier);
         if (rules.HasSharedCare) ArrangeCare();
+        if (rules.HasFamilies) IndexCareForDecisions();
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = rules.CanTeach ? PairForLessons() : null;
@@ -127,6 +128,7 @@ public sealed partial class World
             var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
             plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
         }
+        indexedCareHour = null;
         if (rules.CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
         foreach (var plan in plans)

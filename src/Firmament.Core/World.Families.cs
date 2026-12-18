@@ -18,9 +18,31 @@ public sealed partial class World
 
     private static int CarerId(Person child) => child.Caregiver?.PersonId ?? child.ParentId!.Value;
 
-    private Person? ChildOf(int adult, int hour) => rules.HasFamilies
-        ? people.FirstOrDefault(c => Dependent(c, hour) && CarerId(c) == adult && (!c.Dead || c.Goal.Since > hour))
-        : null;
+    private int?[] childByCarer = [];
+    private int? indexedCareHour;
+
+    private static bool NeedsCare(Person child, int hour) =>
+        Dependent(child, hour) && (!child.Dead || child.Goal.Since > hour);
+
+    private void IndexCareForDecisions()
+    {
+        if (childByCarer.Length != people.Length) childByCarer = new int?[people.Length];
+        else Array.Clear(childByCarer);
+        foreach (var child in people)
+            if (NeedsCare(child, tick)) childByCarer[CarerId(child)] ??= child.Id;
+        indexedCareHour = tick;
+    }
+
+    private Person? ChildOf(int adult, int hour)
+    {
+        if (!rules.HasFamilies) return null;
+        if (hour == indexedCareHour) return childByCarer[adult] is int id ? people[id] : null;
+
+        // Meal reservations look ahead one hour; restore checks past relationships.
+        foreach (var child in people)
+            if (NeedsCare(child, hour) && CarerId(child) == adult) return child;
+        return null;
+    }
 
     private bool FamilyDay(Person p, int hour)
     {
@@ -72,22 +94,26 @@ public sealed partial class World
     private static string WelcomeDetail(Person child) =>
         $"{child.Name} was born here. I'll bring them along and share my meals.";
 
+    private bool AtFamilyRoof(Person p, out int camp)
+    {
+        camp = -1;
+        if (rules.HasCampFamilies && p.Base?.Site == p.At && p.Goal.Code is Act.AtCamp or Act.UnderRoof)
+        {
+            camp = camps.FindIndex(c => c.Site == p.At);
+            return camp >= 0 && !camps[camp].IsRuin(tick) && camps[camp].Shelter?.Covered == true;
+        }
+        return p.Goal.Code == Act.AtCover && p.At == Residence(p) && shelters![p.PlotId].Covered;
+    }
+
+    private static bool FamilyNeedsMet(Person p) => p.Hunger < 30 && p.Thirst < 36;
+
     private void WelcomeChildren()
     {
         foreach (var p in people)
         {
-            int camp = -1;
-            if (rules.HasCampFamilies && p.Base?.Site == p.At &&
-                p.Goal.Code is Act.AtCamp or Act.UnderRoof)
-            {
-                camp = camps.FindIndex(c => c.Site == p.At);
-                if (camp < 0 || camps[camp].IsRuin(tick) || camps[camp].Shelter?.Covered != true) continue;
-            }
-            else if (p.Goal.Code != Act.AtCover || p.At != Residence(p) || !shelters![p.PlotId].Covered) continue;
-
+            if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
-            if (p.Hunger >= 30 || p.Thirst >= 36 || !FamilyDay(p, tick) ||
-                ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
+            if (ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
             people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child), campSite: site);
             AddChild(rules.HasAspirations ? GiveAspiration(child) : child);

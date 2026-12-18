@@ -539,6 +539,32 @@ The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founder
 
 “20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
 
+### Count family days
+
+Run the [50-year household study](ROADMAP.md#family-days) independently of the older population comparisons. The study compiles alongside the simulation and reads the end of each hour. It adds nothing to the save or journal.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+dotnet run --project tests/TimberStudy -c Release --no-build -- --families | ConvertFrom-Json
+```
+
+Each seed from `1421` to `1430` starts with 30 founders, `--boats`, regrowth and no interventions or new ages. An adult aged 20–39 has one day per year tied to their original home. Count a day if they are alive and eligible for at least one hour. `eligibleFounders` counts distinct founders who had such a day. `parentsBornHere` counts distinct people born during the study who subsequently had a child.
+
+For each adult and day, keep the furthest point reached **in one hour** in this sequence:
+
+| Output | What stopped progress that hour |
+|---|---|
+| `Caring` | The adult already had a dependent. |
+| `Away` | They were away from both their residence and any adopted camp. |
+| `Busy` | They were there but asleep, arriving or doing other work. |
+| `Uncovered` | They had a free hour there but lacked a usable roof. |
+| `Needs` | Hunger was at least 30 or thirst at least 36. |
+| `NoPlot` | No eligible neighboring plot remained for the child's future home. |
+| `Birth` | A child was born. The study checks the parent, day, child ID and hour against the population and birth journal. |
+
+The order assigns one result even when several conditions fail. A day counted as `Busy` gives no assurance that the roof was intact. No part of the census changes what the adult tries to do.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
@@ -816,6 +842,27 @@ dotnet run -c Release --file tests/MeasureLocalSight.cs -- scaled 5
 ```
 
 The sighting benchmark discards two warm-ups. `recent` advances a real `frontier-41` history for 2,400 hours. `scaled` adds distant sites and repeated groups to exercise lookups under load. It is a synthetic performance fixture. Compare the printed snapshot digests before comparing time and allocated bytes.
+
+### Measure population scale
+
+Run the three sizes in sequence. The comparison uses Release builds with tiered compilation disabled so the runtime uses optimized code from the first measured hour. The last argument is the number of timed runs.
+
+```powershell
+$previous = $env:DOTNET_TieredCompilation
+try {
+    $env:DOTNET_TieredCompilation = '0'
+    foreach ($size in 30, 1000, 5000) {
+        dotnet run -c Release --file tests/MeasureScale.cs -- $size 3
+        if ($LASTEXITCODE) { throw "Scale check failed at $size people." }
+    }
+} finally {
+    $env:DOTNET_TieredCompilation = $previous
+}
+```
+
+Each run starts a fresh `frontier-46` world on seed `1422` with renewing food. The 30-person case uses ordinary founders. For the larger cases the benchmark adds adults aged 20–39 to the same world, each with a distinct plot beside fresh water, knowledge of that one cell and no food memories or dependents. These are synthetic, dispersed populations. They exercise ordinary individual decisions and many searches for a child when none is present. They do not reproduce the traffic, kinship or history of an established city.
+
+The timer covers 24 calls to `World.Advance`. A full warm-up supplies a reference SHA-256 digest of the final snapshot, including the ordered journal. Each timed run must match it. Compare the digests across builds before comparing speed. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
 
 ### Fruit on the map
 
@@ -1188,6 +1235,6 @@ For contact, separate evidence of structure, agency and responsiveness. Log a ch
 
 ## What to measure
 
-The founding group is 30–60. Treat 1,000–5,000 individuals as a profiling target, not a measured capacity. Tens of thousands are exploratory. Track tick duration distributions, simulated days per second, memory, bytes per simulated year, save/restore time and viewer responsiveness separately. Report seed, rules, population, duration, input mode and workstation with results. A slow run should slow down, not silently change the laws.
+The founding group is 30–60. The [first one-day measurements](ROADMAP.md#one-day-with-5000-people) cover up to 5,000 individuals. A supported population range still needs long runs. Tens of thousands are exploratory. Track tick duration distributions, simulated days per second, memory, bytes per simulated year, save/restore time and viewer responsiveness separately. Report seed, rules, population, duration, input mode and workstation with results. A slow run should slow down, not silently change the laws.
 
 The [roadmap](ROADMAP.md) defines the behaviors that earn each milestone. The first end-to-end comparison is cheap and decisive: same seed, same inputs, same tick, one run watched and one ignored. The histories should agree.
