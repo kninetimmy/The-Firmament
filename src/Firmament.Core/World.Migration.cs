@@ -10,29 +10,68 @@ public sealed partial class World
     private static bool UsesCamp(Act action) =>
         action is Act.Camped or Act.Adopt or Act.Sleep or Act.SleepUnderRoof or Act.Waycamp or Act.TimberStop;
 
-    private Person ChooseBase(Person person, int patch, string work)
+    private Decision? SettleAfterMeal(Person person)
     {
-        Person Pass(string reason) => SetGoal(person, Act.Camped, $"{work} One stop only. {reason}", campSite: person.At);
-        var food = person.Memory.Single(s => s.PatchId == patch);
-        if (food.Portions == 0) return Pass($"{patches[patch].Name} is empty.");
+        if (person.Goal is not { Code: Act.Ate, PatchId: int patch } || Frontier.InVale(person.At) ||
+            !FreeToSettle(person) ||
+            person.Memory.FirstOrDefault(s => s.PatchId == patch && s.Tick == tick) is not { } food)
+            return null;
+
+        var (stay, why) = AssessBase(person, food);
+        if (!stay) return null;
+        var camp = camps.Find(c => c.Site == person.At);
+        if (camp == null && people.Any(p => p.Home == person.At)) return null;
+        var bed = camp == null ? frontier!.Bed(person.At) : camp.Shelter!;
+        string prospect = "There's a shared roof here.";
+        if (!bed.Covered)
+        {
+            bool beam = bed.Parts.Any(p => p.Kind == PartKind.Beam);
+            if (person.Lesson == null && !beam && bed.Forks.Length < 2) return null;
+            // Two supports, a beam and a covering. A stored pole can replace a lost covering.
+            int wood = bed.Branches + (bed.Gathered ? 1 : 0);
+            if (bed.Forks.Length + bed.Parts.Length + wood < 4 && !(beam && camp?.Woodpile is { Length: > 0 }))
+                return null;
+            prospect = person.Lesson != null ? "I know how to cover this bed and there's enough wood here." :
+                beam ? "There's an old beam to study and enough wood to cover it." :
+                "There are two tree forks to study and enough wood for a roof.";
+        }
+
+        return () => (AdoptBase(person, patch, $"I ate here last hour. My bed at home was open. {prospect} " +
+            $"Spent an hour settling at ({person.At.X}, {person.At.Y}). {why}"), null);
+    }
+
+    private (bool Stay, string Why) AssessBase(Person person, Sighting food)
+    {
+        var patch = patches[food.PatchId];
+        if (food.Portions == 0) return (false, $"{patch.Name} is empty.");
 
         var water = Valley.ToWater(terrain, person, frontier);
         if (water == null || water.Value.Distance > MaxWaterWalk)
-            return Pass($"No known fresh water within {MaxWaterWalk} steps.");
+            return (false, $"No known fresh water within {MaxWaterWalk} steps.");
 
         var home = Valley.Route(terrain, person, Residence(person), 0, Wraps)
             ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
         int distance = water.Value.Distance;
-        if (2 * distance >= home.Distance) return Pass("A round trip for water takes at least as long as walking home.");
+        if (2 * distance >= home.Distance) return (false, "A round trip for water takes at least as long as walking home.");
+        string source = distance == 0 ? "beside the bed" : $"{Steps(distance)} away";
+        return (true, $"{Portions(food.Portions)} left at {patch.Name}. Fresh water {source}. " +
+            $"Home is {Steps(home.Distance)} away. I'll come back here to sleep.");
+    }
 
+    private Person ChooseBase(Person person, int patch, string work)
+    {
+        var (stay, why) = AssessBase(person, person.Memory.Single(s => s.PatchId == patch));
+        return stay ? AdoptBase(person, patch, $"{work} {why}") :
+            SetGoal(person, Act.Camped, $"{work} One stop only. {why}", campSite: person.At);
+    }
+
+    private Person AdoptBase(Person person, int patch, string reason)
+    {
         if (person.Base is { } old)
             Record(person, Act.Leave, $"Left the bed at ({old.Site.X}, {old.Site.Y}) for the new food and water here.",
                 old.PatchId, old.Site);
         var camp = new CampBase(person.At, patch, tick);
-        string source = distance == 0 ? "beside the bed" : $"{Steps(distance)} away";
-        return SetGoal(person with { Base = camp }, Act.Adopt,
-            $"{work} {Portions(food.Portions)} left at {patches[patch].Name}. Fresh water {source}. " +
-            $"Home is {Steps(home.Distance)} away. I'll come back here to sleep.", patch, camp.Site);
+        return SetGoal(person with { Base = camp }, Act.Adopt, reason, patch, camp.Site);
     }
 
     private Incident? ReconsiderCamp(Person person, CampBase camp)

@@ -7,6 +7,7 @@ public class GenerationTests
 {
     [Theory]
     [InlineData(RuleSet.Generations)]
+    [InlineData(RuleSet.Homesteads)]
     public void SixteenYoungFoundersKeepTheirHomesKinAndSightings(RuleSet rules)
     {
         var earlier = new World(1436, rules: RuleSet.Households).Observe();

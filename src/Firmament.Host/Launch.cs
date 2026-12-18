@@ -107,6 +107,7 @@ internal sealed class Launch
                         "--family-days" => RuleSet.FamilyDays,
                         "--households" => RuleSet.Households,
                         "--generations" => RuleSet.Generations,
+                        "--homesteads" => RuleSet.Homesteads,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

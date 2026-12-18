@@ -53,7 +53,8 @@ public enum RuleSet
     Boats = 46,
     FamilyDays = 47,
     Households = 48,
-    Generations = 49
+    Generations = 49,
+    Homesteads = 50
 }
 
 public static class RuleSets
@@ -124,5 +125,6 @@ public static class RuleSets
         public bool HasFamilyDays => level >= RuleSet.FamilyDays;
         public bool HasHouseholds => level >= RuleSet.Households;
         public bool HasGenerations => level >= RuleSet.Generations;
+        public bool HasHomesteads => level >= RuleSet.Homesteads;
     }
 }

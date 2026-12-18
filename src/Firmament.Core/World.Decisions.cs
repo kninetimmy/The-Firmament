@@ -27,6 +27,8 @@ public sealed partial class World
         var person = previous with
         {
             Lead = previous.Lead is { } lead && tick - lead.Tick < RevisitHours ? lead : null,
+            SawHomeRoof = rules.HasHomesteads && previous.At.Distance(Residence(previous), Wraps) <= 1
+                ? shelters![previous.PlotId].Covered : previous.SawHomeRoof,
             Hunger = Math.Min(100, previous.Hunger + (guardian == null || (tick - previous.BornAt) % 3 == 0 ? 1 : 0)),
             Thirst = Math.Min(100, previous.Thirst + thirstCost),
             Fatigue = Math.Min(100, previous.Fatigue + 1)
@@ -108,6 +110,7 @@ public sealed partial class World
         if (person.Ember is { } ember) return () => (BringEmber(person, ember), null);
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return join;
+        if (rules.HasHomesteads && SettleAfterMeal(person) is { } settle) return settle;
         if (rules.HasFamilyDays && PlanFamilyDay(person, thirstCost) is { } family) return family;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
