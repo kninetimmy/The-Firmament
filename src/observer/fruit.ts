@@ -1,6 +1,6 @@
 import type { Person, World } from "./model";
 
-type Stock = { portions: number; tick?: number };
+type Stock = { portions: number; tick?: number; isBlackberry?: boolean; regrowHours?: number };
 
 // Checking an empty patch is a different decision from pursuing remembered fruit.
 export function foodWalkTarget(goal: Person["goal"]) {
@@ -21,5 +21,6 @@ export function fruitStock(world: World, observer?: Person) {
 export function fruitLabel(name: string, stock: Stock, hour: number) {
   const count = stock.portions || "empty";
   const when = stock.tick === undefined ? `H${hour}` : `last seen H${stock.tick}`;
-  return `${name} · ${count} · ${when}`;
+  const growth = stock.isBlackberry && stock.regrowHours ? " · Regrows in summer" : "";
+  return `${name} · ${count} · ${when}${growth}`;
 }

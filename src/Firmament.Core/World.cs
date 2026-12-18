@@ -86,9 +86,9 @@ public sealed partial class World
         if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
         if (rules.HasEmbers) CoolEmbers();
-        bool winter = CurrentSeason == Season.Winter;
+        var season = CurrentSeason;
         for (int i = 0; i < patches.Length; i++)
-            patches[i] = patches[i].Grow(tick, winter);
+            patches[i] = patches[i].Grow(tick, season);
         if (rules.HasAges && people.All(p => p.Dead))
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)

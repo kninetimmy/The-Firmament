@@ -28,3 +28,14 @@ test("A sighting of an empty patch remains distinct from no sighting, even at ho
   assert.equal(fruitStock(world, { memory: [] }).size, 0);
   assert.equal(fruitStock(world).get(0).portions, 1);
 });
+
+test("Only actual, renewing blackberries show the summer schedule", () => {
+  const bush = { id: 7, isBlackberry: true, regrowHours: 24, portions: 0 };
+  const world = { patches: [bush] };
+  const mara = { memory: [{ patchId: 7, portions: 4, tick: 179 }] };
+  const label = (stock) => fruitLabel("Blackberries", stock.get(7), 622);
+  assert.equal(label(fruitStock(world)), "Blackberries · empty · H622 · Regrows in summer");
+  assert.equal(label(fruitStock(world, mara)), "Blackberries · 4 · last seen H179");
+  bush.regrowHours = 0;
+  assert.equal(label(fruitStock(world)), "Blackberries · empty · H622");
+});

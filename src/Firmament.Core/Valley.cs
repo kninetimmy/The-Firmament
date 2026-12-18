@@ -13,8 +13,12 @@ public readonly record struct Cell(int X, int Y)
 
 public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, int RegrowHours)
 {
-    internal Patch Grow(int hour, bool winter) =>
-        Portions < Capacity && RegrowHours > 0 && hour % (RegrowHours * (winter ? 2 : 1)) == 0
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsBlackberry { get; init; }
+
+    internal Patch Grow(int hour, Season? season) =>
+        Portions < Capacity && RegrowHours > 0 && (!IsBlackberry || season == Season.Summer) &&
+        hour % (RegrowHours * (season == Season.Winter ? 2 : 1)) == 0
             ? this with { Portions = Portions + 1 }
             : this;
 }

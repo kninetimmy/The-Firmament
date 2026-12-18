@@ -126,7 +126,7 @@ export async function openMap(
   const groves = scene.addChild(new Container());
   function addPatch(patch: Frame["world"]["patches"][number]) {
     return [false, true].map((full) => {
-      const bush = groves.addChild(sprite(food(patch.id, full)));
+      const bush = groves.addChild(sprite(food(patch, full)));
       bush.anchor.set(0.5, 0.8);
       bush.position.set(center(patch.site.x), center(patch.site.y));
       return bush;

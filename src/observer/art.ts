@@ -274,9 +274,10 @@ export function stoneRing(ruins: boolean) {
   return g.canvas;
 }
 
-export function food(id: number, full: boolean) {
+export function food(patch: World["patches"][number], full: boolean) {
   const g = surface(44, 44);
-  if (id === 0) {
+  const bush = patch.id === 0 || patch.isBlackberry;
+  if (bush) {
     oval(g, "#38643f66", 22, 36, 20, 5);
     crown(g, 13, 29, 9, false);
     crown(g, 30, 29, 10, false);
@@ -293,10 +294,17 @@ export function food(id: number, full: boolean) {
       [27, 25],
       [10, 24],
     ]) {
-      const cy = y + (id === 0 ? 6 : -3);
+      const cy = y + (bush ? 6 : -3);
       block(g, "#533839", x, cy - 4, 1, 3);
       block(g, "#c7db6c", x + 1, cy - 4, 2);
-      if (id === 0) {
+      if (patch.isBlackberry) {
+        oval(g, "#221d38", x, cy, 3, 3);
+        oval(g, "#33224c", x, cy + 3, 2, 1);
+        block(g, "#8b6dba", x - 2, cy - 2, 2, 2);
+        block(g, "#e5ceff", x - 2, cy - 2);
+        block(g, "#67559d", x + 1, cy - 1, 2, 2);
+        block(g, "#594589", x - 1, cy + 1, 2, 2);
+      } else if (bush) {
         for (const dx of [-2, 1]) {
           oval(g, "#76293a", x + dx, cy, 2, 2);
           block(g, "#eb4942", x + dx - 1, cy - 1, 3, 2);

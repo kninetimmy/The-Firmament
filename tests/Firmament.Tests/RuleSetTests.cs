@@ -45,6 +45,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Trade, "frontier-33", "--trade")]
     [InlineData(RuleSet.Traditions, "frontier-34", "--traditions")]
     [InlineData(RuleSet.TimberReturn, "frontier-35", "--timber-return")]
+    [InlineData(RuleSet.Blackberries, "frontier-36", "--blackberries")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -94,6 +95,7 @@ public class RuleSetTests
         Assert.Equal(version >= 33, level.HasTrade);
         Assert.Equal(version >= 34, level.HasTraditions);
         Assert.Equal(version >= 35, level.HasTimberReturn);
+        Assert.Equal(version >= 36, level.HasBlackberries);
     }
 
     [Fact]
@@ -112,7 +114,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-36")]
+    [InlineData("frontier-37")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
