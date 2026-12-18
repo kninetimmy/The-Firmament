@@ -40,7 +40,11 @@ public enum RuleSet
     Trade = 33,
     Traditions = 34,
     TimberReturn = 35,
-    Blackberries = 36
+    Blackberries = 36,
+    Farming = 37,
+    Husbandry = 38,
+    Weather = 39,
+    HarvestFirst = 40
 }
 
 public static class RuleSets
@@ -98,5 +102,9 @@ public static class RuleSets
         public bool HasTraditions => level >= RuleSet.Traditions;
         public bool HasTimberReturn => level >= RuleSet.TimberReturn;
         public bool HasBlackberries => level >= RuleSet.Blackberries;
+        public bool HasFarming => level >= RuleSet.Farming;
+        public bool HasHusbandry => level >= RuleSet.Husbandry;
+        public bool HasWeather => level >= RuleSet.Weather;
+        public bool HasHarvestFirst => level >= RuleSet.HarvestFirst;
     }
 }

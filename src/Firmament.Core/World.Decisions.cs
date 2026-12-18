@@ -31,6 +31,7 @@ public sealed partial class World
             Thirst = Math.Min(100, previous.Thirst + thirstCost),
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
+        if (rules.HasWeather) person = FeelWeather(person, ref observations);
         foreach (var patch in patches)
         {
             if (person.At.Distance(patch.Site, Wraps) > 1)
@@ -75,7 +76,8 @@ public sealed partial class World
             return () => (person, null);
         if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute && person.Goal.Since == tick)
             return () => (person with { Fatigue = person.Fatigue + 1 }, null);
-        if (person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare && ChildOf(person.Id, tick) is { } child)
+        if ((person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare || HasAnimalShare(person)) &&
+            ChildOf(person.Id, tick) is { } child)
             return () => (SetGoal(person, Act.Feed, Feeding(child), person.Goal.PatchId), null);
         if (person.Goal.Code is Act.Offer or Act.WaitForShare && person.Goal.MealPartnerId is int id &&
             !people[id].Dead)
@@ -102,7 +104,10 @@ public sealed partial class World
         if (partner != null) return () => (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return () => (BringFood(person, load), null);
         if (person.Ember is { } ember) return () => (BringEmber(person, ember), null);
+        if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
+        if (rules.HasFarming && FarmDecision(person) is { } field) return field;
+        if (rules.HasHusbandry && AnimalDecision(person) is { } animal) return animal;
         if (rules.HasJourneys && PlanDeparture(person) is { } departure) return departure;
         if (rules.HasFoodStorage && CanPack(person) ||
             rules.HasCampStores && CanStockCamp(person, packers))
@@ -117,6 +122,7 @@ public sealed partial class World
 
     private Decision ChooseMeal(Person person, List<int> requests)
     {
+        if (person.Farming?.PickFirst == true && HarvestDecision(person) is { } fresh) return fresh;
         Encounter? refusal = null;
         if (rules.HasReserves && CanRequest(person, out refusal))
             return () =>
@@ -137,6 +143,8 @@ public sealed partial class World
     private Decision ChooseFoodSource(Person person)
     {
         if (rules.HasCampStores && CampMealDecision(person) is { } meal) return meal;
+        if (rules.HasFarming && HarvestDecision(person) is { } harvest) return harvest;
+        if (rules.HasHusbandry && HuntDecision(person) is { } hunt) return hunt;
         if (person.Provision is { StoredAt: not null } food && (person.At == Residence(person) || person.Hunger < 100))
             return () => (RetrieveFood(person, food), null);
         // A starving forager can eat within reach, but cannot start another trip.

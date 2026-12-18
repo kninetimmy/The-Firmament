@@ -1,4 +1,12 @@
 export type Cell = { x: number; y: number };
+export type RegionLife = {
+  capacity: number;
+  forage: number;
+  goats: number;
+  horses: number;
+  weather: "Clear" | "Storm" | "Snow" | "Hurricane" | "Wildfire" | "Impact";
+};
+export type Ecology = { regionSize: number; columns: number; regions: RegionLife[] };
 export type Corner = "NW" | "NE" | "SE" | "SW";
 type CampPole = { supplierId: number; tree: Cell; storedAt: number };
 export type ShelterPlot = {
@@ -23,6 +31,23 @@ type CampPortion = {
 };
 export type Camp = {
   site: Cell;
+  field?: {
+    growerId: number;
+    seedPatchId: number;
+    sownAt: number;
+    tendedAt?: number;
+    ripeAt: number;
+    yield: number;
+    portions: number;
+  };
+  lastDamage?: { tick: number; cause: RegionLife["weather"]; roofLost: boolean };
+  herd?: {
+    count: number;
+    keeperId: number;
+    fedAt: number;
+    grewAt: number;
+    milkedAt: number | null;
+  };
   shelter?: ShelterPlot;
   builderId: number;
   store?: CampPortion;
@@ -36,6 +61,9 @@ export type Camp = {
 };
 export type Person = {
   id: number;
+  localWeather?: RegionLife["weather"];
+  farming?: { harvests: number; avoidAutumn: boolean; pickFirst?: boolean };
+  mount?: { tamedAt: number; practicedAt: number | null; learnedAt: number | null };
   encounters?: { otherId: number; tick: number; action: string; refused: boolean }[];
   custom?: {
     teacherId: number;
@@ -120,6 +148,8 @@ export type Incident = {
 };
 export type World = {
   rules: string;
+  ecology?: Ecology;
+  wildlife?: { site: Cell; horse: boolean }[];
   wraps: boolean;
   hasCouncils: boolean;
   hasEmbers: boolean;

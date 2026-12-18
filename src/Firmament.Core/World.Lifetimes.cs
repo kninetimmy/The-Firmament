@@ -39,6 +39,8 @@ public sealed partial class World
         foreach (var p in people)
         {
             if (p.Dead || CauseOfDeath(p, p.Goal, tick) is not { } cause) continue;
+            if (p.Mount != null)
+                Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
             // Keep identity, work, memories and the lesson chain for the observer.
             var record = p with
             {
@@ -46,6 +48,7 @@ public sealed partial class World
                 Lead = null,
                 Sites = null,
                 TimberFrom = null,
+                Mount = null,
                 Provision = null,
                 Ember = null,
                 Expedition = null

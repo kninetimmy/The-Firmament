@@ -1,6 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { sapling, surface, tile, timberTree } from "./art";
-import { type Cell, element } from "./model";
+import { block, sapling, surface, tile, timberTree } from "./art";
+import { type Cell, element, type World } from "./model";
+import { grain, growingSeason, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
 const size = 32;
 export const extent = 512 * size * tile;
@@ -71,22 +72,41 @@ function overview(rows: string[], broad: boolean) {
   return g.canvas;
 }
 
-function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[], stems?: number[]) {
-  const canvas = document.createElement("canvas");
-  const unit = 12;
-  canvas.width = canvas.height = size * unit;
-  const g = canvas.getContext("2d");
-  if (!g) throw new Error("Cannot draw the frontier.");
+const unit = 12;
+const water = "~=Oolw";
+const coast: [string, string, string, string] = ["#ad8b64", "#b8a076", "#f3e0ab", "#b8a076"];
+const brush: [string, string, string, string] = ["#8b7846", "#9c9654", "#ddc778", "#b39967"];
+const damp: [string, string, string, string] = ["#456f54", "#749569", "#bdcb83", "#aa8555"];
+
+type Detail = {
+  rows: string[];
+  column: number;
+  y: number;
+  stems?: number[];
+};
+
+function paint(
+  { rows, column, y, stems }: Detail,
+  seed: number,
+  period: number,
+  season: World["season"],
+  trees: HTMLCanvasElement[],
+  standing: HTMLCanvasElement | undefined,
+) {
+  const g = surface(size * unit, size * unit);
   g.imageSmoothingEnabled = false;
-  let pattern = Math.imul(x, 7919) ^ Math.imul(y, 104729);
+  let pattern = seed ^ Math.imul(column, 7919) ^ Math.imul(y, 104729);
   const forest: [HTMLCanvasElement, number, number, number][] = [];
+  const channels = new Path2D();
+  channels.rect(0, 0, g.canvas.width, g.canvas.height);
+  const { meadow, grass } = vegetation(season);
   const rand = (n: number) => {
     pattern = (Math.imul(pattern, 1664525) + 1013904223) >>> 0;
     return Math.floor((pattern / 4294967296) * n);
   };
-  const rect = (color: string, x: number, y: number, w: number, h: number) => {
-    g.fillStyle = color;
-    g.fillRect(x, y, w, h);
+  const isWater = (i: number, j: number) => {
+    const code = rows[j]?.[i];
+    return code !== undefined && water.includes(code);
   };
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -94,51 +114,95 @@ function paint(rows: string[], x: number, y: number, trees: HTMLCanvasElement[],
       const [base, shade, light] = colors[code];
       const left = i * unit;
       const top = j * unit;
-      rect(base, left, top, unit, unit);
-      for (let k = 0; k < 4; k++)
-        rect(rand(2) ? shade : light, left + rand(10), top + rand(12), 1 + rand(3), 1);
-      const cx = left + 4 + rand(5);
-      const cy = top + 7 + rand(4);
-      if ((code === "p" || code === "f") && rand(5)) {
-        const count = 1 + rand(2);
-        for (let k = 0; k < count; k++) {
-          const kind = code === "p" ? (rand(5) ? 0 : 2) : 1 + rand(2);
-          forest.push([trees[kind], left + rand(unit), top + rand(unit), 11 + rand(12)]);
+      const wx = column * size + i;
+      const wy = y * size + j;
+      const density = growth(seed, wx, wy, period);
+      const mark = grain(seed, wx, wy);
+      const woods = code === "f" || code === "p";
+      const wet = isWater(i, j);
+      const open = code === "g" || code === ".";
+      const floor = open
+        ? meadow[density < 0.32 ? 2 : density > 0.66 ? 1 : 0]
+        : code === "f" && season === "Autumn"
+          ? "#938358"
+          : woods && season === "Winter"
+            ? code === "f"
+              ? "#a2ada0"
+              : "#819c91"
+            : base;
+      block(g, floor, left, top, unit, unit);
+      for (let k = 0; k < (wet ? 2 : 4); k++) {
+        const tint = open ? meadow[rand(2) ? 1 : 3] : rand(2) ? shade : light;
+        block(g, `${tint}${wet ? "70" : "85"}`, left + rand(9), top + rand(unit), 1 + rand(4));
+      }
+      const cx = left + 4 + rand(4);
+      const cy = top + 6 + rand(4);
+      if (wet) {
+        channels.rect(left, top, unit, unit);
+        if (code === "w") {
+          block(g, shade, cx - 3, cy - 1, 6, 2);
+          block(g, light, cx - 2, cy - 2, 4);
+        } else if (mark < (code === "o" || code === "l" ? 0.34 : 0.16)) {
+          block(g, `${light}aa`, cx - 3, cy - 1, 6);
+          block(g, `${shade}99`, cx - 1, cy + 1, 5);
         }
-      } else if (code === "h" || ((code === "r" || code === "d") && !rand(3))) {
-        rect(shade, cx - 4, cy - 2, 9, 3);
-        rect(shade, cx - 2, cy - 4, 5, 3);
-        rect(light, cx - 3, cy - 3, 4, 2);
-        rect(light, cx - 1, cy - 5, 3, 2);
-      } else if (code === "w") {
-        rect(shade, cx - 3, cy - 2, 6, 2);
-        rect(light, cx - 2, cy - 3, 4, 1);
-      } else if (code === "m" || (code === "s" && !rand(2))) {
-        rect(shade, cx - 3, cy, 6, 1);
-        rect("#597146", cx - 1, cy - 4, 1, 4);
-        rect("#597146", cx + 1, cy - 3, 1, 3);
-        rect(light, cx - 2, cy - 2, 1, 2);
+      } else if (woods && mark < 0.24 + density * 0.91) {
+        const count = density > 0.62 && rand(2) ? 2 : 1;
+        for (let k = 0; k < count; k++) {
+          const kind = code === "p" ? (rand(6) ? 0 : 2) : density < 0.56 ? 1 : 2;
+          forest.push([trees[kind], left + 2 + rand(8), top + 4 + rand(8), 13 + rand(9)]);
+        }
+      } else if (code === "h" || ((code === "r" || code === "d") && mark < 0.35)) {
+        block(g, shade, cx - 4, cy - 2, 9, 3);
+        block(g, shade, cx - 2, cy - 4, 5, 3);
+        block(g, light, cx - 3, cy - 3, 4, 2);
+        block(g, light, cx - 1, cy - 5, 3, 2);
+      } else if (code === "b") {
+        block(g, "#e9d4a4", left + rand(5), cy + 1, 5);
+        if (mark < 0.35) plant(g, "wrack", cx, cy, coast);
+        else if (density > 0.63 && mark < 0.65) plant(g, "grass", cx, cy, brush);
+      } else if (code === "m" && mark < 0.38 + density * 0.49) {
+        plant(g, density > 0.36 ? "reeds" : "grass", cx, cy, season === "Winter" ? grass : damp);
+      } else if ((code === "s" || code === "d" || code === "r") && mark < density * 0.76) {
+        plant(g, density > 0.52 ? "heather" : "grass", cx, cy, brush);
+      } else if ((open || woods) && mark < density * 0.72) {
+        plant(g, woods ? "fern" : meadowPlant(season, density), cx, cy, grass);
       }
     }
   }
-  // Let the canopies overlap the next tile, just like the trees around home.
-  for (const [tree, cx, cy, h] of forest.sort((a, b) => a[2] - b[2])) {
-    const w = Math.round(h * 0.82);
-    g.drawImage(tree, cx - Math.floor(w / 2), cy - h + 2, w, h);
+  if (forest.length) {
+    // Canopies can overlap the next tile, but not hide a narrow channel or ford.
+    g.save();
+    g.clip(channels, "evenodd");
+    for (const [tree, cx, cy, h] of forest.sort((a, b) => a[2] - b[2])) {
+      const w = Math.round(h * 0.82);
+      g.drawImage(tree, cx - Math.floor(w / 2), cy - h + 2, w, h);
+    }
+    g.restore();
   }
-  if (stems?.length) {
-    const stem = timberTree(false);
-    for (const i of stems) g.drawImage(stem, (i % size) * unit, Math.floor(i / size) * unit);
+  if (standing && stems) {
+    for (const i of stems) g.drawImage(standing, (i % size) * unit, Math.floor(i / size) * unit);
   }
-  return canvas;
+  return g.canvas;
 }
 
-type Region = { request: AbortController; rows?: string[]; sprite?: Sprite; failed?: boolean };
+type Region = {
+  request: AbortController;
+  rows?: string[];
+  detail?: Detail;
+  sprite?: Sprite;
+  painted?: World["season"];
+  failed?: boolean;
+};
 
-export function openFrontier(scene: Container, planet: boolean, timber: boolean) {
+export function openFrontier(scene: Container, planet: boolean, timber: boolean, seed = 0) {
   const layer = scene.addChild(new Container());
-  const trees = [0, 1, 2].map(sapling);
+  const standing = timber ? timberTree(false) : undefined;
+  const period = planet ? circumference / tile : 0;
+  let season = growingSeason(undefined);
+  let trees = [0, 1, 2].map((kind) => sapling(kind, season));
   const regions = new Map<string, Region>();
+  const repaint = new Set<Region>();
   const note = element("terrain-note");
   const surveyKey = element("survey-key");
   if (planet) {
@@ -169,6 +233,24 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean)
     cursor = undefined;
   };
 
+  function setSeason(value: World["season"]) {
+    const next = growingSeason(value);
+    if (next === season) return;
+    season = next;
+    trees = [0, 1, 2].map((kind) => sapling(kind, season));
+    for (const entry of regions.values()) {
+      if (!entry.sprite || !entry.detail) continue;
+      if (entry.painted === season) repaint.delete(entry);
+      else repaint.add(entry);
+    }
+  }
+
+  function texture(canvas: HTMLCanvasElement) {
+    const result = Texture.from(canvas);
+    result.source.scaleMode = "nearest";
+    return result;
+  }
+
   async function load(key: string, x: number, y: number, step: number, span: number) {
     const entry: Region = { request: new AbortController() };
     regions.set(key, entry);
@@ -183,11 +265,14 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean)
       const rows = Array.isArray(region) ? region : region.rows;
       const stems = Array.isArray(region) ? undefined : region.stems;
       if (entry.request.signal.aborted) return;
-      const canvas =
-        step === 1 ? paint(rows, column, y, trees, stems) : overview(rows, !planet && step >= 32);
-      const texture = Texture.from(canvas);
-      texture.source.scaleMode = "nearest";
-      entry.sprite = layer.addChild(new Sprite(texture));
+      if (step === 1) {
+        entry.detail = { rows, column, y, stems };
+        entry.painted = season;
+      }
+      const canvas = entry.detail
+        ? paint(entry.detail, seed, period, season, trees, standing)
+        : overview(rows, !planet && step >= 32);
+      entry.sprite = layer.addChild(new Sprite(texture(canvas)));
       entry.sprite.scale.set(span / canvas.width);
       entry.sprite.position.set(x * span, y * span);
       entry.rows = rows;
@@ -198,7 +283,7 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean)
     }
   }
 
-  return (width: number, height: number, scale: number, fitted: boolean) => {
+  function draw(width: number, height: number, scale: number, fitted: boolean) {
     // Bound terrain requests by visible cells, including on ultrawide displays.
     const across = Math.max(width, height) / (scale * tile);
     const step =
@@ -228,8 +313,21 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean)
         if (visible.has(key)) continue;
         entry.request.abort();
         entry.sprite?.destroy({ texture: true, textureSource: true });
+        repaint.delete(entry);
         regions.delete(key);
       }
+    }
+    // Reuse fetched rows and retire the previous texture. Spread seasonal
+    // repaints across render frames rather than stopping a pan on one frame.
+    let remaining = 4;
+    for (const entry of repaint) {
+      repaint.delete(entry);
+      if (!entry.sprite || !entry.detail) continue;
+      const old = entry.sprite.texture;
+      entry.sprite.texture = texture(paint(entry.detail, seed, period, season, trees, standing));
+      old.destroy(true);
+      entry.painted = season;
+      if (--remaining === 0) break;
     }
     const point = cursor ?? { x: width / 2, y: height / 2 };
     const x = Math.floor((point.x - scene.x) / (scale * tile));
@@ -257,5 +355,7 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean)
         : "Beyond the frontier"
       : `${label}  ·  ${east}, ${y}`;
     if (note.textContent !== text) note.textContent = text;
-  };
+  }
+
+  return Object.assign(draw, { setSeason });
 }

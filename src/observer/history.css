@@ -23,9 +23,10 @@
   font-size: 14px;
   margin-bottom: 8px;
 }
-#settlements {
+#settlements:where(:has(~ #regions[hidden])) {
   grid-column: 1 / -1;
 }
+#regions,
 #migrations,
 #settlements,
 #councils {
@@ -108,6 +109,21 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+#matches .survey {
+  width: 100%;
+  cursor: crosshair;
+  border-radius: 6px;
+}
+#matches .survey-legend {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.survey-hazards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 #matches h3 {
   font-size: 18px;
   margin: 8px 0 4px;
@@ -148,4 +164,11 @@
 #matches button:hover,
 #history:hover {
   background: #fae6b7;
+}
+#matches .survey-hazards button {
+  width: auto;
+  padding: 5px 8px;
+  background: #ecead6;
+  border-left: 7px solid;
+  font-size: 13px;
 }

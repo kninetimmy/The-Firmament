@@ -50,6 +50,7 @@ public sealed partial class World
             replay.tick = saved.Tick;
             replay.people = saved.People.Select(CopyPerson).ToArray();
             replay.patches = [.. saved.Patches];
+            if (saved.Ecology != null) replay.biosphere!.Resume(saved.Ecology);
             replay.shelters = saved.Shelters?.Select(s => s.Copy()).ToArray();
             if (saved.Camps != null) replay.camps.AddRange(saved.Camps.Select(c => c.Copy()));
             if (saved.Fire != null) replay.fires.Add(saved.Fire);

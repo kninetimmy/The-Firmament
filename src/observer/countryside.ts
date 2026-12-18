@@ -1,0 +1,158 @@
+import { Container, Sprite, Texture, TilingSprite } from "pixi.js";
+import { block, oval, surface, tile } from "./art";
+import type { Cell, Ecology, RegionLife, World } from "./model";
+
+function field(stage: "seed" | "green" | "ripe") {
+  const g = surface(24, 16);
+  block(g, "#523b31", 1, 4, 22, 11);
+  block(g, "#b17e49", 2, 4, 20, 10);
+  for (const y of [7, 12]) {
+    block(g, "#764a36", 3, y, 18, 2);
+    for (const x of [4, 9, 14, 19]) {
+      if (stage === "seed") block(g, "#edc38a", x, y, 1, 1);
+      else {
+        block(g, "#324f34", x, y - 4, 1, 5);
+        block(g, "#527839", x - 2, y - 2, 4, 2);
+        block(g, stage === "ripe" ? "#ffdb73" : "#aecc59", x, y - 5, 2, 3);
+      }
+    }
+  }
+  return g.canvas;
+}
+
+function animal(horse: boolean) {
+  const g = surface(27, 22);
+  const coat = horse ? "#a46034" : "#ede3bf";
+  const dark = "#443730";
+  oval(g, "#29493470", 13, 18, 11, 3);
+  for (const x of [6, 9, 15, 18]) block(g, dark, x, 13, 2, x % 2 ? 6 : 5);
+  oval(g, dark, 12, 12, 9, 4);
+  oval(g, coat, 12, 11, 8, 4);
+  if (horse) {
+    block(g, dark, 2, 10, 3, 8);
+    block(g, dark, 15, 4, 4, 9);
+    block(g, coat, 17, 5, 4, 7);
+    block(g, "#d28a4c", 7, 8, 8, 2);
+  } else {
+    block(g, coat, 3, 7, 2, 3);
+    block(g, dark, 22, 10, 2, 4);
+    block(g, "#8a7556", 7, 8, 3, 4);
+  }
+  block(g, dark, 18, 2, 2, 5);
+  block(g, dark, 21, 1, 2, 5);
+  block(g, coat, 18, 5, 6, 6);
+  block(g, dark, 21, 6);
+  block(g, dark, 22, 9, 4, 3);
+  return g.canvas;
+}
+
+type Sky = Exclude<RegionLife["weather"], "Clear">;
+const sky = {
+  Snow: "#d9eeff42",
+  Storm: "#20365c38",
+  Hurricane: "#24305560",
+  Wildfire: "#b84c1a4d",
+  Impact: "#4b283b60",
+};
+
+function texture(canvas: HTMLCanvasElement) {
+  const t = Texture.from(canvas);
+  t.source.scaleMode = "nearest";
+  return t;
+}
+
+function weatherTile(kind: Sky) {
+  const g = surface(96, 96);
+  block(g, sky[kind], 0, 0, 96, 96);
+  for (let i = 1; i < 22; i++) {
+    const x = (i * 37) % 96;
+    const y = (i * i * 11 + 7 * i) % 96;
+    if (kind === "Snow") block(g, "#fffdf1c2", x, y, 2, 2);
+    else if (kind === "Wildfire" || kind === "Impact") block(g, "#f6b950bb", x, y, 2, 1);
+    else {
+      for (let k = 0; k < 4; k++)
+        block(g, "#ccefff77", x - (kind === "Storm" ? k : 2 * k), y + k, 2);
+    }
+  }
+  return texture(g.canvas);
+}
+
+// Share textures between sites. A visit to the past can remove herds, undo
+// a harvest or change the weather without leaving live sprites on the map.
+export function countryside(scene: Container) {
+  const layer = scene.addChild(new Container());
+  const textures = {
+    seed: texture(field("seed")),
+    green: texture(field("green")),
+    ripe: texture(field("ripe")),
+    goat: texture(animal(false)),
+    horse: texture(animal(true)),
+  };
+  const marks: { sprite: Sprite; x: number }[] = [];
+  const skies = new Map<Sky, Texture>();
+  const clouds: { sprite: TilingSprite; x: number }[] = [];
+  let count = 0;
+
+  function mark(site: Cell, kind: keyof typeof textures, offset: number, scale: number) {
+    marks[count] ??= { sprite: layer.addChild(new Sprite()), x: 0 };
+    const m = marks[count++];
+    m.sprite.texture = textures[kind];
+    m.sprite.anchor.set(0.5, 0.75);
+    m.sprite.visible = true;
+    m.sprite.scale.set(scale);
+    m.x = (site.x + 0.5) * tile + offset;
+    m.sprite.position.set(m.x, (site.y + 0.5) * tile + 9);
+  }
+
+  function conditions(grid: Ecology) {
+    const span = grid.regionSize * tile;
+    let n = 0;
+    grid.regions.forEach(({ weather }, i) => {
+      if (weather === "Clear") return;
+      let ink = skies.get(weather);
+      if (!ink) {
+        ink = weatherTile(weather);
+        skies.set(weather, ink);
+      }
+      clouds[n] ??= {
+        sprite: layer.addChild(new TilingSprite({ texture: ink, width: span, height: span })),
+        x: 0,
+      };
+      const c = clouds[n++];
+      c.sprite.texture = ink;
+      c.sprite.visible = true;
+      c.sprite.anchor.set(0.5, 0);
+      c.x = ((i % grid.columns) - grid.columns / 2 + 0.5) * span;
+      c.sprite.position.set(
+        c.x,
+        (Math.floor(i / grid.columns) - grid.regions.length / grid.columns / 2) * span,
+      );
+    });
+    for (let i = n; i < clouds.length; i++) clouds[i].sprite.visible = false;
+  }
+
+  function update(world: World, selected: number) {
+    count = 0;
+    for (const camp of world.camps ?? []) {
+      if (camp.field) {
+        const { portions, tendedAt } = camp.field;
+        mark(camp.site, portions ? "ripe" : tendedAt ? "green" : "seed", -14, 0.9);
+      }
+      if (camp.herd) mark(camp.site, "goat", 16, 0.74);
+    }
+    for (const a of world.wildlife ?? [])
+      mark(a.site, a.horse ? "horse" : "goat", a.horse ? -13 : 13, 0.65);
+    const rider = world.people[selected];
+    if (rider.mount) mark(rider.at, "horse", -15, 0.94);
+    for (let i = count; i < marks.length; i++) marks[i].sprite.visible = false;
+    if (world.ecology) conditions(world.ecology);
+  }
+
+  function position(wide: boolean, near: (x: number) => number) {
+    layer.visible = !wide;
+    if (wide) return;
+    for (const m of marks) if (m.sprite.visible) m.sprite.x = near(m.x);
+    for (const c of clouds) if (c.sprite.visible) c.sprite.x = near(c.x);
+  }
+  return { update, position };
+}

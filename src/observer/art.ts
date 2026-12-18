@@ -1,4 +1,5 @@
 import type { World } from "./model";
+import { grain, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
 export const tile = 24;
 export const margin = 6 * tile;
@@ -26,10 +27,15 @@ export function oval(g: Brush, color: string, x: number, y: number, rx: number, 
   }
 }
 
-function crown(g: Brush, x: number, y: number, size: number, warm: boolean) {
-  const [shade, mid, light, tip] = warm
-    ? ["#364e39", "#687e3b", "#a5b84e", "#e4d478"]
-    : ["#193e3d", "#30674f", "#609452", "#b6c974"];
+function crown(
+  g: Brush,
+  x: number,
+  y: number,
+  size: number,
+  warm: boolean,
+  season?: World["season"],
+) {
+  const [shade, mid, light, tip] = vegetation(season).leaves[warm ? 0 : 1];
   // Overlapping cut planes, with the top left edge catching the light.
   for (let j = -size; j < size; j++) {
     const half = size - Math.floor(Math.abs(j) * (j < 0 ? 0.74 : 0.62));
@@ -47,7 +53,7 @@ function crown(g: Brush, x: number, y: number, size: number, warm: boolean) {
   block(g, shade, x - 2, y + 4, 2);
 }
 
-function tree(g: Brush, x: number, y: number, kind: number) {
+function tree(g: Brush, x: number, y: number, kind: number, season?: World["season"]) {
   oval(g, "#243e3e52", x + 4, y + 2, 14, 5);
   block(g, "#45343a", x - 2, y - 12, 5, 14);
   block(g, "#946044", x - 1, y - 9, 2, 10);
@@ -60,21 +66,31 @@ function tree(g: Brush, x: number, y: number, kind: number) {
         block(g, "#173e3e", x - w, top + i, 2 * w + 1);
         if (i < 12) block(g, "#266551", x - w, top + i, w + 2);
         if (i < 12) block(g, "#72a765", x - w, top + i, Math.ceil(w / 2));
-        if (i % 5 === 3) block(g, "#acc36e", x - w, top + i, 2);
+        if (i % 5 === 3) block(g, season === "Winter" ? "#cbdad0" : "#acc36e", x - w, top + i, 2);
         if (i === 12) block(g, "#214e44", x - 2, top + i, 4, 2);
       }
     }
+  } else if (kind === 1 && season === "Winter") {
+    block(g, "#514d44", x - 1, y - 26, 3, 17);
+    for (const side of [-1, 1]) {
+      for (let i = 1; i <= 10; i++) {
+        const branch = x + side * i;
+        block(g, "#655c4a", branch, y - 13 - i, 2, 2);
+        if (i < 7) block(g, "#a4a491", branch, y - 19 - i, 2, 2);
+        if (i > 4) block(g, "#dddfca", branch, y - 14 - i, 2);
+      }
+    }
   } else {
-    crown(g, x + 1, y - 15, 12, kind === 1);
-    crown(g, x - 7, y - 13, 7, kind === 1);
-    crown(g, x + 8, y - 14, 7, kind === 1);
-    crown(g, x, y - 23, 9, kind === 1);
+    crown(g, x + 1, y - 15, 12, kind === 1, season);
+    crown(g, x - 7, y - 13, 7, kind === 1, season);
+    crown(g, x + 8, y - 14, 7, kind === 1, season);
+    crown(g, x, y - 23, 9, kind === 1, season);
   }
 }
 
-export function sapling(kind: number) {
+export function sapling(kind: number, season?: World["season"]) {
   const g = surface(36, 44);
-  tree(g, 18, 37, kind);
+  tree(g, 18, 37, kind, season);
   return g.canvas;
 }
 
@@ -86,6 +102,8 @@ function stone(g: Brush, x: number, y: number) {
 }
 
 export function landscape(world: World) {
+  const { season, seed } = world;
+  const { meadow, grass } = vegetation(season);
   const width = world.terrain[0].length * tile;
   const height = world.terrain.length * tile;
   const g = surface(width + 2 * margin, height + 2 * margin);
@@ -97,46 +115,49 @@ export function landscape(world: World) {
     g.roundRect(0, 0, width, height, 64);
     g.clip();
   }
-  let pattern = world.seed;
+  let pattern = seed;
   const rand = (max: number) => {
     pattern = (Math.imul(1664525, pattern) + 1013904223) >>> 0;
     return Math.floor((pattern / 4294967296) * max);
   };
 
-  block(g, "#a7bb70", -margin, -margin, g.canvas.width, g.canvas.height);
-  for (let i = 0; i < 760; i++) {
-    const x = rand(g.canvas.width) - margin;
-    const y = rand(g.canvas.height) - margin;
-    const tint = ["#f1d9834d", "#648a6040", "#95ae6266", "#cfc9765c"][rand(4)];
-    oval(g, tint, x, y, 15 + rand(32), 8 + rand(15));
+  const banks = world.terrain.map((row) => row.search(/[~=]/) * tile);
+  const bank = (r: number) => banks[Math.max(0, Math.min(banks.length - 1, r))];
+  block(g, meadow[0], -margin, -margin, g.canvas.width, g.canvas.height);
+  // Follow the banks with greener grazing ground; let broad patches of dry
+  // grass and fern break up the open meadow without obscuring what is on it.
+  for (let y = -margin; y < height + margin; y += 16) {
+    for (let x = -margin; x < width + margin; x += 18) {
+      const px = x + rand(15);
+      const py = y + rand(13);
+      const density = growth(seed, px / 16, py / 16);
+      const damp = Math.abs(px - bank(Math.floor(py / tile)) - tile) < 95;
+      const tint = damp || density > 0.68 ? meadow[1] : density < 0.36 ? meadow[2] : meadow[3];
+      oval(g, `${tint}47`, px, py, 14 + rand(22), 5 + rand(12));
+    }
   }
-  for (let i = 0; i < 12500; i++) {
-    const x = rand(g.canvas.width) - margin;
-    const y = rand(g.canvas.height) - margin;
-    block(g, rand(2) ? "#c6cf80" : "#87a55f", x, y, 1 + rand(4));
-    if (i % 7 === 0) {
-      block(g, "#577f51", x, y - 2, 1, 3);
-      block(g, "#719851", x + 2, y - 1, 1, 2);
-      block(g, "#759855", x - 1, y - 1);
-      if (!rand(5)) {
-        block(g, rand(2) ? "#fff1bb" : "#eea355", x - 1, y - 3, 3, 1);
-        block(g, "#ffdc83", x, y - 4);
+  for (let y = -margin; y < height + margin; y += 8) {
+    for (let x = -margin; x < width + margin; x += 9) {
+      const px = x + rand(8);
+      const py = y + rand(7);
+      const density = growth(seed, px / 16, py / 16);
+      block(g, `${meadow[rand(2) ? 1 : 3]}80`, px, py, 1 + rand(4));
+      if (grain(seed, x, y) < 0.08 + 0.32 * density ** 2) {
+        plant(g, meadowPlant(season, density), px, py, grass);
       }
     }
   }
 
   // Round the corners visually, keeping every water cell and the shallow crossing legible.
-  const banks = world.terrain.map((row) => row.search(/[~=]/) * tile);
   for (let y = -margin; y < height + margin; y++) {
     const row = Math.floor(y / tile);
-    const bank = (r: number) => banks[Math.max(0, Math.min(banks.length - 1, r))];
     const shift = Math.floor((y + tile / 2) / tile);
     const bend = (y + tile / 2) / tile - shift;
     const x = Math.round(
       bank(shift - 1) * (1 - bend) + bank(shift) * bend + Math.sin(y * 0.15) * 2,
     );
     const w = 48 + Math.round(3 * Math.cos(y * 0.21));
-    block(g, "#789a5a", x - 7, y, w + 14);
+    block(g, meadow[1], x - 7, y, w + 14);
     block(g, "#d8b879", x - 4, y, w + 8);
     block(g, "#895e46", x - 2, y, w + 4);
     block(g, "#8fcfb0", x, y, w);
@@ -160,14 +181,14 @@ export function landscape(world: World) {
     if (world.terrain[row].includes("=")) {
       for (let i = 0; i < 6; i++) stone(g, x + 8 * i + 3, y + (i % 2) * 3);
     } else {
-      const edge = rand(2) ? x - 5 : x + 53;
-      if (rand(2)) stone(g, edge, y + 2);
-      for (let i = 0; i < 6; i++) {
-        const rx = edge + rand(10) - 5;
-        block(g, "#406946", rx, y - 4, 1, 6 + rand(5));
-        block(g, "#ab6234", rx, y - 7, 1, 4);
-        block(g, "#efbd64", rx, y - 7);
-        block(g, "#7c9a50", rx - 1, y - 2, 1, 3);
+      const edge = rand(2) ? x - 8 : x + 57;
+      if (growth(seed, 5, row) > 0.47) {
+        for (let i = 0; i < 5; i++) {
+          plant(g, "reeds", edge + rand(7) - 3, y + rand(14) - 7, grass);
+        }
+      } else {
+        stone(g, edge, y + 2);
+        if (rand(2)) stone(g, edge + 3, y + 7);
       }
     }
   }
@@ -183,16 +204,17 @@ export function landscape(world: World) {
       if (px > banks[row] - 20 && px < banks[row] + 68) continue;
       const border = Math.min(px, width - px, py, height - py);
       if (frontier && border < 16 * Math.sin(px / 38 + py / 41) - 5) continue;
+      const grove = growth(seed ^ 37871, px / 19, py / 19);
       if (border < 36 || (border < 74 && rand(3)) || (py > 340 && rand(4))) {
-        const kind = rand(6);
+        const kind = grove < 0.43 ? (rand(6) ? 0 : 2) : grove < 0.64 ? 1 : 2;
         const obscures = plots.some(({ home }) => {
           const dy = py - (home.y + 0.5) * tile;
           return Math.abs(px - (home.x + 0.5) * tile) < 25 && dy > -20 && dy < 38;
         });
-        if (!obscures) tree(g, px, py, kind);
+        if (!obscures) tree(g, px, py, kind, season);
       } else if (rand(10) === 0) {
         if (rand(2)) stone(g, px, py);
-        else crown(g, px, py, 6, false);
+        else plant(g, "heather", px, py, grass);
       }
     }
   }
@@ -202,8 +224,8 @@ export function landscape(world: World) {
     const x = (p.home.x + 0.5) * tile;
     const y = (p.home.y + 0.5) * tile;
     oval(g, "#cfaf70", x, y, 17, 8);
-    tree(g, x - 15, y - 5, 0);
-    tree(g, x + 13, y - 6, 1);
+    tree(g, x - 15, y - 5, 0, season);
+    tree(g, x + 13, y - 6, 1, season);
   }
   return g.canvas;
 }

@@ -32,7 +32,7 @@ public record Goal(Act Code, string Reason, int Since, int? PatchId = null)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MealPartnerId { get; init; }
 }
-public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
+public partial record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
     Sighting[] Memory, Goal Goal, int Detour)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -133,6 +133,12 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
 
     // Private to this run. Never serialized into a save or observer response.
     internal World.ReplayIndex? History { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Ecology? Ecology { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AnimalSite[]? Wildlife => Ecology?.Encounters(People, Tick, Seed).ToArray();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NewAge[]? NewAges { get; init; }

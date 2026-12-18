@@ -8,6 +8,7 @@ import {
   lifeLabel,
   type World,
 } from "./model";
+import { survey } from "./regions";
 import { address, inspectSettlement, settlementList } from "./settlements";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
@@ -283,6 +284,11 @@ export function openJournal(
     });
   }
 
+  function regions(world: World, selected: number) {
+    show("Regional survey", "");
+    survey(results, count, world, world.people[selected].at, (hour) => jump(hour));
+  }
+
   function camps(world: World, council = false) {
     show(council ? "Camp councils" : "Migration journal", "Name, day, place or reason");
     const path = council ? "/api/councils" : "/api/migrations";
@@ -348,5 +354,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, foodMemory, camps, settlements, fire };
+  return { find, history, jump, foodMemory, camps, settlements, regions, fire };
 }

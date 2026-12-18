@@ -29,7 +29,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
-node --test tests/fruit.test.mjs tests/settlements.test.mjs
+node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -522,7 +522,7 @@ dotnet run --project src/Firmament.Host --no-build -- --open ages-1427 --port 51
 At <http://127.0.0.1:51927/>, open the field journal. The world can stay empty or keep aging. **Begin a New Age** advances it 1,000 years from the hour of the request and selects Aster. **End of age 1** returns to Dina at her last hour. Return to the paused world and expand **Observer’s camp records** to locate the stone rings. [See the two ages](ROADMAP.md#the-stones-dina-left).
 
 - **Placement.** Sample one location per 512 × 512 square on the existing planet. A fresh bank must be at least 1,024 steps from prior homes and camps, with no previously recorded fruit patch within eight steps. Look for 30 wooded plots and at least six wild fruit trees within eight walking steps. Prefer more trees, then greater separation. If the survey finds no suitable bank, report it and leave the clock available. Each adult starts with a route from home to water. They must discover food, ruins and methods for themselves.
-- **Time.** A year is 672 hours. Advance the first empty year normally. By then stores have spoiled, fires are cold, roofs have weathered and regrowing patches have filled. The rest of the interval changes only the clock under these rules. Revisit any intervening hour through `/api/history/{hour}`.
+- **Time.** A year is 672 hours. Through `frontier-37`, advance the first empty year normally. By then stores have spoiled, fires are cold, roofs have weathered and regrowing patches have filled. The rest of the interval changes only the clock. From `frontier-38` onward the host advances the entire interval because distant herds and weather can still change. Revisit any intervening hour through `/api/history/{hour}`.
 - **Recovery.** `POST /api/ages/1/begin` with `X-Observer: clock` names the age that ended. A living population or stale age returns `409`. The new-age journal records extinction, request and founding hours, bank and first founder ID. Named worlds archive the prior checkpoint and both journal cursors in `age_checkpoints` in the same transaction as the new checkpoint. One history batch spans the interval, retaining the actual hour of each incident. Reopening replays the recorded transitions and checks the full state and history. This can take longer as inhabited history grows.
 
 ### Population across generations
@@ -745,6 +745,25 @@ dotnet run --project src/Firmament.Host --no-build -- --open winter-berries --po
 ```
 
 Open <http://127.0.0.1:51976/>, press `/` and find **Mara**. At Town or Person scale, switch **Fruit** to **Mara's memory**. The bush at `(14, 23)` has four portions in her last sighting. Switch to **Actual** to see the empty bush and its growing season. Resume and follow her through hour 627. Only seeing the empty bush changes her count.
+
+### Fields, herds and weather
+
+Each selector includes the earlier rules. Older saves retain their recorded behavior. Use a fresh save name and free port to [revisit the summer storm](ROADMAP.md#the-storm-at-aris-field):
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new field-1422 --harvest-first --seed 1422 --ticks 312 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open field-1422 --port 51977
+```
+
+Open <http://127.0.0.1:51977/>. Press `/` and find **Ari**. In **Settlements**, search for `31, 7`. Select the field to see the sowing at H289, then **Return to paused**. The goat's entry leads to its last feeding. **Regional survey** shows the displayed hour, including regions nobody has visited. Tap a square, use the arrow keys or select a weather type to cycle through affected regions. **Revisit** goes back a day without changing the live clock.
+
+- **Cultivation** (`--farming`, `frontier-37`). A free adult at a covered camp can spend an hour and one of their own spare reserve portions on a trial row. They leave at least one portion. The grower must tend it 4–17 hours later. At 24 hours it yields two portions. After harvesting from two distinct plantings the grower spaces the seeds farther apart for three portions. The crop spoils 48 hours after ripening. Loss of cover, neglect or winter frost can end it sooner. A grower who sees frost destroy an autumn planting avoids autumn next time.
+- **Husbandry** (`--husbandry`, `frontier-38`). A hungry adult can stalk a goat for an hour and spend a second hour on the catch. It can escape or someone else can get there first. Residents can pen a pair at camp, feed it with their own spare food or cut local browse, and milk a fed herd. A pair can produce a kid after 72 hours, up to four goats. A ruined camp or 48 hours without feeding loses the herd. A free adult without a dependent can tame a horse and practice twice before riding two familiar steps per hour toward food. Horses stay with the rider; there is no separate horse breeding or feeding cycle.
+- **Regional populations.** The planet has 32 × 16 ecological regions, each 2,048 cells square. Sixteen terrain samples set each region's carrying capacity. Every 24 hours, all regions grow forage by season, graze, lose hungry animals and check for births on seven-day boundaries. Under pressure, part of a herd can move once into a better adjacent region, including across the longitude seam. Wild animals are counted in groups. Local encounters depend on place, day and remaining animals. Catching one removes it from its region and closes that encounter for the day. `--no-regrowth` disables planting, pasture renewal and wild births. Checkpoints preserve the regional counts and that day's catches.
+- **Weather** (`--weather`, `frontier-39`). Daily conditions vary by region. Storms bring grass growth and sheltering; winter snow increases grazing demand. Exposure adds fatigue. Hurricanes can strike coastal regions in summer and autumn; wildfires can hit summer pasture. Their paths through individual sites can strip roofs, destroy fields and empty fruit patches. One region experiences an impact per 32,768-day interval, about 1,170 years, at a seed-dependent time and location. These are regional events with local effects. People receive no report from distant regions.
+- **Learning from waste** (`--harvest-first`, `frontier-40`). A grower who sees an entire ripe row spoil learns to pick ripe food before asking for stored food. Being absent, eating part of the crop or losing it to weather does not teach this lesson.
+
+To compare the meal choices without writing a save, run both rules for each seed `1421`–`1430` through hour `6720` with default regrowth, no interventions and no new ages. Count `Sowed` and `Harvested` incidents separately; `SavedShare` may describe part of the same meal. Compare against [the 20 recorded results](docs/harvest-census.jsonl).
 
 ### Fruit on the map
 

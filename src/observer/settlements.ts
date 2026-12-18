@@ -21,6 +21,8 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
       title: `${shelter(world, camp)} ${address(camp)} · ${quantity(members.length, "resident")}`,
       detail:
         `Founded by ${world.people[camp.builderId].name} · H${camp.founded}` +
+        (camp.field ? " · Field" : "") +
+        (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
         (members.length ? ` · ${members.map((p) => p.name).join(", ")}` : ""),
       choose: () => open(camp),
     }));
@@ -69,6 +71,35 @@ export function inspectSettlement(
     actions.history,
     `First cleared by ${world.people[camp.builderId].name} at H${camp.founded} · Last used H${camp.lastUsed}`,
   );
+  if (camp.lastDamage) {
+    const { tick, cause, roofLost } = camp.lastDamage;
+    link(
+      `${cause} · H${tick}`,
+      () => actions.revisit(tick, camp.builderId),
+      roofLost ? "Roof torn away" : "Site struck",
+    );
+  }
+  if (camp.field) {
+    const { sownAt, growerId, seedPatchId, tendedAt, ripeAt, portions } = camp.field;
+    const stage = portions
+      ? `${quantity(portions, "portion")} ripe`
+      : tendedAt
+        ? `Tended H${tendedAt} · Due H${ripeAt}`
+        : "Needs tending";
+    link(
+      `Field · ${stage}`,
+      () => actions.revisit(sownAt, growerId),
+      `${world.people[growerId].name} sowed seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
+    );
+  }
+  if (camp.herd) {
+    const { count, keeperId, fedAt, milkedAt } = camp.herd;
+    link(
+      `${quantity(count, "goat")} · ${world.people[keeperId].name}`,
+      () => actions.revisit(fedAt, keeperId),
+      `Fed H${fedAt}${milkedAt ? ` · Milked H${milkedAt}` : ""}`,
+    );
+  }
   const vote = camp.mandate;
   if (vote) {
     const rule = vote.open ? "Share the last portion" : "Contributor first";

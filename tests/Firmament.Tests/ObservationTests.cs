@@ -69,6 +69,19 @@ public class ObservationTests
     }
 
     [Fact]
+    public void ATwoStepRideCannotTeachASingleScoutingStep()
+    {
+        var world = new World(1440, rules: RuleSet.HarvestFirst);
+        for (int i = 0; i < 569; i++) world.Advance();
+        var seen = world.Observe();
+        var ari = seen.People.Single(p => p.Name == "Ari");
+        var cai = seen.People.Single(p => p.Name == "Cai");
+        Assert.Contains(seen.Events, e => e.Tick == 569 && e.PersonId == ari.Id && e.Code == Act.Rode);
+        Assert.Null(cai.Lead);
+        Assert.DoesNotContain(seen.Events, e => e.Tick == 569 && e.PersonId == cai.Id && e.Code == Act.Watched);
+    }
+
+    [Fact]
     public void ALeadNeedsItsOwnWitnessAndCannotBeImportedIntoOlderRules()
     {
         var world = new World(1407, regrowth: false, rules: RuleSet.Camps);

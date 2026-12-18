@@ -14,6 +14,28 @@ function text(tag: string, content: string) {
 
 function inspect({ world }: Frame, id: number) {
   const person = world.people[id];
+  const outdoors = element("outdoors");
+  const details = [];
+  if (person.localWeather) details.push(`Local conditions: ${person.localWeather}`);
+  if (person.farming) {
+    const { harvests, avoidAutumn } = person.farming;
+    details.push(`Crops harvested: ${harvests}`);
+    if (harvests >= 2) details.push("Spaces seeds apart");
+    if (avoidAutumn) details.push("Avoids autumn sowing");
+    if (person.farming.pickFirst) details.push("Picks ripe crops before using reserves");
+  }
+  if (person.mount) {
+    const { tamedAt, practicedAt, learnedAt } = person.mount;
+    details.push(
+      learnedAt
+        ? `Riding since H${learnedAt}`
+        : practicedAt
+          ? "Practicing riding"
+          : `Horse tamed H${tamedAt}`,
+    );
+  }
+  outdoors.hidden = !details.length || !alive(person);
+  outdoors.textContent = details.join(" · ");
   const { goal } = person;
   element("number").textContent = `${id + 1} / ${world.people.length}`;
   element("name").textContent = person.name;
@@ -134,6 +156,17 @@ function inspect({ world }: Frame, id: number) {
     "HeardRoute",
     "CheckedRoute",
     "MissedOut",
+    "Hunted",
+    "HerdMeal",
+    "MissedHunt",
+    "TamedHorse",
+    "LearnedRiding",
+    "CaughtGoat",
+    "FedHerd",
+    "Sowed",
+    "Harvested",
+    "TendedCrop",
+    "CropFailed",
     "Drank",
     "Rested",
   ].includes(goal.code);
@@ -310,6 +343,7 @@ async function start() {
     const next = past ?? live;
     const { world, paused } = next;
     element("settlements").hidden = !world.camps?.length;
+    element("regions").hidden = !world.ecology;
     const { newAges, extinctAt } = world;
     element("ages").hidden = !newAges;
     if (newAges) {
@@ -401,6 +435,7 @@ async function start() {
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
   element("settlements").onclick = () => journal.settlements((past ?? live).world);
+  element("regions").onclick = () => journal.regions((past ?? live).world, selected);
   element("food-memory").onclick = () => journal.foodMemory((past ?? live).world, selected);
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;

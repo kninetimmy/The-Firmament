@@ -50,7 +50,8 @@ public sealed partial class World
     {
         // Within one year every unattended roof has weathered, fires and stores
         // have expired, and even the slowest regrowing patch has filled.
-        int end = tick + Math.Min(hour - tick, Frontier.HoursPerYear);
+        // Distant herds and disasters can still change after the final death.
+        int end = rules.HasHusbandry ? hour : tick + Math.Min(hour - tick, Frontier.HoursPerYear);
         while (tick < end) Advance();
         tick = hour;
     }
