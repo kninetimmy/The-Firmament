@@ -91,10 +91,12 @@ export type Person = {
     teaching?: Skill | null;
   };
   pressure?: { since: number; site: Cell; witnesses: number; portions: number };
+  trail?: Cell[];
   trek?: {
     since: number;
     from: Cell;
     fromCamp?: boolean;
+    exploration?: { home: Cell; trailAtDeparture: number; turnedAt: number | null };
     waterFrom?: Cell;
     leaderId: number;
     partnerId: number | null;

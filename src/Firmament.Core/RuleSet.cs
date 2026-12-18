@@ -55,7 +55,8 @@ public enum RuleSet
     Households = 48,
     Generations = 49,
     Homesteads = 50,
-    Branches = 51
+    Branches = 51,
+    Curiosity = 52
 }
 
 public static class RuleSets
@@ -128,5 +129,6 @@ public static class RuleSets
         public bool HasGenerations => level >= RuleSet.Generations;
         public bool HasHomesteads => level >= RuleSet.Homesteads;
         public bool HasBranches => level >= RuleSet.Branches;
+        public bool HasCuriosity => level >= RuleSet.Curiosity;
     }
 }

@@ -24,7 +24,8 @@ public sealed partial class World
 
         if (other != null && (other.Dead || other.Trek?.PartnerId != p.Id))
             return (End($"I lost my travelling companion, {other.Name}."), null);
-        if (p.Goal.Code is Act.Ate or Act.Feed or Act.SurveyedSite && p.Goal.PatchId is int patch)
+        if (trek.Exploration == null && p.Goal.Code is Act.Ate or Act.Feed or Act.SurveyedSite &&
+            p.Goal.PatchId is int patch)
         {
             // The scout competes for one meal. The companion observes the
             // result and must independently see surplus fruit and know water.
@@ -57,7 +58,8 @@ public sealed partial class World
         }
         // A ration taken from storage can be older than the other traveller's fruit.
         if (trek.Food is { } ration && (hunger >= 24 || tick + 1 >= ration.SpoilsAt ||
-            trek.FromCamp && tick + 1 >= other?.Trek?.Food?.SpoilsAt || tick - trek.Since >= 12))
+            trek.FromCamp && tick + 1 >= other?.Trek?.Food?.SpoilsAt ||
+            (trek.Exploration is { } outing ? outing.TurnedAt != null : tick - trek.Since >= 12)))
         {
             if (tick >= ration.SpoilsAt) return (End("The food spoiled."), null);
             var fed = p with { Hunger = AfterMeal(p, false), Trek = trek with { Food = null } };
@@ -65,7 +67,8 @@ public sealed partial class World
                 $"Ate my portion from {patches[ration.PatchId].Name}, packed at hour {ration.PackedAt}.", ration.PatchId), null);
         }
         if (fresh && thirst >= 12)
-            return (SetGoal(p with { Thirst = 0 }, Act.Drank, "Stopped for fresh water on the way to a new home."), null);
+            return (SetGoal(p with { Thirst = 0 }, Act.Drank, trek.Exploration != null ?
+                "Stopped for fresh water along my trail." : "Stopped for fresh water on the way to a new home."), null);
         if (rules.HasBranches && fresh && trek.WaterFrom == null)
         {
             var source = water!.Value.Site;
@@ -75,12 +78,11 @@ public sealed partial class World
         if (rules.HasBranches && thirst >= Thirsty - 4 && trek.WaterFrom is { } carried)
             return (SetGoal(p with { Thirst = 0, Trek = trek with { WaterFrom = null } }, Act.Drank,
                 $"Drank the water carried from ({carried.X}, {carried.Y}). My skin is empty."), null);
+        if (trek.Exploration is { } trip) return ExploreOnFoot(p, trek, trip, fresh);
         if (thirst >= Thirsty - 4) return (End("We need a known source of water."), null);
         if (hunger >= Hungry - 2 || ChildOf(p.Id, tick) is { Hunger: >= Hungry })
             return (End("There is no food left for the walk."), null);
-        if (fresh && fatigue >= Tired)
-            return (SetGoal(p with { Fatigue = Math.Max(0, p.Fatigue - 13) }, Act.RestedOnTrail,
-                "Spent an hour resting beside fresh water."), null);
+        if (fresh && fatigue >= Tired) return (RestOnTrail(p), null);
         if (tick - trek.Since >= 48 || fatigue >= 2 * Tired)
             return (End("We've gone far enough without finding a suitable bed."), null);
 
@@ -108,14 +110,20 @@ public sealed partial class World
             (other == null ? "." : $" with {other.Name}.")), null);
     }
 
+    private Person RestOnTrail(Person p) =>
+        SetGoal(p with { Fatigue = Math.Max(0, p.Fatigue - 13) }, Act.RestedOnTrail,
+            "Spent an hour resting beside fresh water.");
+
     private Cell? TrekStep(Cell here, Trek trek)
     {
         // Use a familiar bank as a starting point. The companion follows
         // the guide one step at a time and learns only the ground crossed.
         var guide = people[trek.LeaderId];
-        bool followBank = trek.PartnerId != null || trek.FromCamp;
-        if ((followBank || rules.HasBranches) && trek.LastWater == null && tick - trek.Since <= 8 &&
-            Valley.ToWater(terrain, guide, frontier) is { Distance: > 0 and <= 8 } bank)
+        bool followBank = trek.PartnerId != null || trek.FromCamp || trek.Exploration != null;
+        if ((followBank || rules.HasBranches) && trek.LastWater == null &&
+            (trek.Exploration != null || tick - trek.Since <= 8) &&
+            Valley.ToWater(terrain, guide, frontier) is { Distance: > 0 } bank &&
+            (trek.Exploration != null || bank.Distance <= 8))
             return bank.Step;
         // Continue outwards. When beside water the pair prefers a step
         // parallel to the bank. Only immediate neighbours are visible.
@@ -127,7 +135,14 @@ public sealed partial class World
             var at = adjacent[i];
             if (!Frontier.Contains(at, Wraps) || Frontier.Water(frontier!.Terrain(at)) || at == trek.Previous) continue;
             int score = at.Distance(trek.From, Wraps) * 2 + (i == trek.Heading ? 1 : 0);
-            if (trek.FromCamp && guide.Trail?.Contains(at) != true) score += 3;
+            if (trek.Exploration is { } trip)
+            {
+                // With a full skin, break away from a familiar bank. Once
+                // beyond the old trail, keep fresh water close again.
+                if (!Valley.Familiar(guide.Home, at) && guide.Trail?.Contains(at) != true)
+                    score += trek.WaterFrom != null && (guide.Trail?.Length ?? 0) == trip.TrailAtDeparture ? 12 : 5;
+            }
+            else if (trek.FromCamp && guide.Trail?.Contains(at) != true) score += 3;
             if (followBank && trek.Bank is { } source)
             {
                 if (trek.LastWater == tick && at.X != source.X && at.Y != source.Y) score += 6;

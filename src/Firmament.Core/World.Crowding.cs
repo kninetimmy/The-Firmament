@@ -12,6 +12,9 @@ public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Pr
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? WaterFrom { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Exploration? Exploration { get; init; }
 }
 
 public partial record Person
@@ -33,7 +36,7 @@ public sealed partial class World
 
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
-            Act.FilledSkin or Act.CheckSupplies;
+            Act.FilledSkin or Act.CheckSupplies or >= Act.WentExploring and <= Act.StoppedExploring;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
@@ -94,6 +97,17 @@ public sealed partial class World
             foreach (int id in VisiblePatches(p.At, visible))
                 if (patches[id].Portions > (patch?.Portions ?? 1)) patch = patches[id];
             if (patch == null) continue;
+            int heading = frontier!.Sample(p.Home.X, p.Home.Y, 80 + tick / 24) % 4;
+            if (rules.HasCuriosity && WantsToExplore(p))
+            {
+                var trip = new Trek(tick, p.At, p.Id, null, new(patch.Id, tick), heading)
+                {
+                    FromCamp = p.Base != null,
+                    Exploration = new(p.Base?.Site ?? Residence(p), p.Trail?.Length ?? 0)
+                };
+                people[p.Id] = p with { Trek = trip };
+                continue;
+            }
             var companion = rules.HasExpeditionParties && patch.Portions >= 3 && ChildOf(p.Id, tick) == null
                 ? people.FirstOrDefault(q => q.Id != p.Id && q.At.Distance(p.At, Wraps) <= 1 &&
                     Ready(q) && ChildOf(q.Id, tick) == null &&
@@ -102,7 +116,6 @@ public sealed partial class World
                         q.Pursuit.WillTry(Ambition.Build) || q.Base == null && q.Lesson != null))
                 : null;
             if (p.Pressure == null && companion == null) continue;
-            int heading = frontier!.Sample(p.Home.X, p.Home.Y, 80 + tick / 24) % 4;
             var trek = new Trek(tick, p.At, p.Id, companion?.Id, new(patch.Id, tick), heading);
             people[p.Id] = p with { Trek = trek };
             if (companion != null) people[companion.Id] = companion with { Trek = trek with { PartnerId = p.Id } };
@@ -122,7 +135,11 @@ public sealed partial class World
         bool enough = useStore ? spare != null : patch.Portions > size;
         if (enough && pick > 0) patches[patch.Id] = patch = patch with { Portions = patch.Portions - pick };
         string why;
-        if (trek.FromCamp)
+        if (trek.Exploration != null)
+            why = leader.Pursuit!.Curiosity is { } bank
+                ? $"I've wondered what lies along the water since I saw the bank at hour {bank.SeenAt}."
+                : $"I've wanted to explore since hour {leader.Pursuit.Since}.";
+        else if (trek.FromCamp)
         {
             why = $"A resident is staying at the camp at ({trek.From.X}, {trek.From.Y}).";
             if (ChildOf(leader.Id, tick) is { } child) why += $" I'm taking {child.Name} with me.";
@@ -162,7 +179,9 @@ public sealed partial class World
                     "I'll stay here.", patch.Id);
         }
 
-        if (companion == null) Pack(leader, Act.SoughtRoom, $"{why} I'll seek a new place to live.");
+        if (trek.Exploration != null)
+            Pack(leader, Act.WentExploring, $"{why} I'll go beyond my trail from ({trek.From.X}, {trek.From.Y}).");
+        else if (companion == null) Pack(leader, Act.SoughtRoom, $"{why} I'll seek a new place to live.");
         else
         {
             Pack(leader, Act.FormedParty, $"{why} {companion.Name} and I will look for a new home together.");
@@ -186,6 +205,9 @@ public sealed partial class World
                 if (trek.LeaderId == p.Id) PackForTrek(p, trek);
                 continue;
             }
+            if (trek.Exploration != null && p.Goal.Code == Act.Ate)
+                Record(p, Act.Resupplied, $"Won a meal at ({p.At.X}, {p.At.Y}), " +
+                    $"{Steps(p.At.Distance(trek.From, Wraps))} from where I packed at hour {trek.Since}.", p.Goal.PatchId);
             if (p.Goal.Since == tick && p.Goal.Code is Act.Adopt or Act.Camped)
             {
                 if (trek.FromCamp && trek.PartnerId == null && p.Goal.Code == Act.Adopt)
@@ -207,7 +229,9 @@ public sealed partial class World
             // stranger. Honor the meal exchange even though the search failed.
             if (p.Goal.Since == tick && p.Goal.Code is Act.MissedOut or Act.Offer or Act.WaitForShare)
             {
-                Record(p, Act.AbandonedTrek, "There wasn't enough fruit left to settle here.", p.Goal.PatchId);
+                if (trek.Exploration != null)
+                    Record(p, Act.StoppedExploring, "The claim was contested. I'll stop to sort out the meal.", p.Goal.PatchId);
+                else Record(p, Act.AbandonedTrek, "There wasn't enough fruit left to settle here.", p.Goal.PatchId);
                 people[p.Id] = p with { Trek = null };
             }
         }

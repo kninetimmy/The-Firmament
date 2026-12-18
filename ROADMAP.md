@@ -918,6 +918,33 @@ Living residents rose from 492 to 536 and inhabited camps from 81 to 119. Outlyi
 
 **Verification.** All 365 .NET tests and 18 Node tests passed. Ten earlier histories matched `b92053f` byte for byte. Reopening H9813 reproduced the complete world and 156,121 incidents. At widths of 390 and 1,280 pixels, the observer followed all three camps both ways, revisited Ivo's departure and returned to the paused hour.
 
+#### The walk Mara took
+
+**[Exploring for curiosity](TECHNICAL.md#exploring-for-curiosity) · `d538de0` · `frontier-52`.** On `1421`, Mara wakes at H119 under a roof beside fresh water. At H120 she picks a spare pear and leaves both stored portions under the roof. At H124 she steps off her familiar trail. She eats at `(11, -23)` and `(16, -42)`. At H192 she turns for home, a walk of 49 steps. Two meals later she reaches her bed at H262 with 51 new cells on her trail. While she was away, the crop she planted at H98 spoiled on the row.
+
+Lio stays. On `1423` he packs at Low orchard at H466, eats at `(7, 31)` and walks on. At H532 he wins a meal beside fresh water at `(-9, 31)`. Three portions remain. He knows how to build a roof, has the wood and remembers his open bed back home. At H533 he clears a new one.
+
+**Fifty years, ten valleys.** Each pair started with the same 30 founders, regrowth and no interventions or new ages. Arrows compare `--branches` with `--curiosity`. Reach is the greatest distance beyond the valley on anyone's recorded trail. The last column counts solo curiosity trips and how many reached at least 24 grid steps from the traveller's bed.
+
+| Seed | Reach | Living | Hunger deaths | Trips / distant |
+|---|---:|---:|---:|---:|
+| 1421 | 47 → 65 | 71 → 94 | 4 → 3 | 69 / 50 |
+| 1422 | 67 → 71 | 90 → 97 | 0 → 0 | 62 / 48 |
+| 1423 | 65 → 52 | 82 → 70 | 0 → 3 | 66 / 48 |
+| 1424 | 44 → 40 | 23 → 21 | 1 → 4 | 32 / 25 |
+| 1425 | 34 → 47 | 24 → 22 | 11 → 9 | 111 / 83 |
+| 1426 | 28 → 34 | 11 → 17 | 12 → 9 | 177 / 141 |
+| 1427 | 44 → 59 | 89 → 72 | 1 → 1 | 51 / 41 |
+| 1428 | 47 → 65 | 34 → 48 | 5 → 3 | 34 / 22 |
+| 1429 | 37 → 40 | 15 → 14 | 14 → 15 | 21 / 13 |
+| 1430 | 51 → 67 | 97 → 93 | 4 → 1 | 85 / 73 |
+
+The recorded trails covered 15,053 → 16,366 distinct cells outside the valley, counted once per seed. Eight valleys reached farther. Of 708 trips, 544 went at least 24 steps from home and 410 added ground the traveller had never walked. Explorers won 948 meals along the way. There were 692 returns and 11 moves to a new bed. Two people died while away. Three were still walking at year 50.
+
+At year 50, 536 → 548 people lived across the ten valleys. Six valleys had fewer survivors. Hunger deaths fell from 52 to 48. People spent 6.29% → 5.95% of their living hours hungry. On `1427`, the trail reached 15 steps farther while the population fell by 17. Exploration changes who stays home to raise a family, harvest a field or found another camp. These ten histories give no guarantee of a survival benefit.
+
+**Verification.** All 370 .NET tests and 19 Node tests passed. Ten earlier histories matched `cac4f84` byte for byte. Reopening H208 reproduced the complete world and 2,855 incidents. At widths of 390 and 1,280 pixels the observer revisited Mara's turn and departure, then returned to H208 without changing the world.
+
 ### 5 · Technology and industry
 
 **Question:** Can one person's solution change how a town makes a living?

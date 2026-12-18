@@ -644,6 +644,34 @@ foreach ($rules in 'frontier-50', 'frontier-51') {
 
 `branchesFounded` counts new sites with a recorded source. `branchesInhabited` counts those with residents now. For `chainNow` and `longestChain`, count sites, including the first settlement. Every link must be inhabited at the same hour. `firstThree` gives the earliest witness; `longestThreeHours` measures uninterrupted overlap for three linked sites. Reoccupation preserves the founding record but restarts the clock. Earlier rules recorded no such links, so compare overall occupancy, distance and births across versions.
 
+### Exploring for curiosity
+
+`--curiosity` (`frontier-52`) includes the [branching rules](#founding-journeys). To follow Mara on her way home, use an unused save name after [building the observer and host](#run-alder-vale).
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new mara-1421 --curiosity --seed 1421 --ticks 208 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open mara-1421 --port 51982 --paused
+```
+
+At <http://127.0.0.1:51982/>, find Mara. **Turned home** revisits H192 and **Departure** revisits H120. **Return to paused** brings you back to H208. Her journal records the first step beyond her own trail, the meals she won and the reason she turned. Someone else may already know every inch of the place.
+
+- **Leaving.** An adult who wants to explore or remembers a question about a riverbank can go alone. They need a free hour, low hunger, thirst and fatigue, no dependent and no remembered shortage. They wait through family day. They can pack at their own bed, at a shared roof where they live or after a meal in the valley. Other meals and earlier packing claims come first. Picking one portion must leave at least one behind. The usual fourteen days between treks still apply.
+- **Walking.** The explorer heads for known fresh water. A full skin can tip the choice toward an unfamiliar step away from a bank. Once on new ground they prefer to keep water close. They see only adjacent terrain, drink from the skin once per fill and rest beside fresh water. After eating the ration, they can compete for another meal when they see at least two portions. A contested meal can end the trip.
+- **Returning or staying.** Food, water, fatigue, bad weather, a blocked path or three days out can turn them back. They follow known ground to the bed they left, even if they packed elsewhere. At least 24 grid steps from that bed, an outward meal can lead to a move under the [homestead rules](#growth-across-generations). A roof at home is still a reason to come back.
+
+Build `tests/TimberStudy` as above. Compare the same seeds, including the valleys where few people leave.
+
+```powershell
+foreach ($rules in 'frontier-51', 'frontier-52') {
+    dotnet run --project tests/TimberStudy -c Release --no-build -- --growth $rules --years 50 |
+        ConvertFrom-Json | Sort-Object seed | ConvertTo-Json -Depth 7
+}
+```
+
+`ground` counts distinct cells outside the valley in everyone's recorded trails, including those of people who died. `furthest` is the greatest grid distance of those cells from the valley. `edge` measures currently inhabited camps. For the share of time spent hungry, divide `hungryHours` by `livingHours` across all people, including children. `hunger` still counts deaths from hunger.
+
+Under `exploration`, `departures` counts successful starts of solo curiosity trips. `discoveries` counts trips adding at least one new cell to the traveller's trail. `distant` counts trips reaching at least 24 grid steps from their bed. `meals` counts successful fruit claims along the way, in either direction. Each departure has one outcome at the census: `returns`, `settled`, `interrupted`, `died` or still `away`. [See the fifty-year comparison](ROADMAP.md#the-walk-mara-took).
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

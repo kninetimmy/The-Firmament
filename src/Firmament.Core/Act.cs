@@ -201,7 +201,15 @@ public enum Act
     NoFamilyPlot = 198,
     VisitFamily = 199,
     FilledSkin = 200,
-    CheckSupplies = 201
+    CheckSupplies = 201,
+    WentExploring = 202,
+    Exploring = 203,
+    BeyondTrail = 204,
+    Resupplied = 205,
+    TurnedHome = 206,
+    RetracedTrail = 207,
+    ReturnedFromExploring = 208,
+    StoppedExploring = 209
 }
 
 internal static class ActLabels
@@ -402,6 +410,14 @@ internal static class ActLabels
         Act.VisitFamily => "Visited a family camp",
         Act.FilledSkin => "Filled a waterskin",
         Act.CheckSupplies => "Checking travel supplies",
+        Act.WentExploring => "Set out to explore",
+        Act.Exploring => "Exploring on foot",
+        Act.BeyondTrail => "Reached unfamiliar ground",
+        Act.Resupplied => "Found a meal along the trail",
+        Act.TurnedHome => "Turned for home",
+        Act.RetracedTrail => "Retracing the trail",
+        Act.ReturnedFromExploring => "Returned from exploring",
+        Act.StoppedExploring => "Stopped exploring",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
