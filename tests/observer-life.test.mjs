@@ -92,6 +92,20 @@ test("A trek from camp distinguishes a carried drink from the last sighting of w
   assert.match(detail(trek), /Last saw fresh water at H14/);
 });
 
+test("An explorer can retrace the decision to turn for a bed away from the packing site", () => {
+  const exploration = { home: bank, trailAtDeparture: 1, turnedAt: null };
+  const trek = { since: 12, from: { x: 5, y: 2 }, leaderId: 0, exploration };
+  const person = { id: 0, trek, trail: [bank, { x: 4, y: -2 }] };
+  const [out] = lifeStory({}, person, true);
+  assert.equal(out.heading, "Exploring on foot");
+  assert.match(out.notes[0].detail, /from \(5, 2\).*Added 1 new step /);
+  assert.deepEqual(out.notes[0].links.map((link) => link.hour), [12]);
+  exploration.turnedAt = 72;
+  const [back] = lifeStory({}, person, true);
+  assert.equal(back.heading, "Returning to (3, -2)");
+  assert.deepEqual(back.notes[0].links.map((link) => link.hour), [12, 72]);
+});
+
 test("A returning boat stays afloat at route index zero; absent records leave older journals alone", () => {
   const old = { id: 0, at: water };
   assert.deepEqual(lifeStory({ people: [old] }, old, true), []);

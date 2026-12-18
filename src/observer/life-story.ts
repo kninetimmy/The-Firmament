@@ -88,10 +88,21 @@ export function lifeStory(world: World, person: Person, living: boolean) {
     const from = trek.fromCamp ? `camp at ${coordinates(trek.from)}` : coordinates(trek.from);
     const drink = trek.waterFrom ? ` Carrying one drink from ${coordinates(trek.waterFrom)}.` : "";
     const water = trek.lastWater != null ? ` Last saw fresh water at H${trek.lastWater}.` : "";
+    let heading = trek.partnerId != null ? "Expedition on foot" : "Looking for a new home";
+    let progress = "";
+    if (trek.exploration) {
+      const { home, trailAtDeparture, turnedAt } = trek.exploration;
+      const added = (person.trail?.length ?? 0) - trailAtDeparture;
+      heading = turnedAt == null ? "Exploring on foot" : `Returning to ${coordinates(home)}`;
+      progress = ` Added ${added} new ${added === 1 ? "step" : "steps"} to the trail.`;
+      if (turnedAt != null) links.push(atHour("Turned home", turnedAt));
+    }
     stories.push({
-      heading: trek.partnerId != null ? "Expedition on foot" : "Looking for a new home",
+      heading,
       tone: "trail",
-      notes: [{ detail: `${party}Set out from ${from}.${ration}${drink}${water}`, links }],
+      notes: [
+        { detail: `${party}Set out from ${from}.${progress}${ration}${drink}${water}`, links },
+      ],
     });
   }
   if (living && pressure) {
