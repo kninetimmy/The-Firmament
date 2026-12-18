@@ -248,7 +248,7 @@ export function portrait(id: number, infant = false) {
   return g.canvas;
 }
 
-export function walker(id: number) {
+function drawWalker(id: number) {
   const sheet = surface(size * 9, size * views.length);
   const palette = dyes(id);
   for (const [row, view] of views.entries()) {
@@ -265,9 +265,24 @@ export function walker(id: number) {
       (_, col) => new Texture({ source, frame: new Rectangle(col * size, row * size, size, size) }),
     ),
   );
+  return {
+    poses,
+    palette,
+    seated: new Map<boolean, Texture>(),
+    bundle: undefined as Texture | undefined,
+  };
+}
+
+// Dyes cycle through every wrap for each face. Only the pictures repeat;
+// each person keeps their own sprite, direction and stride.
+const outfits: ReturnType<typeof drawWalker>[] = [];
+
+export function walker(id: number) {
+  const style = id % (faces.length * wraps.length);
+  outfits[style] ??= drawWalker(style);
+  const outfit = outfits[style];
+  const { poses, palette, seated } = outfit;
   const body = new Sprite(poses[0][0]);
-  let bundle: Texture | undefined;
-  const seated = new Map<boolean, Texture>();
   body.anchor.set(0.5, 0.75);
   let row = 0;
   let flip = 1;
@@ -289,13 +304,13 @@ export function walker(id: number) {
       return;
     }
     const column = progress >= 1 ? 0 : 1 + ((Math.floor(progress * 16) + (id % 2) * 4) % 8);
-    if (infant && !bundle) {
+    if (infant && !outfit.bundle) {
       const g = surface(size, size);
       paint(g, id, "south", -1, palette, true);
-      bundle = Texture.from(g.canvas);
-      bundle.source.scaleMode = "nearest";
+      outfit.bundle = Texture.from(g.canvas);
+      outfit.bundle.source.scaleMode = "nearest";
     }
-    body.texture = infant && bundle ? bundle : poses[row][column];
+    body.texture = infant && outfit.bundle ? outfit.bundle : poses[row][column];
     body.scale.set(flip * scale, scale);
   }
   return { body, face, pose };

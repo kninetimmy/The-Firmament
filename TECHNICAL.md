@@ -735,6 +735,8 @@ foreach ($seed in 1667, 1432, 1551) {
 
 The continental census still measures `reach` and `edge` relative to inland Alder Vale. A distant starting coast contributes to both distances before anyone has travelled far.
 
+The observer shares walking artwork between people with the same appearance. Each sprite still has its own pose, direction and position. The host compresses JSON when the browser supports it. For `/api/world?recent=true`, the browser holds the last frame in memory and sends its `ETag` in `If-None-Match`. A matching tag returns `304` without a body. Changing the hour, pace, clock mode, failure state or host invalidates it. A private proxy must forward `Accept-Encoding` and `If-None-Match` for these savings. The full `/api/world` endpoint still returns the entire journal.
+
 ### A resident on the road
 
 `--trade-stops` (`frontier-60`) keeps the coastal start. When leaving a roofed, active camp, a traveller can mark the last place on the road where they saw another adult resident at home. A lesson carries the mapper’s original sighting hour. The recipient learns the route without learning the present supply of food, water or timber.

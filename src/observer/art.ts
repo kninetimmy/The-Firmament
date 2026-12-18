@@ -296,9 +296,13 @@ export function stoneRing(ruins: boolean) {
   return g.canvas;
 }
 
+export function fruitKind(patch: World["patches"][number]) {
+  return patch.isBlackberry ? "blackberry" : patch.id === 0 ? "currant" : "pear";
+}
+
 export function food(patch: World["patches"][number], full: boolean) {
   const g = surface(44, 44);
-  const bush = patch.id === 0 || patch.isBlackberry;
+  const bush = fruitKind(patch) !== "pear";
   if (bush) {
     oval(g, "#38643f66", 22, 36, 20, 5);
     crown(g, 13, 29, 9, false);

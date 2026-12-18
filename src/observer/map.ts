@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
+import { firelight, food, fruitKind, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { atSea, boat, crewAtSea, ship } from "./boat";
 import { countryside } from "./countryside";
 import { walker } from "./forager";
@@ -196,9 +196,16 @@ export async function openMap(
   }
 
   const groves = scene.addChild(new Container());
+  const crops = new Map<string, HTMLCanvasElement[]>();
   function addPatch(patch: Frame["world"]["patches"][number]) {
-    return [false, true].map((full) => {
-      const bush = groves.addChild(sprite(food(patch, full)));
+    const kind = fruitKind(patch);
+    let images = crops.get(kind);
+    if (!images) {
+      images = [food(patch, false), food(patch, true)];
+      crops.set(kind, images);
+    }
+    return images.map((image) => {
+      const bush = groves.addChild(sprite(image));
       bush.anchor.set(0.5, 0.8);
       bush.position.set(center(patch.site.x), center(patch.site.y));
       return bush;
