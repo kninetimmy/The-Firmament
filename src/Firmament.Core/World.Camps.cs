@@ -4,7 +4,7 @@ namespace Firmament.Core;
 
 // The observer keeps the founding record. Even a fresh sighting conveys
 // neither the builder's identity nor a route to any other site.
-public record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, int Uses, int DecayHours)
+public partial record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, int Uses, int DecayHours)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShelterPlot? Shelter { get; init; }

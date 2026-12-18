@@ -54,12 +54,18 @@ public sealed partial class World
 
         if (level.HasAges != (saved.NewAges != null))
             throw new InvalidDataException("New age journal does not match the rules.");
+        if (level.HasHusbandry != (saved.Ecology != null))
+            throw new InvalidDataException("Regional populations do not match the rules.");
         if (saved.NewAges != null)
         {
             // Verify the entire disposable fixture, including the founder identities,
             // their local trails and stocks on both sides of each recorded input.
             var replay = Replay(saved, saved.Tick, default, restoring: true);
-            byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [] });
+            // Wildlife sightings are derived. Verify the raw grid against replay
+            // before using any caller-supplied dimensions or coordinates.
+            if (saved.Ecology != null && !replay.biosphere!.Matches(saved.Ecology))
+                throw new InvalidDataException("Regional populations disagree with replay.");
+            byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [], Ecology = null });
             if (!State(replay.Observe()).AsSpan().SequenceEqual(State(saved)))
                 throw new InvalidDataException("Checkpoint disagrees with the replayed ages.");
             return replay;
@@ -103,6 +109,7 @@ public sealed partial class World
             var founder = world.people[i];
             var p = saved.People[i];
             if (p is null || p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
+                p.Farming != null || p.Mount != null || p.LocalWeather != WeatherKind.Clear ||
                 p.Id != i || p.Name != founder.Name ||
                 p.Home != founder.Home || p.BornAt != founder.BornAt ||
                 p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||

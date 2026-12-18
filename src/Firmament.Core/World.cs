@@ -35,6 +35,7 @@ public sealed partial class World
         this.seed = seed;
         this.rules = rules;
         frontier = explore ? new Frontier(seed, Wraps) : null;
+        if (rules.HasHusbandry) biosphere = new Biosphere(frontier!);
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
@@ -56,6 +57,7 @@ public sealed partial class World
         [.. patches], people.Select(CopyPerson).ToArray(), events.ToImmutable())
     {
         History = index,
+        Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
         Camps = rules.HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
@@ -81,6 +83,7 @@ public sealed partial class World
         if (rules.HasLifetimes) EndLives();
         if (rules.HasSharedCamps) DecayShelters(tick);
         if (rules.HasTimberRules) WeatherRoofs(tick);
+        if (rules.HasHusbandry) AdvanceRegions();
         if (rules.HasFoodStorage) SpoilFood();
         if (rules.HasCampStores) SpoilCampStores();
         if (rules.HasCouncils) CloseOffices();
@@ -88,7 +91,12 @@ public sealed partial class World
         if (rules.HasEmbers) CoolEmbers();
         var season = CurrentSeason;
         for (int i = 0; i < patches.Length; i++)
-            patches[i] = patches[i].Grow(tick, season);
+        {
+            var grown = patches[i].Grow(tick, season);
+            patches[i] = rules.HasWeather && tick % 24 == 0 ? WeatherFruit(grown) : grown;
+        }
+        if (rules.HasFarming) GrowFields();
+        if (rules.HasHusbandry) TendHerds();
         if (rules.HasAges && people.All(p => p.Dead))
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
@@ -235,7 +243,8 @@ public sealed partial class World
                   $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
                   $"Walking {Steps(walk.Distance)} for the better prospect.";
         person = SetGoal(person, checking ? Act.CheckFood : Act.SeekFood, reason, choice.Patch.Id);
-        return (person with { At = walk.Step }, null);
+        var walker = person with { At = walk.Step };
+        return (rules.HasHusbandry ? Ride(walker, choice.Patch.Site) : walker, null);
     }
 
     private static bool CanSpareThird(Person p) => p.Hunger < Hungry + MealSize - ShareSize;

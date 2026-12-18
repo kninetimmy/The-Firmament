@@ -14,7 +14,7 @@ public sealed partial class World
                 if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
-                if (patch != null) patches = [.. patches, patch];
+                if (patch != null) patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
             }
         }
     }

@@ -7,6 +7,8 @@ public sealed partial class World
     internal const int WoodpileCapacity = 2;
 
     public static bool IsSettlementEvent(Incident e) =>
+        e.Code is Act.Sowed or Act.TendedCrop or Act.Harvested or Act.LearnedFarming or Act.CropFailed or
+            Act.CaughtGoat or Act.KidBorn or Act.LostHerd or Act.HerdMeal or Act.TamedHorse or Act.LearnedRiding ||
         e.Code is Act.StockRun or Act.StoredPole or Act.Renewed or Act.LostPole or Act.GavePole or Act.GotPole || e.Exchange != null ||
         e.Tree != null && e.CampSite != null && IsWork(e.Code);
 

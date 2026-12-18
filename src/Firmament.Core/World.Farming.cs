@@ -1,0 +1,172 @@
+using System.Text.Json.Serialization;
+
+namespace Firmament.Core;
+
+// A plot holds no edible food until ripening. It is removed when emptied or lost.
+public sealed record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int RipeAt, int Yield)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TendedAt { get; init; }
+
+    public int Portions { get; init; }
+}
+
+public sealed record FarmingExperience(int Harvests, int? LastSuccessfulSowing, bool AvoidAutumn);
+
+public partial record Camp
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FieldPlot? Field { get; init; }
+}
+
+public partial record Person
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FarmingExperience? Farming { get; init; }
+}
+
+public sealed partial class World
+{
+    private const int CropHours = 24;
+    private const int TendAfter = 4;
+    private const int TendBefore = 18;
+    private const int CropKeeps = 48;
+
+    private int LocalFieldCamp(Person p)
+    {
+        if (p.Base?.Site != p.At || !Adult(p, tick)) return -1;
+        int index = camps.FindIndex(c => c.Site == p.At);
+        if (index < 0 || campWork.ContainsKey(index)) return -1;
+        var camp = camps[index];
+        return camp.Shelter?.Covered == true && !camp.IsRuin(tick) ? index : -1;
+    }
+
+    private Decision? FarmDecision(Person p)
+    {
+        if (patches[0].RegrowHours == 0 || p.Fatigue >= Tired || p.TimberFrom != null ||
+            p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof ||
+            ChildOf(p.Id, tick) != null) return null;
+
+        int index = LocalFieldCamp(p);
+        if (index < 0) return null;
+        var camp = camps[index];
+        if (camp.Field is { } field)
+        {
+            if (field.GrowerId != p.Id || field.TendedAt != null || tick - field.SownAt < TendAfter) return null;
+            return () =>
+            {
+                campWork.Add(index, camp.Shelter!);
+                camps[index] = camp with { Field = field with { TendedAt = tick } };
+                return (FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, field, Act.TendedCrop,
+                    $"Spent an hour clearing and loosening the row sown at hour {field.SownAt}."), null);
+            };
+        }
+
+        if (CurrentSeason == Season.Winter || camp.Reserve is not { Length: > 1 } stock) return null;
+        int own = Array.FindIndex(stock, portion => portion.GathererId == p.Id);
+        if (own < 0) return null;
+
+        // Requests settle after decisions, so leave the stock intact if another
+        // resident here could need a meal this hour, regardless of decision order.
+        if (people.Any(other => other.Id != p.Id && !other.Dead && other.At == camp.Site &&
+            other.Base?.Site == camp.Site &&
+            (other.Hunger + 1 >= Hungry || ChildOf(other.Id, tick) is { Hunger: >= Hungry })))
+            return null;
+        if (CurrentSeason == Season.Autumn && p.Farming?.AvoidAutumn == true) return null;
+
+        return () =>
+        {
+            var seedFood = stock[own];
+            bool learned = p.Farming is { Harvests: >= 2 };
+            var row = new FieldPlot(p.Id, seedFood.Food.PatchId, tick, tick + CropHours, learned ? 3 : 2);
+            campWork.Add(index, camp.Shelter!);
+            camps[index] = camp with { Field = row, Reserve = [.. stock[..own], .. stock[(own + 1)..]] };
+            string why = learned ? "Left more room between the seeds so the plants won't crowd each other." :
+                "Trying to grow food from the seeds.";
+            return (FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, Act.Sowed,
+                $"Spent an hour sowing one portion I stored at hour {seedFood.DepositedAt}. " +
+                $"Left {Portions(stock.Length - 1)} in reserve. {why}"), null);
+        };
+    }
+
+    private void GrowFields()
+    {
+        for (int i = 0; i < camps.Count; i++)
+        {
+            var camp = camps[i];
+            if (camp.Field is not { } field) continue;
+            if (camp.Shelter?.Covered != true || camp.IsRuin(tick))
+                DamageField(i, "The camp lost its cover.");
+            else if (CurrentSeason == Season.Winter)
+                FailField(i, "The first winter frost killed the row.", frost: true);
+            else if (field.TendedAt == null && tick - field.SownAt >= TendBefore)
+                DamageField(i, "The row went too long without tending.");
+            else if (tick - field.RipeAt >= CropKeeps)
+                DamageField(i, $"The ripe crop spoiled on the row: {Portions(field.Portions)} lost.");
+            else if (tick == field.RipeAt)
+                camps[i] = camp with { Field = field with { Portions = field.Yield } };
+        }
+    }
+
+    private void DamageField(int campIndex, string cause) => FailField(campIndex, cause);
+
+    private void FailField(int campIndex, string cause, bool frost = false)
+    {
+        var camp = camps[campIndex];
+        if (camp.Field is not { } field) return;
+        camps[campIndex] = camp with { Field = null };
+        var grower = people[field.GrowerId];
+        Record(grower, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
+            $"sown at hour {field.SownAt}.", field.SeedPatchId, camp.Site);
+        if (!frost || Frontier.SeasonAt(rules, field.SownAt) != Season.Autumn ||
+            grower.Dead || grower.At != camp.Site) return;
+
+        var experience = grower.Farming ?? new(0, null, false);
+        people[grower.Id] = grower with { Farming = experience with { AvoidAutumn = true } };
+        if (!experience.AvoidAutumn)
+            Record(grower, Act.LearnedFarming, "Saw the winter frost take this row. Won't risk more seed in autumn.",
+                field.SeedPatchId, camp.Site);
+    }
+
+    private Decision? HarvestDecision(Person p)
+    {
+        int index = LocalFieldCamp(p);
+        if (index < 0) return null;
+        var camp = camps[index];
+        if (camp.Field is not { Portions: > 0 } field) return null;
+        return () =>
+        {
+            int remaining = field.Portions - 1;
+            campWork.Add(index, camp.Shelter!);
+            camps[index] = camp with { Field = remaining == 0 ? null : field with { Portions = remaining } };
+
+            var (hunger, share, reserved) = DivideStoredMeal(p);
+            string detail = $"Picked one portion at ({camp.Site.X}, {camp.Site.Y}) from the row sown at hour {field.SownAt}; " +
+                $"{Portions(remaining)} left on the row.{reserved} Hunger fell from {p.Hunger} to {hunger}.";
+            var eater = FieldAction(p with { Hunger = hunger }, camp, field, Act.Harvested, detail);
+            if (share)
+                eater = SetGoal(eater, Act.SavedShare, detail, field.SeedPatchId, camp.Site);
+            return (LearnFromHarvest(eater, camp, field), null);
+        };
+    }
+
+    private Person LearnFromHarvest(Person p, Camp camp, FieldPlot field)
+    {
+        if (field.GrowerId != p.Id) return p;
+        var experience = p.Farming ?? new(0, null, false);
+        if (experience.LastSuccessfulSowing == field.SownAt) return p;
+
+        int harvests = experience.Harvests + 1;
+        if (harvests == 2)
+            Record(p, Act.LearnedFarming, "Two tended rows yielded food, but the plants crowded each other. " +
+                "Next time I'll leave more room between the seeds.",
+                field.SeedPatchId, camp.Site);
+        return p with { Farming = experience with { Harvests = harvests, LastSuccessfulSowing = field.SownAt } };
+    }
+
+    private Person FieldAction(Person p, Camp camp, FieldPlot field, Act action, string detail)
+    {
+        Record(p, action, detail, field.SeedPatchId, camp.Site);
+        return p with { Goal = new(action, detail, tick, field.SeedPatchId) };
+    }
+}

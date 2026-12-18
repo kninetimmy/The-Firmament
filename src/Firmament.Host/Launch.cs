@@ -94,6 +94,9 @@ internal sealed class Launch
                         "--traditions" => RuleSet.Traditions,
                         "--timber-return" => RuleSet.TimberReturn,
                         "--blackberries" => RuleSet.Blackberries,
+                        "--farming" => RuleSet.Farming,
+                        "--husbandry" => RuleSet.Husbandry,
+                        "--weather" => RuleSet.Weather,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
