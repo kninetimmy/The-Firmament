@@ -20,7 +20,7 @@ internal sealed class Launch
         RuleSet? selected = null;
         void Select(RuleSet level)
         {
-            if (selected != null && selected != level)
+            if (selected != null)
                 throw new ArgumentException("Choose only one ruleset.");
             selected = level;
         }

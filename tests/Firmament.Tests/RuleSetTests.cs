@@ -99,6 +99,7 @@ public class RuleSetTests
     {
         Assert.Equal(RuleSet.Valley, Launch.Parse([]).Rules);
         Assert.Throws<ArgumentException>(() => Launch.Parse(["--frontier", "--seasons"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--trade", "--rules", "frontier-33"]));
         Assert.Throws<ArgumentException>(() => Launch.Parse(["--rules", "valley-3", "--first-week"]));
         Assert.Throws<ArgumentException>(() => Launch.Parse(["--rules", "frontier-1", "--rules", "frontier-2"]));
         Assert.Throws<ArgumentException>(() => Launch.Parse(["--open", "vale", "--rules", "valley-3"]));
