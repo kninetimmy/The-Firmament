@@ -143,6 +143,7 @@ function inspect({ world }: Frame, id: number) {
     "Stored",
     "AteStored",
     "Voted",
+    "MarkedTally",
     "Refused",
     "StockedCamp",
     "CampMeal",

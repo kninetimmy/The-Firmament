@@ -29,6 +29,13 @@ type CampPortion = {
   tradedAt?: number;
   food: { patchId: number; packedAt: number; spoilsAt: number };
 };
+export type Mandate = {
+  keeperId: number;
+  since: number;
+  forSharing: number;
+  against: number;
+  open: boolean;
+};
 export type Camp = {
   site: Cell;
   field?: {
@@ -53,7 +60,8 @@ export type Camp = {
   store?: CampPortion;
   reserve?: CampPortion[];
   woodpile?: CampPole[];
-  mandate?: { keeperId: number; since: number; forSharing: number; against: number; open: boolean };
+  mandate?: Mandate;
+  tally?: { markedAt: number; vote: Mandate };
   founded: number;
   lastUsed: number;
   uses: number;

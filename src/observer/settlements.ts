@@ -1,4 +1,4 @@
-import { type Camp, dependent, households, lifeLabel, type World } from "./model";
+import { type Camp, dependent, households, lifeLabel, type Mandate, type World } from "./model";
 
 export function address(camp: Camp) {
   return `(${camp.site.x}, ${camp.site.y})`;
@@ -6,6 +6,11 @@ export function address(camp: Camp) {
 
 function quantity(count: number, unit: string) {
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function voteResult(vote: Mandate) {
+  const rule = vote.open ? "Share the last portion" : "Contributor first";
+  return `${rule} · ${vote.forSharing} for sharing, ${vote.against} against`;
 }
 
 function shelter(world: World, camp: Camp) {
@@ -21,6 +26,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
       title: `${shelter(world, camp)} ${address(camp)} · ${quantity(members.length, "resident")}`,
       detail:
         `Founded by ${world.people[camp.builderId].name} · H${camp.founded}` +
+        (camp.tally ? " · Council tally" : "") +
         (camp.field ? " · Field" : "") +
         (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
         (members.length ? ` · ${members.map((p) => p.name).join(", ")}` : ""),
@@ -102,13 +108,20 @@ export function inspectSettlement(
   }
   const vote = camp.mandate;
   if (vote) {
-    const rule = vote.open ? "Share the last portion" : "Contributor first";
     link(
       `Keeper: ${world.people[vote.keeperId].name} · H${vote.since}`,
       () => actions.revisit(vote.since, vote.keeperId),
-      `${rule} · ${vote.forSharing} for sharing, ${vote.against} against`,
+      voteResult(vote),
     );
   } else root.append(node("p", "No elected keeper."));
+  if (camp.tally) {
+    const { markedAt, vote: recorded } = camp.tally;
+    link(
+      `Council tally · ${world.people[recorded.keeperId].name} · H${markedAt}`,
+      () => actions.revisit(markedAt, recorded.keeperId),
+      `Vote H${recorded.since} · ${voteResult(recorded)}`,
+    );
+  }
 
   root.append(
     node("h3", "Stores"),
