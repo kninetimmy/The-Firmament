@@ -1,3 +1,4 @@
+using System.Reflection;
 using Firmament.Core;
 using Xunit;
 
@@ -83,6 +84,46 @@ public class TallyTests
         }
         world.Advance();
         Assert.Equal(new CouncilTally(1113, Bed(vote).Mandate!), Bed(world.Observe()).Tally);
+    }
+
+    [Fact]
+    public void ATaughtCustomOverridesTheLocalTallyEvenWhenItCostsTheVoterAMeal()
+    {
+        var world = Run(1508, 963);
+        var before = world.Observe();
+        var una = before.People.Single(p => p.Name == "Una");
+        var rae = before.People.Single(p => p.Name == "Rae");
+        var site = new Cell(12, -17);
+        Camp Bed(Snapshot state) => state.Camps!.Single(c => c.Site == site);
+        Assert.True(Bed(before).Tally!.Vote.Open);
+        var portion = Assert.Single(Bed(before).Reserve!);
+        Assert.Equal(rae.Id, portion.GathererId);
+
+        // Una normally eats at hour 970. Change only her lesson before the vote.
+        Assert.Null(una.Custom);
+        var other = before.Camps!.Single(c => c.Site == new Cell(10, -10));
+        var rule = other.Mandate!;
+        Assert.False(rule.Open);
+        var people = (Person[])typeof(World).GetField("people", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(world)!;
+        people[una.Id] = una with
+        {
+            Custom = new(rule.KeeperId, before.Tick, other.Site, rule.KeeperId, rule.Since, other.Site, rule.Open)
+        };
+
+        world.Advance();
+        var vote = world.Observe();
+        Assert.Equal(Act.Voted, vote.People[una.Id].Goal.Code);
+        Assert.Equal(new Mandate(una.Id, 964, 1, 1), Bed(vote).Mandate);
+        var reader = Assert.Single(vote.Events, e => e.Tick == 964 && e.CampSite == site && e.Code == Act.ReadTally);
+        Assert.Equal(rae.Id, reader.PersonId);
+
+        for (int i = 964; i < 970; i++) world.Advance();
+        var after = world.Observe();
+        Assert.Contains(after.Events, e => e.Tick == 970 && e.PersonId == una.Id &&
+            e.Code == Act.Protected && e.CampSite == site);
+        Assert.Equal(Act.Refused, after.People[una.Id].Goal.Code);
+        Assert.Equal(portion, Assert.Single(Bed(after).Reserve!));
     }
 
     [Fact]
