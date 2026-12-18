@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), and [overland migration and ocean settlements](#two-votes-across-the-sea). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -944,6 +944,44 @@ The recorded trails covered 15,053 → 16,366 distinct cells outside the valley,
 At year 50, 536 → 548 people lived across the ten valleys. Six valleys had fewer survivors. Hunger deaths fell from 52 to 48. People spent 6.29% → 5.95% of their living hours hungry. On `1427`, the trail reached 15 steps farther while the population fell by 17. Exploration changes who stays home to raise a family, harvest a field or found another camp. These ten histories give no guarantee of a survival benefit.
 
 **Verification.** All 370 .NET tests and 19 Node tests passed. Ten earlier histories matched `cac4f84` byte for byte. Reopening H208 reproduced the complete world and 2,855 incidents. At widths of 390 and 1,280 pixels the observer revisited Mara's turn and departure, then returned to H208 without changing the world.
+
+#### Two votes across the sea
+
+**[From the valley to the sea](TECHNICAL.md#from-the-valley-to-the-sea) · `6331d8e` and `67cccd4` · `frontier-58`.** Thirty founders, renewing resources, no external inputs or new ages. On seed `1430`, Lio and Rae share a single bed and a single source of food on the salt shore at `(1048, 7)`. At H15614 they agree to try a crossing. They leave one portion behind.
+
+| Hour | What happened |
+|---:|---|
+| 15631 | They board with 96 drinks apiece. |
+| 15750 | Lio and Rae are at `(1429, 7)` with 89 drinks each. |
+| 15978 | After 1,108 water cells and 21 shared catches, they land at `(2157, 7)`. |
+| 15979–15981 | Lio digs a well, plants seed from the old orchard and clears a bed with Rae. |
+| 15983–15985 | Lio puts up the beam. Rae lays the roof. |
+| 16004–16006 | The orchard produces two portions. One goes into storage. The council votes 1–1. The contributor has first claim. |
+
+By H16010 they also have a goat. The crossing took longer than establishing a government.
+
+**The other side of the ledger.** The first port had no residents at year 50. Kira's crew had made landfall and returned to the launch at H27195. By year 100 four crews had made landfall, two ports had been founded, one was inhabited and one birth had occurred in a port. On `1421` nobody attempted a crewed passage in the same century.
+
+| Seed | Rules | Year | Living | Inhabited camps | Beside salt water | Furthest land reached | Furthest inhabited camp | Hunger deaths |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1421 | 52 | 50 | 94 | 29 | 0 | 65 | 50 | 3 |
+| 1421 | 58 | 50 | 87 | 41 | 3 | 1,771 | 1,665 | 3 |
+| 1421 | 58 | 100 | 298 | 131 | 13 | 1,771 | 1,695 | 7 |
+| 1430 | 52 | 50 | 93 | 22 | 0 | 67 | 28 | 1 |
+| 1430 | 58 | 50 | 109 | 47 | 3 | 2,171 | 1,957 | 0 |
+| 1430 | 58 | 100 | 362 | 152 | 8 | 2,315 | 2,132 | 9 |
+
+Distances are grid steps from the valley boundary. A few faraway homes can extend the frontier while most of the land between them remains empty. On `1421`, the shortest walk from the valley to salt water is 916 steps. Local wells let travellers cross dry country. At H2400 Dev has a new plot beside Wren's bed, 150 columns west of the previous plot. At H3243 Sol learns the hundred steps Una walked. At H3579 Bela teaches Uma the rule of a different camp, from a vote taken at H627.
+
+Back on the original shore of `1430`, at H61687, Indra 7 asks for the last portion. Kit 3 upholds the vote of H59271 and turns the newcomer away. Kit sees three other people and two portions. The keeper starts looking for somewhere else to live.
+
+No long-distance exchange succeeded in either hundred-year run. In a controlled market with two staffed camps, a traveller dried a spare portion, walked 26 steps, paid for a pole and walked the same route home. A seller with only one pole refused. A reliable trading network and the settlement of an entire continent remain open questions.
+
+**Longer runs.** At year 200 on `1422`, 196 people lived in a world with 68 inhabited camps. No caravan had reached a salt shore. On `1426` five people were alive at year 100 and none at year 150. The census continued through year 500 without founding a new age.
+
+**Cost and verification.** Retaining the full journal exhausted a 4 GiB heap on the 500-year attempt with `1422`. The census now counts events one hour at a time. On `1430` it completed 25 years under a 96 MiB heap limit that the earlier runner exhausted. Every one of 312,971 incidents matched a full journal through H16010. The regular host still retains its history. The growing `1422` run has been verified through 200 years with the revised census.
+
+All 411 .NET and 30 observer tests passed. Eleven earlier histories matched `32cc043` byte for byte. Reopening H400 on `1421` reproduced the active caravan and all 5,506 incidents. The observer at 390 and 1,280 pixels followed Lio and Rae at sea, revisited their decision to leave and returned to the paused hour. A separate run through H16010 reproduced the port, the first harvest and the tied vote.
 
 ### 5 · Technology and industry
 
