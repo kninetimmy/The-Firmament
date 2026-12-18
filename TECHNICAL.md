@@ -733,6 +733,19 @@ On a trip for a **spare** pole, a builder who saw nobody else at the bed remembe
 
 The **Ended timber search** entry records the estimate in the migration journal and the camp's history. Only actual use resets the camp's clock. A decision to return buys no time.
 
+### Seasonal blackberries
+
+`--blackberries` selects `frontier-36`, including [the walk back to camp](#turning-back-for-camp). About one in four woodland fruit sites now bears blackberries. The seed determines which sites change. Their locations and initial four portions stay the same. Each summer day a bush replaces one picked portion, up to four. Unpicked fruit stays on the bush through the other seasons. With `--no-regrowth`, the original four portions are all it will ever bear.
+
+Use a fresh save name and a free port to see [Mara's winter walk](ROADMAP.md#four-berries-in-memory):
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new winter-berries --blackberries --seed 1422 --ticks 622 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open winter-berries --port 51976
+```
+
+Open <http://127.0.0.1:51976/>, press `/` and find **Mara**. At Town or Person scale, switch **Fruit** to **Mara's memory**. The bush at `(14, 23)` has four portions in her last sighting. Switch to **Actual** to see the empty bush and its growing season. Resume and follow her through hour 627. Only seeing the empty bush changes her count.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
