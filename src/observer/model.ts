@@ -38,6 +38,13 @@ export type Mandate = {
 };
 export type Camp = {
   site: Cell;
+  origin?: {
+    from: Cell;
+    departedAt: number;
+    settledAt: number;
+    leaderId: number;
+    partnerId: number | null;
+  } | null;
   field?: {
     growerId: number;
     seedPatchId: number;
@@ -87,6 +94,8 @@ export type Person = {
   trek?: {
     since: number;
     from: Cell;
+    fromCamp?: boolean;
+    waterFrom?: Cell;
     leaderId: number;
     partnerId: number | null;
     food: { patchId: number; packedAt: number; spoilsAt: number } | null;
@@ -300,6 +309,16 @@ export function campStatus(
 ): "ruins" | "inhabited" | "camps" {
   if (tick - camp.lastUsed >= camp.decayHours) return "ruins";
   return inhabited ? "inhabited" : "camps";
+}
+
+export function campConnections(world: World, camp: Camp) {
+  const camps = world.camps ?? [];
+  const from = camp.origin?.from;
+  const source = from && camps.find((c) => c.site.x === from.x && c.site.y === from.y);
+  const branches = camps.filter(
+    (c) => c.origin?.from.x === camp.site.x && c.origin.from.y === camp.site.y,
+  );
+  return { source, branches };
 }
 
 export function households(world: World, site: Cell) {

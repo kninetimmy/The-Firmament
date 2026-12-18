@@ -85,13 +85,13 @@ export function lifeStory(world: World, person: Person, living: boolean) {
     if (companion) links.push({ label: `Read ${companion.name}’s account`, person: companion.id });
     if (trek.food && trek.food.packedAt !== trek.since)
       links.push(atHour("Ration packed", trek.food.packedAt));
+    const from = trek.fromCamp ? `camp at ${coordinates(trek.from)}` : coordinates(trek.from);
+    const drink = trek.waterFrom ? ` Carrying one drink from ${coordinates(trek.waterFrom)}.` : "";
     const water = trek.lastWater != null ? ` Last saw fresh water at H${trek.lastWater}.` : "";
     stories.push({
       heading: trek.partnerId != null ? "Expedition on foot" : "Looking for a new home",
       tone: "trail",
-      notes: [
-        { detail: `${party}Set out from ${coordinates(trek.from)}.${ration}${water}`, links },
-      ],
+      notes: [{ detail: `${party}Set out from ${from}.${ration}${drink}${water}`, links }],
     });
   }
   if (living && pressure) {

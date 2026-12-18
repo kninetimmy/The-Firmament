@@ -1,7 +1,16 @@
-import { type Camp, dependent, households, lifeLabel, type Mandate, type World } from "./model";
+import {
+  type Camp,
+  campConnections,
+  type Cell,
+  dependent,
+  households,
+  lifeLabel,
+  type Mandate,
+  type World,
+} from "./model";
 
-export function address(camp: Camp) {
-  return `(${camp.site.x}, ${camp.site.y})`;
+export function address({ x, y }: Cell) {
+  return `(${x}, ${y})`;
 }
 
 function quantity(count: number, unit: string) {
@@ -18,14 +27,25 @@ function shelter(world: World, camp: Camp) {
   return camp.shelter?.covered ? "Shared roof" : "Uncovered camp";
 }
 
+function founding(world: World, camp: Camp) {
+  if (!camp.origin) return `Founded by ${world.people[camp.builderId].name} · H${camp.founded}`;
+  const { from, settledAt } = camp.origin;
+  return `Settled by ${founders(world, camp.origin)} from ${address(from)} · H${settledAt}`;
+}
+
+function founders(world: World, { leaderId, partnerId }: NonNullable<Camp["origin"]>) {
+  const leader = world.people[leaderId].name;
+  return partnerId == null ? leader : `${leader} and ${world.people[partnerId].name}`;
+}
+
 export function settlementList(world: World, open: (camp: Camp) => void) {
   return (world.camps ?? [])
     .map((camp) => ({ camp, members: households(world, camp.site) }))
     .sort((a, b) => b.members.length - a.members.length)
     .map(({ camp, members }) => ({
-      title: `${shelter(world, camp)} ${address(camp)} · ${quantity(members.length, "resident")}`,
+      title: `${shelter(world, camp)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
       detail:
-        `Founded by ${world.people[camp.builderId].name} · H${camp.founded}` +
+        founding(world, camp) +
         (camp.tally ? " · Council tally" : "") +
         (camp.field ? " · Field" : "") +
         (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
@@ -42,7 +62,8 @@ export function inspectSettlement(
     locate: () => void;
     history: () => void;
     person: (id: number) => void;
-    revisit: (hour: number, id: number) => void;
+    revisit: (hour: number, id: number, site?: Cell) => void;
+    settlement: (camp: Camp) => void;
     back: () => void;
   },
 ) {
@@ -122,6 +143,30 @@ export function inspectSettlement(
       `Vote H${recorded.since} · ${voteResult(recorded)}`,
     );
   }
+
+  const { source, branches } = campConnections(world, camp);
+  if (camp.origin || branches.length) root.append(node("h3", "Founding journeys"));
+  if (camp.origin) {
+    const { from, departedAt, settledAt, leaderId } = camp.origin;
+    if (source)
+      link(
+        `Source camp ${address(from)}`,
+        () => actions.settlement(source),
+        `${shelter(world, source)} at H${world.tick}`,
+      );
+    link(
+      `Departed ${address(from)} · H${departedAt}`,
+      () => actions.revisit(departedAt, leaderId, from),
+      founders(world, camp.origin),
+    );
+    link(`Settled here · H${settledAt}`, () => actions.revisit(settledAt, leaderId));
+  }
+  for (const branch of branches)
+    link(
+      `Founded from here · ${address(branch.site)}`,
+      () => actions.settlement(branch),
+      founding(world, branch),
+    );
 
   root.append(
     node("h3", "Stores"),

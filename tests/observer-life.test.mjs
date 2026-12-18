@@ -80,6 +80,18 @@ test("Pressure remembers the old scene, and a member revisits the leader's depar
   );
 });
 
+test("A trek from camp distinguishes a carried drink from the last sighting of water", () => {
+  const trek = { since: 12, from: bank, fromCamp: true, leaderId: 0, partnerId: 1, lastWater: 14 };
+  const world = { people: [teacher, { id: 1, name: "Uma" }] };
+  const detail = (trek) => lifeStory(world, { ...teacher, trek }, true)[0].notes[0].detail;
+  assert.match(
+    detail({ ...trek, waterFrom: water }),
+    /Set out from camp at \(3, -2\).*Carrying one drink from \(3, -3\)/,
+  );
+  assert.doesNotMatch(detail(trek), /Carrying one drink/);
+  assert.match(detail(trek), /Last saw fresh water at H14/);
+});
+
 test("A returning boat stays afloat at route index zero; absent records leave older journals alone", () => {
   const old = { id: 0, at: water };
   assert.deepEqual(lifeStory({ people: [old] }, old, true), []);
