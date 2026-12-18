@@ -46,7 +46,7 @@ public sealed partial class World
                         ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
                         : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
                     : Evidence(patch, new(patch.Id, patch.Portions, tick));
-                (observations ??= []).Add(new(tick, person.Id, patch.Portions == 0 ? "Empty" : "Saw", detail, patch.Id));
+                (observations ??= []).Add(new(tick, person.Id, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
             }
         }
 
@@ -65,24 +65,24 @@ public sealed partial class World
 
     private Decision? Commitment(Person person, Person? partner, Person? guardian, int thirstCost)
     {
-        if (person.Goal.Action is TaughtCustom or LearnedCustom && person.Goal.Since == tick)
+        if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom && person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
-        if (person.Goal.Action == Reclaimed && person.Goal.Since == tick)
+        if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
             return () => (person with { At = Residence(person) }, null);
-        if (person.Goal.Action is TakeIn or Voted or GavePole or GotPole or Bought or Sold or NoDeal &&
+        if (person.Goal.Code is Act.TakeIn or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
             person.Goal.Since == tick)
             return () => (person, null);
-        if (person.Goal.Action is ToldRoute or HeardRoute && person.Goal.Since == tick)
+        if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute && person.Goal.Since == tick)
             return () => (person with { Fatigue = person.Fatigue + 1 }, null);
-        if (person.Goal.Action is SavedShare or StoredShare or CampShare && ChildOf(person.Id, tick) is { } child)
-            return () => (SetGoal(person, Feed, Feeding(child), person.Goal.PatchId), null);
-        if (person.Goal.Action is Offer or WaitForShare && person.Goal.MealPartnerId is int id &&
+        if (person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare && ChildOf(person.Id, tick) is { } child)
+            return () => (SetGoal(person, Act.Feed, Feeding(child), person.Goal.PatchId), null);
+        if (person.Goal.Code is Act.Offer or Act.WaitForShare && person.Goal.MealPartnerId is int id &&
             !people[id].Dead)
             return () => (HandOver(person, people[id]), null);
 
         if (person.Trip is { EndedAt: null } trip) return () => TravelRiver(person, trip, thirstCost);
-        if (person.Trip?.EndedAt == tick - 1 && person.Goal.Action == "Ate")
+        if (person.Trip?.EndedAt == tick - 1 && person.Goal.Code == Act.Ate)
             return () => (MakeCamp(person, river: true), null);
         if (person.Expedition is { } expedition) return () => ContinueExpedition(person, expedition, thirstCost);
         return null;
@@ -129,7 +129,7 @@ public sealed partial class World
         if (refusal == null) return meal;
         return () =>
         {
-            Record(person, "Passed up the reserve", $"{Account(refusal)} I'll look elsewhere.", null, person.At);
+            Record(person, Act.PassedReserve, $"{Account(refusal)} I'll look elsewhere.", null, person.At);
             return meal();
         };
     }
@@ -141,7 +141,7 @@ public sealed partial class World
             return () => (RetrieveFood(person, food), null);
         // A starving forager can eat within reach, but cannot start another trip.
         if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
-            return () => (SetGoal(person, "Out of leads", "Too hungry to walk. No food is within arm's reach."), null);
+            return () => (SetGoal(person, Act.OutOfLeads, "Too hungry to walk. No food is within arm's reach."), null);
         return () => SeekFood(person);
     }
 }

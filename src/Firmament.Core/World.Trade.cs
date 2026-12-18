@@ -4,10 +4,6 @@ public record Exchange(int BuyerId, int SellerId, Cell From, Cell To, Provision 
 
 public sealed partial class World
 {
-    private const string Bought = "Bought a pole";
-    private const string Sold = "Sold a pole";
-    private const string NoDeal = "Trade refused";
-
     // Only a visitor already here with trail food can make an offer. Both
     // parties commit the hour, even when the resident keeps the last pole.
     private bool TryTrade(Person buyer, Person seller, int index, TimberExpedition trip, Provision food)
@@ -25,7 +21,7 @@ public sealed partial class World
         var exchange = new Exchange(buyer.Id, seller.Id, trip.From, camp.Site, food, pole);
         string offer = $"{buyer.Name} from ({trip.From.X}, {trip.From.Y}) offered a portion picked at hour " +
             $"{food.PackedAt} for a pole at ({camp.Site.X}, {camp.Site.Y}).";
-        void Finish(Person actor, string action, string detail)
+        void Finish(Person actor, Act action, string detail)
         {
             events.Add(new Incident(tick, actor.Id, action, detail, food.PatchId)
             {
@@ -39,9 +35,9 @@ public sealed partial class World
         if (refusal != null)
         {
             string why = $"{offer} {seller.Name} declined: {refusal} Both spent an hour. Nothing changed hands.";
-            buyer = RememberEncounter(buyer, seller, "refused my offer", refused: true);
-            Finish(buyer with { Expedition = trip with { Offered = true } }, NoDeal, why);
-            Finish(seller, NoDeal, why);
+            buyer = RememberEncounter(buyer, seller, Act.RefusedOffer, refused: true);
+            Finish(buyer with { Expedition = trip with { Offered = true } }, Act.NoDeal, why);
+            Finish(seller, Act.NoDeal, why);
             return true;
         }
         if (pole == null) throw new InvalidOperationException("Missing the agreed spare pole.");
@@ -49,11 +45,11 @@ public sealed partial class World
         // Keep the original harvest hour and expiry. The reserve can lose
         // this meal to spoilage just like any other deposit.
         Deposit(index, new CampPortion(buyer.Id, food) { TradedAt = tick });
-        var carrier = RememberEncounter(buyer, seller, "traded me a pole");
-        var supplier = RememberEncounter(seller, buyer, "traded me food");
-        Finish(carrier with { TimberFrom = pole.Tree, Expedition = null }, Bought,
+        var carrier = RememberEncounter(buyer, seller, Act.TradedPole);
+        var supplier = RememberEncounter(seller, buyer, Act.TradedFood);
+        Finish(carrier with { TimberFrom = pole.Tree, Expedition = null }, Act.Bought,
             $"{offer} {seller.Name} agreed. I'll carry it home. {Origin(pole)}");
-        Finish(supplier, Sold, $"{offer} We kept one pole. The fruit spoils at hour {food.SpoilsAt}. {Origin(pole)}");
+        Finish(supplier, Act.Sold, $"{offer} We kept one pole. The fruit spoils at hour {food.SpoilsAt}. {Origin(pole)}");
         return true;
     }
 }

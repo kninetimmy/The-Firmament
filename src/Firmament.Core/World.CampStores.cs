@@ -12,20 +12,15 @@ public record CampPortion(int GathererId, Provision Food)
 
 public sealed partial class World
 {
-    private const string StockedCamp = "Stocked camp";
-    private const string CampMeal = "Ate from camp";
-    private const string CampShare = "Reserved a camp share";
-    private const string CampLoss = "Camp food spoiled";
-
-    public static bool IsCampFoodEvent(string kind) =>
-        kind is StockedCamp or CampMeal or CampShare or CampLoss or Refused;
+    public static bool IsCampFoodEvent(Act kind) =>
+        kind is Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused;
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.
     private bool CanStockCamp(Person p, List<(int Id, int Patch)> packers)
     {
         if (p.Base is not { } home || p.At != home.Site || p.TimberFrom != null || p.Provision != null ||
-            p.Fatigue >= Tired || p.Goal.Action == Sleep || !Adult(p, tick) ||
+            p.Fatigue >= Tired || p.Goal.Code is Act.Sleep or Act.SleepUnderRoof || !Adult(p, tick) ||
             !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
             packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
         var camp = camps.Single(c => c.Site == home.Site);
@@ -47,7 +42,7 @@ public sealed partial class World
         var food = new Provision(home.PatchId, tick, tick);
         var portion = new CampPortion(p.Id, food);
         Deposit(index, portion);
-        return SetGoal(p, StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
+        return SetGoal(p, Act.StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
     }
 
     private void Deposit(int index, CampPortion portion)
@@ -80,9 +75,9 @@ public sealed partial class World
     private Person EatPortion(Person p, Camp camp, CampPortion portion)
     {
         if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
-            p = RememberEncounter(p, contributor, "provided my camp meal");
+            p = RememberEncounter(p, contributor, Act.ProvidedMeal);
         var (hunger, share, reserved) = DivideStoredMeal(p);
-        return SetGoal(p with { Hunger = hunger }, share ? CampShare : CampMeal,
+        return SetGoal(p with { Hunger = hunger }, share ? Act.CampShare : Act.CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
             portion.Food.PatchId, camp.Site);
     }
@@ -108,7 +103,7 @@ public sealed partial class World
                 continue;
             }
             if (camp.Store is not { } portion || !SpoiledAtCamp(camp, portion, tick)) continue;
-            Record(people[portion.GathererId], CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
+            Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
             camps[i] = camp with { Store = null };
         }
     }
@@ -117,12 +112,12 @@ public sealed partial class World
     {
         InvalidDataException Error() => new($"Invalid camp food record at hour {e.Tick}.");
         if (!rules.HasCampStores || e.CampSite is not { } site || e.PatchId is not int patch ||
-            e != new Incident(e.Tick, e.PersonId, e.Kind, e.Detail, patch) { CampSite = site }) throw Error();
+            e != new Incident(e.Tick, e.PersonId, e.Code, e.Detail, patch) { CampSite = site }) throw Error();
         int index = camps.FindIndex(c => c.Site == site);
         if (index < 0) throw Error();
         var camp = camps[index];
         var p = people[e.PersonId];
-        if (e.Kind == CampLoss)
+        if (e.Code == Act.CampLoss)
         {
             if (camp.Store is not { } loss || loss.GathererId != p.Id || loss.Food.PatchId != patch ||
                 e.Tick > loss.Food.SpoilsAt || !SpoiledAtCamp(camp, loss, e.Tick) ||
@@ -133,7 +128,7 @@ public sealed partial class World
 
         if (home?.Site != site || home.Since >= e.Tick || camp.IsRuin(e.Tick) || !camp.Shelter!.Covered ||
             !p.Memory.Any(m => m.PatchId == patch) || e.Tick == savedHour && p.At != site) throw Error();
-        if (e.Kind == StockedCamp)
+        if (e.Code == Act.StockedCamp)
         {
             var food = new Provision(patch, e.Tick, e.Tick);
             if (camp.Store != null || !Adult(p, e.Tick) || home.PatchId != patch ||
@@ -143,7 +138,7 @@ public sealed partial class World
         }
         if (camp.Store is not { } portion || portion.Food.PatchId != patch ||
             portion.Food.PackedAt >= e.Tick || SpoiledAtCamp(camp, portion, e.Tick) ||
-            !e.Detail.StartsWith(FromCamp(camp, portion, e.Kind == CampShare), StringComparison.Ordinal))
+            !e.Detail.StartsWith(FromCamp(camp, portion, e.Code == Act.CampShare), StringComparison.Ordinal))
             throw Error();
         camps[index] = camp.Use(e.Tick) with { Store = null };
     }

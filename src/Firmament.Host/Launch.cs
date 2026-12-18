@@ -11,6 +11,7 @@ internal sealed class Launch
     public bool Regrowth { get; private set; } = true;
     public RuleSet Rules { get; private set; } = RuleSet.Valley;
     public string? Name { get; private set; }
+    public string? UpgradeCopy { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
 
@@ -37,6 +38,9 @@ internal sealed class Launch
                     break;
                 case "--rules" when i + 1 < args.Length:
                     Select(RuleSets.Parse(args[++i]));
+                    break;
+                case "--upgrade-copy" when i + 1 < args.Length && options.UpgradeCopy == null:
+                    options.UpgradeCopy = args[++i];
                     break;
                 case "--boot":
                     options.Boot = true;
@@ -88,7 +92,7 @@ internal sealed class Launch
                         "--trust" => RuleSet.Trust,
                         "--trade" => RuleSet.Trade,
                         "--traditions" => RuleSet.Traditions,
-                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot]] " +
+                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
@@ -96,6 +100,12 @@ internal sealed class Launch
         }
         bool opening = options.Name != null && !options.Create;
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
+        if (options.UpgradeCopy is { } destination)
+        {
+            if (!opening || args.Length != 4 || string.Equals(destination, options.Name, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME with a different name and no other options.");
+            ValidateName(destination);
+        }
         if (options.Boot && (!opening || options.Paused))
             throw new ArgumentException("--boot requires --open without --paused.");
         if (opening && (options.Seed != null || options.Ticks != null || selected != null || !options.Regrowth))
@@ -104,20 +114,28 @@ internal sealed class Launch
         return options;
     }
 
-    public string SavePath()
+    private static void ValidateName(string? name)
     {
-        if (Name is not { Length: >= 1 and <= 48 } || !char.IsAsciiLetterOrDigit(Name[0]) ||
-            Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
+        if (name is not { Length: >= 1 and <= 48 } || !char.IsAsciiLetterOrDigit(name[0]) ||
+            name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
             throw new ArgumentException("Use a save name of 1–48 letters, digits or hyphens, starting with a letter or digit.");
+    }
 
+    public string SavePath() => SavePath(Name, Create);
+
+    public string UpgradePath() => SavePath(UpgradeCopy, create: true);
+
+    private static string SavePath(string? name, bool create)
+    {
+        ValidateName(name);
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
         string root = Path.Combine(local, "The Firmament", "Worlds");
-        if (Create) Directory.CreateDirectory(root);
-        string path = Path.Combine(root, $"world-{Name.ToLowerInvariant()}.sqlite3");
+        if (create) Directory.CreateDirectory(root);
+        string path = Path.Combine(root, $"world-{name!.ToLowerInvariant()}.sqlite3");
         if (new FileInfo(path).LinkTarget != null)
             throw new IOException("The world file must not be a symbolic link.");
-        if (!Create && !File.Exists(path)) throw new FileNotFoundException($"No saved world at {path}.");
+        if (!create && !File.Exists(path)) throw new FileNotFoundException($"No saved world at {path}.");
         return path;
     }
 }

@@ -33,13 +33,13 @@ public sealed partial class World
             string name = newAges.Count == 1 ? NewNames[i] : $"{NewNames[i]} {newAges.Count}";
             string detail = $"Made a home at ({home.X}, {home.Y}) near fresh water.";
             var p = new Person(age.FirstId + i, name, home, home, frontier!.Sample(home.X, home.Y, 36) % Hungry,
-                0, 0, [], new("Settled", detail, tick), i % 3 * 2)
+                0, 0, [], new(Act.Settled, detail, tick), i % 3 * 2)
             {
                 BornAt = tick - (20 + frontier.Sample(home.X, home.Y, 37) % 20) * Frontier.HoursPerYear,
                 Trail = site.PathToWater(home)
             };
             arrivals[i] = p;
-            Record(p, "Settled", detail, null);
+            Record(p, Act.Settled, detail, null);
         }
         people = [.. people, .. arrivals];
         shelters = [.. shelters!, .. arrivals.Select(p => frontier!.Bed(p.Home))];

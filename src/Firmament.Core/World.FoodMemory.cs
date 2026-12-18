@@ -15,8 +15,7 @@ public sealed partial class World
             throw new ArgumentOutOfRangeException(nameof(personId));
 
         var trips = published.Events.TakeWhile(e => e.Tick <= hour)
-            .Where(e => e.PersonId == personId && e.PatchId is int id &&
-                e.Kind == $"Seeking {published.Patches[id].Name}")
+            .Where(e => e.PersonId == personId && e.Code == Act.SeekFood && e.PatchId != null)
             .TakeLast(2).ToArray();
         if (trips.Length == 0 || trips[^1].Tick != hour)
             return new(null, "No walk toward remembered fruit began at this hour.");
@@ -41,7 +40,7 @@ public sealed partial class World
         person.Memory[index] = latest with { Portions = earlier.Portions };
         trial.Advance();
         var alternative = trial.people[personId].Goal;
-        if (alternative.PatchId is not int target || alternative.Action != $"Seeking {trial.patches[target].Name}")
+        if (alternative.PatchId is not int target || alternative.Code != Act.SeekFood)
             return new(null, "With the earlier count, the decision led to no walk toward remembered fruit.");
         return new(new(trips[0].Tick, earlier, latest, target), null);
     }

@@ -4,9 +4,6 @@ public record Caregiver(int PersonId, int Since);
 
 public sealed partial class World
 {
-    private const string TakeIn = "Took in child";
-    private const string NewCare = "New caregiver";
-
     private static bool Adult(Person p, int hour) => hour - p.BornAt >= 18 * Frontier.HoursPerYear;
 
     private static string PickUp(Person child, Cell site) =>
@@ -30,8 +27,8 @@ public sealed partial class World
             if (adult == null) continue;
 
             people[child.Id] = child with { Caregiver = new(adult.Id, tick) };
-            people[adult.Id] = SetGoal(adult, TakeIn, PickUp(child, child.At));
-            Record(child, NewCare, InCareOf(previous, adult), null);
+            people[adult.Id] = SetGoal(adult, Act.TakeIn, PickUp(child, child.At));
+            Record(child, Act.NewCare, InCareOf(previous, adult), null);
         }
     }
 
@@ -41,14 +38,15 @@ public sealed partial class World
     {
         var child = people[entry.PersonId];
         if (!rules.HasSharedCare || pickup == null || pickup.Tick != entry.Tick ||
-            entry.Kind != NewCare || !Dependent(child, entry.Tick) || entry.Tick == child.BornAt)
+            entry.Code != Act.NewCare || !Dependent(child, entry.Tick) || entry.Tick == child.BornAt)
             throw new InvalidDataException($"Unpaired care record at hour {entry.Tick}.");
 
         var previous = people[CarerId(child)];
         var adult = people[pickup.PersonId];
-        if (goals[previous.Id].Action != Died || !Adult(adult, entry.Tick) || ChildOf(adult.Id, entry.Tick) != null ||
-            pickup != new Incident(entry.Tick, adult.Id, TakeIn, PickUp(child, previous.At)) ||
-            entry != new Incident(entry.Tick, child.Id, NewCare, InCareOf(previous, adult)))
+        if (goals[previous.Id].Code is not (Act.Died or Act.Starved) || !Adult(adult, entry.Tick) ||
+            ChildOf(adult.Id, entry.Tick) != null ||
+            pickup != new Incident(entry.Tick, adult.Id, Act.TakeIn, PickUp(child, previous.At)) ||
+            entry != new Incident(entry.Tick, child.Id, Act.NewCare, InCareOf(previous, adult)))
             throw new InvalidDataException($"Invalid caregiver for {child.Name} at hour {entry.Tick}.");
         people[child.Id] = child with { Caregiver = new(adult.Id, entry.Tick) };
     }

@@ -39,7 +39,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
-    internal (ShelterPlot After, string Action, string Detail)? Work(int builder, int hour,
+    internal (ShelterPlot After, Act Action, string Detail)? Work(int builder, int hour,
         bool shared = false, CampPole? pole = null)
     {
         if (Covered || (!Gathered && Branches == 0 && pole == null)) return null;
@@ -52,7 +52,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
             Parts.Any(p => p.Kind == PartKind.Beam) ? PartKind.Roof : PartKind.Beam;
         string place = !shared ? "Tired at home." : $"At the shared bed ({Site.X}, {Site.Y}).";
         if (!Gathered && pole == null)
-            return (this with { Gathered = true, Branches = Branches - 1 }, "Gathered wood",
+            return (this with { Gathered = true, Branches = Branches - 1 }, Act.GatheredWood,
                 $"{place} Gathered a fallen bough for a {kind.ToString().ToLowerInvariant()}. " +
                 $"{Branches - 1} left here. One hour of work raised fatigue by 2.");
 
@@ -65,9 +65,9 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         var plot = this with { Gathered = false, Parts = [.. Parts, part] };
         var (action, detail) = kind switch
         {
-            PartKind.Post => ("Set post", $"No tree fork at {from}. Stood a forked branch there instead."),
-            PartKind.Beam => ("Raised beam", $"Rested a branch across the supports at {from} and {to}."),
-            _ => ("Laid roof", $"Leaned a leafy bough on the {from}–{to} beam. The bed is covered.")
+            PartKind.Post => (Act.SetPost, $"No tree fork at {from}. Stood a forked branch there instead."),
+            PartKind.Beam => (Act.RaisedBeam, $"Rested a branch across the supports at {from} and {to}."),
+            _ => (Act.LaidRoof, $"Leaned a leafy bough on the {from}–{to} beam. The bed is covered.")
         };
         if (shared) detail = $"{place} {detail}";
         if (Branches == 0 && !plot.Covered) detail += " No wood left here. The bed is still open.";
@@ -79,9 +79,7 @@ public sealed partial class World
 {
     // Home plots are indexed by person. A shared bed belongs to its camp.
     private ShelterPlot[]? shelters;
-    private static bool IsWork(string kind) => kind is "Gathered wood" or "Set post" or "Raised beam" or "Laid roof";
-    private const string Study = "Studied forks";
-    private const string Learn = "Learned shelter";
+    private static bool IsWork(Act kind) => kind is Act.GatheredWood or Act.SetPost or Act.RaisedBeam or Act.LaidRoof;
     private const string Example = "Tired at home. A fallen limb caught between two tree forks holds leaves above the ground. I could copy that.";
 
     private Person? WorkOnShelter(Person person, ShelterPlot bed)
@@ -89,15 +87,15 @@ public sealed partial class World
         if (person.Lesson == null)
         {
             if (person.Claim != null && bed.Parts.Any(part => part.Kind == PartKind.Beam))
-                return SetGoal(person with { Lesson = new(tick, null) }, Study,
+                return SetGoal(person with { Lesson = new(tick, null) }, Act.Study,
                     "Spent an hour tracing the old beam to its two supports. I could lay leafy boughs across it.");
             if (bed.Forks.Length < 2) return null;
-            return SetGoal(person with { Lesson = new(tick, null) }, Study, Example);
+            return SetGoal(person with { Lesson = new(tick, null) }, Act.Study, Example);
         }
         if (bed.Work(person.Id, tick) is not { } work) return null;
         shelters![person.PlotId] = work.After;
-        if (person.Claim != null && work.Action == "Laid roof")
-            return SetGoal(person with { Fatigue = person.Fatigue + 1 }, Repaired,
+        if (person.Claim != null && work.Action == Act.LaidRoof)
+            return SetGoal(person with { Fatigue = person.Fatigue + 1 }, Act.Repaired,
                 $"Reused the old beam at ({bed.Site.X}, {bed.Site.Y}). {work.Detail}");
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail);
     }
@@ -109,16 +107,16 @@ public sealed partial class World
     {
         foreach (var (builder, _) in plans)
         {
-            if (builder.Goal.Action is not ("Laid roof" or Repaired or Renewed) || builder.Goal.Since != tick) continue;
+            if (builder.Goal.Code is not (Act.LaidRoof or Act.Repaired or Act.Renewed) || builder.Goal.Since != tick) continue;
             foreach (var before in people)
             {
                 var witness = plans[before.Id].Person;
                 if (witness.Dead || !CanLearn(witness, tick) || witness.Lesson != null ||
-                    witness.Goal.Action is "Resting" or "Rested" or Fed or Gave or Received || UsesCamp(witness.Goal.Action) ||
+                    witness.Goal.Code is Act.Resting or Act.Rested or Act.Fed or Act.Gave or Act.Received || UsesCamp(witness.Goal.Code) ||
                     before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };
-                Record(witness, Learn, Demonstration(builder, builder.At), null);
+                Record(witness, Act.Learn, Demonstration(builder, builder.At), null);
             }
         }
     }
@@ -140,9 +138,9 @@ public sealed partial class World
             {
                 if (lesson.TeacherId is not int teacher)
                 {
-                    if (bed.Forks.Length == 2 && e.Kind == Study && e.Detail == Example) return;
+                    if (bed.Forks.Length == 2 && e.Code == Act.Study && e.Detail == Example) return;
                 }
-                else if (teacher >= 0 && teacher < people.Length && teacher != id && e.Kind == Learn)
+                else if (teacher >= 0 && teacher < people.Length && teacher != id && e.Code == Act.Learn)
                 {
                     bool Watched(ShelterPlot plot) => plot.Parts.Any(p => p.Kind == PartKind.Roof &&
                         p.BuilderId == teacher && p.Tick == e.Tick) && e.Detail == Demonstration(people[teacher], plot.Site);
@@ -152,7 +150,7 @@ public sealed partial class World
             throw new InvalidDataException($"Invalid shelter lesson for {people[id].Name}.");
         }
 
-        if (bed.Work(id, e.Tick) is not { } work || e.Kind != work.Action || e.Detail != work.Detail)
+        if (bed.Work(id, e.Tick) is not { } work || e.Code != work.Action || e.Detail != work.Detail)
             throw new InvalidDataException($"Invalid shelter work for {people[id].Name} at hour {e.Tick}.");
         shelters[id] = work.After;
     }

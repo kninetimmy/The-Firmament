@@ -63,7 +63,7 @@ public sealed partial class World
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
         if (rules.CanMigrate && person.Goal.PatchId is int patch)
             return ChooseBase(camper, patch, reason);
-        return SetGoal(camper, "Camped", reason, campSite: site);
+        return SetGoal(camper, Act.Camped, reason, campSite: site);
     }
 
     private void UseCamp(Cell site, int personId, int hour)
@@ -94,7 +94,7 @@ public sealed partial class World
 
         // Commit in person order. Two sleepers on the same ground leave one ring.
         foreach (var p in people)
-            if (UsesCamp(p.Goal.Action) && p.Goal.Since == tick)
+            if (UsesCamp(p.Goal.Code) && p.Goal.Since == tick)
                 UseCamp(p.At, p.Id, tick);
 
         if (camps.Count == 0) return;
@@ -108,17 +108,17 @@ public sealed partial class World
                 if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
                     bool ruins = camp.IsRuin(tick);
-                    if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Action) && p.At == camp.Site))
+                    if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
                         if (ruins)
-                            Record(p, "Found ruins", $"Only a ring of stones at {place}. Who cleared this ground?", null);
+                            Record(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?", null);
                         else
-                            Record(p, "Saw camp", $"A sleeping place edged with stones at {place}.", null);
+                            Record(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.", null);
                     }
                     bool roofed = camp.Shelter?.Covered == true;
                     if (roofed && old?.Roofed != true)
-                        Record(p, "Saw roof", $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
+                        Record(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
                     (memories ??= []).Add(new(camp.Site, tick, ruins) { Roofed = roofed });
                 }
                 else if (old != null && tick - old.Tick < RememberCampHours)
@@ -134,16 +134,16 @@ public sealed partial class World
         if (!rules.HasCamps || use.CampSite is not { } site || !Frontier.Contains(site, Wraps) ||
             Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true)
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
-        if (use.Kind is "Camped" or Adopt)
+        if (use.Code is Act.Camped or Act.Adopt)
         {
-            bool meal = previous.Action == "Ate" || (rules.HasTimberRules && previous.Action == TrailMeal);
+            bool meal = previous.Code == Act.Ate || (rules.HasTimberRules && previous.Code == Act.TrailMeal);
             if (!meal || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
                 patches[patch].Site.Distance(site, Wraps) > 1 || bases[use.PersonId] != null ||
-                (use.Kind == Adopt && patch != use.PatchId))
+                (use.Code == Act.Adopt && patch != use.PatchId))
                 throw new InvalidDataException($"Missing meal before camping at hour {use.Tick}.");
         }
-        if (use.Kind is not ("Camped" or Waycamp)) RestoreMigration(use, site, bases);
-        if (use.Kind == Leave) return;
+        if (use.Code is not (Act.Camped or Act.Waycamp)) RestoreMigration(use, site, bases);
+        if (use.Code == Act.Leave) return;
         UseCamp(site, use.PersonId, use.Tick);
     }
 

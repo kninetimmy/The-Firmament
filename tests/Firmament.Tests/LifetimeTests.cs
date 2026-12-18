@@ -87,7 +87,7 @@ public class LifetimeTests
         Assert.Contains("old age", death.Reason);
         Assert.Contains("aged 72", death.Reason);
         Assert.Equal(death, World.Restore(state).Observe().People[pia.Id].Goal);
-        var extra = new Incident(541, pia.Id, "Saw", "A sighting after death.", 0);
+        var extra = new Incident(541, pia.Id, Act.Saw, "A sighting after death.", 0);
         Assert.Throws<InvalidDataException>(() => World.Restore(state with { Events = [.. state.Events, extra] }));
         state.People[pia.Id] = pia;
         var omitted = state.Events.Where(e => e.PersonId != pia.Id || e.Kind != "Died");

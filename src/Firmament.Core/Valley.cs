@@ -20,8 +20,11 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
 }
 public record Sighting(int PatchId, int Portions, int Tick);
 public record Lead(int PersonId, int Tick, Cell From, Cell To);
-public record Goal(string Action, string Reason, int Since, int? PatchId = null)
+public record Goal(Act Code, string Reason, int Since, int? PatchId = null)
 {
+    public Act Code { get; } = Code;
+    public string Action { get; init; } = Code.Label();
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MealPartnerId { get; init; }
 }
@@ -66,7 +69,7 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 
     internal int PlotId => Claim?.PlotId ?? Id;
 
-    internal bool Dead => Goal.Action == World.Died;
+    internal bool Dead => Goal.Code is Act.Died or Act.Starved;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell[]? Trail { get; init; }
@@ -89,8 +92,11 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampBase? Base { get; init; }
 }
-public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
+public record Incident(int Tick, int PersonId, Act Code, string Detail, int? PatchId = null)
 {
+    public Act Code { get; } = Code;
+    public string Kind { get; init; } = Code.Label();
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Exchange? Exchange { get; init; }
 
@@ -214,7 +220,7 @@ internal static class Valley
             var known = patches.Where(p => Familiar(home, p.Site))
                 .Select(p => new Sighting(p.Id, p.Portions, 0)).ToArray();
             return new(id, name, home, home, hunger, thirst, 0, known,
-                new("At cover", "Resting where the trees give shelter.", 0), detour);
+                new(Act.AtCover, "Resting where the trees give shelter.", 0), detour);
         }
 
         Person[] original = [

@@ -1,11 +1,15 @@
 namespace Firmament.Core;
 
 // The last direct experience with each person can replace an earlier grievance.
-public record Encounter(int OtherId, int Tick, string Action, bool Refused);
+public record Encounter(int OtherId, int Tick, Act Code, bool Refused)
+{
+    public Act Code { get; } = Code;
+    public string Action { get; init; } = Code.Label();
+}
 
 public sealed partial class World
 {
-    private Person RememberEncounter(Person p, Person other, string action, bool refused = false)
+    private Person RememberEncounter(Person p, Person other, Act action, bool refused = false)
     {
         if (!rules.HasTrust || p.Id == other.Id) return p;
         var prior = p.Encounters ?? [];

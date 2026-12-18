@@ -59,8 +59,7 @@ public sealed partial class World
             // Verify the entire disposable fixture, including the founder identities,
             // their local trails and stocks on both sides of each recorded input.
             var replay = Replay(saved, saved.Tick, default, restoring: true);
-            var json = new JsonSerializerOptions { IgnoreReadOnlyProperties = true };
-            byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [] }, json);
+            byte[] State(Snapshot s) => JsonSerializer.SerializeToUtf8Bytes(s with { Events = [] });
             if (!State(replay.Observe()).AsSpan().SequenceEqual(State(saved)))
                 throw new InvalidDataException("Checkpoint disagrees with the replayed ages.");
             return replay;
@@ -179,93 +178,97 @@ public sealed partial class World
             if (e.Tick != hour) StartHour(e.Tick);
             hour = e.Tick;
             // Spoilage belongs to the camp even if the gatherer has since left or died.
-            if (e.Kind == CampLoss)
+            if (e.Code == Act.CampLoss)
             {
                 world.RestoreCampStore(e, null, saved.Tick);
                 continue;
             }
-            if (world.rules.HasLifetimes || e.Kind == Died)
+            if (world.rules.HasLifetimes || e.Code is Act.Died or Act.Starved)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
-            if (e.MealPartnerId != null || e.Kind is Offer or WaitForShare or Gave or Received)
+            if (e.MealPartnerId != null || e.Code is Act.Offer or Act.WaitForShare or Act.Gave or Act.Received)
             {
                 if (e.Tree != null || e.CampSite != null || !exchanges.TryAdd((hour, e.PersonId), e))
                     throw new InvalidDataException($"Invalid food exchange at hour {hour}.");
             }
-            if (pickup != null || e.Kind == NewCare)
+            if (pickup != null || e.Code == Act.NewCare)
             {
                 world.RestoreCare(pickup, e, goals);
                 pickup = null;
                 continue;
             }
-            if (e.Kind == TakeIn) pickup = e;
-            if (teacher != null || e.Kind == HeardRoute)
+            if (e.Code == Act.TakeIn) pickup = e;
+            if (teacher != null || e.Code == Act.HeardRoute)
             {
                 world.RestoreRoute(teacher, e, saved.Tick);
                 teacher = null;
             }
-            if (e.Kind == ToldRoute) teacher = e;
+            if (e.Code == Act.ToldRoute) teacher = e;
             if (world.rules.HasFamilies) world.CheckFamilyEvent(e, goals, meals);
-            else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
+            else if (e.Code is Act.Born or Act.Welcome or Act.SavedShare or Act.Feed or Act.Fed)
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
-            if (e.Kind == Died)
+            if (e.Code is Act.Died or Act.Starved)
             {
                 world.people[e.PersonId] = world.people[e.PersonId] with { Ember = null };
                 loads[e.PersonId] = null;
                 provisions[e.PersonId] = null;
             }
-            if (e.Kind is Packed or Stored or AteStored or StoredShare or Spoiled)
+            if (e.Code is Act.Packed or Act.Stored or Act.AteStored or Act.StoredShare or Act.Spoiled)
             {
                 world.RestoreFood(e, goals[e.PersonId], ref provisions[e.PersonId]);
-                if (e.Kind == Spoiled) continue;
+                if (e.Code == Act.Spoiled) continue;
             }
-            if (e.FireId != null || e.Kind is SawFire or Tended or TookEmber)
+            if (e.FireId != null || e.Code is Act.SawFire or Act.Tended or Act.TookEmber)
             {
-                if (e.Kind == TookEmber && (loads[e.PersonId] != null || provisions[e.PersonId] is { StoredAt: null }))
+                if (e.Code == Act.TookEmber && (loads[e.PersonId] != null || provisions[e.PersonId] is { StoredAt: null }))
                     throw new InvalidDataException($"Occupied hands at hour {hour}.");
                 world.RestoreFire(e, saved.Tick, bases[e.PersonId]);
-                if (e.Kind == SawFire) continue;
+                if (e.Code == Act.SawFire) continue;
             }
-            if (e.Kind is Carrying or Kindled or LostEmber or Cooled)
+            if (e.Code is Act.Carrying or Act.Kindled or Act.LostEmber or Act.Cooled)
             {
                 world.RestoreEmber(e, bases[e.PersonId], saved.Tick);
-                if (e.Kind == Cooled) continue;
+                if (e.Code == Act.Cooled) continue;
             }
-            if (e.RiverStep != null || e.Kind == BankStep || IsTravel(e.Kind))
+            if (e.RiverStep != null || e.Code == Act.BankStep || IsTravel(e.Code))
                 world.RestoreRiver(e, ref provisions[e.PersonId]);
-            if (e.Tree != null || e.Kind is Discover or Fell or Supply)
+            if (e.Tree != null || e.Code is Act.Discover or Act.Fell or Act.Supply)
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
-            else if (e.Kind == Teach)
+            else if (e.Code == Act.Teach)
             {
                 if (!world.rules.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
                     throw new InvalidDataException($"Invalid demonstration at hour {hour}.");
             }
-            else if (e.Kind == Practice)
+            else if (e.Code == Act.Practice)
             {
                 expectedLessons.Add(world.RestorePractice(e, lastWork[e.PersonId]));
                 lastWork[e.PersonId] = hour;
             }
-            else if (e.Kind is Study or Learn || IsWork(e.Kind))
+            else if (e.Code is Act.Study or Act.Learn || IsWork(e.Code))
             {
-                if (e.CampSite is { } site && IsWork(e.Kind))
+                if (e.CampSite is { } site && IsWork(e.Code))
                     world.RestoreCampWork(e, site, bases[e.PersonId], lastWork[e.PersonId]);
                 else
                     world.RestoreShelterWork(e, lastWork[e.PersonId]);
                 lastWork[e.PersonId] = hour;
-                if (e.Kind == Learn) continue;
+                if (e.Code == Act.Learn) continue;
             }
-            else if (IsCampFoodEvent(e.Kind))
+            else if (IsCampFoodEvent(e.Code))
                 world.RestoreCampStore(e, bases[e.PersonId], saved.Tick);
-            else if (UsesCamp(e.Kind) || e.Kind == Leave || e.CampSite != null)
+            else if (UsesCamp(e.Code) || e.Code == Act.Leave || e.CampSite != null)
             {
                 world.RestoreCampUse(e, goals[e.PersonId], bases);
-                if (e.Kind == Leave) continue;
+                if (e.Code == Act.Leave) continue;
             }
-            if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
-                (world.Wraps && e.Kind == "Saw water") ||
-                (world.rules.CanWatch && e.Kind == "Watched") ||
-                (world.rules.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
-                (world.rules.HasSharedCamps && e.Kind == "Saw roof")) continue;
-            goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId) { MealPartnerId = e.MealPartnerId };
+            if (e.Code is Act.Saw or Act.Empty || (world.frontier != null && e.Code == Act.Entered) ||
+                (world.Wraps && e.Code == Act.SawWater) ||
+                (world.rules.CanWatch && e.Code == Act.Watched) ||
+                (world.rules.HasCamps && e.Code is Act.SawCamp or Act.FoundRuins) ||
+                (world.rules.HasSharedCamps && e.Code == Act.SawRoof)) continue;
+            goals[e.PersonId] = new Goal(e.Code, e.Detail, e.Tick, e.PatchId)
+            {
+                Action = e.Kind,
+                MealPartnerId = e.MealPartnerId
+            };
         }
         StartHour(saved.Tick + 1);
         if (meals.Count != 0) throw new InvalidDataException("Missing record of a child's meal.");
@@ -310,7 +313,7 @@ public sealed partial class World
                 !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||
                 !Frontier.Contains(lead.To, world.Wraps) || lead.From.Distance(lead.To, world.Wraps) != 1 ||
                 Frontier.Water(world.frontier!.Terrain(lead.From)) || Frontier.Water(world.frontier.Terrain(lead.To)) ||
-                !saved.Events.Contains(new Incident(lead.Tick, p.Id, "Watched", world.Crossing(lead))))
+                !saved.Events.Contains(new Incident(lead.Tick, p.Id, Act.Watched, world.Crossing(lead))))
                 throw new InvalidDataException($"Invalid witnessed crossing for {p.Name}.");
         }
         world.events.AddRange(saved.Events.Skip(world.events.Count));

@@ -12,11 +12,6 @@ public record RouteLesson(int TeacherId, int Tick, int Since, int PatchId, Cell[
 
 public sealed partial class World
 {
-    private const string ToldRoute = "Taught a route";
-    private const string HeardRoute = "Learned a route";
-    private const string Guided = "Followed directions";
-    private const string CheckedRoute = "Checked a route";
-
     private RouteLesson? DescribeRoute(Person teacher, int patchId, int hour)
     {
         if (teacher.Trip is not { EndedAt: int end } trip || end >= hour ||
@@ -61,8 +56,8 @@ public sealed partial class World
                     p.Trip == null && p.Base == null && teacher.At.Distance(p.At, Wraps) <= 1 &&
                     !p.Memory.Any(m => m.PatchId == sight.PatchId) && Free(p) && KnowsStart(p, route.Course[0]));
                 if (student == null) continue;
-                people[teacher.Id] = SetGoal(teacher, ToldRoute, Tell(student, route), route.PatchId);
-                people[student.Id] = SetGoal(student with { Directions = route }, HeardRoute, Listen(route));
+                people[teacher.Id] = SetGoal(teacher, Act.ToldRoute, Tell(student, route), route.PatchId);
+                people[student.Id] = SetGoal(student with { Directions = route }, Act.HeardRoute, Listen(route));
                 break;
             }
         }
@@ -71,15 +66,15 @@ public sealed partial class World
     private void RestoreRoute(Incident? lesson, Incident reply, int hour)
     {
         if (!rules.HasRouteTeaching || lesson?.PatchId is not int patch || lesson.Tick != reply.Tick ||
-            reply.Kind != HeardRoute || lesson.PersonId == reply.PersonId)
+            reply.Code != Act.HeardRoute || lesson.PersonId == reply.PersonId)
             throw new InvalidDataException($"Unpaired route lesson at hour {reply.Tick}.");
         var teacher = people[lesson.PersonId];
         var student = people[reply.PersonId];
         if (!Adult(teacher, reply.Tick) || !Adult(student, reply.Tick) || student.Directions != null ||
             student.Trip != null || DescribeRoute(teacher, patch, reply.Tick) is not { } route ||
             !KnowsStart(student, route.Course[0]) ||
-            lesson != new Incident(reply.Tick, teacher.Id, ToldRoute, Tell(student, route), patch) ||
-            reply != new Incident(reply.Tick, student.Id, HeardRoute, Listen(route)) ||
+            lesson != new Incident(reply.Tick, teacher.Id, Act.ToldRoute, Tell(student, route), patch) ||
+            reply != new Incident(reply.Tick, student.Id, Act.HeardRoute, Listen(route)) ||
             reply.Tick == hour && (teacher.At != Residence(teacher) || teacher.At.Distance(student.At, Wraps) > 1))
             throw new InvalidDataException($"Invalid route lesson at hour {reply.Tick}.");
         people[student.Id] = student with { Directions = route };
@@ -90,7 +85,7 @@ public sealed partial class World
         var sight = p.Memory.Single(m => m.PatchId == route.PatchId && m.Tick == tick);
         var supply = sight.Portions == 0 ? "The tree is empty." : $"I see {Portions(sight.Portions)}.";
         var reason = $"Reached the bank {people[route.TeacherId].Name} described. {supply}";
-        var arrived = SetGoal(p with { Trip = trip with { EndedAt = tick } }, CheckedRoute, reason, route.PatchId);
+        var arrived = SetGoal(p with { Trip = trip with { EndedAt = tick } }, Act.CheckedRoute, reason, route.PatchId);
         return (arrived, sight.Portions > 1 && p.Hunger >= Hungry / 3 ? route.PatchId : null);
     }
 }

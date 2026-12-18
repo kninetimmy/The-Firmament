@@ -4,11 +4,6 @@ public record Felling(Cell Site, int Tick, int PersonId);
 
 public sealed partial class World
 {
-    private const string SeekWood = "Seeking timber";
-    private const string Discover = "Discovered a wedge";
-    private const string Fell = "Cut timber";
-    private const string Supply = "Delivered timber";
-    private const string TrailMeal = "Ate on the timber trail";
     private readonly List<Felling> fellings = [];
     private readonly Dictionary<Cell, int> lastCut = [];
 
@@ -52,13 +47,13 @@ public sealed partial class World
         var bed = person.Base?.Site ?? Residence(person);
         if (person.TimberFrom is { } source)
             return () => (BringTimber(person, bed, source), null);
-        if (person.Base == null && person.Goal.Action == TrailMeal && !Frontier.InVale(person.At))
+        if (person.Base == null && person.Goal.Code == Act.TrailMeal && !Frontier.InVale(person.At))
             return () => (MakeCamp(person, timber: true), null);
 
-        bool searching = person.Goal.Action is SeekWood or Discover;
+        bool searching = person.Goal.Code is Act.SeekWood or Act.Discover;
         if (!searching)
         {
-            if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
+            if (person.At != bed || person.Fatigue >= Tired || person.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof) return null;
             int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
             var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
             if (rules.HasSettlements && SettlementWork(person, plot, index, packers) is { } work)
@@ -82,7 +77,7 @@ public sealed partial class World
         if (person.Fatigue >= Tired) return null;
         var step = TimberStep(person);
         if (step == null) return null;
-        return () => (SetGoal(person with { At = step.Value }, SeekWood,
+        return () => (SetGoal(person with { At = step.Value }, Act.SeekWood,
             $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null);
     }
 
@@ -93,12 +88,12 @@ public sealed partial class World
     private Person CutTimber(Person person)
     {
         if (person.WedgeAt == null)
-            return TimberGoal(person with { WedgeAt = tick }, Discover, person.At);
+            return TimberGoal(person with { WedgeAt = tick }, Act.Discover, person.At);
         // A single stem can supply one load. Resolve a tie in stable decision
         // order; the other worker loses this hour, not a second tree.
         if (!TryFell(person.At, tick, person.Id))
-            return SetGoal(person, "Missed timber", "Someone else took this stem. Only the stump remains.");
-        return TimberGoal(person with { TimberFrom = person.At, Expedition = null }, Fell, person.At);
+            return SetGoal(person, Act.MissedTimber, "Someone else took this stem. Only the stump remains.");
+        return TimberGoal(person with { TimberFrom = person.At, Expedition = null }, Act.Fell, person.At);
     }
 
     private Person BringTimber(Person person, Cell bed, Cell source)
@@ -107,7 +102,7 @@ public sealed partial class World
         {
             var route = Valley.Route(terrain, person, bed, 0, Wraps)
                 ?? throw new InvalidOperationException($"No timber route back for {person.Name}.");
-            return SetGoal(person with { At = route.Step }, "Hauling timber",
+            return SetGoal(person with { At = route.Step }, Act.HaulingTimber,
                 $"Carrying one pole from ({source.X}, {source.Y}) to ({bed.X}, {bed.Y}). {Steps(route.Distance)} to go.");
         }
         if (person.Base == null) shelters![person.PlotId] = Stock(shelters[person.PlotId]);
@@ -116,13 +111,13 @@ public sealed partial class World
             int index = camps.FindIndex(c => c.Site == bed);
             var camp = camps[index];
             if (campWork.ContainsKey(index))
-                return SetGoal(person, "Holding timber", "Someone is working on the bed. I'll keep the pole for now.");
+                return SetGoal(person, Act.HoldingTimber, "Someone is working on the bed. I'll keep the pole for now.");
             if (rules.HasSettlements && camp.Shelter!.Covered &&
                 (camp.Woodpile?.Length ?? 0) < WoodpileCapacity)
                 return StorePole(person, index, source);
             campWork.Add(index, Stock(camp.Shelter!));
         }
-        return TimberGoal(person with { TimberFrom = null }, Supply, source);
+        return TimberGoal(person with { TimberFrom = null }, Act.Supply, source);
     }
 
     // The worker brought this pole to the frame. Do not gather it a second time.
@@ -130,15 +125,15 @@ public sealed partial class World
         ? bed with { Branches = bed.Branches + 1 }
         : bed with { Gathered = true };
 
-    private static string TimberDetail(string action, Cell tree, Cell bed) => action switch
+    private static string TimberDetail(Act action, Cell tree, Cell bed) => action switch
     {
-        Discover => $"A stone opened a split in a leaning stem at ({tree.X}, {tree.Y}). I can use it as a wedge.",
-        Fell => $"Cut one stem at ({tree.X}, {tree.Y}) with the wedge. A stump remains. I can carry one pole.",
-        Supply => $"Added one pole from ({tree.X}, {tree.Y}) to the wood at ({bed.X}, {bed.Y}).",
+        Act.Discover => $"A stone opened a split in a leaning stem at ({tree.X}, {tree.Y}). I can use it as a wedge.",
+        Act.Fell => $"Cut one stem at ({tree.X}, {tree.Y}) with the wedge. A stump remains. I can carry one pole.",
+        Act.Supply => $"Added one pole from ({tree.X}, {tree.Y}) to the wood at ({bed.X}, {bed.Y}).",
         _ => throw new InvalidDataException($"Invalid timber action: {action}.")
     };
 
-    private Person TimberGoal(Person person, string action, Cell tree)
+    private Person TimberGoal(Person person, Act action, Cell tree)
     {
         var detail = TimberDetail(action, tree, person.Base?.Site ?? Residence(person));
         events.Add(new Incident(tick, person.Id, action, detail) { Tree = tree });
@@ -153,21 +148,21 @@ public sealed partial class World
         InvalidDataException Error() => new($"Invalid timber history for {person.Name} at hour {e.Tick}.");
         if (!rules.HasTimberRules || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
             person.Lesson == null || person.Lesson.Tick >= e.Tick || person.Trail?.Contains(site) != true ||
-            !frontier!.HasTimber(site) || e.Detail != TimberDetail(e.Kind, site, bed)) throw Error();
+            !frontier!.HasTimber(site) || e.Detail != TimberDetail(e.Code, site, bed)) throw Error();
 
-        switch (e.Kind)
+        switch (e.Code)
         {
-            case Discover:
+            case Act.Discover:
                 if (wedges[id] != null || frontier.Sample(site.X, site.Y, 32) >= 128 ||
                     !Standing(site, e.Tick, beforeClaims: true)) throw Error();
                 wedges[id] = e.Tick;
                 break;
-            case Fell:
+            case Act.Fell:
                 if (wedges[id] == null || wedges[id] >= e.Tick || loads[id] != null ||
                     !TryFell(site, e.Tick, id)) throw Error();
                 loads[id] = site;
                 break;
-            case Supply:
+            case Act.Supply:
                 if (loads[id] != site || lastCut[site] >= e.Tick) throw Error();
                 loads[id] = null;
                 if (camp == null) shelters![id] = Stock(shelters![id]);

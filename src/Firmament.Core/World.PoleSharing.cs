@@ -14,7 +14,7 @@ public sealed partial class World
         {
             if (seeker.Expedition is not { } trip || seeker.Base?.Site != trip.From ||
                 trip.Food != null && (!rules.HasTrade || trip.Offered || seeker.Hunger + 1 >= Hungry - 4) ||
-                seeker.Goal.Action == TrailMeal || seeker.Goal.Action == TimberStop && seeker.Fatigue > 0 ||
+                seeker.Goal.Code == Act.TrailMeal || seeker.Goal.Code == Act.TimberStop && seeker.Fatigue > 0 ||
                 seeker.Sites?.Any(s => s.Site == trip.From && s.Tick >= trip.Since && !s.Ruins && !s.Roofed) != true)
                 continue;
 
@@ -35,10 +35,10 @@ public sealed partial class World
                 if (TakeSpare(index) is not { } pole) continue;
 
                 string place = $"({site.X}, {site.Y})";
-                people[resident.Id] = PoleWork(resident, GavePole,
+                people[resident.Id] = PoleWork(resident, Act.GavePole,
                     $"Gave {seeker.Name} the spare at {place}. Kept one pole for our roof. {Origin(pole)}", site, pole);
-                returning = RememberEncounter(returning, resident, "gave me a pole");
-                people[seeker.Id] = PoleWork(returning with { TimberFrom = pole.Tree }, GotPole,
+                returning = RememberEncounter(returning, resident, Act.GiftedPole);
+                people[seeker.Id] = PoleWork(returning with { TimberFrom = pole.Tree }, Act.GotPole,
                     $"Asked {resident.Name} at {place} for a pole. I'll carry it back to ({trip.From.X}, {trip.From.Y}). " +
                     Origin(pole), site, pole);
                 break;

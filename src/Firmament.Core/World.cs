@@ -44,10 +44,13 @@ public sealed partial class World
         if (rules.HasFire) lightning = Strike(frontier!, people.Length);
         foreach (var p in people)
             foreach (var sight in p.Memory)
-                Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
+                Record(p, Act.Saw, Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
     public Snapshot Observe() => Capture(history);
+
+    // Recovery checks every batch without copying people, camps and terrain every hour.
+    public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, events.ToImmutable());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
         [.. patches], people.Select(CopyPerson).ToArray(), events.ToImmutable())
@@ -89,7 +92,7 @@ public sealed partial class World
         if (rules.HasAges && people.All(p => p.Dead))
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
-                Record(last, "Age ended", $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
+                Record(last, Act.AgeEnded, $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
             return;
         }
         if (frontier != null) RevealPatches(frontier);
@@ -145,20 +148,20 @@ public sealed partial class World
                 var water = frontier!.Shore(person.At) ?? throw new InvalidOperationException("Missing drinking water.");
                 source = $"{Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y})";
             }
-            return SetGoal(person with { Thirst = 0 }, "Drank",
+            return SetGoal(person with { Thirst = 0 }, Act.Drank,
                 $"{heat}Drank at the {source}. Thirst fell from {person.Thirst} to 0.");
         }
 
         string target = Wraps ? "fresh water" : "riverbank";
         string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar {target} is {Steps(bank.Distance)} away.";
-        person = SetGoal(person, "Seeking water", reason);
+        person = SetGoal(person, Act.SeekWater, reason);
         return person with { At = bank.Step };
     }
 
     private Person SeekCover(Person person)
     {
         if (person.Base is { } camp) return ReturnToCamp(person, camp);
-        if (rules.HasCamps && person.Goal.Action == "Ate" &&
+        if (rules.HasCamps && person.Goal.Code == Act.Ate &&
             person.Fatigue >= Tired && person.At != Residence(person) && !Frontier.InVale(person.At))
             return MakeCamp(person);
 
@@ -171,33 +174,33 @@ public sealed partial class World
             string reason = person.Fatigue >= Tired
                 ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the {(covered ? "roof" : "trees")}."
                 : "Food and water can wait. Walking back to familiar shelter.";
-            person = SetGoal(person, "Returning to cover", reason);
+            person = SetGoal(person, Act.ReturningToCover, reason);
             return person with { At = home.Step };
         }
 
-        if (person.Fatigue < Tired && person.Goal.Action != "Resting")
-            return SetGoal(person, "At cover", covered
+        if (person.Fatigue < Tired && person.Goal.Code != Act.Resting)
+            return SetGoal(person, Act.AtCover, covered
                 ? "Awake under the roof. Food and water can wait."
                 : "Awake under the trees. Food and water can wait.");
 
-        if (bed != null && person.Goal.Action != "Resting" && person.Fatigue < 2 * Tired &&
+        if (bed != null && person.Goal.Code != Act.Resting && person.Fatigue < 2 * Tired &&
             WorkOnShelter(person, bed) is { } working) return working;
 
         // Rest offsets this hour's effort before recovering fatigue.
         int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
         if (covered)
-            return SetGoal(rested, fatigue == 0 ? "Rested" : "Resting",
+            return SetGoal(rested, fatigue == 0 ? Act.Rested : Act.Resting,
                 $"Under the supported roof at home. Recovered {person.Fatigue - 1 - fatigue} fatigue.");
         return fatigue == 0
-            ? SetGoal(rested, "Rested", "Woke under the trees with no fatigue.")
-            : SetGoal(rested, "Resting", $"Fatigue reached {person.Fatigue}. Sleeping at familiar cover.");
+            ? SetGoal(rested, Act.Rested, "Woke under the trees with no fatigue.")
+            : SetGoal(rested, Act.Resting, $"Fatigue reached {person.Fatigue}. Sleeping at familiar cover.");
     }
 
     private (Person Person, int? Claim) SeekFood(Person person)
     {
         if (frontier != null && person.Memory.All(m => m.Portions == 0) &&
-            (person.Goal.Action is "Scouting" or "Following a lead" || person.Memory.All(m => tick - m.Tick < RevisitHours)))
+            (person.Goal.Code is Act.Scouting or Act.FollowingLead || person.Memory.All(m => tick - m.Tick < RevisitHours)))
             return (Scout(frontier, person), null);
 
         // An old empty sighting is a reason to check again, never evidence of new fruit.
@@ -210,7 +213,7 @@ public sealed partial class World
             .ThenBy(c => c.Sight.PatchId)
             .ToArray();
         if (routes.Length == 0)
-            return (SetGoal(person, "Waiting for fruit", "The familiar patches were empty too recently to check again."), null);
+            return (SetGoal(person, Act.WaitingForFruit, "The familiar patches were empty too recently to check again."), null);
 
         var nearest = routes[0];
         int shortest = nearest.Walk.Distance;
@@ -231,8 +234,7 @@ public sealed partial class World
                 : $"{need} {Evidence(choice.Patch, choice.Sight)} " +
                   $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
                   $"Walking {Steps(walk.Distance)} for the better prospect.";
-        string action = checking ? "Checking" : "Seeking";
-        person = SetGoal(person, $"{action} {choice.Patch.Name}", reason, choice.Patch.Id);
+        person = SetGoal(person, checking ? Act.CheckFood : Act.SeekFood, reason, choice.Patch.Id);
         return (person with { At = walk.Step }, null);
     }
 
@@ -264,13 +266,13 @@ public sealed partial class World
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
                 if (recipient != null)
                 {
-                    people[person.Id] = MealGoal(person with { Hunger = hunger }, Offer, recipient, patch.Id,
+                    people[person.Id] = MealGoal(person with { Hunger = hunger }, Act.Offer, recipient, patch.Id,
                         $"{Offering(recipient, patch)} Hunger fell from {person.Hunger} to {hunger}.{competition}");
                     continue;
                 }
-                string meal = feedChild ? SavedShare : person.Expedition != null ? TrailMeal :
+                var meal = feedChild ? Act.SavedShare : person.Expedition != null ? Act.TrailMeal :
                     rules.HasTimberRules && person.Base == null && !Frontier.InVale(person.At) &&
-                    person.Goal.Action is SeekWood or Discover ? TrailMeal : "Ate";
+                    person.Goal.Code is Act.SeekWood or Act.Discover ? Act.TrailMeal : Act.Ate;
                 string reserved = feedChild ? $" Set aside a third for {child!.Name}." : "";
                 people[person.Id] = SetGoal(person with { Hunger = hunger }, meal,
                     $"Took one portion at {patch.Name}.{reserved} Hunger fell from {person.Hunger} to {hunger}.{competition}", patch.Id);
@@ -279,8 +281,8 @@ public sealed partial class World
             {
                 var last = claims[(first + taken - 1) % claims.Length];
                 people[person.Id] = person.Id == recipient?.Id
-                    ? MealGoal(person, WaitForShare, last, patch.Id, Waiting(last, patch))
-                    : SetGoal(person, "Missed out",
+                    ? MealGoal(person, Act.WaitForShare, last, patch.Id, Waiting(last, patch))
+                    : SetGoal(person, Act.MissedOut,
                         $"{last.Name} took the last portion at {patch.Name}. Time to reconsider.", patch.Id);
             }
         }
@@ -293,19 +295,23 @@ public sealed partial class World
         return person with { Memory = [.. known] };
     }
 
-    private Person SetGoal(Person person, string action, string reason, int? patchId = null, Cell? campSite = null)
+    private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null)
     {
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
-        if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(rules.HasCamps && action == "Ate") && action is not (Teach or TakeIn or Voted or ToldRoute or StockedCamp or CampMeal or CampShare) &&
-            !(action is Sleep or TimberStop or "In care" && person.Goal.Reason != reason))
+        if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
+            !(rules.HasCamps && action == Act.Ate) &&
+            action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
+                Act.StockedCamp or Act.CampMeal or Act.CampShare) &&
+            !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))
             return person;
-        Record(person, action, reason, patchId, campSite);
-        return person with { Goal = new(action, reason, tick, patchId) };
+        string label = action is Act.SeekFood or Act.CheckFood
+            ? $"{action.Label()} {patches[patchId!.Value].Name}" : action.Label();
+        events.Add(new Incident(tick, person.Id, action, reason, patchId) { Kind = label, CampSite = campSite });
+        return person with { Goal = new(action, reason, tick, patchId) { Action = label } };
     }
 
-    private void Record(Person person, string kind, string detail, int? patchId, Cell? campSite = null) =>
+    private void Record(Person person, Act kind, string detail, int? patchId, Cell? campSite = null) =>
         events.Add(new Incident(tick, person.Id, kind, detail, patchId) { CampSite = campSite });
 
     private static string Portions(int n) => n == 1 ? "1 portion" : $"{n} portions";

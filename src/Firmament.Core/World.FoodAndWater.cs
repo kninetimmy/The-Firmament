@@ -35,7 +35,7 @@ public sealed partial class World
         bool foodFirst = choice.FoodFirst;
         return () =>
         {
-            events.Add(new Incident(tick, p.Id, "Food or water", foodFirst ? "Food first" : "Water first", patch.Id)
+            events.Add(new Incident(tick, p.Id, Act.FoodOrWater, foodFirst ? "Food first" : "Water first", patch.Id)
             {
                 MealChoice = choice
             });

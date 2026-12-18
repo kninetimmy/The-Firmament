@@ -9,14 +9,8 @@ public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 
 public sealed partial class World
 {
-    private const string Packed = "Packed food";
-    private const string Stored = "Stored food";
-    private const string AteStored = "Ate stored food";
-    private const string StoredShare = "Reserved a stored share";
-    private const string Spoiled = "Food spoiled";
-
     private bool CanPack(Person p) =>
-        p.Goal is { Action: "Ate", PatchId: int id } && p.Goal.Since == tick - 1 &&
+        p.Goal is { Code: Act.Ate, PatchId: int id } && p.Goal.Since == tick - 1 &&
         p.Provision == null && p.TimberFrom == null && p.Base == null && Adult(p, tick) &&
         (Frontier.InVale(p.At) || p.At == Residence(p)) && shelters![p.PlotId].Covered &&
         p.Memory.Any(s => s.PatchId == id && s.Tick == tick && s.Portions > 1);
@@ -31,7 +25,7 @@ public sealed partial class World
         var patch = patches[id];
         if (patch.Portions <= 1)
         {
-            people[p.Id] = SetGoal(Remember(p, patch), "No surplus",
+            people[p.Id] = SetGoal(Remember(p, patch), Act.NoSurplus,
                 $"After the other claims, only {Portions(patch.Portions)} remained at {patch.Name}. I took nothing.", id);
             return;
         }
@@ -48,10 +42,10 @@ public sealed partial class World
             return;
         }
         var loaded = updated with { Provision = new(id, tick) };
-        people[p.Id] = SetGoal(loaded, Packed, Packing(patch), id);
+        people[p.Id] = SetGoal(loaded, Act.Packed, Packing(patch), id);
     }
 
-    private Person WalkHomeForFood(Person p, Provision food, string action, string reason)
+    private Person WalkHomeForFood(Person p, Provision food, Act action, string reason)
     {
         var route = Valley.Route(terrain, p, Residence(p), 0, Wraps)
             ?? throw new InvalidOperationException($"No food route home for {p.Name}.");
@@ -65,11 +59,11 @@ public sealed partial class World
     private Person BringFood(Person p, Provision load)
     {
         if (p.At != Residence(p))
-            return WalkHomeForFood(p, load, "Carrying food",
+            return WalkHomeForFood(p, load, Act.CarryingFood,
                 $"Taking one portion from {patches[load.PatchId].Name} home before it spoils at hour {load.SpoilsAt}.");
 
         var stored = load with { StoredAt = tick };
-        return SetGoal(p with { Provision = stored }, Stored, Storing(stored), stored.PatchId);
+        return SetGoal(p with { Provision = stored }, Act.Stored, Storing(stored), stored.PatchId);
     }
 
     private string StoredMeal(Provision food, bool share) =>
@@ -79,11 +73,11 @@ public sealed partial class World
     private Person RetrieveFood(Person p, Provision food)
     {
         if (p.At != Residence(p))
-            return WalkHomeForFood(p, food, "Returning for food",
+            return WalkHomeForFood(p, food, Act.ReturningForFood,
                 $"I left one portion at home at hour {food.StoredAt}. Heading back for it.");
 
         var (hunger, share, reserved) = DivideStoredMeal(p);
-        return SetGoal(p with { Provision = null, Hunger = hunger }, share ? StoredShare : AteStored,
+        return SetGoal(p with { Provision = null, Hunger = hunger }, share ? Act.StoredShare : Act.AteStored,
             $"{StoredMeal(food, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.", food.PatchId);
     }
 
@@ -111,7 +105,7 @@ public sealed partial class World
             if (p.Provision is not { } food) continue;
             bool covered = shelters![p.PlotId].Covered;
             if (tick < food.SpoilsAt && (covered || food.StoredAt == null && p.At != Residence(p))) continue;
-            Record(p, Spoiled, Spoilage(food, covered), food.PatchId);
+            Record(p, Act.Spoiled, Spoilage(food, covered), food.PatchId);
             people[p.Id] = p with { Provision = null };
         }
     }
@@ -128,15 +122,15 @@ public sealed partial class World
             !p.Memory.Any(s => s.PatchId == patch)) throw Error();
 
         bool covered = shelters![id].Covered;
-        if (e.Kind == Packed)
+        if (e.Code == Act.Packed)
         {
-            if (food != null || !covered || previous.Action != "Ate" || previous.PatchId != patch ||
+            if (food != null || !covered || previous.Code != Act.Ate || previous.PatchId != patch ||
                 previous.Since != e.Tick - 1 || e.Detail != Packing(patches[patch])) throw Error();
             food = new(patch, e.Tick);
             return;
         }
         if (food == null || food.PatchId != patch || e.Tick <= (food.StoredAt ?? food.PackedAt)) throw Error();
-        if (e.Kind == Spoiled)
+        if (e.Code == Act.Spoiled)
         {
             if (e.Tick > food.SpoilsAt || covered && e.Tick < food.SpoilsAt ||
                 e.Detail != Spoilage(food, covered)) throw Error();
@@ -144,14 +138,14 @@ public sealed partial class World
             return;
         }
         if (!covered || e.Tick >= food.SpoilsAt) throw Error();
-        if (e.Kind == Stored)
+        if (e.Code == Act.Stored)
         {
             if (food.StoredAt != null) throw Error();
             food = food with { StoredAt = e.Tick };
             if (e.Detail != Storing(food)) throw Error();
             return;
         }
-        if (food.StoredAt == null || !e.Detail.StartsWith(StoredMeal(food, e.Kind == StoredShare), StringComparison.Ordinal))
+        if (food.StoredAt == null || !e.Detail.StartsWith(StoredMeal(food, e.Code == Act.StoredShare), StringComparison.Ordinal))
             throw Error();
         food = null;
     }

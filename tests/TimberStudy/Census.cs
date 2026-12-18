@@ -79,10 +79,10 @@ public sealed partial class World
         var children = people.Where(p => p.BornAt > 0).ToArray();
         int End(Person p) => p.Dead ? p.Goal.Since : tick + 1;
         var parents = children.Select(p => p.ParentId!.Value).ToHashSet();
-        var cuts = events.Where(e => e.Kind == "Cut timber").ToArray();
+        var cuts = events.Where(e => e.Code == Act.Fell).ToArray();
         var recorded = cuts.Select(e => new Felling(e.Tree!.Value, e.Tick, e.PersonId));
-        if (!recorded.SequenceEqual(fellings) || children.Length != events.Count(e => e.Kind == "Born") ||
-            people.Count(p => p.Dead) != events.Count(e => e.Kind == "Died") ||
+        if (!recorded.SequenceEqual(fellings) || children.Length != events.Count(e => e.Code == Act.Born) ||
+            people.Count(p => p.Dead) != events.Count(e => e.Code is Act.Died or Act.Starved) ||
             lastBirth != (children.LastOrDefault()?.BornAt ?? 0))
             throw new InvalidDataException($"Census disagrees with {rules.Label()} seed {seed}.");
 
@@ -96,7 +96,7 @@ public sealed partial class World
             parents = children.Count(p => parents.Contains(p.Id)),
             lastBirth,
             extinctAt = people.All(p => p.Dead) ? people.Max(p => p.Goal.Since) : (int?)null,
-            hunger = people.Count(p => p.Dead && p.Goal.Reason.Contains("died of hunger")),
+            hunger = people.Count(p => p.Goal.Code == Act.Starved),
             decadeAt50,
             oneYear = Lasted(1),
             decade = Lasted(10),

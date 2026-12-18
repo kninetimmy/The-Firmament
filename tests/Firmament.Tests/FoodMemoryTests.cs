@@ -37,6 +37,7 @@ public class FoodMemoryTests
         var grove = choice.Patches.Single(p => p.Name == "Pear grove");
         var bend = choice.Patches.Single(p => p.Name == "Bend pears");
         Assert.Equal(new Sighting(bend.Id, 6, 0), bela.Memory.Single(m => m.PatchId == bend.Id));
+        Assert.Equal(Act.SeekFood, bela.Goal.Code);
         Assert.Equal(bend.Id, bela.Goal.PatchId);
         Assert.Contains("Shortest known walk to food: 3 steps", bela.Goal.Reason);
         Assert.Equal(2, grove.Portions);
@@ -44,6 +45,10 @@ public class FoodMemoryTests
 
         var comparison = World.CompareFoodMemory(published, bela.Id, 64, token).Comparison;
         Assert.Equal(new FoodMemoryComparison(20, new(grove.Id, 8, 0), new(grove.Id, 6, 25), grove.Id), comparison);
+        var retold = choice.Events.Select(e => e.PersonId == bela.Id && e.Tick == 64 && e.Code == Act.SeekFood
+            ? e with { Kind = "Heading for the bend" } : e).ToArray();
+        Assert.Contains(retold, e => e.Kind == "Heading for the bend");
+        Assert.Equal(comparison, World.CompareFoodMemory(choice with { Events = retold }, bela.Id, 64, token).Comparison);
         Assert.Equal("Ate", published.People[bela.Id].Goal.Action);
         Assert.Equal(bend.Id, published.People[bela.Id].Goal.PatchId);
         Assert.Equal(before, JsonSerializer.Serialize(published));
@@ -54,6 +59,22 @@ public class FoodMemoryTests
         altered[sight] = altered[sight] with { Detail = "An inconsistent count." };
         Assert.Throws<InvalidDataException>(() =>
             World.CompareFoodMemory(published with { Events = altered }, bela.Id, 64, token));
+    }
+
+    [Fact]
+    public void OnlyWalksToRememberedFruitAreComparable()
+    {
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
+        for (int i = 0; i < 675; i++) world.Advance();
+        var state = world.Observe();
+        var walks = state.Events.Where(e => e.Code == Act.SeekFood).ToArray();
+        Assert.NotEmpty(walks);
+        Assert.All(walks, e => Assert.Equal($"Seeking {state.Patches[e.PatchId!.Value].Name}", e.Kind));
+        Assert.Contains(state.Events, e => e.Code == Act.SeekWater);
+        Assert.All(state.Events.Where(e => e.Kind is "Seeking timber" or "Seeking the river" or "Seeking water"),
+            e => Assert.NotEqual(Act.SeekFood, e.Code));
+        var view = JsonSerializer.SerializeToElement(walks[0], JsonSerializerOptions.Web);
+        Assert.Equal("SeekFood", view.GetProperty("code").GetString());
     }
 
     [Fact]

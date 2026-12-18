@@ -2,13 +2,11 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
-    private const string Teach = "Taught shelter";
-    private const string Practice = "Practiced shelter";
-
     private bool HasSpareHour(Person p) =>
         !p.Dead && p.Trip is not { EndedAt: null } && p.Expedition == null &&
-        p.Goal.Action is not ("Resting" or Sleep or SavedShare or StoredShare or CampShare or Offer or WaitForShare) &&
-        !(p.Goal.Action == TakeIn && p.Goal.Since == tick) &&
+        p.Goal.Code is not (Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.SavedShare or
+            Act.StoredShare or Act.CampShare or Act.Offer or Act.WaitForShare) &&
+        !(p.Goal.Code == Act.TakeIn && p.Goal.Since == tick) &&
         p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
         p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
 
@@ -49,9 +47,9 @@ public sealed partial class World
     {
         person = person with { Fatigue = person.Fatigue + 1 };
         if (person.Lesson != null)
-            return SetGoal(person, Teach, ShowRoof(partner, person.At));
+            return SetGoal(person, Act.Teach, ShowRoof(partner, person.At));
         var lesson = new ShelterLesson(tick, partner.Id) { Practiced = true };
-        return SetGoal(person with { Lesson = lesson }, Practice, TryRoof(partner, partner.At));
+        return SetGoal(person with { Lesson = lesson }, Act.Practice, TryRoof(partner, partner.At));
     }
 
     // The student may appear before the teacher in decision order. Reconcile
@@ -68,7 +66,7 @@ public sealed partial class World
         foreach (var site in camps.Select(c => c.Site).Prepend(teacher.Home))
         {
             if (BuiltRoof(teacher, site, e.Tick) && e.Detail == TryRoof(teacher, site))
-                return new(e.Tick, id, Teach, ShowRoof(student, site));
+                return new(e.Tick, id, Act.Teach, ShowRoof(student, site));
         }
         throw new InvalidDataException($"No demonstration roof for {student.Name} at hour {e.Tick}.");
     }

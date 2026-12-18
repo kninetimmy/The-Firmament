@@ -11,6 +11,12 @@ try
     World world;
     if (store != null && !options.Create)
     {
+        if (options.UpgradeCopy != null)
+        {
+            store.UpgradeCopy(options.UpgradePath());
+            Console.WriteLine($"Verified format 2 copy: {options.UpgradeCopy}.");
+            return 0;
+        }
         (world, mode) = store.Load();
         if (options.Boot && mode == ClockMode.Suspended)
         {
@@ -130,18 +136,18 @@ static async Task Run(Launch options, ValleyClock clock)
     app.MapGet("/api/migrations", () =>
     {
         var state = Published();
-        return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp" ||
-            World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind) ||
-            state.Level.HasExpeditions && World.IsExpeditionEvent(e.Kind) ||
+        return Results.Ok(state.Events.Where(e => e.Code is Act.Adopt or Act.Leave ||
+            World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Code) || World.IsCampFoodEvent(e.Code) ||
+            state.Level.HasExpeditions && World.IsExpeditionEvent(e.Code) ||
             state.Level.HasSettlements && World.IsSettlementEvent(e)));
     });
 
     if (clock.Published.Level.HasCouncils)
         app.MapGet("/api/councils", () =>
-            Results.Ok(Published().Events.Where(e => World.IsCouncilEvent(e.Kind))));
+            Results.Ok(Published().Events.Where(e => World.IsCouncilEvent(e.Code))));
 
     app.MapGet("/api/fire", () =>
-        Results.Ok(Published().Events.Where(e => World.IsFireEvent(e.Kind))));
+        Results.Ok(Published().Events.Where(e => World.IsFireEvent(e.Code))));
 
     app.MapGet("/api/history/{hour:int}", (int hour, CancellationToken cancellation) =>
     {

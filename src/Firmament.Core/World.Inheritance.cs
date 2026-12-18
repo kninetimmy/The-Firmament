@@ -5,14 +5,11 @@ public record HomeClaim(int PlotId, int PreviousId, int Since);
 
 public sealed partial class World
 {
-    private const string Reclaimed = "Reclaimed home";
-    private const string Repaired = "Repaired roof";
-
     // Home stays the anchor for a person's childhood map, family day and lifespan.
     private Cell Residence(Person person) => person.Claim == null ? person.Home : shelters![person.PlotId].Site;
 
     public static bool IsHouseholdEvent(Incident e) =>
-        e.Kind is Reclaimed or Repaired || e.Kind == Born && e.CampSite != null;
+        e.Code is Act.Reclaimed or Act.Repaired || e.Code == Act.Born && e.CampSite != null;
 
     private void ClaimHomes(Person?[] partners)
     {
@@ -34,7 +31,7 @@ public sealed partial class World
             string detail = $"The empty bed at ({bed.Site.X}, {bed.Site.Y}) still has {remains}. " +
                 "Spent an hour taking up residence here.";
             var claim = new HomeClaim(previous.PlotId, previous.Id, tick);
-            people[p.Id] = SetGoal(p with { Claim = claim }, Reclaimed, detail);
+            people[p.Id] = SetGoal(p with { Claim = claim }, Act.Reclaimed, detail);
         }
     }
 
