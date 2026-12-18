@@ -17,7 +17,7 @@ public sealed partial class World
         p.Memory.Where(m => m.Tick == tick && m.Portions > 0)
             .OrderByDescending(m => m.Portions).ThenBy(m => m.PatchId).FirstOrDefault();
 
-    private (Person Person, int? Claim) ChooseFoodOrWater(Person p, Sighting fruit, int thirstCost)
+    private Decision ChooseFoodOrWater(Person p, Sighting fruit, int thirstCost)
     {
         var patch = patches[fruit.PatchId];
         var course = new List<Cell>();
@@ -32,11 +32,15 @@ public sealed partial class World
         int walkCost = course.Sum(site => HourlyThirst(frontier!.Terrain(site)));
         var choice = new MealChoice(p.Hunger, p.Thirst, fruit.Portions, bank.Distance, back.Distance,
             walkCost, thirstCost);
-        events.Add(new Incident(tick, p.Id, "Food or water", choice.FoodFirst ? "Food first" : "Water first", patch.Id)
+        bool foodFirst = choice.FoodFirst;
+        return () =>
         {
-            MealChoice = choice
-        });
-        // Choosing the fruit only enters the ordinary harvest queue.
-        return choice.FoodFirst ? (p, patch.Id) : (SeekWater(p, thirstCost, bank), null);
+            events.Add(new Incident(tick, p.Id, "Food or water", foodFirst ? "Food first" : "Water first", patch.Id)
+            {
+                MealChoice = choice
+            });
+            // Choosing the fruit only enters the ordinary harvest queue.
+            return foodFirst ? (p, patch.Id) : (SeekWater(p, thirstCost, bank), null);
+        };
     }
 }

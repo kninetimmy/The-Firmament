@@ -15,14 +15,19 @@ public sealed partial class World
 
     // Removing a glowing stick costs the source one hour of fuel. A keeper
     // can't take the last hour, or use a fire just lit by another carrier.
-    private Ember? TakeEmber(Person p, int index, int hour)
+    private Ember? AvailableEmber(Person p, int index, int hour)
     {
         var fire = fires[index];
         var target = p.Base?.Site ?? Residence(p);
         if (p.SawFireAt == null || !Adult(p, hour) || fire.OutAt - hour < 2 ||
             target == FireSite(fire) || p.Trip is { EndedAt: null }) return null;
-        fires[index] = fire with { OutAt = fire.OutAt - 1 };
         return new(index, target, hour);
+    }
+
+    private void TakeEmber(Ember ember)
+    {
+        var fire = fires[ember.FireId];
+        fires[ember.FireId] = fire with { OutAt = fire.OutAt - 1 };
     }
 
     private string Taking(Ember ember)
@@ -72,8 +77,9 @@ public sealed partial class World
         if (fires.Any(f => hour < f.OutAt && FireSite(f) == site))
             return (LostEmber, $"A fire was already burning at {place}. I put down the ember.");
         var hearth = new Hearth(p.PlotId, hour, hour + BurnHours) { CampSite = p.Base?.Site };
-        if (SpendBough(hearth, hour, restoring) is not { } bed)
+        if (AvailableBough(hearth, hour) is not { } bed)
             return (LostEmber, $"No loose bough available at {place}. The ember went out.");
+        SpendBough(hearth, bed, hour, restoring);
         fires.Add(hearth);
         return (Kindled, $"The ember from hour {ember.TakenAt} caught on a bough at {place}. " +
             $"{bed.Branches - 1} left for shelter. Enough fuel until hour {hearth.OutAt}.");

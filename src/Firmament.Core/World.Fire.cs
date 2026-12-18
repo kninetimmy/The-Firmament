@@ -37,20 +37,29 @@ public sealed partial class World
         ? camps.Single(c => c.Site == site).Shelter! : shelters![hearth.PlotId];
 
     // Shared construction, timber deliveries and fires compete for the same bed.
-    private ShelterPlot? SpendBough(Hearth hearth, int hour, bool restoring)
+    private ShelterPlot? AvailableBough(Hearth hearth, int hour)
     {
         var bed = Fuel(hearth);
         if (bed.Branches == 0) return null;
+        if (hearth.CampSite != null)
+        {
+            int index = camps.FindIndex(c => c.Site == bed.Site);
+            if (camps[index].IsRuin(hour) || campWork.ContainsKey(index)) return null;
+        }
+        return bed;
+    }
+
+    private void SpendBough(Hearth hearth, ShelterPlot bed, int hour, bool restoring)
+    {
         var after = bed with { Branches = bed.Branches - 1 };
         if (hearth.CampSite == null) shelters![hearth.PlotId] = after;
         else
         {
             int index = camps.FindIndex(c => c.Site == bed.Site);
-            if (camps[index].IsRuin(hour) || !campWork.TryAdd(index, after)) return null;
+            campWork.Add(index, after);
             // During restore there is no end-of-hour VisitCamps pass.
             if (restoring) camps[index] = camps[index].Use(hour) with { Shelter = after };
         }
-        return bed;
     }
 
     private void AdvanceFire(int hour)
@@ -84,13 +93,11 @@ public sealed partial class World
         return $"{source} is burning at ({site.X}, {site.Y}). The smaller twigs catch as the flame reaches them.";
     }
 
-    private Person NoticeFire(Person p)
+    private Incident? NoticeFire(Person p)
     {
-        if (p.SawFireAt != null || p.Goal.Action is "Resting" or Sleep) return p;
+        if (p.SawFireAt != null || p.Goal.Action is "Resting" or Sleep) return null;
         int index = NearbyFire(p);
-        if (index < 0) return p;
-        events.Add(FireRecord(p, SawFire, Sighting(index), index));
-        return p with { SawFireAt = tick };
+        return index < 0 ? null : FireRecord(p, SawFire, Sighting(index), index);
     }
 
     private Incident FireRecord(Person p, string kind, string detail, int index) =>
@@ -107,23 +114,35 @@ public sealed partial class World
         $"{bed.Branches - 1} left here for shelter. Enough fuel until hour {until}.";
 
     // The first bough restores the flame, so a second keeper won't spend one.
-    private string? AddFuel(Person p, int index, int hour, bool restoring = false)
+    private ShelterPlot? FuelForFire(Person p, int index, int hour)
     {
         var fire = fires[index];
         if (fire.OutAt - hour is not (1 or 2) || !Adult(p, hour) ||
-            p.SawFireAt is not int seen || seen >= hour || SpendBough(fire, hour, restoring) is not { } bed) return null;
+            p.SawFireAt is not int seen || seen >= hour) return null;
+        return AvailableBough(fire, hour);
+    }
+
+    private string AddFuel(int index, ShelterPlot bed, int hour, bool restoring = false)
+    {
+        var fire = fires[index];
+        SpendBough(fire, bed, hour, restoring);
         fires[index] = fire with { OutAt = fire.OutAt + BurnHours };
         return Tending(bed, fires[index].OutAt);
     }
 
-    private Person? TendFire(Person p)
+    private Decision? ChooseFireWork(Person p)
     {
         if (p.TimberFrom != null || p.Fatigue >= Tired || p.Goal.Action is "Resting" or Sleep) return null;
         int index = NearbyFire(p);
         if (index < 0) return null;
-        if (rules.HasEmbers && p.At != (p.Base?.Site ?? Residence(p)) && TakeEmber(p, index, tick) is { } ember)
-            return FireGoal(p with { Ember = ember }, TookEmber, Taking(ember), index);
-        return AddFuel(p, index, tick) is { } detail ? FireGoal(p, Tended, detail, index) : null;
+        if (rules.HasEmbers && p.At != (p.Base?.Site ?? Residence(p)) && AvailableEmber(p, index, tick) is { } ember)
+            return () =>
+            {
+                TakeEmber(ember);
+                return (FireGoal(p with { Ember = ember }, TookEmber, Taking(ember), index), null);
+            };
+        if (FuelForFire(p, index, tick) is not { } bed) return null;
+        return () => (FireGoal(p, Tended, AddFuel(index, bed, tick), index), null);
     }
 
     private void RestoreFire(Incident e, int savedHour, CampBase? residence)
@@ -148,10 +167,12 @@ public sealed partial class World
             throw Error();
         if (e.Kind == TookEmber)
         {
-            if (!rules.HasEmbers || TakeEmber(p, index, e.Tick) is not { } ember ||
+            if (!rules.HasEmbers || AvailableEmber(p, index, e.Tick) is not { } ember ||
                 e.Detail != Taking(ember) || e.Tick == savedHour && p.At == ember.Destination) throw Error();
+            TakeEmber(ember);
             people[p.Id] = people[p.Id] with { Ember = ember };
         }
-        else if (e.Kind != Tended || e.Detail != AddFuel(p, index, e.Tick, restoring: true)) throw Error();
+        else if (e.Kind != Tended || FuelForFire(p, index, e.Tick) is not { } bed ||
+            e.Detail != AddFuel(index, bed, e.Tick, restoring: true)) throw Error();
     }
 }

@@ -6,11 +6,14 @@ public sealed partial class World
     private const string Refused = "Claim refused";
 
     // One request costs an hour. After a refusal, try another source before asking again.
-    private bool CanRequest(Person p)
+    private bool CanRequest(Person p, out Encounter? refusal)
     {
+        refusal = null;
         if (p.Goal.Action == Refused || p.Base?.Site != p.At) return false;
         var camp = camps.Single(c => c.Site == p.At);
-        return camp.Reserve != null && (!rules.HasTrust || AskKeeper(p, camp));
+        if (camp.Reserve == null) return false;
+        if (rules.HasTrust) refusal = RememberedRefusal(p, camp);
+        return refusal == null;
     }
 
     private void ResolveRequests(List<int> requests)

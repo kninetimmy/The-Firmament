@@ -18,7 +18,7 @@ public sealed partial class World
 
     // Only the builder standing at the bed can inspect the stock. Reserve the
     // same work slot as a delivery, a fire or construction on the common frame.
-    private Person? SettlementWork(Person p, ShelterPlot bed, int index, List<(int Id, int Patch)> packers)
+    private Decision? SettlementWork(Person p, ShelterPlot bed, int index, List<(int Id, int Patch)> packers)
     {
         if (index < 0)
         {
@@ -27,7 +27,8 @@ public sealed partial class World
             {
                 if (sight.Site.Distance(p.At, Wraps) != 1) continue;
                 int nearby = camps.FindIndex(c => c.Site == sight.Site);
-                if (TakeSpare(nearby) is { } pole) return BuildNextDoor(p, bed, sight.Site, pole);
+                if (HasSpare(nearby))
+                    return () => (BuildNextDoor(p, bed, sight.Site, RemoveSpare(nearby)), null);
             }
             return null;
         }
@@ -36,15 +37,18 @@ public sealed partial class World
         if (camp.IsRuin(tick) || campWork.ContainsKey(index)) return null;
         if (camp.Woodpile != null && !bed.Gathered && bed.Parts.Any(part => part.Kind == PartKind.Beam) &&
             (!bed.Covered || tick - bed.Parts[^1].Tick >= Frontier.HoursPerYear - 24))
-            return RenewRoof(p, bed, index);
+            return () => (RenewRoof(p, bed, index), null);
 
         // Take a supply trip after sleeping, while there is still a roof to
         // come back to. The trip can fail like any other search for a stem.
         if (!bed.Covered || (camp.Woodpile?.Length ?? 0) >= WoodpileCapacity ||
             p.Goal.Action != "Rested" || p.Hunger >= Hungry / 2 || !Adult(p, tick) ||
             p.Provision != null || ChildOf(p.Id, tick) != null) return null;
-        campWork.Add(index, bed);
-        return StartExpedition(p, packers, stocking: true);
+        return () =>
+        {
+            campWork.Add(index, bed);
+            return (StartExpedition(p, packers, stocking: true), null);
+        };
     }
 
     private Person StorePole(Person p, int index, Cell tree)
@@ -76,11 +80,19 @@ public sealed partial class World
             $"Used a pole at ({p.At.X}, {p.At.Y}) {when}. Kept the beam. {Origin(pole)}", camp.Site, pole);
     }
 
-    private CampPole? TakeSpare(int index)
+    private bool HasSpare(int index)
     {
         var camp = camps[index];
-        if (camp.IsRuin(tick) || camp.Woodpile is not { Length: > 1 } pile ||
-            !camp.Shelter!.Covered || campWork.ContainsKey(index)) return null;
+        return !camp.IsRuin(tick) && camp.Woodpile is { Length: > 1 } &&
+            camp.Shelter!.Covered && !campWork.ContainsKey(index);
+    }
+
+    private CampPole? TakeSpare(int index) => HasSpare(index) ? RemoveSpare(index) : null;
+
+    private CampPole RemoveSpare(int index)
+    {
+        var camp = camps[index];
+        var pile = camp.Woodpile!;
         campWork.Add(index, camp.Shelter!);
         camps[index] = camp with { Woodpile = pile[..^1] };
         return pile[^1];

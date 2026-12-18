@@ -37,7 +37,7 @@ public sealed partial class World
             $"I'll try {people[route.TeacherId].Name}'s route to {patches[route.PatchId].Name}.") +
         $" Eat before hour {trip.EatBy}.";
 
-    private Person? Depart(Person p)
+    private Decision? PlanDeparture(Person p)
     {
         var route = p.Trip == null ? p.Directions : null;
         if (p.At != Residence(p) || p.Base != null || p.TimberFrom != null || p.Goal.Action == "Resting" ||
@@ -46,8 +46,8 @@ public sealed partial class World
             p.Hunger is < 12 or >= 32 || p.Thirst >= 36 || tick - p.Trip?.EndedAt < 7 * 24) return null;
 
         var trip = new RiverTrip(tick, food, []) { Guided = route != null };
-        return SetGoal(p with { Provision = null, Trip = trip }, trip.Guided ? Guided : Departed,
-            Departure(trip, route), food.PatchId);
+        return () => (SetGoal(p with { Provision = null, Trip = trip }, trip.Guided ? Guided : Departed,
+            Departure(trip, route), food.PatchId), null);
     }
 
     private (Person Person, int? Claim) TravelRiver(Person p, RiverTrip trip, int thirstCost)

@@ -37,7 +37,7 @@ public sealed partial class World
             $"Home is {Steps(home.Distance)} away. I'll come back here to sleep.", patch, camp.Site);
     }
 
-    private Person ReconsiderCamp(Person person, CampBase camp)
+    private Incident? ReconsiderCamp(Person person, CampBase camp)
     {
         var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
         var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
@@ -45,14 +45,14 @@ public sealed partial class World
         bool ruined = sight?.Ruins == true;
         if (rules.HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
             ruined = camps.Single(c => c.Site == camp.Site).IsRuin(tick);
-        if (!ruined && (!empty || sight?.Roofed == true)) return person;
+        if (!ruined && (!empty || sight?.Roofed == true)) return null;
 
         string why = empty ? $"Found {patches[camp.PatchId].Name} empty." : "Only the stone ring remains.";
         if (rules.HasSharedCamps && ruined) why = "Only the stone ring remains.";
         else if (empty && food.Tick < tick) why = $"I last saw {patches[camp.PatchId].Name} empty and remember no roof.";
-        Record(person, Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
-            "I'll return to my old home for rest.", camp.PatchId, camp.Site);
-        return person with { Base = null };
+        return new Incident(tick, person.Id, Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
+            "I'll return to my old home for rest.", camp.PatchId)
+        { CampSite = camp.Site };
     }
 
     private Person ReturnToCamp(Person person, CampBase camp)

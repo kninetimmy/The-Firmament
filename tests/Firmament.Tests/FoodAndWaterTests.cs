@@ -27,6 +27,8 @@ public class FoodAndWaterTests
         var ari = before.People.Single(p => p.Name == "Ari");
         var meal = Advance(world, 1);
         var plan = Decision(meal, ari, 18);
+        Assert.Equal(new[] { "Saw", "Food or water", "Ate" },
+            meal.Events.Where(e => e.Tick == 18 && e.PersonId == ari.Id).Select(e => e.Kind));
         var choice = Assert.IsType<MealChoice>(plan.MealChoice);
         Assert.Equal(new MealChoice(43, 48, 5, 7, 5, 14, 2), choice);
         Assert.Equal(62, choice.ThirstDirect);

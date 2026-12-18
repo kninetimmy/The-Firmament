@@ -46,14 +46,14 @@ public sealed partial class World
         frontier!.HasTimber(site) && (person.WedgeAt != null || frontier.Sample(site.X, site.Y, 32) < 128) &&
         Standing(site, tick, beforeClaims: true);
 
-    private (Person Person, int? Claim)? TimberDecision(Person person, List<(int Id, int Patch)> packers)
+    private Decision? TimberDecision(Person person, List<(int Id, int Patch)> packers)
     {
         if (person.Lesson == null) return null;
         var bed = person.Base?.Site ?? Residence(person);
         if (person.TimberFrom is { } source)
-            return (BringTimber(person, bed, source), null);
+            return () => (BringTimber(person, bed, source), null);
         if (person.Base == null && person.Goal.Action == TrailMeal && !Frontier.InVale(person.At))
-            return (MakeCamp(person, timber: true), null);
+            return () => (MakeCamp(person, timber: true), null);
 
         bool searching = person.Goal.Action is SeekWood or Discover;
         if (!searching)
@@ -62,11 +62,11 @@ public sealed partial class World
             int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
             var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
             if (rules.HasSettlements && SettlementWork(person, plot, index, packers) is { } work)
-                return (work, null);
+                return work;
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
             if (rules.HasExpeditions && Adult(person, tick) && person.Provision == null &&
                 ChildOf(person.Id, tick) == null)
-                return (StartExpedition(person, packers), null);
+                return () => (StartExpedition(person, packers), null);
         }
         else if (!Frontier.InVale(person.At) && person.Base == null && person.Hunger >= Hungry / 2)
         {
@@ -75,14 +75,14 @@ public sealed partial class World
             var fruit = person.Memory.FirstOrDefault(s => s.Tick == tick && s.Portions > 1 &&
                 !Frontier.InVale(patches[s.PatchId].Site));
             if (fruit != null && Valley.ToWater(terrain, person, frontier) is { Distance: <= MaxWaterWalk })
-                return (person, fruit.PatchId);
+                return () => (person, fruit.PatchId);
         }
 
-        if (CanCut(person, person.At)) return (CutTimber(person), null);
+        if (CanCut(person, person.At)) return () => (CutTimber(person), null);
         if (person.Fatigue >= Tired) return null;
         var step = TimberStep(person);
         if (step == null) return null;
-        return (SetGoal(person with { At = step.Value }, SeekWood,
+        return () => (SetGoal(person with { At = step.Value }, SeekWood,
             $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null);
     }
 

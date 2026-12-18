@@ -33,6 +33,8 @@ public class TrustTests
         var after = reopened.Observe();
         var reason = Assert.Single(after.Events, e => e.Tick == 361 && e.Kind == "Passed up the reserve");
         Assert.Equal(dara.Id, reason.PersonId);
+        Assert.Equal(new[] { "Saw", "Passed up the reserve", "Ate" },
+            after.Events.Where(e => e.Tick == 361 && e.PersonId == dara.Id).Select(e => e.Kind));
         Assert.Contains("Cora denied my request for food at hour 320", reason.Detail);
         Assert.Equal("Ate", after.People[dara.Id].Goal.Action);
         Assert.Equal(0, after.People[dara.Id].Hunger);

@@ -22,12 +22,11 @@ public sealed partial class World
 
     // A past refusal by the keeper can cost the claimant a meal even if a
     // later election has changed the rule. They can see who is at the bed.
-    private bool AskKeeper(Person p, Camp camp)
+    private Encounter? RememberedRefusal(Person p, Camp camp)
     {
         if (camp.Reserve is not [var portion] || portion.GathererId == p.Id ||
             camp.Mandate is not { } office || people[office.KeeperId].At != camp.Site ||
-            Recall(p, office.KeeperId) is not { Refused: true } memory) return true;
-        Record(p, "Passed up the reserve", $"{Account(memory)} I'll look elsewhere.", null, camp.Site);
-        return false;
+            Recall(p, office.KeeperId) is not { Refused: true } memory) return null;
+        return memory;
     }
 }

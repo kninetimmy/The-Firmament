@@ -64,14 +64,17 @@ public sealed partial class World
 
     // Only a resident standing at the bed knows what is on the shelf.
     // The first hungry resident in decision order takes it exactly once.
-    private Person? EatAtCamp(Person p)
+    private Decision? CampMealDecision(Person p)
     {
         if (p.Base is not { } home || p.At != home.Site) return null;
         int index = camps.FindIndex(c => c.Site == home.Site);
         var camp = camps[index];
         if (camp.Store is not { } portion) return null;
-        camps[index] = camp.Use(tick) with { Store = null };
-        return EatPortion(p, camp, portion);
+        return () =>
+        {
+            camps[index] = camp.Use(tick) with { Store = null };
+            return (EatPortion(p, camp, portion), null);
+        };
     }
 
     private Person EatPortion(Person p, Camp camp, CampPortion portion)
