@@ -27,6 +27,7 @@ public sealed partial class World
         var explorers = new HashSet<int>();
         var distant = new HashSet<(int Person, int Departure)>();
         int departures = 0, discoveries = 0, meals = 0, returns = 0, settled = 0;
+        int interrupted = 0, died = 0;
 
         while (tick < years * Year)
         {
@@ -53,8 +54,11 @@ public sealed partial class World
                         case Act.Adopt:
                             if (explorers.Remove(e.PersonId)) settled++;
                             break;
-                        case Act.StoppedExploring or Act.Died or Act.Starved:
-                            explorers.Remove(e.PersonId);
+                        case Act.StoppedExploring:
+                            if (explorers.Remove(e.PersonId)) interrupted++;
+                            break;
+                        case Act.Died or Act.Starved:
+                            if (explorers.Remove(e.PersonId)) died++;
                             break;
                     }
                 }
@@ -122,6 +126,9 @@ public sealed partial class World
             var branches = camps.Where(c => c.Origin != null).ToArray();
             var parents = people.Skip(founders).Select(p => p.ParentId!.Value).ToHashSet();
             var ground = people.SelectMany(p => p.Trail ?? []).Where(c => !Frontier.InVale(c)).ToHashSet();
+            if (departures != returns + settled + interrupted + died + explorers.Count ||
+                !explorers.SetEquals(people.Where(p => p.Trek?.Exploration != null).Select(p => p.Id)))
+                throw new InvalidDataException($"Exploration census disagrees with {rules.Label()} seed {seed} at hour {tick}.");
             census.Add(new
             {
                 year = tick / Year,
@@ -132,7 +139,18 @@ public sealed partial class World
                 livingHours,
                 ground = ground.Count,
                 furthest = ground.Select(BeyondVale).DefaultIfEmpty().Max(),
-                exploration = new { departures, discoveries, distant = distant.Count, meals, returns, settled },
+                exploration = new
+                {
+                    departures,
+                    discoveries,
+                    distant = distant.Count,
+                    meals,
+                    returns,
+                    settled,
+                    interrupted,
+                    died,
+                    away = explorers.Count
+                },
                 oldAge = people.Count(p => p.Goal.Code == Act.Died),
                 parentsBornHere = parents.Count(id => id >= founders),
                 inhabited = sites.Length,
