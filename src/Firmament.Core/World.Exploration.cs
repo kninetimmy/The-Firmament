@@ -64,6 +64,7 @@ public sealed partial class World
             var from = traveler.At;
             var to = plans[traveler.Id].Person.At;
             if (from == to || !Frontier.InVale(from)) continue;
+            if (traveler.Voyage != null || plans[traveler.Id].Person.Voyage != null) continue;
             // A scout repeats one step. The endpoints of a ride omit the intermediate cell.
             if (rules.HasHusbandry && from.Distance(to, Wraps) != 1) continue;
             foreach (var before in people)
@@ -89,12 +90,12 @@ public sealed partial class World
         return $"Saw {people[lead.PersonId].Name} head {direction} from ({x}, {y}) at hour {lead.Tick}.";
     }
 
-    private Person Scout(Frontier land, Person person)
+    private Person Scout(Frontier land, Person person, bool unreachable = false)
     {
         if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0, Wraps) is { } walk)
         {
-            person = SetGoal(person, Act.FollowingLead,
-                $"{Crossing(lead)} My patches were empty. Trying that way.");
+            string reason = unreachable ? "I know no walk to the fruit I remember." : "My patches were empty.";
+            person = SetGoal(person, Act.FollowingLead, $"{Crossing(lead)} {reason} Trying that way.");
             return walk.Distance == 0
                 ? person with { At = lead.To, Lead = null }
                 : person with { At = walk.Step };
@@ -114,8 +115,9 @@ public sealed partial class World
             .OrderBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
-        person = SetGoal(person, Act.Scouting,
-            "Every familiar patch was empty. Looking for fruit beyond the ground I know.");
+        person = SetGoal(person, Act.Scouting, unreachable
+            ? "I know no walk to the fruit I remember. Looking for food on this bank."
+            : "Every familiar patch was empty. Looking for fruit beyond the ground I know.");
         return person with { At = step };
     }
 

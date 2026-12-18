@@ -103,6 +103,7 @@ internal sealed class Launch
                         "--aspirations" => RuleSet.Aspirations,
                         "--migration-pressure" => RuleSet.MigrationPressure,
                         "--parties" => RuleSet.ExpeditionParties,
+                        "--boats" => RuleSet.Boats,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

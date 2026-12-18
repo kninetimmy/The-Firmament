@@ -49,7 +49,8 @@ public enum RuleSet
     Waterways = 42,
     Aspirations = 43,
     MigrationPressure = 44,
-    ExpeditionParties = 45
+    ExpeditionParties = 45,
+    Boats = 46
 }
 
 public static class RuleSets
@@ -116,5 +117,6 @@ public static class RuleSets
         public bool HasAspirations => level >= RuleSet.Aspirations;
         public bool HasMigrationPressure => level >= RuleSet.MigrationPressure;
         public bool HasExpeditionParties => level >= RuleSet.ExpeditionParties;
+        public bool HasBoats => level >= RuleSet.Boats;
     }
 }

@@ -30,7 +30,7 @@ public sealed partial class World
 
     private void NoticeCrowding(Person p)
     {
-        if (!Adult(p, tick) || p.Dead || p.Expedition != null || p.Trip is { EndedAt: null }) return;
+        if (!Adult(p, tick) || p.Dead || p.Voyage != null || p.Expedition != null || p.Trip is { EndedAt: null }) return;
         if (p.Pressure != null)
         {
             if (tick - p.Pressure.Since >= ReconsiderDays * 24 || p.Goal.Code == Act.Adopt)

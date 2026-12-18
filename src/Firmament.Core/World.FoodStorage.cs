@@ -31,6 +31,11 @@ public sealed partial class World
         }
         patches[id] = patch with { Portions = patch.Portions - 1 };
         var updated = Remember(p, patches[id]);
+        if (p.Voyage != null)
+        {
+            people[p.Id] = PackBoat(updated, patch);
+            return;
+        }
         if (p.Expedition is { } expedition)
         {
             people[p.Id] = PackForTrail(updated, expedition, patch);

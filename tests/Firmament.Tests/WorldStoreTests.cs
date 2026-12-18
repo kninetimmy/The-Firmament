@@ -84,6 +84,7 @@ public class WorldStoreTests : IDisposable
     [InlineData(RuleSet.HarvestFirst, true, 222, 1421)]
     [InlineData(RuleSet.Tallies, true, 963, 1508)]
     [InlineData(RuleSet.ExpeditionParties, true, 1020, 1430)]
+    [InlineData(RuleSet.Boats, true, 64, 1422)]
     public void ReopenReachesTheSameFutureIncludingEveryIncident(RuleSet rules, bool regrowth, int interruption,
         int seed = 1408)
     {

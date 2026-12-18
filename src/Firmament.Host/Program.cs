@@ -138,7 +138,7 @@ static async Task Run(Launch options, ValleyClock clock)
         var state = Published();
         return Results.Ok(state.Events.Where(e => e.Code is Act.Adopt or Act.Leave ||
             World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Code) || World.IsCampFoodEvent(e.Code) ||
-            World.IsExpansionEvent(e.Code) ||
+            World.IsExpansionEvent(e.Code) || e.Code != Act.Paddled && World.IsBoatEvent(e) ||
             state.Level.HasExpeditions && World.IsExpeditionEvent(e.Code) ||
             state.Level.HasSettlements && World.IsSettlementEvent(e)));
     });

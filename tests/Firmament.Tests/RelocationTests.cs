@@ -122,7 +122,7 @@ public class RelocationTests
     }
 
     [Fact]
-    public void OlderHistoriesCannotAcquireAspirationsOrTravellers()
+    public void OlderHistoriesCannotAcquireAspirationsTravellersOrBoats()
     {
         var state = new World(1422, rules: RuleSet.FoodStorage).Observe();
         var ana = state.People[0];
@@ -131,7 +131,10 @@ public class RelocationTests
             ana with { Pursuit = new(Ambition.Explore, 0) },
             ana with { Pressure = new(ana.At, 0, 3, 0) },
             ana with { LastTrekAt = 0 },
-            ana with { Trek = new(0, ana.At, 0, null, null, 1) }
+            ana with { Trek = new(0, ana.At, 0, null, null, 1) },
+            ana with { Boat = new(ana.At, ana.At, false, 1) },
+            ana with { Voyage = new(0, [ana.At], null) },
+            ana with { Seamanship = 2 }
         })
         {
             state.People[0] = altered;

@@ -132,7 +132,9 @@ public sealed partial class World
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
-            people[id] = frontier == null ? plan.Person : Arrive(frontier, people[id], plan.Person);
+            // A paddled course never becomes a route that someone can walk.
+            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null
+                ? plan.Person : Arrive(frontier, people[id], plan.Person);
         }
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
@@ -226,6 +228,11 @@ public sealed partial class World
             .OrderBy(c => c.Walk.Distance)
             .ThenBy(c => c.Sight.PatchId)
             .ToArray();
+        // A sailor may still remember the far bank. A sighting with no
+        // walking route cannot keep a hungry person waiting on this one.
+        if (rules.HasBoats && (routes.Length == 0 ||
+            person.Goal.Code is Act.Scouting or Act.FollowingLead && routes.All(c => c.Sight.Portions == 0)))
+            return (Scout(frontier!, person, unreachable: true), null);
         if (routes.Length == 0)
             return (SetGoal(person, Act.WaitingForFruit, "The familiar patches were empty too recently to check again."), null);
 
