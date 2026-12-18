@@ -15,6 +15,63 @@ public class RoadTests
             [new(PartKind.Beam, Corner.NW, Corner.NE, id, hour), new(PartKind.Roof, Corner.NW, Corner.NE, id, hour)]);
 
     [Fact]
+    public void TeachingAStopTwicePreservesTheOriginalWitnessAndHour()
+    {
+        var world = new World(1432, rules: RuleSet.TradeStops);
+        for (int hour = 1; hour <= 172; hour++) world.Advance();
+        var state = world.Observe();
+        var road = state.People[107].Road!;
+        Assert.Equal(new TradeStop(107, 147), road.Stop);
+        var stop = road.Course[road.Stop!.Index];
+        Assert.Equal(new Cell(29706, -3309), stop);
+        Assert.Equal(107, state.People[17].Road!.TeacherId);
+        var pupil = state.People[9];
+        Assert.Equal(Act.LearnedRoad, pupil.Goal.Code);
+        Assert.Equal(17, pupil.Road!.TeacherId);
+        Assert.Equal(107, pupil.Road.MapperId);
+        Assert.Equal(road.Stop, pupil.Road.Stop);
+        Assert.Contains("hour 147", pupil.Goal.Reason);
+        Assert.DoesNotContain(stop, pupil.Trail ?? []);
+    }
+
+    [Fact]
+    public void ARecentReportCanLeadToAnEmptyHandedReturnWithoutAnOriginRecord()
+    {
+        var world = new World(1432, rules: RuleSet.TradeStops);
+        for (int hour = 1; hour <= 871; hour++) world.Advance();
+        var before = world.Observe();
+        var bela = before.People[56];
+        var road = bela.Road!;
+        Assert.Null(before.Camps!.Single(c => c.Site == bela.At).Origin);
+        Assert.Equal(new TradeStop(99, 407), road.Stop);
+
+        // Change only the sighting date. A map alone no longer prompts a visit.
+        var old = World.Restore(before);
+        Field<Person[]>(old, "people")[56] = bela with
+        {
+            Road = road with { Stop = road.Stop! with { SeenAt = 872 - Frontier.HoursPerYear } }
+        };
+        old.Advance();
+        Assert.Null(old.Observe().People[56].Trek?.Caravan?.Trade);
+
+        world.Advance();
+        var packed = world.Observe().People[56];
+        Assert.Equal(Act.PackedCaravan, packed.Goal.Code);
+        Assert.Contains("hour 407", packed.Goal.Reason);
+        Assert.Equal(101, packed.Trek!.Caravan!.Trade!.Index);
+        for (int hour = 873; hour <= 886; hour++) world.Advance();
+        var visit = world.Observe().People[56];
+        Assert.Equal(road.Course[99], visit.At);
+        Assert.Equal(Act.MissedTrade, visit.Goal.Code);
+        Assert.True(visit.Trek!.Caravan!.Trade!.Returning);
+        for (int hour = 887; hour <= 891; hour++) world.Advance();
+        var back = world.Observe().People[56];
+        Assert.Equal(bela.At, back.At);
+        Assert.Equal(Act.ReturnedFromTrade, back.Goal.Code);
+        Assert.Null(back.TimberFrom);
+    }
+
+    [Fact]
     public void ASettlerPacksSurplusFruitAndWalksTheMappedRoadBothWaysForAPole()
     {
         var world = new World(1421, rules: RuleSet.TradeRoutes);

@@ -113,12 +113,13 @@ export function lifeStory(world: World, person: Person, living: boolean) {
   if (living && trek?.caravan) {
     const { stores, drinks, course, trade, coastAt, orchard, seekingBed } = trek.caravan;
     const links = [atHour("Departure", trek.since, trek.leaderId)];
-    const origin = trade?.returning && road ? road.course[0] : trek.from;
+    const stop = road?.stop?.index ?? 0;
+    const origin = trade?.returning && road ? road.course[stop] : trek.from;
     const details = [`From ${coordinates(origin)}`];
     let heading = "Overland caravan";
     if (trade && road) {
       heading = trade.returning ? "Returning from trade" : "Trading caravan";
-      const end = trade.returning ? road.course.length - 1 : 0;
+      const end = trade.returning ? road.course.length - 1 : stop;
       details.push(
         `To ${coordinates(road.course[end])}`,
         `${count(Math.abs(trade.index - end), "step")} left`,
@@ -181,10 +182,14 @@ export function lifeStory(world: World, person: Person, living: boolean) {
     });
   }
   if (road) {
-    const { course, mapperId, mappedAt, teacherId, learnedAt } = road;
+    const { course, mapperId, mappedAt, teacherId, learnedAt, stop } = road;
     const links = [atHour(`Mapped by ${world.people[mapperId].name}`, mappedAt, mapperId)];
     if (teacherId != null && learnedAt != null)
       links.push(atHour(`Taught by ${world.people[teacherId].name}`, learnedAt, teacherId));
+    if (stop)
+      links.push(
+        atHour(`Resident seen at ${coordinates(course[stop.index])}`, stop.seenAt, mapperId),
+      );
     stories.push({
       heading: "Remembered road",
       tone: "trail",

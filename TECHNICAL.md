@@ -735,6 +735,18 @@ foreach ($seed in 1667, 1432, 1551) {
 
 The continental census still measures `reach` and `edge` relative to inland Alder Vale. A distant starting coast contributes to both distances before anyone has travelled far.
 
+### A resident on the road
+
+`--trade-stops` (`frontier-60`) keeps the coastal start. When leaving a roofed, active camp, a traveller can mark the last place on the road where they saw another adult resident at home. A lesson carries the mapper’s original sighting hour. The recipient learns the route without learning the present supply of food, water or timber.
+
+For one year (672 hours) from the sighting, an eligible buyer can try the marked stop. Through `frontier-59`, buyers used the settlement’s recorded origin and walked to the far end. The new rule follows the mapped steps only as far as the sighting. The buyer still needs surplus food, a willing seller and a spare pole. A refusal or a missed visit starts the return trip.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --trade-stops --seed 1432 --watch-from 872 --port 51982
+```
+
+[Follow Bela Cove](http://127.0.0.1:51982/?person=56). **Trading caravan** shows two steps left. **Remembered road** links to the sighting at hour 407. Resume to see how long a two-step errand takes when there is fruit to dry along the way.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
