@@ -88,7 +88,7 @@ public sealed partial class World
 
     private bool UnderCover(Person p) =>
         p.At == Residence(p) && shelters![p.PlotId].Covered ||
-        p.Base?.Site == p.At && camps.Single(c => c.Site == p.At).Shelter!.Covered;
+        p.Base?.Site == p.At && RequiredCamp(p.At).Shelter!.Covered;
 
     private Decision? ShelterFromWeather(Person p)
     {

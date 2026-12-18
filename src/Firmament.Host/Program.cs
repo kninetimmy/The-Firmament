@@ -30,15 +30,18 @@ try
         store?.Initialize(world.Observe(), mode);
     }
 
-    if (options.Ticks is int count)
+    if ((options.Ticks ?? options.WatchFrom) is int count)
     {
         for (int i = 0; i < count; i++)
         {
             world.Advance();
             store?.Save(world.Observe());
         }
-        Console.WriteLine(JsonSerializer.Serialize(world.Observe(), JsonSerializerOptions.Web));
-        return 0;
+        if (options.Ticks != null)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(world.Observe(), JsonSerializerOptions.Web));
+            return 0;
+        }
     }
 
     await Run(options, new ValleyClock(world, store, mode));

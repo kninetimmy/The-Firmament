@@ -42,17 +42,23 @@ public sealed partial class World
     public static bool IsBoatEvent(Incident e) => e.Code is Act.BuiltBoat or Act.LaunchedBoat or Act.Paddled or
         Act.TurnedBoat or Act.LandedBoat or Act.Fished or Act.LearnedSailing or Act.BoatLost or
         Act.WentAshore or Act.LoadedBoat or Act.Reboarded or Act.DeliveredCargo or Act.LostCargo ||
+        e.Code is >= Act.PlannedCrossing and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail ||
         e.Code == Act.TriedSkill && e.Tree != null ||
         e.Code is Act.TriedSkill or Act.Drank or Act.SawWater && e.RiverStep != null;
 
     private Decision? BoatDecision(Person p)
     {
-        if (!rules.HasBoats || !Adult(p, tick) || ChildOf(p.Id, tick) != null ||
+        if (!rules.HasBoats || p.Crossing != null || !Adult(p, tick) || ChildOf(p.Id, tick) != null ||
             p.Trek != null || p.TimberFrom != null || p.Fatigue >= Tired ||
             p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane ||
             Frontier.Water(frontier!.Terrain(p.At))) return null;
 
-        if (p.Boat is { } boat)
+        // An inland hull cannot be carried along a caravan route. At an
+        // established salt-water stop, learn to paddle using local materials.
+        bool train = rules.HasSeafaring && p.Seamanship < 2 && p.Base?.Site == p.At &&
+            (p.Boat == null || p.Boat.Launch.Distance(p.At, Wraps) > 2) && LaunchWater(p.At) != null &&
+            frontier.Neighbors(p.At).Any(c => frontier.Terrain(c) == 'o');
+        if (!train && p.Boat is { } boat)
         {
             if (boat.LastLaunch is int last && tick - last < BoatBreakHours) return null;
             if (p.At != boat.Launch)
@@ -66,12 +72,12 @@ public sealed partial class World
             if (boat.WorkLeft > 0) return () => (ShapeBoat(p, boat), null);
             if (p.Hunger > 23 || p.Fatigue > 15) return null;
             var opening = BoatOpening(p, boat);
-            if (opening == null || p.Thirst > (FreshAtLaunch(p.At) == null ? 14 : 38)) return null;
+            if (opening == null || p.Thirst > (LaunchWater(p.At) == null ? 14 : 38)) return null;
             return () => (LaunchBoat(p, boat, opening.Value), null);
         }
 
-        if (p.Pursuit?.Aim is not (Ambition.Explore or Ambition.Build) ||
-            p.Goal.Code is not (Act.Drank or Act.Ate or Act.AteStored or Act.Hunted or Act.CampMeal) ||
+        if (!train && (p.Pursuit?.Aim is not (Ambition.Explore or Ambition.Build) ||
+            p.Goal.Code is not (Act.Drank or Act.Ate or Act.AteStored or Act.Hunted or Act.CampMeal)) ||
             p.Hunger > 26 || p.Fatigue > 18 ||
             !frontier.Neighbors(p.At).Any(c => PaddleWater(frontier.Terrain(c), p.Seamanship)))
             return null;
@@ -91,6 +97,9 @@ public sealed partial class World
     private Cell? FreshAtLaunch(Cell launch) => frontier!.Shore(launch) is { } water && Frontier.Fresh(water.Code)
         ? water.Site : null;
 
+    private Cell? LaunchWater(Cell launch) =>
+        FreshAtLaunch(launch) ?? (rules.HasSeafaring && WellAt(launch) ? launch : null);
+
     private Dictionary<Cell, int> BoatMaterials => boatMaterialsTaken ??= LastBoatTake(Act.TriedSkill);
     private Dictionary<Cell, int> Fish => fishTaken ??= LastBoatTake(Act.Fished);
 
@@ -98,7 +107,8 @@ public sealed partial class World
     {
         var stock = new Dictionary<Cell, int>();
         foreach (var e in events)
-            if (e.Code == act && e.RiverStep is Cell site) stock[site] = e.Tick;
+            if ((e.Code == act || act == Act.TriedSkill && e.Code == Act.FittedCasks) &&
+                e.RiverStep is Cell site) stock[site] = e.Tick;
         return stock;
     }
 
@@ -109,6 +119,8 @@ public sealed partial class World
     {
         if (timber && !TryFell(material, tick, p.Id)) return p;
         if (!timber) BoatMaterials[material] = tick;
+        if (p.Boat is { } old)
+            Record(p, Act.BoatLost, $"Left my old boat at {BoatPoint(old.Launch)}. I need a hull here.", null);
         string work = timber ? "Felled a stem with my wedge" :
             FreshAtLaunch(p.At) == null ? "Collected and tied together stranded driftwood" :
             "Cut and bundled a stand of bank reeds";
@@ -140,7 +152,7 @@ public sealed partial class World
 
     private Person LaunchBoat(Person p, ShoreBoat boat, Cell first)
     {
-        Cell? fresh = FreshAtLaunch(p.At);
+        Cell? fresh = LaunchWater(p.At);
         var voyage = new BoatVoyage(tick, [first], fresh);
         string water = fresh is Cell source
             ? $"Filled a skin from fresh water at {BoatPoint(source)}."
@@ -182,7 +194,9 @@ public sealed partial class World
                 trip.Course[index - 1], returning: true), null);
 
         int distance = trip.Course.Length;
-        int range = FreshAtLaunch(boat.Launch) != null ? 4 + p.Seamanship * 2 : 4;
+        bool supplied = FreshAtLaunch(boat.Launch) != null ||
+            rules.HasSeafaring && !p.KnownWells.IsDefault && p.KnownWells.Contains(boat.Launch);
+        int range = supplied ? 4 + p.Seamanship * 2 : 4;
         int hoursWithAnotherStep = distance + 3; // Stroke, turn or fish, and retrace the full route.
         if (p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane)
             return (TurnBoat(p, trip, $"Saw {p.LocalWeather} over this water. Heading back."), null);

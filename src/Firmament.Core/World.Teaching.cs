@@ -4,7 +4,7 @@ public sealed partial class World
 {
     private bool HasSpareHour(Person p) =>
         !p.Dead && p.Trip is not { EndedAt: null } && p.Expedition == null && p.Trek == null &&
-        p.Voyage == null && !HasAnimalShare(p) &&
+        p.Voyage == null && p.Crossing == null && !HasAnimalShare(p) &&
         p.Goal.Code is not (Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.SavedShare or
             Act.StoredShare or Act.CampShare or Act.Offer or Act.WaitForShare) &&
         !(p.Goal.Code == Act.TakeIn && p.Goal.Since == tick) &&
@@ -34,7 +34,7 @@ public sealed partial class World
 
     private bool BuiltRoof(Person teacher, Cell site, int hour)
     {
-        var plot = site == Residence(teacher) ? shelters![teacher.PlotId] : camps.Find(c => c.Site == site)?.Shelter;
+        var plot = site == Residence(teacher) ? shelters![teacher.PlotId] : FindCamp(site)?.Shelter;
         return plot?.Parts.Any(p => p.Kind == PartKind.Roof && p.BuilderId == teacher.Id && p.Tick < hour) == true;
     }
 

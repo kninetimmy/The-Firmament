@@ -63,7 +63,7 @@ public sealed partial class World
 
         if (p.Base?.Site == p.At)
         {
-            int index = camps.FindIndex(c => c.Site == p.At);
+            int index = CampIndex(p.At);
             var camp = camps[index];
             if (!camp.IsRuin(tick) && !campWork.ContainsKey(index))
             {
@@ -116,7 +116,7 @@ public sealed partial class World
         if (!FreeWithAnimals(p)) return null;
         if (p.Base?.Site == p.At)
         {
-            int index = camps.FindIndex(c => c.Site == p.At);
+            int index = CampIndex(p.At);
             var camp = camps[index];
             if (!camp.IsRuin(tick) && !campWork.ContainsKey(index) && camp.Herd is { } herd &&
                 tick - herd.FedAt < HerdFeedHours &&

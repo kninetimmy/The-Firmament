@@ -9,7 +9,7 @@ public sealed partial class World
     private int LocalWorkCamp(Person p)
     {
         if (p.Base?.Site != p.At || !Adult(p, tick)) return -1;
-        int index = camps.FindIndex(c => c.Site == p.At);
+        int index = CampIndex(p.At);
         if (index < 0 || campWork.ContainsKey(index)) return -1;
         var camp = camps[index];
         return camp.Shelter?.Covered == true && !camp.IsRuin(tick) ? index : -1;

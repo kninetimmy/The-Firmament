@@ -23,7 +23,7 @@ public sealed partial class World
             p.Fatigue >= Tired || p.Goal.Code is Act.Sleep or Act.SleepUnderRoof || !Adult(p, tick) ||
             !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
             packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
-        var camp = camps.Single(c => c.Site == home.Site);
+        var camp = RequiredCamp(home.Site);
         return camp.Shelter!.Covered && (rules.HasReserves
             ? (camp.Reserve?.Length ?? 0) < ReserveCapacity : camp.Store == null);
     }
@@ -37,7 +37,7 @@ public sealed partial class World
 
     private Person StockCamp(Person p, CampBase home)
     {
-        int index = camps.FindIndex(c => c.Site == home.Site);
+        int index = CampIndex(home.Site);
         var camp = camps[index];
         var food = new Provision(home.PatchId, tick, tick);
         var portion = new CampPortion(p.Id, food);
@@ -62,7 +62,7 @@ public sealed partial class World
     private Decision? CampMealDecision(Person p)
     {
         if (p.Base is not { } home || p.At != home.Site) return null;
-        int index = camps.FindIndex(c => c.Site == home.Site);
+        int index = CampIndex(home.Site);
         var camp = camps[index];
         if (camp.Store is not { } portion) return null;
         return () =>

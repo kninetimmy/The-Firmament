@@ -333,7 +333,9 @@ async function read(): Promise<Frame> {
 async function start() {
   let live = await read();
   let past: Frame | undefined;
-  let selected = live.world.newAges?.at(-1)?.firstId ?? 0;
+  const requested = new URLSearchParams(location.search).get("person");
+  const subject = live.world.people.find((p) => String(p.id) === requested);
+  let selected = subject?.id ?? live.world.newAges?.at(-1)?.firstId ?? 0;
   const begin = element("begin-age") as HTMLButtonElement;
   const clock = element("clock") as HTMLButtonElement;
   const speed = element("speed") as HTMLSelectElement;
@@ -357,7 +359,8 @@ async function start() {
     journal.settlements((past ?? live).world, camp),
   );
 
-  if (selected) locate(live.world.people[selected].home);
+  if (subject) follow(true);
+  else if (selected) locate(live.world.people[selected].home);
 
   function render() {
     const next = past ?? live;

@@ -26,12 +26,14 @@ public sealed partial class World
                     ? inherited with { TeacherId = teacher.Id, LearnedAt = tick, Site = camp.Site }
                     : null;
             if (custom == null) continue;
-            string rule = custom.ShareLast ? "share the last portion" : "let the contributor claim the last portion first";
-            string origin = $"At ({custom.Origin.X}, {custom.Origin.Y}) the vote at hour {custom.VoteAt} was to {rule}.";
+            string origin = CustomVote(custom);
             people[teacher.Id] = SetGoal(teacher, Act.TaughtCustom,
                 $"Spent an hour explaining our custom to {child.Name}. {origin}", campSite: camp.Site);
             people[child.Id] = SetGoal(child with { Custom = custom }, Act.LearnedCustom,
                 $"Spent an hour with {teacher.Name}. {origin}", campSite: camp.Site);
+            if (rules.HasHomelands && custom.Origin.Distance(camp.Site, Wraps) >= HomelandDistance)
+                Record(teacher, Act.TaughtHeritage, $"I passed on the old rule to {child.Name} " +
+                    $"under the roof at ({camp.Site.X}, {camp.Site.Y}). {origin}", null, camp.Site);
         }
     }
 }

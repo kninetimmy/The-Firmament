@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
-import { boat } from "./boat";
+import { atSea, boat, crewAtSea, ship } from "./boat";
 import { countryside } from "./countryside";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
@@ -9,6 +9,7 @@ import { openGroups } from "./groups";
 import {
   alive,
   type Camp,
+  campLabel,
   type Cell,
   dependent,
   element,
@@ -29,6 +30,23 @@ function sprite(canvas: HTMLCanvasElement) {
 
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
+
+export function travelCourse(person: Person) {
+  const trip = person.trek?.caravan;
+  return trip && !trip.trade && trip.course.length > 1 ? trip.course : person.road?.course;
+}
+
+// Wrap steps, not vertices. Project the whole line from its first cell when panning.
+export function routePoints(course: Cell[], planet: boolean) {
+  const points = [0, 0];
+  let x = 0;
+  for (let i = 1; i < course.length; i++) {
+    const dx = (course[i].x - course[i - 1].x) * tile;
+    x += planet ? longitude(dx) : dx;
+    points.push(x, (course[i].y - course[0].y) * tile);
+  }
+  return points;
+}
 
 export async function openMap(
   initial: Frame,
@@ -81,6 +99,27 @@ export async function openMap(
     focus = { x: center(at.x), y: center(at.y) };
     zoom = level() === "world" ? 0.2 : fit;
   });
+  const route = scene.addChild(new Graphics());
+  let course: Cell[] | undefined;
+  function showRoute(next: Cell[] | undefined) {
+    if (next === course) return;
+    if (
+      next &&
+      course?.length === next.length &&
+      course.every((cell, i) => cell.x === next[i].x && cell.y === next[i].y)
+    )
+      return;
+    course = next;
+    route.clear();
+    if (!course || course.length < 2) return;
+    const points = routePoints(course, planet);
+    route
+      .poly(points, false)
+      .stroke({ color: 0x65472d, alpha: 0.7, width: 4, join: "round" })
+      .poly(points, false)
+      .stroke({ color: 0xffdf91, alpha: 0.95, pixelLine: true });
+  }
+
   const ring = scene
     .addChild(new Graphics())
     .ellipse(0, 0, 15, 7)
@@ -108,9 +147,11 @@ export async function openMap(
   }
 
   const records: ReturnType<typeof addCamp>[] = [];
-  function addCamp({ site, founded, builderId }: Camp) {
-    const shapes = [false, true].map((ruins) => {
-      const stones = sites.addChild(sprite(stoneRing(ruins)));
+  let rings: HTMLCanvasElement[] | undefined;
+  function addCamp({ site }: Camp) {
+    rings ??= [stoneRing(false), stoneRing(true)];
+    const shapes = rings.map((ring) => {
+      const stones = sites.addChild(sprite(ring));
       stones.anchor.set(0.5);
       stones.position.set(center(site.x), center(site.y));
       return stones;
@@ -120,11 +161,10 @@ export async function openMap(
     button.onclick = () => locate(site);
     const heading = document.createElement("strong");
     const origin = document.createElement("span");
-    origin.textContent = `First cleared by ${frame.world.people[builderId].name} at H${founded}`;
     const history = document.createElement("span");
     button.append(heading, origin, history);
     element("camp-list").append(button);
-    return { shapes, heading, history, button, stages: new Map<number, Sprite>() };
+    return { shapes, heading, origin, history, button, stages: new Map<number, Sprite>() };
   }
 
   const groves = scene.addChild(new Container());
@@ -214,6 +254,7 @@ export async function openMap(
       from: p.at,
       ember: undefined as Sprite | undefined,
       boat: undefined as ReturnType<typeof boat> | undefined,
+      ship: undefined as ReturnType<typeof ship> | undefined,
     };
   }
   const walkers = initial.world.people.map(addWalker);
@@ -261,6 +302,7 @@ export async function openMap(
         const prior = frame.world.people[p.id];
         person.from =
           next.world.tick === frame.world.tick + 1 &&
+          !(prior?.crossing && atSea(prior) && !atSea(p)) &&
           !(prior?.voyage && !p.voyage) &&
           prior?.voyage?.ashore == null &&
           p.voyage?.ashore == null
@@ -275,6 +317,7 @@ export async function openMap(
     }
     if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
     frame = next;
+    showRoute(travelCourse(frame.world.people[selected]));
     outdoors.update(frame.world, selected);
     homes = doorways(frame.world);
     const fires = hearths(frame.world);
@@ -323,11 +366,21 @@ export async function openMap(
       for (const sprite of record.stages.values()) sprite.visible = false;
     }
     frame.world.camps?.forEach((camp, i) => {
-      const { site, lastUsed, uses, decayHours } = camp;
+      const { site, lastUsed, uses, decayHours, well, builderId, founded } = camp;
       records[i] ??= addCamp(camp);
-      const { shapes, heading, history, button, stages } = records[i];
-      if (camp.shelter) drawStage(camp.shelter, stages);
+      const { shapes, heading, origin, history, button, stages } = records[i];
       button.hidden = false;
+      if (well && uses === 0) {
+        for (const shape of shapes) shape.visible = false;
+        for (const shape of stages.values()) shape.visible = false;
+        button.classList.remove("ruin");
+        heading.textContent = `${campLabel(camp, tick)} (${site.x}, ${site.y}) · Locate`;
+        origin.textContent = `Dug by ${frame.world.people[well.diggerId].name} at H${well.dugAt}`;
+        history.textContent = "Fresh water";
+        return;
+      }
+      if (camp.shelter) drawStage(camp.shelter, stages);
+      origin.textContent = `First cleared by ${frame.world.people[builderId].name} at H${founded}`;
       const ruins = frame.world.tick - lastUsed >= decayHours;
       shapes[0].visible = !ruins;
       shapes[1].visible = ruins;
@@ -358,8 +411,14 @@ export async function openMap(
       const { tag, body } = walker;
       const p = frame.world.people[i];
       const living = !!p && alive(p);
-      const afloat = living && !!p.voyage && p.voyage.ashore == null;
+      const crew = living ? crewAtSea(p, frame.world.people) : undefined;
+      const afloat = living && (!!crew || (!!p.voyage && p.voyage.ashore == null));
       body.visible = living && !afloat;
+      if (crew?.captainId === i && !walker.ship) {
+        walker.ship = ship(planet);
+        people.addChild(walker.ship.body);
+      }
+      walker.ship?.update(p, crew, selected);
       if (living && p.voyage && walker.boat?.timber !== (p.boat?.timber ?? false)) {
         walker.boat?.body.destroy({ children: true });
         walker.boat = boat(p.boat?.timber ?? false);
@@ -384,7 +443,7 @@ export async function openMap(
       tag.children[0].setAttribute("data-action", p.goal.action);
       tag.setAttribute(
         "aria-label",
-        `${p.name} · ${afloat ? "Aboard a boat · " : ""}${p.goal.action}`,
+        `${p.name} · ${crew ? "Aboard a ship · " : afloat ? "Aboard a boat · " : ""}${p.goal.action}`,
       );
       tag.setAttribute("aria-pressed", String(i === selected));
       body.zIndex = i === selected ? 1 : 0;
@@ -542,7 +601,7 @@ export async function openMap(
     const { from } = walkers[id];
     const p = frame.world.people[id];
     const { at } = p;
-    if (p.voyage) {
+    if (p.voyage || atSea(p)) {
       return {
         x: center(from.x + progress * (at.x - from.x)),
         y: center(from.y + progress * (at.y - from.y)),
@@ -609,6 +668,8 @@ export async function openMap(
     }
     ring.visible = !wide && alive(frame.world.people[selected]);
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
+    route.visible = current !== "world" && !!course && course.length > 1;
+    if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
     outdoors.position(wide, near);
     if (wide) {
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
@@ -648,9 +709,19 @@ export async function openMap(
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
-      const { body, pose, tag, from, ember, boat } = walkers[p.id];
+      const { body, pose, tag, from, ember, boat, ship } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
+      if (atSea(p)) {
+        if (ship?.body.visible) {
+          ship.body.position.set(x, y);
+          ship.body.scale.set(Math.max(1.2, 22 / (30 * s)));
+        }
+        if (selected === p.id) ring.position.set(x, y + 1);
+        tag.style.setProperty("--body", `${Math.max(22, 30 * s)}px`);
+        place(tag, x, y - Math.max(11 / s, 15));
+        continue;
+      }
       if (p.voyage && boat) {
         const mooring = p.voyage.ashore != null ? p.voyage.course.at(-1) : undefined;
         if (mooring) boat.body.position.set(near(center(mooring.x)), center(mooring.y));

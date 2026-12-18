@@ -6,6 +6,7 @@ internal sealed class Launch
 {
     public int? Seed { get; private set; }
     public int? Ticks { get; private set; }
+    public int? WatchFrom { get; private set; }
     public int Port { get; private set; } = 5080;
     public bool Paused { get; private set; }
     public bool Regrowth { get; private set; } = true;
@@ -44,6 +45,12 @@ internal sealed class Launch
                     break;
                 case "--boot":
                     options.Boot = true;
+                    break;
+                case "--watch-from" when options.WatchFrom == null && i + 1 < args.Length &&
+                    int.TryParse(args[i + 1], out int hour) && hour >= 0:
+                    options.WatchFrom = hour;
+                    options.Paused = true;
+                    i++;
                     break;
                 case "--new" or "--open" when i + 1 < args.Length && options.Name is null:
                     options.Create = args[i] == "--new";
@@ -110,13 +117,21 @@ internal sealed class Launch
                         "--homesteads" => RuleSet.Homesteads,
                         "--branches" => RuleSet.Branches,
                         "--curiosity" => RuleSet.Curiosity,
+                        "--outposts" => RuleSet.Outposts,
+                        "--caravans" => RuleSet.Caravans,
+                        "--trade-routes" => RuleSet.TradeRoutes,
+                        "--seafaring" => RuleSet.Seafaring,
+                        "--homelands" => RuleSet.Homelands,
+                        "--ocean-passages" => RuleSet.OceanPassages,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
-                            "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                            "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
         }
         bool opening = options.Name != null && !options.Create;
+        if (options.WatchFrom != null && (options.Name != null || options.Ticks != null))
+            throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
         if (options.UpgradeCopy is { } destination)
         {

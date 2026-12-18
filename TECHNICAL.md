@@ -29,7 +29,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
-node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs tests/observer-life.test.mjs
+node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs tests/observer-life.test.mjs tests/observer-expansion.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -671,6 +671,44 @@ foreach ($rules in 'frontier-51', 'frontier-52') {
 `ground` counts distinct cells outside the valley in everyone's recorded trails, including those of people who died. `furthest` is the greatest grid distance of those cells from the valley. `edge` measures currently inhabited camps. For the share of time spent hungry, divide `hungryHours` by `livingHours` across all people, including children. `hunger` still counts deaths from hunger.
 
 Under `exploration`, `departures` counts successful starts of solo curiosity trips. `discoveries` counts trips adding at least one new cell to the traveller's trail. `distant` counts trips reaching at least 24 grid steps from their bed. `meals` counts successful fruit claims along the way, in either direction. Each departure has one outcome at the census: `returns`, `settled`, `interrupted`, `died` or still `away`. [See the fifty-year comparison](ROADMAP.md#the-walk-mara-took).
+
+### From the valley to the sea
+
+After [building the observer and host](#run-alder-vale), join Lio and Rae on the water:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --ocean-passages --seed 1430 --watch-from 15750 --port 51991
+```
+
+Open <http://127.0.0.1:51991/?person=11>. **Planned crossing** revisits H15614. Return to the paused hour, choose **Historical** and resume. At H15978 the crew steps onto land. Look for `(2157, 7)` in **Settlements** after H15981. To open directly on the first harvest and vote, use `--watch-from 16010`.
+
+`--watch-from H` plays every hour of a temporary world from its seed before starting the paused observer. The history is available while the host runs. Closing the host discards this run. The option cannot be combined with `--new`, `--open` or `--ticks`. For a lasting world use `--new` and [save and resume](#save-and-resume). A `?person=ID` link selects and follows an existing person on this device. The link has no effect on the clock or anyone's decisions.
+
+The six selectors are cumulative. Saved worlds keep the rules they started under.
+
+| Selector | What changes |
+|---|---|
+| `--outposts` · 53 | A builder looking for a home can spend an hour digging near food when fresh water is too far away. A dry hole costs the same work. People remember wells they see. A standalone well has no residents and can outlast the bed beside it. |
+| `--caravans` · 54 | People can dry a spare portion for fourteen days from harvest and carry three portions and three drinks. A trained horse raises each limit to five and lets a caregiver bring a dependent. A traveller can plant a portion at a wet stop, wait 24 hours for the first two portions, then compete to harvest them. Without regrowth there is no orchard. |
+| `--trade-routes` · 55 | A traveller who adopts a bed records the steps walked. A pupil can learn that route without seeing its food or water. A resident can carry dried food back to a staffed source camp to barter for a spare pole. The seller can refuse. A return journey follows the same steps home. |
+| `--seafaring` · 56 | An experienced navigator can recruit a second adult at a crowded salt shore. Two adults relying on one shared bed and a single patch are one reason to leave. The crew needs fresh water, a hull or local materials, two meals and planting seed. Other meal claims come first. A failed crossing can cost the supplies and send both people back. |
+| `--homelands` · 57 | A departing resident can learn a local rule from a keeper's tally. People can bring it to a different camp, vote against the local majority and teach their children. A disputed claim during a witnessed shortage can make the keeper look for room elsewhere. |
+| `--ocean-passages` · 58 | A navigator with three successful practice voyages, a crew with building knowledge and a second supply of driftwood can fit a larger rig. Filling the casks takes twelve more hours. Each sailor has 96 drinks. The crew can share a fish, shelter through storms, lose the sail in a hurricane and keep dry planting seed for two years. |
+
+**Land routes.** The first bearing comes from a remembered journey or a personal choice. Each step considers adjacent land and the traveller's own trail. A caravan generally looks for a bed at least 100 grid steps from departure, 150 with a horse. A salt shore can end the search sooner. They can run short of food or water, or give up after three weeks. A child moving with a caregiver can have a new plot reserved beside the bed. The original home still determines family days and lifespan.
+
+**Sea routes.** Ships hold a straight bearing. A larger rig can cross four water cells in an hour, checking each in order. A damaged hull can cover two. The crew keeps water for the return, takes no salt water aboard for drinking and checks the far shore for a source, food or a viable planting, and two free plots. A successful landing starts new walking trails. The sea never becomes a walking route. The old [solo boats](#families-on-the-move) still fish and carry cargo.
+
+**Repeat the study.** Build `tests/TimberStudy` in Release as for [growth across generations](#growth-across-generations). Choose one seed, rules `frontier-52` or later and a duration from 1 to 500 years. The runner simulates 672 hours per year in memory, with regrowth and no interventions. It never starts a new age. Only this disposable census releases each hour's journal entries after counting them. It keeps the first witnesses and resource records. The regular host retains the full journal for replay. Growing populations still take longer to simulate.
+
+```powershell
+foreach ($rules in 'frontier-52', 'frontier-58') {
+    dotnet run --project tests/TimberStudy -c Release --no-build -- --continent $rules --seed 1430 --years 50 |
+        ConvertFrom-Json | ConvertTo-Json -Depth 8
+}
+```
+
+`reach` is the greatest grid distance beyond the valley at which someone stood on land. `edge` uses occupied camps at the census. `coastalCamps` counts those beside salt water. `voyages` and `landings` count crews once, including failed attempts to settle. `ports` counts sites founded across the sea, `inhabitedPorts` counts those still occupied and `portBirths` counts births there. `first` gives the earliest witness to each recorded action. The [roadmap](ROADMAP.md#two-votes-across-the-sea) compares the outcomes.
 
 ### The last portion and the vote
 

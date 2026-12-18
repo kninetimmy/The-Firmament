@@ -62,6 +62,12 @@ public class RuleSetTests
     [InlineData(RuleSet.Homesteads, "frontier-50", "--homesteads")]
     [InlineData(RuleSet.Branches, "frontier-51", "--branches")]
     [InlineData(RuleSet.Curiosity, "frontier-52", "--curiosity")]
+    [InlineData(RuleSet.Outposts, "frontier-53", "--outposts")]
+    [InlineData(RuleSet.Caravans, "frontier-54", "--caravans")]
+    [InlineData(RuleSet.TradeRoutes, "frontier-55", "--trade-routes")]
+    [InlineData(RuleSet.Seafaring, "frontier-56", "--seafaring")]
+    [InlineData(RuleSet.Homelands, "frontier-57", "--homelands")]
+    [InlineData(RuleSet.OceanPassages, "frontier-58", "--ocean-passages")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -128,6 +134,25 @@ public class RuleSetTests
         Assert.Equal(version >= 50, level.HasHomesteads);
         Assert.Equal(version >= 51, level.HasBranches);
         Assert.Equal(version >= 52, level.HasCuriosity);
+        Assert.Equal(version >= 53, level.HasOutposts);
+        Assert.Equal(version >= 54, level.HasCaravans);
+        Assert.Equal(version >= 55, level.HasTradeRoutes);
+        Assert.Equal(version >= 56, level.HasSeafaring);
+        Assert.Equal(version >= 57, level.HasHomelands);
+        Assert.Equal(version >= 58, level.HasOceanPassages);
+    }
+
+    [Fact]
+    public void WatchingFromAnHourIsPausedAndCannotWriteOrRewindASave()
+    {
+        var preview = Launch.Parse(["--ocean-passages", "--seed", "1430", "--watch-from", "15981"]);
+        Assert.Equal(15981, preview.WatchFrom);
+        Assert.True(preview.Paused);
+        Assert.Null(preview.Ticks);
+        Assert.Null(preview.Name);
+        foreach (string option in new[] { "--new", "--open", "--ticks", "--watch-from" })
+            Assert.Throws<ArgumentException>(() => Launch.Parse(["--watch-from", "1", option, "2"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--watch-from", "-1"]));
     }
 
     [Fact]
@@ -146,7 +171,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-53")]
+    [InlineData("frontier-59")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -190,7 +215,9 @@ public class RuleSetTests
     [InlineData(RuleSet.Generations, 2952, 151, false, "1430", "Sol", "Zev")]
     [InlineData(RuleSet.Homesteads, 2952, 151, false, "1430", "Sol", "Zev")]
     [InlineData(RuleSet.Branches, 2952, 151, false, "1430", "Sol", "Zev")]
-    [InlineData(null, 3219, 2905, false, "1422", "Tess", "Mara")]
+    [InlineData(RuleSet.Curiosity, 3219, 2905, false, "1422", "Tess", "Mara")]
+    [InlineData(RuleSet.Seafaring, 3219, 2877, false, "1422", "Tess", "Mara")]
+    [InlineData(null, 3219, 2877, false, "1422", "Tess", "Mara")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {

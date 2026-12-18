@@ -15,6 +15,9 @@ public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Pr
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Exploration? Exploration { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Caravan? Caravan { get; init; }
 }
 
 public partial record Person
@@ -36,13 +39,15 @@ public sealed partial class World
 
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
-            Act.FilledSkin or Act.CheckSupplies or >= Act.WentExploring and <= Act.StoppedExploring;
+            Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
+            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
     private void NoticeCrowding(Person p)
     {
-        if (!Adult(p, tick) || p.Dead || p.Voyage != null || p.Expedition != null || p.Trip is { EndedAt: null }) return;
+        if (!Adult(p, tick) || p.Dead || p.Voyage != null || p.Crossing != null ||
+            p.Expedition != null || p.Trip is { EndedAt: null }) return;
         if (p.Pressure != null)
         {
             if (tick - p.Pressure.Since >= ReconsiderDays * 24 || p.Goal.Code == Act.Adopt)
@@ -65,7 +70,7 @@ public sealed partial class World
         if (nearby < (lost ? 1 : 2)) return;
         int portions = 0;
         foreach (int id in VisiblePatches(p.At, stackalloc int[5])) portions += patches[id].Portions;
-        if (p.Base?.Site == p.At) portions += camps.Single(c => c.Site == p.At).Reserve?.Length ?? 0;
+        if (p.Base?.Site == p.At) portions += RequiredCamp(p.At).Reserve?.Length ?? 0;
         if (!lost && portions > nearby) return;
 
         people[p.Id] = p with { Pressure = new(p.At, tick, nearby, portions) };
@@ -87,6 +92,7 @@ public sealed partial class World
             p.LocalWeather is not (WeatherKind.Storm or WeatherKind.Hurricane) &&
             ChildOf(p.Id, tick) is not { Hunger: >= ShareSize };
 
+        if (rules.HasCaravans) ArrangeCaravans(Ready, ref staying);
         if (rules.HasBranches) ArrangeBranches(Ready, ref staying);
         Span<int> visible = stackalloc int[5];
         foreach (var p in people)
@@ -132,10 +138,13 @@ public sealed partial class World
         bool useStore = trek.FromCamp && (trek.Food.StoredAt != null || size == 2 && patch.Portions == 2);
         var spare = useStore ? TakeSpareRation(trek.From) : null;
         int pick = useStore ? size - 1 : size;
-        bool enough = useStore ? spare != null : patch.Portions > size;
+        bool family = trek.Caravan != null && ChildOf(leader.Id, tick) != null;
+        bool enough = useStore ? spare != null : patch.Portions > (family ? 2 : size);
         if (enough && pick > 0) patches[patch.Id] = patch = patch with { Portions = patch.Portions - pick };
         string why;
-        if (trek.Exploration != null)
+        if (trek.Caravan is { } caravan)
+            why = caravan.Reason;
+        else if (trek.Exploration != null)
             why = leader.Pursuit!.Curiosity is { } bank
                 ? $"I've wondered what lies along the water since I saw the bank at hour {bank.SeenAt}."
                 : $"I've wanted to explore since hour {leader.Pursuit.Since}.";
@@ -175,11 +184,13 @@ public sealed partial class World
                     $"{reason} Packed a portion from {patch.Name}.{remains} " +
                     $"Eat before hour {trek.Food.SpoilsAt}.", patch.Id, trek.FromCamp ? trek.From : p.Base?.Site == p.At ? p.At : null)
                 : SetGoal(ready with { Trek = null }, Act.NoSurplus,
-                    $"Only {Portions(patch.Portions)} left at {patch.Name}. We couldn't take {size} and leave one. " +
+                    $"Only {Portions(patch.Portions)} left at {patch.Name}. We couldn't take {(family ? 2 : size)} and leave one. " +
                     "I'll stay here.", patch.Id);
         }
 
-        if (trek.Exploration != null)
+        if (trek.Caravan != null)
+            Pack(leader, Act.PackedCaravan, why);
+        else if (trek.Exploration != null)
             Pack(leader, Act.WentExploring, $"{why} I'll go beyond my trail from ({trek.From.X}, {trek.From.Y}).");
         else if (companion == null) Pack(leader, Act.SoughtRoom, $"{why} I'll seek a new place to live.");
         else
@@ -210,6 +221,11 @@ public sealed partial class World
                     $"{Steps(p.At.Distance(trek.From, Wraps))} from where I packed at hour {trek.Since}.", p.Goal.PatchId);
             if (p.Goal.Since == tick && p.Goal.Code is Act.Adopt or Act.Camped)
             {
+                if (trek.Caravan != null && p.Goal.Code == Act.Adopt)
+                {
+                    if (rules.HasTradeRoutes) people[p.Id] = RememberRoad(p, trek);
+                    if (ChildOf(p.Id, tick) is { } child) MoveFamilyPlot(p, child);
+                }
                 if (trek.FromCamp && trek.PartnerId == null && p.Goal.Code == Act.Adopt)
                     origins.TryAdd(p.At, new(trek.From, trek.Since, tick, p.Id, null));
                 if (p.Goal.Code == Act.Adopt && trek.LeaderId == p.Id && trek.PartnerId is int id &&
@@ -222,14 +238,16 @@ public sealed partial class World
                         $"{people[id].Name} and I settled at ({p.At.X}, {p.At.Y}). We left together{from} at hour {trek.Since}.",
                         p.Goal.PatchId, p.At);
                 }
-                people[p.Id] = p with { Trek = null };
+                people[p.Id] = people[p.Id] with { Trek = null };
                 continue;
             }
             // An ordinary claim can lose, or result in an offer to a hungry
             // stranger. Honor the meal exchange even though the search failed.
             if (p.Goal.Since == tick && p.Goal.Code is Act.MissedOut or Act.Offer or Act.WaitForShare)
             {
-                if (trek.Exploration != null)
+                if (trek.Caravan != null)
+                    Record(p, Act.AbandonedRoad, "I'll stop travelling to sort out this meal.", p.Goal.PatchId);
+                else if (trek.Exploration != null)
                     Record(p, Act.StoppedExploring, "The claim was contested. I'll stop to sort out the meal.", p.Goal.PatchId);
                 else Record(p, Act.AbandonedTrek, "There wasn't enough fruit left to settle here.", p.Goal.PatchId);
                 people[p.Id] = p with { Trek = null };

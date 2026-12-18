@@ -2,6 +2,21 @@ import { Container, Sprite, Texture, TilingSprite } from "pixi.js";
 import { block, oval, surface, tile } from "./art";
 import type { Cell, Ecology, RegionLife, World } from "./model";
 
+function well() {
+  const g = surface(22, 20);
+  oval(g, "#29493470", 11, 15, 10, 4);
+  oval(g, "#453c32", 11, 12, 9, 5);
+  oval(g, "#a39376", 11, 11, 8, 5);
+  oval(g, "#eddbb0", 11, 9, 9, 5);
+  oval(g, "#244457", 11, 9, 6, 3);
+  oval(g, "#53b9c4", 11, 10, 5, 2);
+  block(g, "#e1fff0", 9, 10, 3);
+  for (const x of [3, 17]) block(g, "#67482e", x, 2, 2, 8);
+  block(g, "#915a34", 2, 1, 18, 2);
+  block(g, "#67482e", 12, 3, 1, 6);
+  return g.canvas;
+}
+
 function field(stage: "seed" | "green" | "ripe") {
   const g = surface(24, 16);
   block(g, "#523b31", 1, 4, 22, 11);
@@ -87,6 +102,7 @@ export function countryside(scene: Container) {
     ripe: texture(field("ripe")),
     goat: texture(animal(false)),
     horse: texture(animal(true)),
+    well: texture(well()),
   };
   const marks: { sprite: Sprite; x: number }[] = [];
   const skies = new Map<Sky, Texture>();
@@ -134,6 +150,10 @@ export function countryside(scene: Container) {
   function update(world: World, selected: number) {
     count = 0;
     for (const camp of world.camps ?? []) {
+      if (camp.well && camp.uses === 0) {
+        mark(camp.site, "well", 0, 1);
+        continue;
+      }
       if (camp.field) {
         const { portions, tendedAt } = camp.field;
         mark(camp.site, portions ? "ripe" : tendedAt ? "green" : "seed", -14, 0.9);

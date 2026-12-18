@@ -20,7 +20,7 @@ public sealed partial class World
         // and the final walk each take time before a free hour under the roof.
         if (!FamilyNeedsMet(p))
         {
-            if (p.Thirst >= FamilyThirst && Valley.ToWater(terrain, p, frontier) is { } water)
+            if (p.Thirst >= FamilyThirst && WaterRoute(p) is { } water)
                 return () =>
                 {
                     if (p.Goal.Code != Act.SeekWater)

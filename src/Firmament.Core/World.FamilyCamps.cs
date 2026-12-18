@@ -39,7 +39,7 @@ public sealed partial class World
         var fruit = person.Goal.Code == Act.VisitFamily ? FruitInReach(person) :
             person.Memory.FirstOrDefault(s => s.PatchId == person.Goal.PatchId && s.Tick == tick);
         if (fruit is not { Portions: > 0 } ||
-            Valley.ToWater(terrain, person, frontier) is not { Distance: <= MaxWaterWalk } water) return null;
+            WaterRoute(person) is not { Distance: <= MaxWaterWalk } water) return null;
 
         int patch = fruit.PatchId;
         string visit = person.Goal.Code == Act.VisitFamily ? "I walked over from my uncovered bed." : "I ate here last hour.";

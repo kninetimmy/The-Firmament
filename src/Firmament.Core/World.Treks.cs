@@ -50,6 +50,7 @@ public sealed partial class World
         int fatigue = Math.Max(self.Fatigue, other?.Fatigue ?? 0);
         var land = frontier!;
         var water = land.Shore(p.At);
+        if (rules.HasOutposts && WellAt(p.At)) water = (p.At, 'w');
         bool fresh = water is { } shore && Frontier.Fresh(shore.Code);
         if (fresh)
         {
@@ -79,6 +80,13 @@ public sealed partial class World
             return (SetGoal(p with { Thirst = 0, Trek = trek with { WaterFrom = null } }, Act.Drank,
                 $"Drank the water carried from ({carried.X}, {carried.Y}). My skin is empty."), null);
         if (trek.Exploration is { } trip) return ExploreOnFoot(p, trek, trip, fresh);
+        // A solo builder can risk the work before claiming a meal on a dry bank.
+        if (rules.HasOutposts && other == null && !fresh && trek.Food == null &&
+            p.Lesson != null && !Frontier.InVale(p.At) && p.At.Distance(trek.From, Wraps) >= 10 &&
+            p.Goal.Code != Act.DryWell && p.Fatigue < Tired && p.Hunger < Hungry - 4 &&
+            tick - trek.Since < 46 && FruitInReach(p) is { Portions: >= 2 } && NewCampSite(p) &&
+            WaterRoute(p) is not { Distance: <= MaxWaterWalk })
+            return (DigWell(p), null);
         if (thirst >= Thirsty - 4) return (End("We need a known source of water."), null);
         if (hunger >= Hungry - 2 || ChildOf(p.Id, tick) is { Hunger: >= Hungry })
             return (End("There is no food left for the walk."), null);
@@ -91,7 +99,7 @@ public sealed partial class World
             !Frontier.InVale(p.At) && tick - trek.LastWater <= MaxWaterWalk)
         {
             var fruit = p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions >= 2);
-            if (fruit != null && (!trek.FromCamp || NewCampSite(p)))
+            if (fruit != null && (!trek.FromCamp || (rules.HasOutposts ? RoadSite(p, trek) : NewCampSite(p))))
             {
                 if (trek.LeaderId != p.Id)
                     return (SetGoal(p, Act.SurveyedSite, $"I can see {Portions(fruit.Portions)} at " +
@@ -122,7 +130,7 @@ public sealed partial class World
         bool followBank = trek.PartnerId != null || trek.FromCamp || trek.Exploration != null;
         if ((followBank || rules.HasBranches) && trek.LastWater == null &&
             (trek.Exploration != null || tick - trek.Since <= 8) &&
-            Valley.ToWater(terrain, guide, frontier) is { Distance: > 0 } bank &&
+            WaterRoute(guide) is { Distance: > 0 } bank &&
             (trek.Exploration != null || bank.Distance <= 8))
             return bank.Step;
         // Continue outwards. When beside water the pair prefers a step

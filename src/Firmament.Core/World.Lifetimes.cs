@@ -35,7 +35,8 @@ public sealed partial class World
 
     private Act? CauseOfDeath(Person p, Goal previous, int hour)
     {
-        int lifespan = 72 + frontier!.Sample(p.Home.X, p.Home.Y, 30) % 13;
+        var birthplace = p.BirthHome ?? p.Home;
+        int lifespan = 72 + frontier!.Sample(birthplace.X, birthplace.Y, 30) % 13;
         if (hour >= p.BornAt + lifespan * Frontier.HoursPerYear) return Act.Died;
         return previous.Code == Act.OutOfLeads && hour - previous.Since >= StrandedLimit ? Act.Starved : null;
     }
@@ -74,7 +75,8 @@ public sealed partial class World
                 Trek = null,
                 Pressure = null,
                 Boat = null,
-                Voyage = null
+                Voyage = null,
+                Crossing = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
         }

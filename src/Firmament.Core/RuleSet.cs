@@ -56,7 +56,13 @@ public enum RuleSet
     Generations = 49,
     Homesteads = 50,
     Branches = 51,
-    Curiosity = 52
+    Curiosity = 52,
+    Outposts = 53,
+    Caravans = 54,
+    TradeRoutes = 55,
+    Seafaring = 56,
+    Homelands = 57,
+    OceanPassages = 58
 }
 
 public static class RuleSets
@@ -130,5 +136,11 @@ public static class RuleSets
         public bool HasHomesteads => level >= RuleSet.Homesteads;
         public bool HasBranches => level >= RuleSet.Branches;
         public bool HasCuriosity => level >= RuleSet.Curiosity;
+        public bool HasOutposts => level >= RuleSet.Outposts;
+        public bool HasCaravans => level >= RuleSet.Caravans;
+        public bool HasTradeRoutes => level >= RuleSet.TradeRoutes;
+        public bool HasSeafaring => level >= RuleSet.Seafaring;
+        public bool HasHomelands => level >= RuleSet.Homelands;
+        public bool HasOceanPassages => level >= RuleSet.OceanPassages;
     }
 }

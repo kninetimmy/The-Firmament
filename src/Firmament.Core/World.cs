@@ -117,6 +117,12 @@ public sealed partial class World
         if (rules.HasInheritance) ClaimHomes(partners!);
         if (rules.HasPoleSharing) SharePoles(partners!);
         if (rules.HasAspirations) ArrangeMentoring(partners!);
+        if (rules.HasTradeRoutes)
+        {
+            ShareRoads(partners!);
+            BargainOnRoad(partners!);
+        }
+        if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
@@ -135,7 +141,8 @@ public sealed partial class World
         {
             int id = plan.Person.Id;
             // A paddled course never becomes a route that someone can walk.
-            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null
+            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
+                people[id].Crossing != null || plan.Person.Crossing != null
                 ? plan.Person : Arrive(frontier, people[id], plan.Person);
         }
 
@@ -145,7 +152,9 @@ public sealed partial class World
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
         if (rules.HasMigrationPressure) FinishTrekHour();
+        if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();
+        if (rules.HasHomelands) RememberHomelands();
         if (rules.HasFamilies) WelcomeChildren();
         if (rules.HasAspirations) ReflectOnExperience();
         history?.Remember(this);
@@ -153,7 +162,7 @@ public sealed partial class World
 
     private Person SeekWater(Person person, int thirstCost, (Cell Step, int Distance)? route = null)
     {
-        var bank = route ?? Valley.ToWater(terrain, person, frontier)
+        var bank = route ?? WaterRoute(person)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
         string heat = CurrentSeason == Season.Summer
             ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "
@@ -161,7 +170,9 @@ public sealed partial class World
         if (bank.Distance == 0)
         {
             string source = "river";
-            if (Wraps)
+            if (rules.HasOutposts && WellAt(person.At))
+                source = $"well at ({person.At.X}, {person.At.Y})";
+            else if (Wraps)
             {
                 var water = frontier!.Shore(person.At) ?? throw new InvalidOperationException("Missing drinking water.");
                 source = $"{Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y})";
@@ -222,11 +233,7 @@ public sealed partial class World
             return (Scout(frontier, person), null);
 
         // An old empty sighting is a reason to check again, never evidence of new fruit.
-        var routes = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
-            .Select(m => (Sight: m, Patch: patches[m.PatchId],
-                Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1, Wraps)))
-            .Where(c => c.Walk.HasValue)
-            .Select(c => (c.Sight, c.Patch, Walk: c.Walk!.Value))
+        var routes = FoodRoutes(person)
             .OrderBy(c => c.Walk.Distance)
             .ThenBy(c => c.Sight.PatchId)
             .ToArray();
@@ -315,8 +322,17 @@ public sealed partial class World
     private Person Remember(Person person, Patch patch)
     {
         var sight = new Sighting(patch.Id, patch.Portions, tick);
-        var known = person.Memory.Where(m => m.PatchId != patch.Id).Append(sight).OrderBy(m => m.PatchId);
-        return person with { Memory = [.. known] };
+        // A long journey can leave hundreds of ordered sightings. Replace
+        // just the one sighting, retaining the previous snapshot's array.
+        var known = person.Memory;
+        int index = 0;
+        while (index < known.Length && known[index].PatchId < patch.Id) index++;
+        bool replace = index < known.Length && known[index].PatchId == patch.Id;
+        var updated = new Sighting[known.Length + (replace ? 0 : 1)];
+        known.AsSpan(0, index).CopyTo(updated);
+        updated[index] = sight;
+        known.AsSpan(replace ? index + 1 : index).CopyTo(updated.AsSpan(index + 1));
+        return person with { Memory = updated };
     }
 
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null)

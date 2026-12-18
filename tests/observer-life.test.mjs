@@ -136,3 +136,72 @@ test("An ashore sailor keeps the mooring and cargo separate from their own posit
   assert.match(story.notes[0].detail, /moored at \(3, -3\).*Far pears.*H59/);
   assert.deepEqual(story.notes[0].links.map((l) => l.hour), [31, 35]);
 });
+
+test("A caravan reports dried and fresh food separately and can revisit the coast and planting", () => {
+  const caravan = {
+    course: [bank, water],
+    stores: [{ patchId: 0, packedAt: 12, driedAt: 13, spoilsAt: 348 }],
+    drinks: 0,
+    coastAt: 15,
+    orchard: 1,
+  };
+  const trek = { since: 12, from: bank, leaderId: 0, caravan, food: { patchId: 0, packedAt: 18 } };
+  const person = { id: 0, at: water, trek, knownWells: [bank] };
+  const patches = [{ name: "Bank pears" }, { orchard: { sownAt: 16, growerId: 0, ripeAt: 40 } }];
+  const [trip, wells] = lifeStory({ tick: 18, patches }, person, true);
+  assert.equal(trip.heading, "Overland caravan");
+  assert.match(trip.notes[0].detail, /From \(3, -2\).*Now \(3, -3\).*1 step/);
+  assert.match(trip.notes[0].detail, /1 dried portion.*0 drinks.*Fresh portion from Bank pears/);
+  assert.match(trip.notes[0].detail, /Next spoilage H348.*Fruit due H40/);
+  assert.deepEqual(trip.notes[0].links.map((l) => l.hour), [12, 18, 13, 15, 16]);
+  assert.match(wells.notes[0].detail, /1 well.*\(3, -2\)/);
+  assert.equal(wells.notes[0].links[0].history, "Found groundwater");
+});
+
+test("Trade follows the road in reverse, and links the original mapper and later teacher", () => {
+  const road = { course: [bank, water], mapperId: 1, mappedAt: 8, teacherId: 0, learnedAt: 16 };
+  const caravan = { course: [water], stores: [], drinks: 1, trade: { index: 1, returning: false } };
+  const trek = { from: water, since: 20, leaderId: 2, caravan };
+  const person = { id: 2, at: water, trek, road };
+  const world = { people: [teacher, { name: "Uma" }, person] };
+  const [out, map] = lifeStory(world, person, true);
+  assert.match(out.notes[0].detail, /From \(3, -3\).*To \(3, -2\).*1 step left/);
+  assert.match(map.notes[0].detail, /\(3, -2\) to \(3, -3\)/);
+  assert.match(map.notes[0].links[0].label, /Mapped by Uma/);
+  assert.match(map.notes[0].links[1].label, /Taught by Ari/);
+  assert.deepEqual(map.notes[0].links.map((l) => [l.person, l.hour]), [[1, 8], [0, 16]]);
+  caravan.trade = { index: 0, returning: true };
+  const [back] = lifeStory(world, { ...person, at: bank }, true);
+  assert.equal(back.heading, "Returning from trade");
+  assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
+});
+
+test("Both crew accounts distinguish preparing, sailing, landing and returning", () => {
+  const crossing = {
+    since: 12, leaderId: 0, mateId: 1, launch: bank, waterFrom: water,
+    drinks: 2, food: { patchId: 0 }, ate: false, landedAt: null,
+  };
+  const mate = { id: 1, name: "Uma", at: bank, crossing };
+  const world = { people: [teacher, mate], patches: [{ name: "Bank pears" }] };
+  const card = (p) => lifeStory(world, p, true)[0];
+  assert.equal(card(mate).heading, "Preparing the ship");
+  assert.match(card(mate).notes[0].detail, /Will fill skins/);
+  mate.at = water;
+  const sailing = card(mate);
+  assert.equal(sailing.heading, "Crossing the sea");
+  assert.match(sailing.notes[0].label, /Ari.*Uma/);
+  assert.match(sailing.notes[0].detail, /Two meals packed.*Bank pears.*2 drinks each/);
+  assert.deepEqual(sailing.notes[0].links.map((l) => [l.hour, l.person]), [[12, 0], [undefined, 0]]);
+  crossing.landedAt = 42;
+  crossing.ate = true;
+  const landed = card({ ...teacher, crossing, at: { x: 3, y: -32 } });
+  assert.equal(landed.heading, "Surveying the far shore");
+  assert.match(landed.notes[0].detail, /Both ate/);
+  assert.equal(landed.notes[0].links[1].person, 1);
+  assert.equal(landed.notes[0].links[2].hour, 42);
+  crossing.returning = true;
+  crossing.damaged = true;
+  assert.equal(card(mate).heading, "Returning by sea");
+  assert.match(card(mate).notes[0].detail, /Paddling without a sail/);
+  assert.deepEqual(lifeStory(world, mate, false), []);
+});

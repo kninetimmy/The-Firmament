@@ -60,7 +60,7 @@ public sealed partial class World
             Person? partner = null, resident = null;
             foreach (var other in people)
             {
-                if (other.Id == leader.Id || other.Dead || other.Trek != null ||
+                if (other.Id == leader.Id || other.Dead || other.Trek != null || other.Crossing != null ||
                     other.At.Distance(site, Wraps) > 1 || !Adult(other, tick)) continue;
                 if (other.Base?.Site == site && resident == null) resident = other;
                 else if ((other.Base?.Site == site || other.Base == null) &&

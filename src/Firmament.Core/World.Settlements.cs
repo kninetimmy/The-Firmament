@@ -35,6 +35,28 @@ public sealed partial class World
             (!bed.Covered || tick - bed.Parts[^1].Tick >= Frontier.HoursPerYear - 24))
             return () => (RenewRoof(p, bed, index), null);
 
+        // A beach has no standing timber. Use the same stranded wood a boat
+        // builder could have claimed, with the same recovery time.
+        if (rules.HasCaravans && frontier!.Terrain(p.At) == 'b' &&
+            frontier.Neighbors(p.At).Any(c => frontier.Terrain(c) is 'o' or 'O'))
+        {
+            if (bed.Gathered || bed.Branches > 0 || bed.Covered && camp.Woodpile != null) return null;
+            foreach (var site in frontier.Neighbors(p.At).Append(p.At))
+            {
+                if (frontier.Terrain(site) != 'b' || !BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) continue;
+                return () =>
+                {
+                    BoatMaterials[site] = tick;
+                    var supplied = BoatGoal(p with { Fatigue = p.Fatigue + 2 }, Act.TriedSkill,
+                        $"Collected driftwood from {BoatPoint(site)} for the roof at {BoatPoint(p.At)}.", site);
+                    if (bed.Covered) return (StorePole(supplied, index, site), null);
+                    campWork.Add(index, Stock(bed));
+                    return (supplied, null);
+                };
+            }
+            return null;
+        }
+
         // Take a supply trip after sleeping, while there is still a roof to
         // come back to. The trip can fail like any other search for a stem.
         if (!bed.Covered || (camp.Woodpile?.Length ?? 0) >= WoodpileCapacity ||
