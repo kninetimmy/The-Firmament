@@ -23,15 +23,41 @@ public sealed partial class World
         var adults = new HashSet<int>();
         var supplied = new HashSet<int>();
         int adultDays = 0, suppliedDays = 0, lostRoofs = 0, peak = founders;
+        int hungryHours = 0, livingHours = 0;
+        var explorers = new HashSet<int>();
+        var distant = new HashSet<(int Person, int Departure)>();
+        int departures = 0, discoveries = 0, meals = 0, returns = 0, settled = 0;
 
         while (tick < years * Year)
         {
             int before = people.Length;
             int firstEvent = events.Count;
             Advance();
-            if (people.Length > before)
+            if (rules.HasCuriosity || people.Length > before)
                 for (int i = firstEvent; i < events.Count; i++)
-                    if (events[i] is { Code: Act.Born, CampSite: { } site }) lastBirth[site] = tick;
+                {
+                    var e = events[i];
+                    if (e is { Code: Act.Born, CampSite: { } site }) lastBirth[site] = tick;
+                    switch (e.Code)
+                    {
+                        case Act.WentExploring:
+                            departures++;
+                            explorers.Add(e.PersonId);
+                            break;
+                        case Act.BeyondTrail: discoveries++; break;
+                        case Act.Resupplied: meals++; break;
+                        case Act.ReturnedFromExploring:
+                            returns++;
+                            explorers.Remove(e.PersonId);
+                            break;
+                        case Act.Adopt:
+                            if (explorers.Remove(e.PersonId)) settled++;
+                            break;
+                        case Act.StoppedExploring or Act.Died or Act.Starved:
+                            explorers.Remove(e.PersonId);
+                            break;
+                    }
+                }
 
             occupied.Clear();
             int living = 0;
@@ -39,6 +65,9 @@ public sealed partial class World
             {
                 if (p.Dead) continue;
                 living++;
+                if (p.Hunger >= Hungry) hungryHours++;
+                if (p.Trek?.Exploration is { } trip && p.At.Distance(trip.Home, Wraps) >= 24)
+                    distant.Add((p.Id, p.Trek.Since));
                 if (p.Base != null) occupied.Add(p.Base.Site);
                 if (!Adult(p, tick)) continue;
                 adults.Add(p.Id);
@@ -46,6 +75,7 @@ public sealed partial class World
                 if (!supplied.Contains(p.Id) && FamilyNeedsMet(p) && UnderCover(p)) supplied.Add(p.Id);
             }
             peak = Math.Max(peak, living);
+            livingHours += living;
             TrackStays(occupied, stays);
             int chainNow = 0;
             foreach (var site in occupied)
@@ -91,12 +121,18 @@ public sealed partial class World
             var sites = occupied.Where(Inhabited).ToArray();
             var branches = camps.Where(c => c.Origin != null).ToArray();
             var parents = people.Skip(founders).Select(p => p.ParentId!.Value).ToHashSet();
+            var ground = people.SelectMany(p => p.Trail ?? []).Where(c => !Frontier.InVale(c)).ToHashSet();
             census.Add(new
             {
                 year = tick / Year,
                 living,
                 births = people.Length - founders,
                 hunger = people.Count(p => p.Goal.Code == Act.Starved),
+                hungryHours,
+                livingHours,
+                ground = ground.Count,
+                furthest = ground.Select(BeyondVale).DefaultIfEmpty().Max(),
+                exploration = new { departures, discoveries, distant = distant.Count, meals, returns, settled },
                 oldAge = people.Count(p => p.Goal.Code == Act.Died),
                 parentsBornHere = parents.Count(id => id >= founders),
                 inhabited = sites.Length,

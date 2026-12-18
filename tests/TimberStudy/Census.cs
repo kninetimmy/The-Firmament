@@ -10,7 +10,7 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
-        if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50" or "frontier-51", .. var options] &&
+        if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50" or "frontier-51" or "frontier-52", .. var options] &&
             options is [] or ["--years", "25" or "50" or "100"])
         {
             var level = RuleSets.Parse(args[1]);
@@ -36,7 +36,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51 [--years 25|50|100]]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair
