@@ -8,7 +8,7 @@ public class AgeTests
 {
     private static World Extinction()
     {
-        var world = new World(1427, regrowth: false, ages: true);
+        var world = new World(1427, regrowth: false, rules: RuleSet.Ages);
         for (int i = 0; i < 368; i++) world.Advance();
         return world;
     }
@@ -16,7 +16,7 @@ public class AgeTests
     [Fact]
     public void OnlyAnExtinctAgeCanBeSucceededAndAStaleRequestCannotRepeatIt()
     {
-        var world = new World(1427, regrowth: false, ages: true);
+        var world = new World(1427, regrowth: false, rules: RuleSet.Ages);
         Assert.NotNull(world.BeginNewAge(1));
         Assert.Equal(0, world.Observe().Tick);
         for (int i = 0; i < 400; i++) world.Advance();
@@ -32,7 +32,7 @@ public class AgeTests
         Assert.Equal(before.Tick + 1000 * Frontier.HoursPerYear, after.Tick);
         Assert.Equal(after.Tick, age.FoundedAt);
         Assert.Null(after.ExtinctAt);
-        Assert.Equal(before.Events, after.Events.Take(before.Events.Length));
+        Assert.Equal(before.Events, after.Events.Take(before.Events.Count));
         Assert.Equal(JsonSerializer.Serialize(before.People), JsonSerializer.Serialize(after.People[..age.FirstId]));
         Assert.NotEmpty(after.Camps!);
         foreach (var camp in after.Camps!)

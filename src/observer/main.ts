@@ -1,5 +1,6 @@
 import { food } from "./art";
 import { portrait } from "./forager";
+import { foodWalkTarget } from "./fruit";
 import { describeChoice, openJournal } from "./history";
 import { openMap } from "./map";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
@@ -106,42 +107,41 @@ function inspect({ world }: Frame, id: number) {
   element("habit").hidden = !living || young;
   const outcome = [
     "Born",
-    "Reclaimed home",
-    "Repaired roof",
-    "Saved a share",
-    "Offered a share",
-    "Shared food",
-    "Received a share",
-    "Received food",
+    "Reclaimed",
+    "Repaired",
+    "SavedShare",
+    "Offer",
+    "Gave",
+    "Received",
+    "Fed",
     "Ate",
-    "Ate on the timber trail",
-    "Packed food",
-    "No surplus",
-    "Stored food",
-    "Ate stored food",
-    "Voted for keeper",
-    "Claim refused",
-    "Stocked camp",
-    "Ate from camp",
-    "Reserved a camp share",
-    "Reserved a stored share",
-    "Tended fire",
-    "Took an ember",
-    "Lit a fire",
-    "Lost an ember",
-    "Taught a route",
-    "Learned a route",
-    "Checked a route",
-    "Missed out",
+    "TrailMeal",
+    "Packed",
+    "NoSurplus",
+    "Stored",
+    "AteStored",
+    "Voted",
+    "Refused",
+    "StockedCamp",
+    "CampMeal",
+    "CampShare",
+    "StoredShare",
+    "Tended",
+    "TookEmber",
+    "Kindled",
+    "LostEmber",
+    "ToldRoute",
+    "HeardRoute",
+    "CheckedRoute",
+    "MissedOut",
     "Drank",
     "Rested",
-  ].includes(goal.action);
+  ].includes(goal.code);
   element("decision").textContent =
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
-  element("food-memory").hidden =
-    goal.patchId === null || goal.action !== `Seeking ${world.patches[goal.patchId].name}`;
+  element("food-memory").hidden = foodWalkTarget(goal) === undefined;
   const choice = world.events.findLast(
     (e) => e.personId === id && e.tick === world.tick && e.mealChoice,
   );
@@ -243,7 +243,7 @@ function inspect({ world }: Frame, id: number) {
       hour.dataset.hour = String(event.tick);
       hour.setAttribute("aria-label", `Revisit ${event.kind} at hour ${event.tick}`);
       row.append(hour, text("b", event.kind));
-      if (event.tick !== goal.since || event.kind !== goal.action)
+      if (event.tick !== goal.since || event.code !== goal.code)
         row.append(text("p", event.detail));
       return row;
     });
@@ -331,12 +331,11 @@ async function start() {
     const fire = element("first-fire");
     fire.hidden = !world.fire;
     if (world.fire)
-      fire.textContent =
-        world.rules === "frontier-20" || world.rules === "frontier-21" || newAges
-          ? "Fire journal"
-          : world.tick < world.fire.outAt
-            ? "First fire"
-            : "Cold ashes";
+      fire.textContent = world.hasEmbers
+        ? "Fire journal"
+        : world.tick < world.fire.outAt
+          ? "First fire"
+          : "Cold ashes";
     back.hidden = !past;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;
@@ -362,7 +361,7 @@ async function start() {
     element("pace").textContent = paused ? "Resume" : "Pause";
     const last = world.events[world.events.length - 1];
     element("when").textContent = `H${last.tick}`;
-    const news = last.kind === "Saw" || last.kind === "Empty" ? last.detail : last.kind;
+    const news = last.code === "Saw" || last.code === "Empty" ? last.detail : last.kind;
     element("latest").textContent = `${world.people[last.personId].name} · ${news}`;
     update(next, selected);
     inspect(next, selected);
@@ -406,19 +405,7 @@ async function start() {
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.camps((past ?? live).world);
-  element("councils").hidden = ![
-    "frontier-24",
-    "frontier-25",
-    "frontier-26",
-    "frontier-27",
-    "frontier-28",
-    "frontier-29",
-    "frontier-30",
-    "frontier-31",
-    "frontier-32",
-    "frontier-33",
-    "frontier-34",
-  ].includes(live.world.rules);
+  element("councils").hidden = !live.world.hasCouncils;
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;

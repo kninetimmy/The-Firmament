@@ -8,14 +8,8 @@ public record Mandate(int KeeperId, int Since, int ForSharing, int Against)
 
 public sealed partial class World
 {
-    private const string Voted = "Voted for keeper";
-    private const string Elected = "Elected keeper";
-    private const string Released = "Released portion";
-    private const string Protected = "Protected portion";
-    private const string Dissolved = "Office ended";
-
-    public static bool IsCouncilEvent(string kind) =>
-        kind is Voted or Elected or Released or Protected or Dissolved or TaughtCustom or LearnedCustom;
+    public static bool IsCouncilEvent(Act kind) =>
+        kind is Act.Voted or Act.Elected or Act.Released or Act.Protected or Act.Dissolved or Act.TaughtCustom or Act.LearnedCustom;
 
     private void Convene(Person?[] partners)
     {
@@ -57,7 +51,7 @@ public sealed partial class World
                     : stock.Length > 1 || patches[voter.Base!.PatchId].Portions > 1
                         ? "There is food to spare." : "My share would spoil before I need it.";
                 string proposal = keep ? "protect the contributor's claim" : "share the last portion";
-                people[voter.Id] = SetGoal(voter, Voted,
+                people[voter.Id] = SetGoal(voter, Act.Voted,
                     $"Spent an hour at {place}. I back {choice.Name} to {proposal}. {reason}", campSite: camp.Site);
             }
 
@@ -65,7 +59,7 @@ public sealed partial class World
             camps[index] = camp.Use(tick) with { Mandate = mandate };
             string NamesOf(Person[] side) => side.Length == 0 ? "none" : string.Join(", ", side.Select(p => p.Name));
             string result = mandate.Open ? "passed" : "failed; the contributor keeps first claim";
-            Record(keeper, Elected, $"At {place}, share the last portion? Motion {result}. " +
+            Record(keeper, Act.Elected, $"At {place}, share the last portion? Motion {result}. " +
                 $"For: {NamesOf(share)}. Against: {NamesOf(protect)}. " +
                 $"{keeper.Name} will keep the rule here. Cost: {voters.Length} hours of work.", null, camp.Site);
         }
@@ -80,7 +74,7 @@ public sealed partial class World
             var keeper = people[mandate.KeeperId];
             if (camp.Shelter!.Covered && keeper.Base?.Site == camp.Site) continue;
             string reason = keeper.Dead ? "died" : keeper.Base?.Site != camp.Site ? "left the camp" : "lost the roof";
-            Record(keeper, Dissolved, $"{keeper.Name} {reason}. The agreement at ({camp.Site.X}, {camp.Site.Y}) ended.",
+            Record(keeper, Act.Dissolved, $"{keeper.Name} {reason}. The agreement at ({camp.Site.X}, {camp.Site.Y}) ended.",
                 null, camp.Site);
             camps[i] = camp with { Mandate = null };
         }
@@ -92,15 +86,15 @@ public sealed partial class World
         if (camp.Mandate is not { } mandate) return false;
         var keeper = people[mandate.KeeperId];
         if (keeper.At != camp.Site || keeper.Base?.Site != camp.Site ||
-            keeper.Goal.Action is Sleep or "Resting" or "Out of leads") return false;
+            keeper.Goal.Code is Act.Sleep or Act.SleepUnderRoof or Act.Resting or Act.OutOfLeads) return false;
         var owner = people[portion.GathererId];
         var claimant = waiting.FirstOrDefault(id => id != owner.Id, -1);
         if (claimant < 0) return false;
         if (!mandate.Open)
-            people[claimant] = RememberEncounter(people[claimant], keeper, "denied my request for food", refused: true);
+            people[claimant] = RememberEncounter(people[claimant], keeper, Act.DeniedFood, refused: true);
         string ruling = mandate.Open ? $"Shared with {people[waiting[first]].Name}."
             : $"Kept for {owner.Name}, the contributor.";
-        Record(keeper, mandate.Open ? Released : Protected,
+        Record(keeper, mandate.Open ? Act.Released : Act.Protected,
             $"{people[claimant].Name} asked for the last portion at ({camp.Site.X}, {camp.Site.Y}). " +
             $"{owner.Name} stocked it at hour {portion.DepositedAt}. " +
             $"{keeper.Name} applied the vote of hour {mandate.Since}. {ruling}", null, camp.Site);

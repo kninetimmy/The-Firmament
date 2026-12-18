@@ -40,7 +40,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
         var counts = new int[state.People.Length];
         var trail = new List<Incident>();
         int remaining = counts.Length;
-        for (int i = state.Events.Length - 1; i >= 0 && remaining > 0; i--)
+        for (int i = state.Events.Count - 1; i >= 0 && remaining > 0; i--)
         {
             var e = state.Events[i];
             int seen = ++counts[e.PersonId];

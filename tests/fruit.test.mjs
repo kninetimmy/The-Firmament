@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fruitLabel, fruitStock } from "../src/observer/fruit.ts";
+import { foodWalkTarget, fruitLabel, fruitStock } from "../src/observer/fruit.ts";
+
+test("The comparison and map follow the food walk even when its label changes", () => {
+  assert.equal(foodWalkTarget({ code: "SeekFood", patchId: 0, action: "Heading for the bank" }), 0);
+  for (const code of ["CheckFood", "SeekWood", "SeekRiver", "SeekWater", "Ate"]) {
+    assert.equal(foodWalkTarget({ code, patchId: 4, action: "Seeking Bend pears" }), undefined);
+  }
+  assert.equal(foodWalkTarget({ code: "SeekFood", patchId: null }), undefined);
+});
 
 test("Gwen remembers fruit Hale ate, and has no view of Bend pears", () => {
   const world = { patches: [{ id: 0, portions: 0 }, { id: 4, portions: 4 }] };

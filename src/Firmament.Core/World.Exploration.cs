@@ -12,7 +12,7 @@ public sealed partial class World
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
                 if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
-                var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0, HasRiverbanks);
+                var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0, rules.HasRiverbanks);
                 if (patch != null) patches = [.. patches, patch];
             }
         }
@@ -31,14 +31,14 @@ public sealed partial class World
             {
                 if (before.Dead || Dependent(before, tick) || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
                 var witness = plans[before.Id].Person;
-                if (witness.Lead != null || witness.Goal.Action is "Resting" or "Rested" ||
+                if (witness.Lead != null || witness.Goal.Code is Act.Resting or Act.Rested ||
                     witness.At.Distance(to) > 1 || !Valley.Familiar(witness.Home, witness.At) ||
                     !Valley.Familiar(witness.Home, from) || Valley.Familiar(witness.Home, to) ||
                     witness.Trail?.Contains(to) == true) continue;
 
                 var lead = new Lead(traveler.Id, tick, from, to);
                 plans[before.Id].Person = witness with { Lead = lead };
-                Record(witness, "Watched", Crossing(lead), null);
+                Record(witness, Act.Watched, Crossing(lead), null);
             }
         }
     }
@@ -54,7 +54,7 @@ public sealed partial class World
     {
         if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0, Wraps) is { } walk)
         {
-            person = SetGoal(person, "Following a lead",
+            person = SetGoal(person, Act.FollowingLead,
                 $"{Crossing(lead)} My patches were empty. Trying that way.");
             return walk.Distance == 0
                 ? person with { At = lead.To, Lead = null }
@@ -75,7 +75,7 @@ public sealed partial class World
             .OrderBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
-        person = SetGoal(person, "Scouting",
+        person = SetGoal(person, Act.Scouting,
             "Every familiar patch was empty. Looking for fruit beyond the ground I know.");
         return person with { At = step };
     }
@@ -90,7 +90,7 @@ public sealed partial class World
                 before.Trail?.Any(c => c.Distance(water.Site, true) <= 1) != true)
             {
                 string use = Frontier.Fresh(water.Code) ? "Fresh water." : "Too salty to drink.";
-                Record(after, "Saw water",
+                Record(after, Act.SawWater,
                     $"Saw a {Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y}). {use}", null);
             }
         }
@@ -98,7 +98,7 @@ public sealed partial class World
         char terrainHere = land.Terrain(after.At);
         string place = Frontier.Name(terrainHere);
         if (place != Frontier.Name(land.Terrain(before.At)))
-            Record(after, "Entered", $"Entered {place} at ({after.At.X}, {after.At.Y}). " +
+            Record(after, Act.Entered, $"Entered {place} at ({after.At.X}, {after.At.Y}). " +
                 $"Thirst rises by {HourlyThirst(terrainHere)} per hour here.", null);
         return after;
     }

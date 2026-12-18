@@ -10,7 +10,7 @@ public class ObservationTests
     [Fact]
     public void OnlyTheWitnessChangesCourseAndTheLeadSurvivesAClosedHost()
     {
-        var world = new World(1407, regrowth: false, explore: true);
+        var world = new World(1407, regrowth: false, rules: RuleSet.Camps);
         var directory = Directory.CreateTempSubdirectory("firmament-watch-");
         var path = Path.Combine(directory.FullName, "witness.sqlite3");
         try
@@ -71,13 +71,13 @@ public class ObservationTests
     [Fact]
     public void ALeadNeedsItsOwnWitnessAndCannotBeImportedIntoOlderRules()
     {
-        var world = new World(1407, regrowth: false, explore: true);
+        var world = new World(1407, regrowth: false, rules: RuleSet.Camps);
         for (int i = 0; i < 52; i++) world.Advance();
         var state = world.Observe();
         var dina = state.People.Single(p => p.Name == "Dina");
         var wren = state.People.Single(p => p.Name == "Wren");
         state.People[wren.Id] = wren with { Lead = dina.Lead };
         Assert.Throws<InvalidDataException>(() => World.Restore(state));
-        Assert.Throws<InvalidDataException>(() => World.Restore(world.Observe() with { Rules = Frontier.FirstExpedition }));
+        Assert.Throws<InvalidDataException>(() => World.Restore(world.Observe() with { Rules = RuleSet.FirstExpedition.Label() }));
     }
 }

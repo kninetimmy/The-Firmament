@@ -131,7 +131,7 @@ export function openJournal(
     stranded.hidden = false;
     const entries = world.people.map((person) => ({
       title: person.name,
-      stranded: person.goal.action === "Out of leads",
+      stranded: person.goal.code === "OutOfLeads",
       detail: alive(person)
         ? `${person.goal.action} · Hunger ${person.hunger} · Thirst ${person.thirst}` +
           (person.base ? ` · Base (${person.base.site.x}, ${person.base.site.y})` : "")
@@ -196,12 +196,12 @@ export function openJournal(
   function foodMemory(world: World, id: number) {
     const { name, goal } = world.people[id];
     show(`${name} · Memory · H${goal.since}`, "");
-    void load<{ comparison: FoodMemory | null }>(
+    void load<{ comparison: FoodMemory; reason: null } | { comparison: null; reason: string }>(
       `/api/people/${id}/food-memory/${goal.since}`,
       "Replaying the decision…",
-      ({ comparison }) => {
+      ({ comparison, reason: unavailable }) => {
         if (!comparison) {
-          count.textContent = "There’s no change in remembered stock to test for this walk.";
+          count.textContent = unavailable;
           return;
         }
         const { earlier, latest, previousTrip, alternativePatchId } = comparison;

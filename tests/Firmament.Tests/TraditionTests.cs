@@ -12,7 +12,7 @@ public class TraditionTests
     public void AChildLearnsTheLocalVoteInAnHourWithTheirCaregiver(
         int seed, int hour, string learner, string teacher, int vote, bool share)
     {
-        var world = new World(seed, traditions: true);
+        var world = new World(seed, rules: RuleSet.Traditions);
         for (int i = 1; i < hour; i++) world.Advance();
         var before = world.Observe();
         var child = before.People.Single(p => p.Name == learner);

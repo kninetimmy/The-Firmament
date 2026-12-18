@@ -3,14 +3,16 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     internal const int ReserveCapacity = 3;
-    private const string Refused = "Claim refused";
 
     // One request costs an hour. After a refusal, try another source before asking again.
-    private bool CanRequest(Person p)
+    private bool CanRequest(Person p, out Encounter? refusal)
     {
-        if (p.Goal.Action == Refused || p.Base?.Site != p.At) return false;
+        refusal = null;
+        if (p.Goal.Code == Act.Refused || p.Base?.Site != p.At) return false;
         var camp = camps.Single(c => c.Site == p.At);
-        return camp.Reserve != null && (!Frontier.HasTrust(rules) || AskKeeper(p, camp));
+        if (camp.Reserve == null) return false;
+        if (rules.HasTrust) refusal = RememberedRefusal(p, camp);
+        return refusal == null;
     }
 
     private void ResolveRequests(List<int> requests)
@@ -53,7 +55,7 @@ public sealed partial class World
             foreach (int id in waiting)
             {
                 string detail = $"Spent an hour asking at ({camp.Site.X}, {camp.Site.Y}). {refusal} I'll look elsewhere.";
-                people[id] = SetGoal(people[id], Refused, detail, campSite: camp.Site);
+                people[id] = SetGoal(people[id], Act.Refused, detail, campSite: camp.Site);
             }
         }
     }
@@ -65,7 +67,7 @@ public sealed partial class World
         while (lost < stock.Length && SpoiledAtCamp(camp, stock[lost], tick))
         {
             var portion = stock[lost++];
-            Record(people[portion.GathererId], CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
+            Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
         }
         if (lost != 0) camps[index] = camp with { Reserve = lost == stock.Length ? null : stock[lost..] };
     }

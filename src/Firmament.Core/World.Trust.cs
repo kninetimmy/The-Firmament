@@ -1,13 +1,17 @@
 namespace Firmament.Core;
 
 // The last direct experience with each person can replace an earlier grievance.
-public record Encounter(int OtherId, int Tick, string Action, bool Refused);
+public record Encounter(int OtherId, int Tick, Act Code, bool Refused)
+{
+    public Act Code { get; } = Code;
+    public string Action { get; init; } = Code.Label();
+}
 
 public sealed partial class World
 {
-    private Person RememberEncounter(Person p, Person other, string action, bool refused = false)
+    private Person RememberEncounter(Person p, Person other, Act action, bool refused = false)
     {
-        if (!Frontier.HasTrust(rules) || p.Id == other.Id) return p;
+        if (!rules.HasTrust || p.Id == other.Id) return p;
         var prior = p.Encounters ?? [];
         return p with
         {
@@ -22,12 +26,11 @@ public sealed partial class World
 
     // A past refusal by the keeper can cost the claimant a meal even if a
     // later election has changed the rule. They can see who is at the bed.
-    private bool AskKeeper(Person p, Camp camp)
+    private Encounter? RememberedRefusal(Person p, Camp camp)
     {
         if (camp.Reserve is not [var portion] || portion.GathererId == p.Id ||
             camp.Mandate is not { } office || people[office.KeeperId].At != camp.Site ||
-            Recall(p, office.KeeperId) is not { Refused: true } memory) return true;
-        Record(p, "Passed up the reserve", $"{Account(memory)} I'll look elsewhere.", null, camp.Site);
-        return false;
+            Recall(p, office.KeeperId) is not { Refused: true } memory) return null;
+        return memory;
     }
 }

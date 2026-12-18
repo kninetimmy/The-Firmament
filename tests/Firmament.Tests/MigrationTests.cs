@@ -9,7 +9,7 @@ public class MigrationTests
 {
     private static World Run(int hour, int seed = 1430, bool migrate = true)
     {
-        var world = new World(seed, planet: true, migration: migrate);
+        var world = new World(seed, rules: migrate ? RuleSet.Migration : RuleSet.Planet);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }
@@ -52,7 +52,7 @@ public class MigrationTests
     [Fact]
     public void EachForagerMustSeeTheEmptyTreeEvenAcrossAReopening()
     {
-        var world = new World(1430, migration: true);
+        var world = new World(1430, rules: RuleSet.Migration);
         var root = Directory.CreateTempSubdirectory("firmament-base-");
         var file = Path.Combine(root.FullName, "migration.sqlite3");
         try
@@ -133,6 +133,6 @@ public class MigrationTests
         state.People[vale.Id] = vale with { Base = null };
         Assert.Throws<InvalidDataException>(() => World.Restore(state));
         state.People[vale.Id] = vale;
-        Assert.Throws<InvalidDataException>(() => World.Restore(state with { Rules = Frontier.Planet }));
+        Assert.Throws<InvalidDataException>(() => World.Restore(state with { Rules = RuleSet.Planet.Label() }));
     }
 }

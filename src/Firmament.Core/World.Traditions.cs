@@ -5,9 +5,6 @@ public record CampCustom(int TeacherId, int LearnedAt, Cell Site, int KeeperId, 
 
 public sealed partial class World
 {
-    private const string TaughtCustom = "Taught a custom";
-    private const string LearnedCustom = "Learned a custom";
-
     private void TeachCustoms(Person?[] partners)
     {
         bool Free(Person p) => p.Goal.Since != tick && partners[p.Id] == null &&
@@ -31,9 +28,9 @@ public sealed partial class World
             if (custom == null) continue;
             string rule = custom.ShareLast ? "share the last portion" : "let the contributor claim the last portion first";
             string origin = $"At ({custom.Origin.X}, {custom.Origin.Y}) the vote at hour {custom.VoteAt} was to {rule}.";
-            people[teacher.Id] = SetGoal(teacher, TaughtCustom,
+            people[teacher.Id] = SetGoal(teacher, Act.TaughtCustom,
                 $"Spent an hour explaining our custom to {child.Name}. {origin}", campSite: camp.Site);
-            people[child.Id] = SetGoal(child with { Custom = custom }, LearnedCustom,
+            people[child.Id] = SetGoal(child with { Custom = custom }, Act.LearnedCustom,
                 $"Spent an hour with {teacher.Name}. {origin}", campSite: camp.Site);
         }
     }

@@ -284,7 +284,7 @@ export function inspectBed(world: World, id: number) {
       const available =
         keeper.at.x === camp.site.x &&
         keeper.at.y === camp.site.y &&
-        !["Resting at camp", "Resting", "Out of leads"].includes(keeper.goal.action);
+        !["Sleep", "SleepUnderRoof", "Resting", "OutOfLeads"].includes(keeper.goal.code);
       const rule = open ? "Share the last portion" : "Contributor first";
       mandate.dataset.hour = String(since);
       mandate.dataset.relative = String(keeperId);

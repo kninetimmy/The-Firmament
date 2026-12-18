@@ -1,0 +1,145 @@
+using System.Text.Json;
+using Firmament.Core;
+using Firmament.Host;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class RuleSetTests
+{
+    [Theory]
+    [InlineData(RuleSet.FirstWeek, "valley-2", "--first-week")]
+    [InlineData(RuleSet.Valley, "valley-3")]
+    [InlineData(RuleSet.FirstExpedition, "frontier-1")]
+    [InlineData(RuleSet.Watching, "frontier-2")]
+    [InlineData(RuleSet.Camps, "frontier-3", "--frontier")]
+    [InlineData(RuleSet.Seasonal, "frontier-4", "--seasons")]
+    [InlineData(RuleSet.Shelters, "frontier-5", "--shelters")]
+    [InlineData(RuleSet.Planet, "frontier-6", "--planet")]
+    [InlineData(RuleSet.Migration, "frontier-7", "--migration")]
+    [InlineData(RuleSet.Riverbanks, "frontier-8", "--riverbanks")]
+    [InlineData(RuleSet.SharedCamps, "frontier-9", "--shared-camps")]
+    [InlineData(RuleSet.Teaching, "frontier-10", "--teaching")]
+    [InlineData(RuleSet.Lifetimes, "frontier-11", "--lifetimes")]
+    [InlineData(RuleSet.Timber, "frontier-12", "--timber")]
+    [InlineData(RuleSet.Families, "frontier-13", "--families")]
+    [InlineData(RuleSet.SharedCare, "frontier-14", "--shared-care")]
+    [InlineData(RuleSet.FoodSharing, "frontier-15", "--food-sharing")]
+    [InlineData(RuleSet.FoodStorage, "frontier-16", "--food-storage")]
+    [InlineData(RuleSet.FirstFire, "frontier-17", "--first-fire")]
+    [InlineData(RuleSet.RiverJourneys, "frontier-18", "--river-journeys")]
+    [InlineData(RuleSet.RouteTeaching, "frontier-19", "--route-teaching")]
+    [InlineData(RuleSet.Embers, "frontier-20", "--embers")]
+    [InlineData(RuleSet.CampStores, "frontier-21", "--camp-stores")]
+    [InlineData(RuleSet.Ages, "frontier-22", "--ages")]
+    [InlineData(RuleSet.Reserves, "frontier-23", "--reserves")]
+    [InlineData(RuleSet.Councils, "frontier-24", "--councils")]
+    [InlineData(RuleSet.CampFamilies, "frontier-25", "--camp-families")]
+    [InlineData(RuleSet.Inheritance, "frontier-26", "--inheritance")]
+    [InlineData(RuleSet.Expeditions, "frontier-27", "--expeditions")]
+    [InlineData(RuleSet.Settlements, "frontier-28", "--settlements")]
+    [InlineData(RuleSet.TimberRegrowth, "frontier-29", "--timber-regrowth")]
+    [InlineData(RuleSet.PoleSharing, "frontier-30", "--pole-sharing")]
+    [InlineData(RuleSet.FoodAndWater, "frontier-31", "--food-and-water")]
+    [InlineData(RuleSet.Trust, "frontier-32", "--trust")]
+    [InlineData(RuleSet.Trade, "frontier-33", "--trade")]
+    [InlineData(RuleSet.Traditions, "frontier-34", "--traditions")]
+    public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
+    {
+        Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
+        if (alias != null) Assert.Equal(level, Launch.Parse([alias]).Rules);
+        var state = new World(rules: level).Observe();
+        Assert.Equal(label, state.Rules);
+        Assert.Equal(level, state.Level);
+        Assert.Equal(level.Wraps, state.Wraps);
+        Assert.Equal(level.HasCouncils, state.HasCouncils);
+        Assert.Equal(level.HasEmbers, state.HasEmbers);
+        Assert.Equal(level.HasSeasons, state.Season != null);
+        Assert.Equal(level.HasTimberRegrowth, state.TimberRegrowHours != null);
+
+        int version = label.StartsWith("frontier-") ? int.Parse(label[9..]) : 0;
+        Assert.Equal(version >= 1, level.IsFrontier);
+        Assert.Equal(version >= 2, level.CanWatch);
+        Assert.Equal(version >= 3, level.HasCamps);
+        Assert.Equal(version >= 4, level.HasSeasons);
+        Assert.Equal(version >= 5, level.HasShelters);
+        Assert.Equal(version >= 6, level.Wraps);
+        Assert.Equal(version >= 7, level.CanMigrate);
+        Assert.Equal(version >= 8, level.HasRiverbanks);
+        Assert.Equal(version >= 9, level.HasSharedCamps);
+        Assert.Equal(version >= 10, level.CanTeach);
+        Assert.Equal(version >= 11, level.HasLifetimes);
+        Assert.Equal(version >= 12, level.HasTimberRules);
+        Assert.Equal(version >= 13, level.HasFamilies);
+        Assert.Equal(version >= 14, level.HasSharedCare);
+        Assert.Equal(version >= 15, level.HasFoodSharing);
+        Assert.Equal(version >= 16, level.HasFoodStorage);
+        Assert.Equal(version >= 17, level.HasFire);
+        Assert.Equal(version >= 18, level.HasJourneys);
+        Assert.Equal(version >= 19, level.HasRouteTeaching);
+        Assert.Equal(version >= 20, level.HasEmbers);
+        Assert.Equal(version >= 21, level.HasCampStores);
+        Assert.Equal(version >= 22, level.HasAges);
+        Assert.Equal(version >= 23, level.HasReserves);
+        Assert.Equal(version >= 24, level.HasCouncils);
+        Assert.Equal(version >= 25, level.HasCampFamilies);
+        Assert.Equal(version >= 26, level.HasInheritance);
+        Assert.Equal(version >= 27, level.HasExpeditions);
+        Assert.Equal(version >= 28, level.HasSettlements);
+        Assert.Equal(version >= 29, level.HasTimberRegrowth);
+        Assert.Equal(version >= 30, level.HasPoleSharing);
+        Assert.Equal(version >= 31, level.HasFoodAndWater);
+        Assert.Equal(version >= 32, level.HasTrust);
+        Assert.Equal(version >= 33, level.HasTrade);
+        Assert.Equal(version >= 34, level.HasTraditions);
+    }
+
+    [Fact]
+    public void SelectorsCannotOverrideEachOtherOrSavedRules()
+    {
+        Assert.Equal(RuleSet.Valley, Launch.Parse([]).Rules);
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--frontier", "--seasons"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--trade", "--rules", "frontier-33"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--rules", "valley-3", "--first-week"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--rules", "frontier-1", "--rules", "frontier-2"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--open", "vale", "--rules", "valley-3"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--traditions", "--open", "vale"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--rules"]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new World(rules: (RuleSet)999));
+    }
+
+    [Theory]
+    [InlineData("frontier-0")]
+    [InlineData("frontier-35")]
+    [InlineData("frontier-03")]
+    [InlineData("Frontier-3")]
+    [InlineData("valley-4")]
+    public void UnknownLabelsCannotStartOrRestoreAWorld(string label)
+    {
+        Assert.Throws<InvalidDataException>(() => Launch.Parse(["--rules", label]));
+        Assert.Throws<InvalidDataException>(() => World.Restore(new World().Observe() with { Rules = label }));
+    }
+
+    [Fact]
+    public void NewestRulesInheritCustomLessons()
+    {
+        var latest = Enum.GetValues<RuleSet>().Max();
+        var options = Launch.Parse(["--rules", latest.Label(), "--seed", "1422"]);
+        var world = new World(options.Seed!.Value, options.Regrowth, options.Rules);
+        for (int i = 0; i < 3204; i++) world.Advance();
+        Assert.Equal(3204, world.Observe().People.Single(p => p.Name == "Kit").Custom?.LearnedAt);
+    }
+
+    [Fact]
+    public void ObserverCapabilitiesAreNotSaved()
+    {
+        var state = new World(rules: RuleSet.Traditions).Observe();
+        var save = JsonSerializer.SerializeToElement(state, new JsonSerializerOptions { IgnoreReadOnlyProperties = true });
+        var view = JsonSerializer.SerializeToElement(state);
+        foreach (var name in new[] { "Wraps", "HasCouncils", "HasEmbers" })
+        {
+            Assert.True(view.GetProperty(name).GetBoolean());
+            Assert.False(save.TryGetProperty(name, out _));
+        }
+    }
+}

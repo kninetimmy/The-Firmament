@@ -13,7 +13,7 @@ public class ReserveTests
     [Fact]
     public void TheTwoPortionsUnderJorisRoofKeepTheirDonorAndSeparateExpiryTimes()
     {
-        var world = new World(1427, reserves: true);
+        var world = new World(1427, rules: RuleSet.Reserves);
         for (int i = 0; i < 233; i++) world.Advance();
         var saved = world.Observe();
         var stock = Stock(saved);
@@ -37,7 +37,7 @@ public class ReserveTests
     [Fact]
     public void LosingTheLastPortionCostsAnHourAndLeavesTheContributorsMealIntact()
     {
-        var world = new World(1427, reserves: true);
+        var world = new World(1427, rules: RuleSet.Reserves);
         for (int i = 0; i < 275; i++) world.Advance();
         var before = world.Observe();
         var portion = Assert.Single(Stock(before));
@@ -68,7 +68,7 @@ public class ReserveTests
     [Fact]
     public void EveryCampDepositEndsInExactlyOneMealLossOrRemainingPortion()
     {
-        var world = new World(1427, reserves: true);
+        var world = new World(1427, rules: RuleSet.Reserves);
         for (int i = 0; i < 1050; i++) world.Advance();
         var s = world.Observe();
         foreach (var camp in s.Camps!)

@@ -20,8 +20,11 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
 }
 public record Sighting(int PatchId, int Portions, int Tick);
 public record Lead(int PersonId, int Tick, Cell From, Cell To);
-public record Goal(string Action, string Reason, int Since, int? PatchId = null)
+public record Goal(Act Code, string Reason, int Since, int? PatchId = null)
 {
+    public Act Code { get; } = Code;
+    public string Action { get; init; } = Code.Label();
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MealPartnerId { get; init; }
 }
@@ -66,7 +69,7 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 
     internal int PlotId => Claim?.PlotId ?? Id;
 
-    internal bool Dead => Goal.Action == World.Died;
+    internal bool Dead => Goal.Code is Act.Died or Act.Starved;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell[]? Trail { get; init; }
@@ -89,8 +92,11 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampBase? Base { get; init; }
 }
-public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
+public record Incident(int Tick, int PersonId, Act Code, string Detail, int? PatchId = null)
 {
+    public Act Code { get; } = Code;
+    public string Kind { get; init; } = Code.Label();
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Exchange? Exchange { get; init; }
 
@@ -113,8 +119,14 @@ public record Incident(int Tick, int PersonId, string Kind, string Detail, int? 
     public int? FireId { get; init; }
 }
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
-    Person[] People, Incident[] Events)
+    Person[] People, IReadOnlyList<Incident> Events)
 {
+    [JsonIgnore]
+    public RuleSet Level => RuleSets.Parse(Rules);
+    public bool Wraps => Level.Wraps;
+    public bool HasCouncils => Level.HasCouncils;
+    public bool HasEmbers => Level.HasEmbers;
+
     // Private to this run. Never serialized into a save or observer response.
     internal World.ReplayIndex? History { get; init; }
 
@@ -122,23 +134,23 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public NewAge[]? NewAges { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? ReserveCapacity => Frontier.HasReserves(Rules) ? World.ReserveCapacity : null;
+    public int? ReserveCapacity => Level.HasReserves ? World.ReserveCapacity : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? WoodpileCapacity => Frontier.HasSettlements(Rules) ? World.WoodpileCapacity : null;
+    public int? WoodpileCapacity => Level.HasSettlements ? World.WoodpileCapacity : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? TimberRegrowHours => Frontier.TimberRegrowHours(Rules, Patches[0].RegrowHours != 0);
+    public int? TimberRegrowHours => Frontier.TimberRegrowHours(Level, Patches[0].RegrowHours != 0);
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? ExtinctAt => Frontier.HasAges(Rules) && People.All(p => p.Dead)
+    public int? ExtinctAt => Level.HasAges && People.All(p => p.Dead)
         ? People.Max(p => p.Goal.Since) : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? HoursPerYear => Frontier.HasLifetimes(Rules) ? Frontier.HoursPerYear : null;
+    public int? HoursPerYear => Level.HasLifetimes ? Frontier.HoursPerYear : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? CareHours => Frontier.HasFamilies(Rules) ? World.IndependentAge : null;
+    public int? CareHours => Level.HasFamilies ? World.IndependentAge : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Felling[]? Fellings { get; init; }
@@ -156,7 +168,7 @@ public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch
     public ShelterPlot[]? Shelters { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Season => Frontier.SeasonAt(Rules, Tick)?.ToString();
+    public string? Season => Frontier.SeasonAt(Level, Tick)?.ToString();
 }
 
 // A disposable fixture. Seed variation is arithmetic, with no mutable random streams.
@@ -208,7 +220,7 @@ internal static class Valley
             var known = patches.Where(p => Familiar(home, p.Site))
                 .Select(p => new Sighting(p.Id, p.Portions, 0)).ToArray();
             return new(id, name, home, home, hunger, thirst, 0, known,
-                new("At cover", "Resting where the trees give shelter.", 0), detour);
+                new(Act.AtCover, "Resting where the trees give shelter.", 0), detour);
         }
 
         Person[] original = [

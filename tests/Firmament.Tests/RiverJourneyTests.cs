@@ -8,7 +8,7 @@ public class RiverJourneyTests
 {
     private static World Run(int hour)
     {
-        var world = new World(1429, riverJourneys: true);
+        var world = new World(1429, rules: RuleSet.RiverJourneys);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

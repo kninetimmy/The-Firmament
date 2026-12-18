@@ -1,0 +1,98 @@
+namespace Firmament.Core;
+
+// Positive values are the persisted frontier version numbers. Never renumber them.
+public enum RuleSet
+{
+    FirstWeek = -1,
+    Valley = 0,
+    FirstExpedition = 1,
+    Watching = 2,
+    Camps = 3,
+    Seasonal = 4,
+    Shelters = 5,
+    Planet = 6,
+    Migration = 7,
+    Riverbanks = 8,
+    SharedCamps = 9,
+    Teaching = 10,
+    Lifetimes = 11,
+    Timber = 12,
+    Families = 13,
+    SharedCare = 14,
+    FoodSharing = 15,
+    FoodStorage = 16,
+    FirstFire = 17,
+    RiverJourneys = 18,
+    RouteTeaching = 19,
+    Embers = 20,
+    CampStores = 21,
+    Ages = 22,
+    Reserves = 23,
+    Councils = 24,
+    CampFamilies = 25,
+    Inheritance = 26,
+    Expeditions = 27,
+    Settlements = 28,
+    TimberRegrowth = 29,
+    PoleSharing = 30,
+    FoodAndWater = 31,
+    Trust = 32,
+    Trade = 33,
+    Traditions = 34
+}
+
+public static class RuleSets
+{
+    private static readonly Dictionary<string, RuleSet> Labels =
+        Enum.GetValues<RuleSet>().ToDictionary(level => level.Label());
+
+    public static RuleSet Parse(string label) =>
+        label != null && Labels.TryGetValue(label, out var level) ? level :
+            throw new InvalidDataException($"Unsupported valley rules: {label}.");
+
+    extension(RuleSet level)
+    {
+        public string Label() => level switch
+        {
+            RuleSet.FirstWeek => "valley-2",
+            RuleSet.Valley => "valley-3",
+            _ when Enum.IsDefined(level) => $"frontier-{(int)level}",
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Unknown rules.")
+        };
+
+        public bool IsFrontier => level >= RuleSet.FirstExpedition;
+        public bool CanWatch => level >= RuleSet.Watching;
+        public bool HasCamps => level >= RuleSet.Camps;
+        public bool HasSeasons => level >= RuleSet.Seasonal;
+        public bool HasShelters => level >= RuleSet.Shelters;
+        public bool Wraps => level >= RuleSet.Planet;
+        public bool CanMigrate => level >= RuleSet.Migration;
+        public bool HasRiverbanks => level >= RuleSet.Riverbanks;
+        public bool HasSharedCamps => level >= RuleSet.SharedCamps;
+        public bool CanTeach => level >= RuleSet.Teaching;
+        public bool HasLifetimes => level >= RuleSet.Lifetimes;
+        public bool HasTimberRules => level >= RuleSet.Timber;
+        public bool HasFamilies => level >= RuleSet.Families;
+        public bool HasSharedCare => level >= RuleSet.SharedCare;
+        public bool HasFoodSharing => level >= RuleSet.FoodSharing;
+        public bool HasFoodStorage => level >= RuleSet.FoodStorage;
+        public bool HasFire => level >= RuleSet.FirstFire;
+        public bool HasJourneys => level >= RuleSet.RiverJourneys;
+        public bool HasRouteTeaching => level >= RuleSet.RouteTeaching;
+        public bool HasEmbers => level >= RuleSet.Embers;
+        public bool HasCampStores => level >= RuleSet.CampStores;
+        public bool HasAges => level >= RuleSet.Ages;
+        public bool HasReserves => level >= RuleSet.Reserves;
+        public bool HasCouncils => level >= RuleSet.Councils;
+        public bool HasCampFamilies => level >= RuleSet.CampFamilies;
+        public bool HasInheritance => level >= RuleSet.Inheritance;
+        public bool HasExpeditions => level >= RuleSet.Expeditions;
+        public bool HasSettlements => level >= RuleSet.Settlements;
+        public bool HasTimberRegrowth => level >= RuleSet.TimberRegrowth;
+        public bool HasPoleSharing => level >= RuleSet.PoleSharing;
+        public bool HasFoodAndWater => level >= RuleSet.FoodAndWater;
+        public bool HasTrust => level >= RuleSet.Trust;
+        public bool HasTrade => level >= RuleSet.Trade;
+        public bool HasTraditions => level >= RuleSet.Traditions;
+    }
+}

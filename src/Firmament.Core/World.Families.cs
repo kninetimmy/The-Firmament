@@ -5,11 +5,6 @@ public sealed partial class World
     private const int ShareSize = MealSize / 3;
     private const int LearningAge = 4 * Frontier.HoursPerYear;
     internal const int IndependentAge = 12 * Frontier.HoursPerYear;
-    private const string Born = "Born";
-    private const string Welcome = "Welcomed child";
-    private const string SavedShare = "Saved a share";
-    private const string Feed = "Feeding a child";
-    private const string Fed = "Received food";
     private static readonly string[] Names = ["Fen", "Iris", "Kit", "Mina", "Roan", "Sol", "Tess", "Uma",
         "Alba", "Brin", "Clove", "Dev", "Eira", "Fennel", "Gale", "Hazel", "Indra", "Jem", "Keir", "Linden"];
 
@@ -23,7 +18,7 @@ public sealed partial class World
 
     private static int CarerId(Person child) => child.Caregiver?.PersonId ?? child.ParentId!.Value;
 
-    private Person? ChildOf(int adult, int hour) => Frontier.HasFamilies(rules)
+    private Person? ChildOf(int adult, int hour) => rules.HasFamilies
         ? people.FirstOrDefault(c => Dependent(c, hour) && CarerId(c) == adult && (!c.Dead || c.Goal.Since > hour))
         : null;
 
@@ -58,7 +53,7 @@ public sealed partial class World
             if (index >= Names.Length) name += $" {1 + index / Names.Length}";
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
-            return new(id, name, site, birthplace, 0, 0, 0, [], new(Born, detail, hour), 0)
+            return new(id, name, site, birthplace, 0, 0, 0, [], new(Act.Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
                 BornAt = hour,
@@ -82,21 +77,21 @@ public sealed partial class World
         foreach (var p in people)
         {
             int camp = -1;
-            if (Frontier.HasCampFamilies(rules) && p.Base?.Site == p.At &&
-                p.Goal.Action is "At camp" or "Under the roof")
+            if (rules.HasCampFamilies && p.Base?.Site == p.At &&
+                p.Goal.Code is Act.AtCamp or Act.UnderRoof)
             {
                 camp = camps.FindIndex(c => c.Site == p.At);
                 if (camp < 0 || camps[camp].IsRuin(tick) || camps[camp].Shelter?.Covered != true) continue;
             }
-            else if (p.Goal.Action != "At cover" || p.At != Residence(p) || !shelters![p.PlotId].Covered) continue;
+            else if (p.Goal.Code != Act.AtCover || p.At != Residence(p) || !shelters![p.PlotId].Covered) continue;
 
             Cell? site = camp < 0 ? null : p.At;
             if (p.Hunger >= 30 || p.Thirst >= 36 || !FamilyDay(p, tick) ||
                 ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
-            people[p.Id] = SetGoal(p, Welcome, WelcomeDetail(child), campSite: site);
+            people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child), campSite: site);
             AddChild(child);
-            Record(child, Born, child.Goal.Reason, null, site);
+            Record(child, Act.Born, child.Goal.Reason, null, site);
         }
     }
 
@@ -107,7 +102,7 @@ public sealed partial class World
     {
         // A new caregiver can arrive while hunger is already at 100. Keep the
         // original hour of collapse without naming someone who may be gone.
-        Person Stranded() => SetGoal(child, "Out of leads", Frontier.HasSharedCare(rules)
+        Person Stranded() => SetGoal(child, Act.OutOfLeads, rules.HasSharedCare
             ? "Too hungry to walk. I need someone to share a meal."
             : adult.Dead ? $"Too hungry to walk. {adult.Name} is gone."
             : $"Too hungry to walk. Waiting for {adult.Name} to find food.");
@@ -115,22 +110,22 @@ public sealed partial class World
         if (adult.Dead)
             return child.Hunger == 100
                 ? Stranded()
-                : SetGoal(child, "Without care", $"{adult.Name} is gone. I have nobody to bring me food.");
+                : SetGoal(child, Act.WithoutCare, $"{adult.Name} is gone. I have nobody to bring me food.");
 
         child = child with { At = adult.At };
-        if (adult.Goal.Action is "Resting" or Sleep or "Rested")
+        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested)
             child = child with { Fatigue = Math.Min(child.Fatigue, adult.Fatigue) };
-        if (adult.Goal.Action == Feed && adult.Goal.Since == tick)
+        if (adult.Goal.Code == Act.Feed && adult.Goal.Since == tick)
         {
             int hunger = Math.Max(0, child.Hunger - ShareSize);
-            return SetGoal(child with { Hunger = hunger }, Fed,
+            return SetGoal(child with { Hunger = hunger }, Act.Fed,
                 $"{Receiving(adult)} Hunger fell from {child.Hunger} to {hunger}.");
         }
-        if (adult.Goal.Action == "Drank" && adult.Goal.Since == tick)
+        if (adult.Goal.Code == Act.Drank && adult.Goal.Since == tick)
             child = child with { Thirst = 0 };
         if (child.Hunger == 100) return Stranded();
         if (partner != null) return TakeLesson(child, partner);
-        return SetGoal(child, "In care", $"Travelling and resting with {adult.Name}.");
+        return SetGoal(child, Act.InCare, $"Travelling and resting with {adult.Name}.");
     }
 
     // Recreate identities in birth order before checking array indices. No
@@ -139,11 +134,11 @@ public sealed partial class World
     {
         foreach (var e in saved.Events)
         {
-            if (e?.Kind != Born) continue;
+            if (e?.Code != Act.Born) continue;
             if (e.PersonId != people.Length || e.PersonId >= saved.People.Length || e.Tick <= 0 ||
                 saved.People[e.PersonId]?.ParentId is not int id || id < 0 || id >= e.PersonId ||
                 !FamilyDay(people[id], e.Tick) || NewChild(people[id], e.Tick) is not { } child ||
-                e != new Incident(e.Tick, child.Id, Born, child.Goal.Reason))
+                e != new Incident(e.Tick, child.Id, Act.Born, child.Goal.Reason))
                 throw new InvalidDataException($"Invalid birth at hour {e.Tick}.");
             AddChild(child);
         }
@@ -155,30 +150,30 @@ public sealed partial class World
         var previous = goals[p.Id];
         bool Valid()
         {
-            if (e.Tick < p.BornAt || (e.Tick == p.BornAt && e.Kind != Born)) return false;
-            if (Dependent(p, e.Tick) && (IsWork(e.Kind) || UsesCamp(e.Kind) ||
-                e.Kind is Discover or Fell or Supply or Teach or Study or "Ate" or TrailMeal)) return false;
-            switch (e.Kind)
+            if (e.Tick < p.BornAt || (e.Tick == p.BornAt && e.Code != Act.Born)) return false;
+            if (Dependent(p, e.Tick) && (IsWork(e.Code) || UsesCamp(e.Code) ||
+                e.Code is Act.Discover or Act.Fell or Act.Supply or Act.Teach or Act.Study or Act.Ate or Act.TrailMeal)) return false;
+            switch (e.Code)
             {
-                case Welcome:
-                    return previous.Action == "At cover" && shelters![p.Id].Covered &&
+                case Act.Welcome:
+                    return previous.Code == Act.AtCover && shelters![p.Id].Covered &&
                         ChildOf(p.Id, e.Tick) is { } newborn && newborn.BornAt == e.Tick &&
                         e.Detail == WelcomeDetail(newborn);
-                case Born:
-                    return p.ParentId is int parent && goals[parent].Action == Welcome &&
+                case Act.Born:
+                    return p.ParentId is int parent && goals[parent].Code == Act.Welcome &&
                         goals[parent].Since == e.Tick && goals[parent].Reason == WelcomeDetail(p);
-                case SavedShare:
-                case StoredShare:
-                case CampShare:
+                case Act.SavedShare:
+                case Act.StoredShare:
+                case Act.CampShare:
                     return e.PatchId != null && ChildOf(p.Id, e.Tick) is { } child &&
                         e.Detail.Contains($"Set aside a third for {child.Name}.");
-                case Feed:
-                    return previous.Action is SavedShare or StoredShare or CampShare && previous.Since == e.Tick - 1 &&
+                case Act.Feed:
+                    return previous.Code is Act.SavedShare or Act.StoredShare or Act.CampShare && previous.Since == e.Tick - 1 &&
                         e.PatchId == previous.PatchId && ChildOf(p.Id, e.Tick) is { } recipient &&
                         e.Detail == Feeding(recipient) && meals.Add((recipient.Id, e.Tick));
-                case Fed:
+                case Act.Fed:
                     return meals.Remove((p.Id, e.Tick));
-                case Practice:
+                case Act.Practice:
                     return !Dependent(p, e.Tick) || p.Lesson?.TeacherId == CarerId(p);
                 default:
                     return true;

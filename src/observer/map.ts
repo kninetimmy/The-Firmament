@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
-import { fruitLabel, fruitStock } from "./fruit";
+import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
 import { openGroups } from "./groups";
 import {
   alive,
@@ -163,12 +163,7 @@ export async function openMap(
   }
 
   function switchFruit(memory: boolean) {
-    const { goal } = frame.world.people[selected];
-    if (
-      goal.patchId !== null &&
-      goal.action === `Seeking ${frame.world.patches[goal.patchId].name}`
-    )
-      inspected ??= goal.patchId;
+    inspected ??= foodWalkTarget(frame.world.people[selected].goal);
     showFruit(memory);
   }
   actual.onclick = () => switchFruit(false);

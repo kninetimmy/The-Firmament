@@ -9,7 +9,7 @@ public class InheritanceTests
     [Fact]
     public void AClaimTransfersTheFrameButNotTheBuildersKnowledgeOrWood()
     {
-        var world = new World(1430, inheritance: true);
+        var world = new World(1430, rules: RuleSet.Inheritance);
         for (int i = 0; i < 8586; i++) world.Advance();
         var before = world.Observe();
         var gwen = before.People.Single(p => p.Name == "Gwen");
@@ -38,7 +38,7 @@ public class InheritanceTests
     [Fact]
     public void AChildBornInCampReusesRaesBeamAndPaysForANewRoofAfterReopening()
     {
-        var world = new World(1430, inheritance: true);
+        var world = new World(1430, rules: RuleSet.Inheritance);
         for (int i = 0; i < 8710; i++) world.Advance();
         var before = world.Observe();
         var uma = before.People.Single(p => p.Name == "Uma");

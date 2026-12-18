@@ -9,7 +9,7 @@ public class ValleyTests
     [Fact]
     public void LastPortionGoesToOnePersonAndTheOtherReplans()
     {
-        var world = new World(firstWeek: true);
+        var world = new World(rules: RuleSet.FirstWeek);
         for (int i = 0; i < 4; i++) world.Advance();
         var atBank = world.Observe();
         var claims = atBank.Events.Where(e => e.Tick == 4 && e.PatchId == 0).ToArray();
@@ -23,7 +23,7 @@ public class ValleyTests
         world.Advance();
         Assert.Equal(1, world.Observe().People[lost.PersonId].Goal.PatchId);
 
-        var other = new World(World.DemoSeed + 1, firstWeek: true);
+        var other = new World(World.DemoSeed + 1, rules: RuleSet.FirstWeek);
         for (int i = 0; i < 4; i++) other.Advance();
         Assert.NotEqual(atBank.Terrain, other.Observe().Terrain);
         Assert.Equal("Ate", other.Observe().People[lost.PersonId].Goal.Action);
@@ -32,7 +32,7 @@ public class ValleyTests
     [Fact]
     public void AnaLearnsAboutDepletionOnlyWhenSheCanSeeIt()
     {
-        var world = new World(firstWeek: true);
+        var world = new World(rules: RuleSet.FirstWeek);
         for (int i = 0; i < 5; i++) world.Advance();
         var stale = world.Observe();
         var ana = stale.People[0];
@@ -68,12 +68,12 @@ public class ValleyTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ReadingOrEditingSnapshotsCannotChangeTheFuture(bool firstWeek)
+    [InlineData(RuleSet.FirstWeek)]
+    [InlineData(RuleSet.Valley)]
+    public void ReadingOrEditingSnapshotsCannotChangeTheFuture(RuleSet rules)
     {
-        var watched = new World(firstWeek: firstWeek);
-        var alone = new World(firstWeek: firstWeek);
+        var watched = new World(rules: rules);
+        var alone = new World(rules: rules);
         for (int i = 0; i < 120; i++)
         {
             var view = watched.Observe();
@@ -89,7 +89,7 @@ public class ValleyTests
     [Fact]
     public void MealsStopWhenBothPatchesRunOut()
     {
-        var world = new World(regrowth: false, firstWeek: true);
+        var world = new World(regrowth: false, rules: RuleSet.FirstWeek);
         int supply = world.Observe().Patches.Sum(p => p.Portions);
         for (int i = 0; i < 800; i++) world.Advance();
         var exhausted = world.Observe();

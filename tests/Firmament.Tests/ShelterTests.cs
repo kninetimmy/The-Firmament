@@ -9,7 +9,7 @@ public class ShelterTests
 {
     private static World Run(int seed, int hours)
     {
-        var world = new World(seed, shelters: true);
+        var world = new World(seed, rules: RuleSet.Shelters);
         for (int i = 0; i < hours; i++) world.Advance();
         return world;
     }
@@ -88,7 +88,7 @@ public class ShelterTests
     [Fact]
     public void AStagedBoughAndLearnedMethodSurviveSleepAndReopening()
     {
-        var world = new World(1414, shelters: true);
+        var world = new World(1414, rules: RuleSet.Shelters);
         var directory = Directory.CreateTempSubdirectory("firmament-roof-");
         var path = Path.Combine(directory.FullName, "roof.sqlite3");
         try
@@ -148,7 +148,7 @@ public class ShelterTests
         state = world.Observe();
         state.People[id] = state.People[id] with { Lesson = new(35, id) };
         Assert.Throws<InvalidDataException>(() => World.Restore(state));
-        Assert.Throws<InvalidDataException>(() => World.Restore(world.Observe() with { Rules = Frontier.Seasonal }));
+        Assert.Throws<InvalidDataException>(() => World.Restore(world.Observe() with { Rules = RuleSet.Seasonal.Label() }));
         Assert.True(World.Restore(world.Observe()).Observe().Shelters![id].Covered);
     }
 }

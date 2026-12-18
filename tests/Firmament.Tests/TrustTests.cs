@@ -9,8 +9,8 @@ public class TrustTests
     [Fact]
     public void DaraRemembersTheKeeperWhoRefusedHerAndEatsFromTheTreeInstead()
     {
-        var world = new World(1406, trust: true);
-        var control = new World(1406, foodAndWater: true);
+        var world = new World(1406, rules: RuleSet.Trust);
+        var control = new World(1406, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 320; i++) world.Advance();
         var denied = world.Observe();
         var dara = denied.People.Single(p => p.Name == "Dara");
@@ -33,6 +33,8 @@ public class TrustTests
         var after = reopened.Observe();
         var reason = Assert.Single(after.Events, e => e.Tick == 361 && e.Kind == "Passed up the reserve");
         Assert.Equal(dara.Id, reason.PersonId);
+        Assert.Equal(new[] { "Saw", "Passed up the reserve", "Ate" },
+            after.Events.Where(e => e.Tick == 361 && e.PersonId == dara.Id).Select(e => e.Kind));
         Assert.Contains("Cora denied my request for food at hour 320", reason.Detail);
         Assert.Equal("Ate", after.People[dara.Id].Goal.Action);
         Assert.Equal(0, after.People[dara.Id].Hunger);
@@ -44,7 +46,7 @@ public class TrustTests
     [Fact]
     public void RaeReciprocatesAnActualMealAndQuinRemembersTheHandoff()
     {
-        var world = new World(1405, trust: true);
+        var world = new World(1405, rules: RuleSet.Trust);
         for (int i = 0; i < 367; i++) world.Advance();
         var state = world.Observe();
         var rae = state.People.Single(p => p.Name == "Rae");

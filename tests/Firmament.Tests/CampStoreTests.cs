@@ -8,7 +8,7 @@ public class CampStoreTests
 {
     private static World Run(int seed, int hour)
     {
-        var world = new World(seed, campStores: true);
+        var world = new World(seed, rules: RuleSet.CampStores);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

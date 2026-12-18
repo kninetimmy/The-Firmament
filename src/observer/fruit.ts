@@ -2,6 +2,11 @@ import type { Person, World } from "./model";
 
 type Stock = { portions: number; tick?: number };
 
+// Checking an empty patch is a different decision from pursuing remembered fruit.
+export function foodWalkTarget(goal: Person["goal"]) {
+  return goal.code === "SeekFood" ? (goal.patchId ?? undefined) : undefined;
+}
+
 // A missing sighting hides the patch, even if someone else has discovered it.
 export function fruitStock(world: World, observer?: Person) {
   const stock = new Map<number, Stock>();

@@ -2,7 +2,6 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
-    internal const string Died = "Died";
     private const int StrandedLimit = 3 * 24;
 
     // Founders are already adults. Birth hours precede the first observation;
@@ -20,18 +19,19 @@ public sealed partial class World
         }
     }
 
-    private string? CauseOfDeath(Person p, Goal previous, int hour)
+    private Act? CauseOfDeath(Person p, Goal previous, int hour)
     {
         int lifespan = 72 + frontier!.Sample(p.Home.X, p.Home.Y, 30) % 13;
-        if (hour >= p.BornAt + lifespan * Frontier.HoursPerYear) return "old age";
-        return previous.Action == "Out of leads" && hour - previous.Since >= StrandedLimit ? "hunger" : null;
+        if (hour >= p.BornAt + lifespan * Frontier.HoursPerYear) return Act.Died;
+        return previous.Code == Act.OutOfLeads && hour - previous.Since >= StrandedLimit ? Act.Starved : null;
     }
 
-    private static string LastEntry(Person p, int hour, string cause)
+    private static string LastEntry(Person p, int hour, Act cause)
     {
         int age = (hour - p.BornAt!.Value) / Frontier.HoursPerYear;
-        string detail = $"{p.Name} died of {cause} at ({p.At.X}, {p.At.Y}), aged {age}.";
-        return cause == "hunger" ? $"{detail} Too weak to walk since hour {hour - StrandedLimit}." : detail;
+        string why = cause == Act.Starved ? "hunger" : "old age";
+        string detail = $"{p.Name} died of {why} at ({p.At.X}, {p.At.Y}), aged {age}.";
+        return cause == Act.Starved ? $"{detail} Too weak to walk since hour {hour - StrandedLimit}." : detail;
     }
 
     private void EndLives()
@@ -50,20 +50,20 @@ public sealed partial class World
                 Ember = null,
                 Expedition = null
             };
-            people[p.Id] = SetGoal(record, Died, LastEntry(p, tick, cause));
+            people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
         }
     }
 
     private void CheckLifeEvent(Incident e, Goal previous, CampBase?[] bases)
     {
         var person = people[e.PersonId];
-        if (person.BornAt == null || previous.Action == Died)
+        if (person.BornAt == null || previous.Code is Act.Died or Act.Starved)
             throw new InvalidDataException($"Invalid life history for {person.Name} at hour {e.Tick}.");
         var cause = CauseOfDeath(person, previous, e.Tick);
-        if (cause == null && e.Kind != Died) return;
-        if (cause == null || e.Kind != Died || e.PatchId != null || e.CampSite != null ||
+        if (cause == null && e.Code is not (Act.Died or Act.Starved)) return;
+        if (cause == null || e.Code != cause || e.PatchId != null || e.CampSite != null ||
             CauseOfDeath(person, previous, e.Tick - 1) != null || person.Lead != null || person.Sites != null ||
-            e.Detail != LastEntry(person, e.Tick, cause))
+            e.Detail != LastEntry(person, e.Tick, cause.Value))
             throw new InvalidDataException($"Invalid death record for {person.Name} at hour {e.Tick}.");
         bases[e.PersonId] = null;
     }

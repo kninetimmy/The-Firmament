@@ -12,6 +12,7 @@ A civilization tries to understand the universe containing it. The owner wants t
 
 - Preserve one world's identity and history. Develop against disposable seeds, never the permanent world. Keep a restorable copy before changing save formats.
 - Keep the simulation headless and deterministic for the same rules, starting state and recorded inputs. Observation must never change outcomes. A person acts on what they could know; a town can be wrong.
+- Gate inherited behavior with the cumulative capabilities in `RuleSet.cs`. Check the newest rules against an earlier decision. Use `Act` codes for behavior and keep published numeric IDs stable.
 - Require a causal trail for important events. A model can suggest a hypothesis or express a recorded decision. It cannot assert a fact, grant technology, control motors or change state directly.
 - Default to local, offline play. Keep room imagery, keys and personal data out of prompts, logs and commits. Ask before enabling paid or external integrations.
 - Deliver one observable behavior at a time. Prove it through the same interface the observer uses or a headless replay. Keep the robot, native migration and platform work behind their roadmap gates.

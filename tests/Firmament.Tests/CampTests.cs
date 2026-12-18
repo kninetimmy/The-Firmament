@@ -10,7 +10,7 @@ public class CampTests
     [Fact]
     public void ASharedBedOutlastsEveryMemoryUntilAnAdultChildFindsTheStones()
     {
-        var world = new World(1407, explore: true);
+        var world = new World(1407, rules: RuleSet.Camps);
         var directory = Directory.CreateTempSubdirectory("firmament-camp-");
         var path = Path.Combine(directory.FullName, "camps.sqlite3");
         try
@@ -73,7 +73,7 @@ public class CampTests
     [Fact]
     public void RestoreRejectsInventedBuildersAndUnwitnessedSites()
     {
-        var world = new World(1407, explore: true);
+        var world = new World(1407, rules: RuleSet.Camps);
         for (int i = 0; i < 200; i++) world.Advance();
         var edited = world.Observe();
         var camp = Assert.Single(edited.Camps!);
@@ -89,7 +89,7 @@ public class CampTests
     [Fact]
     public void BackToBackMealsAtTheSameTreeKeepTheEvidenceForCamping()
     {
-        var world = new World(1417, explore: true);
+        var world = new World(1417, rules: RuleSet.Camps);
         for (int i = 0; i < 555; i++) world.Advance();
         var state = world.Observe();
         var ivo = state.People.Single(p => p.Name == "Ivo");

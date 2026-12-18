@@ -8,7 +8,7 @@ public class FamilyTests
 {
     private static World Run(int hour)
     {
-        var world = new World(1430, families: true);
+        var world = new World(1430, rules: RuleSet.Families);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

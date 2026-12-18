@@ -8,7 +8,7 @@ public class FoodSharingTests
 {
     private static World Run(int hour)
     {
-        var world = new World(1430, foodSharing: true);
+        var world = new World(1430, rules: RuleSet.FoodSharing);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

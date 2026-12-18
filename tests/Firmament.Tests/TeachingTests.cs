@@ -8,7 +8,7 @@ public class TeachingTests
 {
     private static World Run(int hour, bool teaching = true)
     {
-        var world = new World(1408, sharedCamps: true, teaching: teaching);
+        var world = new World(1408, rules: teaching ? RuleSet.Teaching : RuleSet.SharedCamps);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

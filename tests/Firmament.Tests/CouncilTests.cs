@@ -8,7 +8,7 @@ public class CouncilTests
 {
     private static World Run(int seed, int hours, bool councils = true)
     {
-        var world = new World(seed, reserves: !councils, councils: councils);
+        var world = new World(seed, rules: councils ? RuleSet.Councils : RuleSet.Reserves);
         for (int i = 0; i < hours; i++) world.Advance();
         return world;
     }
