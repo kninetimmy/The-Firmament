@@ -883,6 +883,16 @@ Median wall time for 24 hours across three timed runs after a warm-up on the sam
 
 **Verification.** All 334 .NET tests and 15 Node tests passed. Ten earlier histories matched `801c509`. Reopening Kit's world at H601 reproduced the observer state and all 7,927 incidents. The migration journal showed the route to the plot. Rewinding to H600 took us to the hour before the birth.
 
+#### A roof further downriver
+
+**[Growth across generations](TECHNICAL.md#growth-across-generations) · `1a8415f` and `e138f5f`.** On `1436` with `--generations`, Cora drinks at H120. She is 43. At H121 she sets aside an hour under her camp roof and Kit is born. Turn off regrowth and she spends that hour looking for fruit.
+
+On `1408` Dina wins a portion at H56. Under `--generations` she starts walking home. Under `--homesteads` she sees three portions left, knows fresh water one step away and can cover the bed with two boughs. She settles at `(25, 18)` at H57. The roof goes up at H61. At another bed on `1424`, Sela works out how a beam could rest across two forks at H584. It takes her until H593 to get a roof over them.
+
+On `1422`, Dara welcomes Kit at `(10, -7)` at H168. Kit grows up and welcomes a child at `(7, -40)` at H13655. The second camp had a resident for just 49 hours before the birth. Over the first 50 years, 16 of the 42 births at outlying camps in this valley had a parent who was also born at an outlying camp.
+
+**Verification.** All 357 .NET tests and 16 Node tests passed. Ten earlier histories matched `86b88b9` byte for byte. Reopening Sela's world at H593 reproduced the complete state and 8,365 incidents. The observer's history at H584 showed her discovery. With regrowth off on `1436`, two births and 27 hunger deaths were recorded by H408. On `1420` a wildfire emptied all five portions at Low orchard at H264.
+
 ### 5 · Technology and industry
 
 **Question:** Can one person's solution change how a town makes a living?
