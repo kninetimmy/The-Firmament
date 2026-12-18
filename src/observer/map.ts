@@ -45,9 +45,11 @@ export async function openMap(
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-")
-    ? openFrontier(scene, planet, !!initial.world.fellings)
+    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed)
     : null;
+  frontier?.setSeason(initial.world.season);
   const land = scene.addChild(sprite(landscape(initial.world)));
+  const seasons = new Map([[initial.world.season, land.texture]]);
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
   land.position.set(-margin, -margin);
@@ -230,6 +232,16 @@ export async function openMap(
   }
 
   function update(next: Frame, id: number) {
+    if (next.world.season !== frame.world.season) {
+      frontier?.setSeason(next.world.season);
+      let texture = seasons.get(next.world.season);
+      if (!texture) {
+        texture = Texture.from(landscape(next.world));
+        texture.source.scaleMode = "nearest";
+        seasons.set(next.world.season, texture);
+      }
+      land.texture = texture;
+    }
     if (id !== selected || next.world.tick < frame.world.tick) inspected = undefined;
     selected = id;
     for (const p of next.world.people.slice(walkers.length)) walkers.push(addWalker(p));
