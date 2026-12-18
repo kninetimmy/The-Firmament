@@ -134,13 +134,18 @@ public class RelocationTests
             ana with { Trek = new(0, ana.At, 0, null, null, 1) },
             ana with { Boat = new(ana.At, ana.At, false, 1) },
             ana with { Voyage = new(0, [ana.At], null) },
-            ana with { Seamanship = 2 }
+            ana with { Seamanship = 2 },
+            ana with { NoPlotAt = 0 }
         })
         {
             state.People[0] = altered;
             Assert.Throws<InvalidDataException>(() => World.Restore(state));
         }
         state.People[0] = ana;
+        Assert.Throws<InvalidDataException>(() => World.Restore(state with
+        {
+            Events = [.. state.Events, new Incident(0, ana.Id, Act.FamilyHour, "Made time for family.")]
+        }));
         Assert.Equal(JsonSerializer.Serialize(state), JsonSerializer.Serialize(World.Restore(state).Observe()));
     }
 }

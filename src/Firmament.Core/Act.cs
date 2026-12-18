@@ -194,7 +194,12 @@ public enum Act
     Reboarded = 191,
     DeliveredCargo = 192,
     LostCargo = 193,
-    WonderedAboutRiver = 194
+    WonderedAboutRiver = 194,
+    PrepareForFamily = 195,
+    ReturnForFamily = 196,
+    FamilyHour = 197,
+    NoFamilyPlot = 198,
+    VisitFamily = 199
 }
 
 internal static class ActLabels
@@ -388,6 +393,11 @@ internal static class ActLabels
         Act.DeliveredCargo => "Delivered cargo",
         Act.LostCargo => "Lost cargo",
         Act.WonderedAboutRiver => "Wondered about the river",
+        Act.PrepareForFamily => "Prepared for family day",
+        Act.ReturnForFamily => "Returning for family day",
+        Act.FamilyHour => "Made time for family",
+        Act.NoFamilyPlot => "No room for another home",
+        Act.VisitFamily => "Visited a family camp",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

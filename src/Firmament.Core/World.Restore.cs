@@ -112,6 +112,7 @@ public sealed partial class World
                 p.Farming != null || p.Mount != null || p.LocalWeather != WeatherKind.Clear ||
                 p.Pursuit != null || p.Pressure != null || p.Trek != null || p.LastTrekAt != null ||
                 p.Boat != null || p.Voyage != null || p.Seamanship != 0 || p.Directions?.CheckedAt != null ||
+                p.NoPlotAt != null ||
                 p.Id != i || p.Name != founder.Name ||
                 p.Home != founder.Home || p.BornAt != founder.BornAt ||
                 p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||
@@ -179,7 +180,7 @@ public sealed partial class World
         foreach (var e in saved.Events)
         {
             if (e is null || e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
-                e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
+                IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)

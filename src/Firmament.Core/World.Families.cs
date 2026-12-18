@@ -58,31 +58,49 @@ public sealed partial class World
         // parent's roof or its remaining wood. The child travels with the parent.
         var birthplace = campSite ?? Residence(parent);
         bool local = Frontier.InVale(birthplace);
+        bool Land(Cell cell) => local
+            ? Valley.Familiar(birthplace, cell) && (birthplace.X < 13) == (cell.X < 13) && terrain[cell.Y][cell.X] == '.'
+            : !Frontier.Water(frontier!.Terrain(cell));
+        bool Free(Cell site) => !people.Any(p => p.Home == site) && !patches.Any(p => p.Site == site);
+
         foreach (var site in frontier!.Neighbors(birthplace))
         {
-            if (local)
-            {
-                if (!Valley.Familiar(birthplace, site) || (birthplace.X < 13) != (site.X < 13) ||
-                    terrain[site.Y][site.X] != '.') continue;
-            }
-            else if (Frontier.Water(frontier.Terrain(site))) continue;
+            if (!Land(site)) continue;
             if ((campSite != null || parent.Claim != null) &&
                 (!local && Frontier.InVale(site) || camps.Any(c => c.Site == site))) continue;
-            if (people.Any(p => p.Home == site) || patches.Any(p => p.Site == site)) continue;
+            if (Free(site)) return ChildAt(site);
+        }
+
+        if (!rules.HasHouseholds) return null;
+        // A neighbour's plot can be walked across, but only on the parent's own map.
+        bool KnownLand(Cell cell) => (Valley.Familiar(parent.Home, cell) || parent.Trail?.Contains(cell) == true) &&
+            (local || !Frontier.InVale(cell)) && Land(cell);
+        foreach (var via in frontier.Neighbors(birthplace))
+        {
+            if (!KnownLand(via)) continue;
+            foreach (var site in frontier.Neighbors(via))
+                if (site != birthplace && KnownLand(site) && Free(site) && !camps.Any(c => c.Site == site))
+                    return ChildAt(site, via);
+        }
+        return null;
+
+        Person ChildAt(Cell site, Cell? via = null)
+        {
             int id = people.Length;
             int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
             string name = Names[index % Names.Length];
             if (index >= Names.Length) name += $" {1 + index / Names.Length}";
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
+            if (via is { } step)
+                detail += $" Reserved a plot at ({site.X}, {site.Y}) via ({step.X}, {step.Y}).";
             return new(id, name, site, birthplace, 0, 0, 0, [], new(Act.Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
                 BornAt = hour,
-                Trail = local ? null : [birthplace, site]
+                Trail = local ? null : via is { } next ? [birthplace, next, site] : [birthplace, site]
             };
         }
-        return null;
     }
 
     private void AddChild(Person child)
@@ -97,15 +115,17 @@ public sealed partial class World
     private bool AtFamilyRoof(Person p, out int camp)
     {
         camp = -1;
-        if (rules.HasCampFamilies && p.Base?.Site == p.At && p.Goal.Code is Act.AtCamp or Act.UnderRoof)
+        if (rules.HasCampFamilies && p.Base?.Site == p.At && p.Goal.Code is Act.AtCamp or Act.UnderRoof or Act.FamilyHour)
         {
             camp = camps.FindIndex(c => c.Site == p.At);
             return camp >= 0 && !camps[camp].IsRuin(tick) && camps[camp].Shelter?.Covered == true;
         }
-        return p.Goal.Code == Act.AtCover && p.At == Residence(p) && shelters![p.PlotId].Covered;
+        return p.Goal.Code is Act.AtCover or Act.FamilyHour && p.At == Residence(p) && shelters![p.PlotId].Covered;
     }
 
-    private static bool FamilyNeedsMet(Person p) => p.Hunger < 30 && p.Thirst < 36;
+    private const int FamilyHunger = 30;
+    private const int FamilyThirst = 36;
+    private static bool FamilyNeedsMet(Person p) => p.Hunger < FamilyHunger && p.Thirst < FamilyThirst;
 
     private void WelcomeChildren()
     {
@@ -113,7 +133,16 @@ public sealed partial class World
         {
             if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
-            if (ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
+            if (ChildOf(p.Id, tick) != null) continue;
+            if (NewChild(p, tick, site) is not { } child)
+            {
+                if (p.Goal.Code == Act.FamilyHour)
+                {
+                    people[p.Id] = p with { NoPlotAt = tick };
+                    Record(p, Act.NoFamilyPlot, $"No free plot for a child near ({p.At.X}, {p.At.Y}).", null, site);
+                }
+                continue;
+            }
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
             people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child), campSite: site);
             AddChild(rules.HasAspirations ? GiveAspiration(child) : child);

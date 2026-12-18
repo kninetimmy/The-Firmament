@@ -107,6 +107,8 @@ public sealed partial class World
         if (person.Provision is { StoredAt: null } load) return () => (BringFood(person, load), null);
         if (person.Ember is { } ember) return () => (BringEmber(person, ember), null);
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
+        if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return join;
+        if (rules.HasFamilyDays && PlanFamilyDay(person, thirstCost) is { } family) return family;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
         if (rules.HasBoats && BoatDecision(person) is { } boat) return boat;

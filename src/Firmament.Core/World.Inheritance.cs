@@ -9,7 +9,8 @@ public sealed partial class World
     private Cell Residence(Person person) => person.Claim == null ? person.Home : shelters![person.PlotId].Site;
 
     public static bool IsHouseholdEvent(Incident e) =>
-        e.Code is Act.Reclaimed or Act.Repaired || e.Code == Act.Born && e.CampSite != null;
+        e.Code is Act.Reclaimed or Act.Repaired or Act.PrepareForFamily or Act.ReturnForFamily or
+            Act.FamilyHour or Act.NoFamilyPlot or Act.VisitFamily || e.Code == Act.Born && e.CampSite != null;
 
     private void ClaimHomes(Person?[] partners)
     {
