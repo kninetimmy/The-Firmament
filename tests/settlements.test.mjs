@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { campConnections, households } from "../src/observer/model.ts";
+import { campConnections, campLabel, campStatus, households, orchardAt } from "../src/observer/model.ts";
 
 test("Founding journeys link each camp to its source and direct branches, even after decay", () => {
   const first = { site: { x: 3, y: -2 }, lastUsed: 50, decayHours: 48 };
@@ -34,4 +34,24 @@ test("A camp includes absent residents and children in their care, but not visit
   };
   assert.deepEqual(households(world, site).map((p) => p.id), [0, 2, 3]);
   assert.deepEqual(households(world, other).map((p) => p.id), [1]);
+});
+
+test("A well can predate a bed and outlast it without becoming a ruined settlement", () => {
+  const well = { diggerId: 0, dugAt: 10 };
+  const marker = { uses: 0, lastUsed: 10, decayHours: 48, well };
+  assert.equal(campLabel(marker, 80), "Standalone well");
+  assert.equal(campStatus(marker, 80, false), "camps");
+  const bed = { ...marker, uses: 1, lastUsed: 80, shelter: { covered: true } };
+  assert.equal(campLabel(bed, 80), "Shared roof with well");
+  assert.equal(campLabel(bed, 128), "Stone ring with well");
+  assert.equal(campLabel({ ...bed, well: undefined }, 128), "Stone ring");
+});
+
+test("Only the orchard planted on this site belongs in its settlement record", () => {
+  const site = { x: 3, y: -2 };
+  const orchard = { growerId: 2, seedPatchId: 0, sownAt: 12, ripeAt: 36 };
+  const planted = { site: { ...site }, orchard, portions: 0 };
+  const world = { patches: [{ site: { x: 4, y: -2 }, orchard }, planted, { site: { x: 2, y: -2 } }] };
+  assert.equal(orchardAt(world, site), planted);
+  assert.equal(orchardAt(world, { x: 2, y: -2 }), undefined);
 });

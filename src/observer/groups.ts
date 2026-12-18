@@ -1,4 +1,5 @@
 import { tile } from "./art";
+import { crewAtSea } from "./boat";
 import { circumference, longitude } from "./frontier";
 import { alive, campStatus, type Cell, element, isPlanet, type World } from "./model";
 
@@ -9,10 +10,12 @@ type Group = {
   inhabited: number;
   camps: number;
   ruins: number;
+  wells: number;
+  ships: number;
 };
 
 // Anchor a count to a real site or forager, never to an invented settlement.
-function groupNearby(world: World, selected: number, pixels: number, distant: boolean) {
+export function groupNearby(world: World, selected: number, pixels: number, distant: boolean) {
   const groups: Group[] = [];
   function nearby(at: Cell) {
     const match = groups.find((g) => {
@@ -21,7 +24,16 @@ function groupNearby(world: World, selected: number, pixels: number, distant: bo
       return Math.abs(gap) * pixels < 128 && Math.abs(g.at.y - at.y) * pixels < 72;
     });
     if (match) return match;
-    const group: Group = { at, names: [], selected: false, inhabited: 0, camps: 0, ruins: 0 };
+    const group: Group = {
+      at,
+      names: [],
+      selected: false,
+      inhabited: 0,
+      camps: 0,
+      ruins: 0,
+      wells: 0,
+      ships: 0,
+    };
     groups.push(group);
     return group;
   }
@@ -32,13 +44,17 @@ function groupNearby(world: World, selected: number, pixels: number, distant: bo
     if (p.base) homes.add(key(p.base.site));
     const group = nearby(p.at);
     group.names.push(p.name);
+    if (crewAtSea(p, world.people)?.captainId === p.id) group.ships++;
     if (p.id === selected) group.selected = true;
   }
   // Let people and living settlements anchor badges before old ruins do.
   if (!distant) {
     const sites = (world.camps ?? []).map((camp) => ({
       site: camp.site,
-      status: campStatus(camp, world.tick, homes.has(key(camp.site))),
+      status:
+        camp.well && camp.uses === 0
+          ? ("wells" as const)
+          : campStatus(camp, world.tick, homes.has(key(camp.site))),
     }));
     for (const { site, status } of sites) if (status !== "ruins") nearby(site)[status]++;
     for (const { site, status } of sites) if (status === "ruins") nearby(site).ruins++;
@@ -74,7 +90,7 @@ export function openGroups(visit: (at: Cell) => void) {
       lastDistant = distant;
       const groups = groupNearby(world, selected, pixels, distant);
       for (const marker of markers.slice(groups.length)) marker.button.remove();
-      markers = groups.map(({ at, names, selected, inhabited, camps, ruins }, i) => {
+      markers = groups.map(({ at, names, selected, inhabited, camps, ruins, wells, ships }, i) => {
         const button = markers[i]?.button ?? document.createElement("button");
         button.type = "button";
         button.className = selected ? "group selected" : "group";
@@ -85,19 +101,23 @@ export function openGroups(visit: (at: Cell) => void) {
           ? `${camps} ${inhabited ? "other " : ""}${camps === 1 ? "camp" : "camps"}`
           : "";
         const relics = ruins ? `${ruins} ${ruins === 1 ? "ruin" : "ruins"}` : "";
+        const water = wells ? `${wells} ${wells === 1 ? "well" : "wells"}` : "";
+        const vessels = ships ? `${ships} ${ships === 1 ? "ship" : "ships"}` : "";
         const description = [
           people,
+          vessels,
           homes,
           camps && `${camps} ${camps === 1 ? "camp" : "camps"} without residents`,
+          water,
           relics,
         ]
           .filter(Boolean)
           .join(", ");
         button.title = [description, names.join(", ")].filter(Boolean).join(" · ");
         button.setAttribute("aria-label", `${description} near ${at.x}, ${at.y}. Zoom in`);
-        button.classList.toggle("ruins", !count && !inhabited && !camps);
+        button.classList.toggle("ruins", !count && !inhabited && !camps && !wells);
         button.textContent = people;
-        for (const line of [homes, other, relics]) {
+        for (const line of [vessels, homes, other, water, relics]) {
           if (!line) continue;
           const label = document.createElement("small");
           label.textContent = line;

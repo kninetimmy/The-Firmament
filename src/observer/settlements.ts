@@ -1,11 +1,13 @@
 import {
   type Camp,
   campConnections,
+  campLabel,
   type Cell,
   dependent,
   households,
   lifeLabel,
   type Mandate,
+  orchardAt,
   type World,
 } from "./model";
 
@@ -22,12 +24,9 @@ function voteResult(vote: Mandate) {
   return `${rule} · ${vote.forSharing} for sharing, ${vote.against} against`;
 }
 
-function shelter(world: World, camp: Camp) {
-  if (world.tick - camp.lastUsed >= camp.decayHours) return "Stone ring";
-  return camp.shelter?.covered ? "Shared roof" : "Uncovered camp";
-}
-
 function founding(world: World, camp: Camp) {
+  if (camp.well && camp.uses === 0)
+    return `Dug by ${world.people[camp.well.diggerId].name} · H${camp.well.dugAt}`;
   if (!camp.origin) return `Founded by ${world.people[camp.builderId].name} · H${camp.founded}`;
   const { from, settledAt } = camp.origin;
   return `Settled by ${founders(world, camp.origin)} from ${address(from)} · H${settledAt}`;
@@ -43,9 +42,10 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
     .map((camp) => ({ camp, members: households(world, camp.site) }))
     .sort((a, b) => b.members.length - a.members.length)
     .map(({ camp, members }) => ({
-      title: `${shelter(world, camp)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
+      title: `${campLabel(camp, world.tick)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
       detail:
         founding(world, camp) +
+        (orchardAt(world, camp.site) ? " · Orchard" : "") +
         (camp.tally ? " · Council tally" : "") +
         (camp.field ? " · Field" : "") +
         (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
@@ -85,14 +85,43 @@ export function inspectSettlement(
   const here = members.filter((p) => p.at.x === camp.site.x && p.at.y === camp.site.y);
   const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
   const roofers = members.filter((p) => p.lesson);
+  const standalone = camp.well && camp.uses === 0;
+  const label = campLabel(camp, world.tick);
   root.append(
-    node("h3", `${shelter(world, camp)} · ${quantity(members.length, "resident")}`),
-    node(
-      "p",
-      `${here.length} here · ${members.length - here.length} away · ${quantity(roofers.length, "roofer")}`,
-    ),
+    node("h3", standalone ? label : `${label} · ${quantity(members.length, "resident")}`),
   );
+  if (!standalone)
+    root.append(
+      node(
+        "p",
+        `${here.length} here · ${members.length - here.length} away · ${quantity(roofers.length, "roofer")}`,
+      ),
+    );
   link("Locate on map", actions.locate);
+  if (camp.well) {
+    const { dugAt, diggerId } = camp.well;
+    link(`Well dug by ${world.people[diggerId].name} · H${dugAt}`, () =>
+      actions.revisit(dugAt, diggerId),
+    );
+  }
+  const fruit = orchardAt(world, camp.site);
+  if (fruit?.orchard) {
+    const { growerId, seedPatchId, sownAt, ripeAt } = fruit.orchard;
+    const stage =
+      world.tick < ripeAt ? `Due H${ripeAt}` : `${quantity(fruit.portions, "portion")} ripe`;
+    link(
+      `Orchard · ${stage}`,
+      () => actions.revisit(sownAt, growerId),
+      `${world.people[growerId].name} planted seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
+    );
+    if (world.tick >= ripeAt)
+      link(`First fruit · H${ripeAt}`, () => actions.revisit(ripeAt, growerId));
+  }
+  if (standalone) {
+    link("Well history", actions.history);
+    link("All settlements", actions.back);
+    return;
+  }
   link(
     "Settlement history",
     actions.history,
@@ -152,7 +181,7 @@ export function inspectSettlement(
       link(
         `Source camp ${address(from)}`,
         () => actions.settlement(source),
-        `${shelter(world, source)} at H${world.tick}`,
+        `${campLabel(source, world.tick)} at H${world.tick}`,
       );
     link(
       `Departed ${address(from)} · H${departedAt}`,

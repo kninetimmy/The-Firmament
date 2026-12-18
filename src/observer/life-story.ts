@@ -18,6 +18,7 @@ type Note = { label?: string; detail?: string; links: Link[] };
 type Story = { heading: string; tone?: "water" | "trail"; notes: Note[] };
 
 const coordinates = ({ x, y }: Cell) => `(${x}, ${y})`;
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 const atHour = (label: string, hour: number, person?: number): Link => ({
   label: `${label} · H${hour}`,
   hour,
@@ -26,9 +27,49 @@ const atHour = (label: string, hour: number, person?: number): Link => ({
 
 export function lifeStory(world: World, person: Person, living: boolean) {
   const stories: Story[] = [];
-  const { pressure, trek, voyage, boat, pursuit } = person;
+  const { pressure, trek, voyage, boat, pursuit, crossing, road, knownWells } = person;
   const vessel = boat?.timber ? "dugout" : "boat";
-  if (living && voyage) {
+  if (living && crossing) {
+    const { launch, leaderId, mateId, landedAt, drinks, food } = crossing;
+    const leader = world.people[leaderId];
+    const mate = world.people[mateId];
+    const other = person.id === leaderId ? mate : leader;
+    const building = person.at.x === launch.x && person.at.y === launch.y;
+    const heading = crossing.returning
+      ? "Returning by sea"
+      : landedAt != null
+        ? "Surveying the far shore"
+        : building
+          ? "Preparing the ship"
+          : "Crossing the sea";
+    const links = [
+      atHour("Planned crossing", crossing.since, leaderId),
+      { label: `Read ${other.name}’s account`, person: other.id },
+    ];
+    if (landedAt != null) links.push(atHour("Landfall", landedAt));
+    const details = [
+      `From ${coordinates(launch)}`,
+      `Now ${coordinates(person.at)}`,
+      crossing.ate ? "Both ate" : "Two meals packed",
+      `Seed from ${world.patches[food.patchId].name}`,
+      building && !crossing.oceanRig
+        ? `Will fill skins at ${coordinates(crossing.waterFrom)}`
+        : `${count(drinks, "drink")} each from ${coordinates(crossing.waterFrom)}`,
+    ];
+    if (crossing.oceanRig) details.push("Ocean rig · Water casks · Dry seed");
+    if (crossing.damaged) details.push("Paddling without a sail");
+    stories.push({
+      heading,
+      tone: "water",
+      notes: [
+        {
+          label: `Navigator: ${leader.name} · Shipmate: ${mate.name}`,
+          detail: details.join(" · "),
+          links,
+        },
+      ],
+    });
+  } else if (living && voyage) {
     const { cargo, ashore } = voyage;
     const details = [
       ashore != null
@@ -69,7 +110,41 @@ export function lifeStory(world: World, person: Person, living: boolean) {
       notes: [{ detail, links: launching }],
     });
   }
-  if (living && trek) {
+  if (living && trek?.caravan) {
+    const { stores, drinks, course, trade, coastAt, orchard, seekingBed } = trek.caravan;
+    const links = [atHour("Departure", trek.since, trek.leaderId)];
+    const origin = trade?.returning && road ? road.course[0] : trek.from;
+    const details = [`From ${coordinates(origin)}`];
+    let heading = "Overland caravan";
+    if (trade && road) {
+      heading = trade.returning ? "Returning from trade" : "Trading caravan";
+      const end = trade.returning ? road.course.length - 1 : 0;
+      details.push(
+        `To ${coordinates(road.course[end])}`,
+        `${count(Math.abs(trade.index - end), "step")} left`,
+      );
+    } else {
+      details.push(`Now ${coordinates(person.at)}`, count(course.length - 1, "step"));
+    }
+    details.push(count(stores.length, "dried portion"), count(drinks, "drink"));
+    if (trek.food) {
+      details.push(`Fresh portion from ${world.patches[trek.food.patchId].name}`);
+      links.push(atHour("Packed", trek.food.packedAt));
+    }
+    if (stores.length) {
+      const first = stores[0];
+      details.push(`Next spoilage H${first.spoilsAt}`);
+      if (first.driedAt != null) links.push(atHour("Dried fruit", first.driedAt));
+    }
+    if (coastAt != null) links.push(atHour("Reached coast", coastAt));
+    const planting = orchard != null && world.patches[orchard].orchard;
+    if (planting) {
+      links.push(atHour("Planted orchard", planting.sownAt, planting.growerId));
+      if (world.tick < planting.ripeAt) details.push(`Fruit due H${planting.ripeAt}`);
+    }
+    if (seekingBed) details.push("Looking for a bed");
+    stories.push({ heading, tone: "trail", notes: [{ detail: details.join(" · "), links }] });
+  } else if (living && trek) {
     const companion = trek.partnerId != null ? world.people[trek.partnerId] : undefined;
     const patch = trek.food && world.patches[trek.food.patchId];
     const ration = trek.food
@@ -102,6 +177,34 @@ export function lifeStory(world: World, person: Person, living: boolean) {
       tone: "trail",
       notes: [
         { detail: `${party}Set out from ${from}.${progress}${ration}${drink}${water}`, links },
+      ],
+    });
+  }
+  if (road) {
+    const { course, mapperId, mappedAt, teacherId, learnedAt } = road;
+    const links = [atHour(`Mapped by ${world.people[mapperId].name}`, mappedAt, mapperId)];
+    if (teacherId != null && learnedAt != null)
+      links.push(atHour(`Taught by ${world.people[teacherId].name}`, learnedAt, teacherId));
+    stories.push({
+      heading: "Remembered road",
+      tone: "trail",
+      notes: [
+        {
+          detail: `${coordinates(course[0])} to ${coordinates(course[course.length - 1])} · ${count(course.length - 1, "step")}`,
+          links,
+        },
+      ],
+    });
+  }
+  if (knownWells?.length) {
+    stories.push({
+      heading: "Known wells",
+      tone: "water",
+      notes: [
+        {
+          detail: `${count(knownWells.length, "well")} · Last discovered at ${coordinates(knownWells[knownWells.length - 1])}`,
+          links: [{ label: "Well sightings", history: "Found groundwater" }],
+        },
       ],
     });
   }

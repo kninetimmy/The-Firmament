@@ -24,10 +24,11 @@ export type ShelterPlot = {
     pole?: CampPole;
   }[];
 };
+type Provision = { patchId: number; packedAt: number; spoilsAt: number; driedAt?: number };
 type CampPortion = {
   gathererId: number;
   tradedAt?: number;
-  food: { patchId: number; packedAt: number; spoilsAt: number };
+  food: Provision;
 };
 export type Mandate = {
   keeperId: number;
@@ -38,6 +39,7 @@ export type Mandate = {
 };
 export type Camp = {
   site: Cell;
+  well?: { diggerId: number; dugAt: number };
   origin?: {
     from: Cell;
     departedAt: number;
@@ -92,16 +94,47 @@ export type Person = {
   };
   pressure?: { since: number; site: Cell; witnesses: number; portions: number };
   trail?: Cell[];
+  knownWells?: Cell[];
+  road?: {
+    mapperId: number;
+    mappedAt: number;
+    course: Cell[];
+    teacherId: number | null;
+    learnedAt: number | null;
+  };
   trek?: {
     since: number;
     from: Cell;
     fromCamp?: boolean;
+    caravan?: {
+      course: Cell[];
+      stores: Provision[];
+      drinks: number;
+      seekingBed: boolean;
+      orchard: number | null;
+      coastAt: number | null;
+      trade?: { index: number; returning: boolean };
+    };
     exploration?: { home: Cell; trailAtDeparture: number; turnedAt: number | null };
     waterFrom?: Cell;
     leaderId: number;
     partnerId: number | null;
-    food: { patchId: number; packedAt: number; spoilsAt: number } | null;
+    food: Provision | null;
     lastWater: number | null;
+  };
+  crossing?: {
+    since: number;
+    leaderId: number;
+    mateId: number;
+    launch: Cell;
+    waterFrom: Cell;
+    food: Provision;
+    drinks: number;
+    ate: boolean;
+    returning: boolean;
+    landedAt: number | null;
+    damaged: boolean;
+    oceanRig?: boolean;
   };
   boat?: {
     launch: Cell;
@@ -117,7 +150,7 @@ export type Person = {
     fishFrom: Cell | null;
     damaged: boolean;
     ashore: number | null;
-    cargo: { patchId: number; packedAt: number; spoilsAt: number } | null;
+    cargo: Provision | null;
   };
   seamanship?: number;
   localWeather?: RegionLife["weather"];
@@ -236,6 +269,7 @@ export type World = {
     portions: number;
     regrowHours: number;
     isBlackberry?: boolean;
+    orchard?: { growerId: number; seedPatchId: number; sownAt: number; ripeAt: number };
   }[];
   people: Person[];
   camps?: Camp[];
@@ -309,8 +343,24 @@ export function campStatus(
   tick: number,
   inhabited: boolean,
 ): "ruins" | "inhabited" | "camps" {
+  if (camp.well && camp.uses === 0) return "camps";
   if (tick - camp.lastUsed >= camp.decayHours) return "ruins";
   return inhabited ? "inhabited" : "camps";
+}
+
+export function campLabel(camp: Camp, tick: number) {
+  if (camp.well && camp.uses === 0) return "Standalone well";
+  const bed =
+    campStatus(camp, tick, false) === "ruins"
+      ? "Stone ring"
+      : camp.shelter?.covered
+        ? "Shared roof"
+        : "Uncovered camp";
+  return camp.well ? `${bed} with well` : bed;
+}
+
+export function orchardAt(world: World, site: Cell) {
+  return world.patches.find((p) => p.orchard && p.site.x === site.x && p.site.y === site.y);
 }
 
 export function campConnections(world: World, camp: Camp) {
