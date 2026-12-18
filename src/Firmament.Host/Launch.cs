@@ -123,6 +123,7 @@ internal sealed class Launch
                         "--seafaring" => RuleSet.Seafaring,
                         "--homelands" => RuleSet.Homelands,
                         "--ocean-passages" => RuleSet.OceanPassages,
+                        "--coastal-founders" => RuleSet.CoastalFounders,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -37,9 +37,14 @@ public sealed partial class World
         frontier = explore ? new Frontier(seed, Wraps, rules.HasWaterways) : null;
         if (rules.HasHusbandry) biosphere = new Biosphere(frontier!);
         terrain = Valley.Landscape(seed);
-        patches = Valley.Food(seed, regrowth, firstWeek, explore);
-        people = Valley.Founders(patches, firstWeek);
-        if (rules.HasCamps) Valley.LinkFamilies(people);
+        if (rules.HasCoastalFounders)
+            (patches, people) = CoastalVillage.Found(frontier!, seed, regrowth);
+        else
+        {
+            patches = Valley.Food(seed, regrowth, firstWeek, explore);
+            people = Valley.Founders(patches, firstWeek);
+            if (rules.HasCamps) Valley.LinkFamilies(people);
+        }
         if (rules.HasLifetimes) SetBirthHours();
         if (rules.HasAspirations)
             foreach (var p in people) people[p.Id] = GiveAspiration(p);

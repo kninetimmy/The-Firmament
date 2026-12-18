@@ -62,7 +62,8 @@ public enum RuleSet
     TradeRoutes = 55,
     Seafaring = 56,
     Homelands = 57,
-    OceanPassages = 58
+    OceanPassages = 58,
+    CoastalFounders = 59
 }
 
 public static class RuleSets
@@ -142,5 +143,6 @@ public static class RuleSets
         public bool HasSeafaring => level >= RuleSet.Seafaring;
         public bool HasHomelands => level >= RuleSet.Homelands;
         public bool HasOceanPassages => level >= RuleSet.OceanPassages;
+        public bool HasCoastalFounders => level >= RuleSet.CoastalFounders;
     }
 }
