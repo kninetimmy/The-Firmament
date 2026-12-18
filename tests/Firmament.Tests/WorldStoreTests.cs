@@ -13,6 +13,35 @@ public class WorldStoreTests : IDisposable
 
     public void Dispose() => directory.Delete(recursive: true);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OlderRulesCannotRecordAMealChoice(bool campStores)
+    {
+        var world = new World(1427, campStores: campStores);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Paused);
+            for (int i = 0; i < 18; i++)
+            {
+                world.Advance();
+                store.Save(world.Observe());
+            }
+        }
+        using (var clean = new WorldStore(FileName, create: false)) clean.Load();
+
+        Edit("""
+            UPDATE history SET events = CAST(json_set(CAST(events AS TEXT), '$[0].MealChoice',
+                json_object('Hunger',43,'Thirst',48,'Portions',5,'WaterSteps',7,
+                            'ReturnSteps',5,'WalkCost',14,'StopCost',2)) AS BLOB)
+            WHERE hour = 18
+            """);
+        var before = File.ReadAllBytes(FileName);
+        using (var reopened = new WorldStore(FileName, create: false))
+            Assert.Throws<InvalidDataException>(() => reopened.Load());
+        Assert.Equal(before, File.ReadAllBytes(FileName));
+    }
+
     [Fact]
     public void AHarvestOutsideTheValeSurvivesReopeningAndAgesWithoutAViewer()
     {

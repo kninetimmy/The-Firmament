@@ -171,7 +171,8 @@ public sealed partial class World
         }
         foreach (var e in saved.Events)
         {
-            if (e is null || e.Exchange != null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
+            if (e is null || e.Exchange != null || e.MealChoice != null ||
+                e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)
