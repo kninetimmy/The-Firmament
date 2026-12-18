@@ -617,6 +617,33 @@ foreach ($rules in 'frontier-48', 'frontier-49', 'frontier-50') {
 - Compare successive 20-year counts, starting at 30. Subtract the previous `adultDays` and `suppliedDays` totals. Each 24 hours, count each living adult (18+) seen during that period once. A supplied day requires at least one hour with hunger below 30 and thirst below 36 while under a roof at the adult's residence or adopted camp. Flag periods when more than half of adult-days qualify. This measures access to necessities; it cannot establish a lasting surplus or attribute a decline to a storm.
 - `inhabited` counts usable camps with a living resident at that hour. `edge` is the greatest grid distance from the valley to one of them. `generations` counts distinct sites outside the valley that sustained continuous occupancy for at least 20 years with a birth under that roof during the same stay. The count includes sites lost later. Residents can hand off a bed; an empty hour or a ruin breaks the run.
 
+### Founding journeys
+
+`--branches` (`frontier-51`) includes the [household rules](#growth-across-generations). Start with an unused save name. This example saves every hour for nearly 15 years before opening the observer.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new ivo-1423 --branches --seed 1423 --ticks 9813 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open ivo-1423 --port 51979 --paused
+```
+
+Open <http://127.0.0.1:51979/>. In **Settlements**, search for `43, 10`. Under **Founding journeys** follow **Source camp** twice. Follow **Founded from here** back through `(51, 15)` to `(43, 10)`. Revisit **Departed** at H9793 to see Ivo leave. The links describe who founded each site. The resident list and the state of the roof describe the hour you're looking at.
+
+- **Leaving.** Once a camp is a week old, a rested adult under its roof can organize a move if another adult resident is visible and staying. A builder waking nearby can walk over to check supplies. A household can take a well-fed dependent. Two free adults can travel together if they have enough food and neither remembers a refusal from the other. At least one traveller must know how to build a roof.
+- **Packing.** Meal claims come first. Each adult needs a portion. Picking must leave fruit behind. The camp may contribute one stored portion if another remains. Packing it for the road ends the roof's protection; the original harvest hour still determines spoilage. Companions eat before the older ration spoils.
+- **On foot.** A traveller looking for a new home can spend an hour filling a skin beside fresh water. It holds one drink. A party leaving camp follows the bank when possible and favours unfamiliar ground. It can still turn back for hunger, thirst, fatigue, blocked terrain or the 48-hour search limit.
+- **Staying.** A new branch requires a fresh site at least ten grid steps from departure, outside the valley, clear of existing camps within sight. A traveller must win a meal, see food left and know a route to fresh water within four steps. A failed search creates no founding link. A camp that completes a roof gains a season between visits before falling to ruin. Residents remember their own roof for that long. A disaster can still destroy it.
+
+Build `tests/TimberStudy` [as above](#growth-across-generations), then compare the same ten seeds. Omit `--years` for a century.
+
+```powershell
+foreach ($rules in 'frontier-50', 'frontier-51') {
+    dotnet run --project tests/TimberStudy -c Release --no-build -- --growth $rules --years 50 |
+        ConvertFrom-Json | Sort-Object seed | ConvertTo-Json -Depth 7
+}
+```
+
+`branchesFounded` counts new sites with a recorded source. `branchesInhabited` counts those with residents now. For `chainNow` and `longestChain`, count sites, including the first settlement. Every link must be inhabited at the same hour. `firstThree` gives the earliest witness; `longestThreeHours` measures uninterrupted overlap for three linked sites. Reoccupation preserves the founding record but restarts the clock. Earlier rules recorded no such links, so compare overall occupancy, distance and births across versions.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
