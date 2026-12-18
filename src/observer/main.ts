@@ -22,6 +22,7 @@ function inspect({ world }: Frame, id: number) {
     details.push(`Crops harvested: ${harvests}`);
     if (harvests >= 2) details.push("Spaces seeds apart");
     if (avoidAutumn) details.push("Avoids autumn sowing");
+    if (person.farming.pickFirst) details.push("Picks ripe crops before using reserves");
   }
   if (person.mount) {
     const { tamedAt, practicedAt, learnedAt } = person.mount;

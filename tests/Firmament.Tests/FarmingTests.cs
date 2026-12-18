@@ -109,6 +109,58 @@ public class FarmingTests
     }
 
     [Fact]
+    public void OnlyAWitnessedLossChangesTheNextChoiceBetweenFieldAndShelf()
+    {
+        var world = new World(1421, rules: RuleSet.HarvestFirst);
+        var site = new Cell(13, -8);
+        Camp Bed(Snapshot state) => state.Camps!.Single(c => c.Site == site);
+        var before = At(world, 169);
+        var mara = before.People.Single(p => p.Name == "Mara");
+        Assert.Equal(site, mara.At);
+        Assert.Null(mara.Farming);
+        Assert.Equal(2, Bed(before).Field!.Portions);
+        var failed = At(world, 170);
+        Assert.True(failed.People[mara.Id].Farming!.PickFirst);
+        Assert.Null(Bed(failed).Field);
+        Assert.Contains(failed.Events, e => e.Tick == 170 && e.Code == Act.LearnedFarming && e.PersonId == mara.Id);
+
+        var away = At(world, 248).People.Single(p => p.Name == "Dara");
+        var other = At(world, 249);
+        var loss = Assert.Single(other.Events, e => e.Tick == 249 && e.Code == Act.CropFailed && e.PersonId == away.Id);
+        Assert.NotEqual(loss.CampSite, away.At);
+        Assert.False(other.People[away.Id].Farming?.PickFirst ?? false);
+
+        var meal = At(world, 254);
+        var control = At(new World(1421, rules: RuleSet.Weather), 254);
+        Assert.Equal(Act.CampMeal, control.People[mara.Id].Goal.Code);
+        Assert.Equal(2, Bed(control).Field!.Portions);
+        Assert.Null(Bed(control).Reserve);
+        Assert.Equal(Act.Harvested, meal.People[mara.Id].Goal.Code);
+        Assert.Equal(1, Bed(meal).Field!.Portions);
+        Assert.Equal(241, Assert.Single(Bed(meal).Reserve!).Food.PackedAt);
+        Assert.Equal(control.People[mara.Id].Hunger, meal.People[mara.Id].Hunger);
+    }
+
+    [Fact]
+    public void HarvestAndChildShareUseOnePortionAndTwoHours()
+    {
+        var world = new World(1427, rules: RuleSet.HarvestFirst);
+        var site = new Cell(23, 21);
+        var before = At(world, 1099);
+        int dina = before.People.Single(p => p.Name == "Dina").Id;
+        int kit = before.People.Single(p => p.Name == "Kit").Id;
+        Assert.Equal(2, before.Camps!.Single(c => c.Site == site).Field!.Portions);
+        var picked = At(world, 1100);
+        Assert.Equal(Act.SavedShare, picked.People[dina].Goal.Code);
+        Assert.Single(picked.Events, e => e.Tick == 1100 && e.PersonId == dina && e.Code == Act.Harvested);
+        var fed = At(world, 1101);
+        Assert.Equal(Act.Feed, fed.People[dina].Goal.Code);
+        Assert.Equal(Act.Fed, fed.People[kit].Goal.Code);
+        Assert.Equal(13, fed.People[kit].Hunger);
+        Assert.Equal(1, fed.Camps!.Single(c => c.Site == site).Field!.Portions);
+    }
+
+    [Fact]
     public void AnUntendedRowDiesBeforeItGivesFood()
     {
         var world = new World(1421, rules: RuleSet.Farming);

@@ -43,7 +43,8 @@ public enum RuleSet
     Blackberries = 36,
     Farming = 37,
     Husbandry = 38,
-    Weather = 39
+    Weather = 39,
+    HarvestFirst = 40
 }
 
 public static class RuleSets
@@ -104,5 +105,6 @@ public static class RuleSets
         public bool HasFarming => level >= RuleSet.Farming;
         public bool HasHusbandry => level >= RuleSet.Husbandry;
         public bool HasWeather => level >= RuleSet.Weather;
+        public bool HasHarvestFirst => level >= RuleSet.HarvestFirst;
     }
 }

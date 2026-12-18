@@ -62,7 +62,7 @@ export type Camp = {
 export type Person = {
   id: number;
   localWeather?: RegionLife["weather"];
-  farming?: { harvests: number; avoidAutumn: boolean };
+  farming?: { harvests: number; avoidAutumn: boolean; pickFirst?: boolean };
   mount?: { tamedAt: number; practicedAt: number | null; learnedAt: number | null };
   encounters?: { otherId: number; tick: number; action: string; refused: boolean }[];
   custom?: {

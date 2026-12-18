@@ -122,6 +122,7 @@ public sealed partial class World
 
     private Decision ChooseMeal(Person person, List<int> requests)
     {
+        if (person.Farming?.PickFirst == true && HarvestDecision(person) is { } fresh) return fresh;
         Encounter? refusal = null;
         if (rules.HasReserves && CanRequest(person, out refusal))
             return () =>

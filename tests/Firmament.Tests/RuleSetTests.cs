@@ -49,6 +49,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Farming, "frontier-37", "--farming")]
     [InlineData(RuleSet.Husbandry, "frontier-38", "--husbandry")]
     [InlineData(RuleSet.Weather, "frontier-39", "--weather")]
+    [InlineData(RuleSet.HarvestFirst, "frontier-40", "--harvest-first")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -102,6 +103,7 @@ public class RuleSetTests
         Assert.Equal(version >= 37, level.HasFarming);
         Assert.Equal(version >= 38, level.HasHusbandry);
         Assert.Equal(version >= 39, level.HasWeather);
+        Assert.Equal(version >= 40, level.HasHarvestFirst);
     }
 
     [Fact]
@@ -120,7 +122,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-40")]
+    [InlineData("frontier-41")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -153,19 +155,21 @@ public class RuleSetTests
         Assert.False(custom.ShareLast);
     }
 
-    [Fact]
-    public void NewestRulesInheritCustomLessons()
+    [Theory]
+    [InlineData(RuleSet.Weather, 3151, 2435, true)]
+    [InlineData(null, 3149, 2449, false)]
+    public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share)
     {
-        var latest = Enum.GetValues<RuleSet>().Max();
-        var options = Launch.Parse(["--rules", latest.Label(), "--seed", "1430"]);
+        var level = rules ?? Enum.GetValues<RuleSet>().Max();
+        var options = Launch.Parse(["--rules", level.Label(), "--seed", "1430"]);
         var world = new World(options.Seed!.Value, options.Regrowth, options.Rules);
-        for (int i = 0; i < 3151; i++) world.Advance();
+        for (int i = 0; i < hour; i++) world.Advance();
         var people = world.Observe().People;
         var custom = Assert.IsType<CampCustom>(people.Single(p => p.Name == "Kit").Custom);
-        Assert.Equal(3151, custom.LearnedAt);
-        Assert.Equal(2435, custom.VoteAt);
+        Assert.Equal(hour, custom.LearnedAt);
+        Assert.Equal(vote, custom.VoteAt);
         Assert.Equal("Mara", people[custom.TeacherId].Name);
-        Assert.True(custom.ShareLast);
+        Assert.Equal(share, custom.ShareLast);
     }
 
     [Fact]

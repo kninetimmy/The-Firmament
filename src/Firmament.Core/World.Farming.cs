@@ -11,7 +11,11 @@ public sealed record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int Ri
     public int Portions { get; init; }
 }
 
-public sealed record FarmingExperience(int Harvests, int? LastSuccessfulSowing, bool AvoidAutumn);
+public sealed record FarmingExperience(int Harvests, int? LastSuccessfulSowing, bool AvoidAutumn)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PickFirst { get; init; }
+}
 
 public partial record Camp
 {
@@ -98,19 +102,17 @@ public sealed partial class World
             if (camp.Shelter?.Covered != true || camp.IsRuin(tick))
                 DamageField(i, "The camp lost its cover.");
             else if (CurrentSeason == Season.Winter)
-                FailField(i, "The first winter frost killed the row.", frost: true);
+                DamageField(i, "The first winter frost killed the row.", frost: true);
             else if (field.TendedAt == null && tick - field.SownAt >= TendBefore)
                 DamageField(i, "The row went too long without tending.");
             else if (tick - field.RipeAt >= CropKeeps)
-                DamageField(i, $"The ripe crop spoiled on the row: {Portions(field.Portions)} lost.");
+                DamageField(i, $"The ripe crop spoiled on the row: {Portions(field.Portions)} lost.", spoiled: true);
             else if (tick == field.RipeAt)
                 camps[i] = camp with { Field = field with { Portions = field.Yield } };
         }
     }
 
-    private void DamageField(int campIndex, string cause) => FailField(campIndex, cause);
-
-    private void FailField(int campIndex, string cause, bool frost = false)
+    private void DamageField(int campIndex, string cause, bool frost = false, bool spoiled = false)
     {
         var camp = camps[campIndex];
         if (camp.Field is not { } field) return;
@@ -118,14 +120,22 @@ public sealed partial class World
         var grower = people[field.GrowerId];
         Record(grower, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
             $"sown at hour {field.SownAt}.", field.SeedPatchId, camp.Site);
-        if (!frost || Frontier.SeasonAt(rules, field.SownAt) != Season.Autumn ||
-            grower.Dead || grower.At != camp.Site) return;
+        if (grower.Dead || grower.At != camp.Site) return;
 
         var experience = grower.Farming ?? new(0, null, false);
-        people[grower.Id] = grower with { Farming = experience with { AvoidAutumn = true } };
-        if (!experience.AvoidAutumn)
+        if (frost && Frontier.SeasonAt(rules, field.SownAt) == Season.Autumn && !experience.AvoidAutumn)
+        {
+            people[grower.Id] = grower with { Farming = experience with { AvoidAutumn = true } };
             Record(grower, Act.LearnedFarming, "Saw the winter frost take this row. Won't risk more seed in autumn.",
                 field.SeedPatchId, camp.Site);
+        }
+        else if (rules.HasHarvestFirst && spoiled && field.Portions == field.Yield && !experience.PickFirst)
+        {
+            people[grower.Id] = grower with { Farming = experience with { PickFirst = true } };
+            Record(grower, Act.LearnedFarming,
+                "I saw the whole crop spoil. Next time I'll pick ripe food before asking for a stored portion.",
+                field.SeedPatchId, camp.Site);
+        }
     }
 
     private Decision? HarvestDecision(Person p)
@@ -141,7 +151,9 @@ public sealed partial class World
             camps[index] = camp with { Field = remaining == 0 ? null : field with { Portions = remaining } };
 
             var (hunger, share, reserved) = DivideStoredMeal(p);
-            string detail = $"Picked one portion at ({camp.Site.X}, {camp.Site.Y}) from the row sown at hour {field.SownAt}; " +
+            string why = p.Farming?.PickFirst == true && camp.Reserve != null
+                ? "I've seen a whole row spoil. I'll leave the stored food for later. " : "";
+            string detail = why + $"Picked one portion at ({camp.Site.X}, {camp.Site.Y}) from the row sown at hour {field.SownAt}; " +
                 $"{Portions(remaining)} left on the row.{reserved} Hunger fell from {p.Hunger} to {hunger}.";
             var eater = FieldAction(p with { Hunger = hunger }, camp, field, Act.Harvested, detail);
             if (share)

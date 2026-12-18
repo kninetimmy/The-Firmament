@@ -97,6 +97,7 @@ internal sealed class Launch
                         "--farming" => RuleSet.Farming,
                         "--husbandry" => RuleSet.Husbandry,
                         "--weather" => RuleSet.Weather,
+                        "--harvest-first" => RuleSet.HarvestFirst,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
