@@ -52,7 +52,8 @@ public enum RuleSet
     ExpeditionParties = 45,
     Boats = 46,
     FamilyDays = 47,
-    Households = 48
+    Households = 48,
+    Generations = 49
 }
 
 public static class RuleSets
@@ -122,5 +123,6 @@ public static class RuleSets
         public bool HasBoats => level >= RuleSet.Boats;
         public bool HasFamilyDays => level >= RuleSet.FamilyDays;
         public bool HasHouseholds => level >= RuleSet.Households;
+        public bool HasGenerations => level >= RuleSet.Generations;
     }
 }

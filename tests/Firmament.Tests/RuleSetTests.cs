@@ -58,6 +58,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Boats, "frontier-46", "--boats")]
     [InlineData(RuleSet.FamilyDays, "frontier-47", "--family-days")]
     [InlineData(RuleSet.Households, "frontier-48", "--households")]
+    [InlineData(RuleSet.Generations, "frontier-49", "--generations")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -120,6 +121,7 @@ public class RuleSetTests
         Assert.Equal(version >= 46, level.HasBoats);
         Assert.Equal(version >= 47, level.HasFamilyDays);
         Assert.Equal(version >= 48, level.HasHouseholds);
+        Assert.Equal(version >= 49, level.HasGenerations);
     }
 
     [Fact]
@@ -138,7 +140,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-49")]
+    [InlineData("frontier-50")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -178,7 +180,8 @@ public class RuleSetTests
     [InlineData(RuleSet.ExpeditionParties, 3148, 150, true, "1430", "Iris", "Mara")]
     [InlineData(RuleSet.Boats, 5209, 2305, false, "1421", "Mina", "Hale")]
     [InlineData(RuleSet.FamilyDays, 6853, 6852, true, "1430", "Mina", "Bela")]
-    [InlineData(null, 4344, 1607, true, "1421", "Mina", "Quin")]
+    [InlineData(RuleSet.Households, 4344, 1607, true, "1421", "Mina", "Quin")]
+    [InlineData(null, 2952, 151, false, "1430", "Sol", "Zev")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {
