@@ -710,6 +710,31 @@ foreach ($rules in 'frontier-52', 'frontier-58') {
 
 `reach` is the greatest grid distance beyond the valley at which someone stood on land. `edge` uses occupied camps at the census. `coastalCamps` counts those beside salt water. `voyages` and `landings` count crews once, including failed attempts to settle. `ports` counts sites founded across the sea, `inhabitedPorts` counts those still occupied and `portBirths` counts births there. `first` gives the earliest witness to each recorded action. The [roadmap](ROADMAP.md#two-votes-across-the-sea) compares the outcomes.
 
+### A village at the river mouth
+
+After [building the observer and host](#run-alder-vale), open a disposable world with 250 founders:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --coastal-founders --seed 1551 --paused --port 51982
+```
+
+At <http://127.0.0.1:51982/> the map opens on the founding homes. Select a group or spread two fingers to see individual foragers. Pinch to zoom out. **Fit founding homes** or `Home` returns to the original plots even after people move away. A group count includes people where they are now. The founding view can leave distant travellers off screen.
+
+`--coastal-founders` (`frontier-59`) keeps the ocean passage rules and changes the initial settlement. The seed determines the population (100–250) and the river mouth. The survey follows freshwater channels to the existing salt shore, preferring temperate latitudes. It requires a connected stretch of dry land, at least six shoreline homes, and a rectangle around the plots at least three times the area of the old 28 × 18 valley. The rectangle includes gaps and water.
+
+Founders are independent adults aged 20–29. They start without parent links or completed roofs. Each knows a walk of at most ten steps to a drinking bank and at most seven to a pear grove. The village groves start with six portions and renew one every five hours before seasonal effects. `--no-regrowth` disables renewal. Later births and **Begin a New Age** keep their existing rules. Older saves keep their original founders.
+
+For [the first-year comparison](ROADMAP.md#the-first-hundred-and-the-first-250), use seeds `1667`, `1432` and `1551` with regrowth and no interventions. Run this after building `tests/TimberStudy` in Release:
+
+```powershell
+foreach ($seed in 1667, 1432, 1551) {
+    dotnet run --project tests/TimberStudy -c Release --no-build -- --continent frontier-59 --seed $seed --years 1 |
+        ConvertFrom-Json | ForEach-Object { $_.census[-1] | Select-Object year, living, births, hunger }
+}
+```
+
+The continental census still measures `reach` and `edge` relative to inland Alder Vale. A distant starting coast contributes to both distances before anyone has travelled far.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
