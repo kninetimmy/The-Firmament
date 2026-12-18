@@ -131,7 +131,7 @@ export function openJournal(
     stranded.hidden = false;
     const entries = world.people.map((person) => ({
       title: person.name,
-      stranded: person.goal.action === "Out of leads",
+      stranded: person.goal.code === "OutOfLeads",
       detail: alive(person)
         ? `${person.goal.action} · Hunger ${person.hunger} · Thirst ${person.thirst}` +
           (person.base ? ` · Base (${person.base.site.x}, ${person.base.site.y})` : "")

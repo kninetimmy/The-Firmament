@@ -76,6 +76,7 @@ export type Person = {
   fatigue: number;
   detour: number;
   goal: {
+    code: string;
     action: string;
     reason: string;
     since: number;
@@ -111,6 +112,7 @@ type MealChoice = {
 export type Incident = {
   tick: number;
   personId: number;
+  code: string;
   kind: string;
   detail: string;
   patchId: number | null;
@@ -165,7 +167,7 @@ export function isPlanet(world: World) {
 }
 
 export function alive(person: Person) {
-  return person.goal.action !== "Died";
+  return person.goal.code !== "Died" && person.goal.code !== "Starved";
 }
 
 export function dependent(world: World, person: Person) {
