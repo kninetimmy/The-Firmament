@@ -41,7 +41,7 @@ public sealed partial class World
         return () =>
         {
             campWork.Add(index, bed);
-            return (StartExpedition(p, packers, stocking: true), null);
+            return (StartExpedition(p, packers, camp), null);
         };
     }
 

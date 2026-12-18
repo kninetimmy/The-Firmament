@@ -7,6 +7,10 @@ public record TimberExpedition(int Since, Cell From, Cell? ResumeAt = null, Prov
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Offered { get; init; }
+
+    // Only a builder leaving an apparently empty camp plans around its decay.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CampDecayHours { get; init; }
 }
 
 public sealed partial class World
@@ -14,14 +18,19 @@ public sealed partial class World
     public static bool IsExpeditionEvent(Act kind) => kind is Act.SettingOut or Act.PackedTrail or Act.AteTrail or
         Act.MarkedTrail or Act.TimberStop or Act.ResumedTrail or Act.EndedSearch or Act.TrailMeal or Act.Fell or Act.Supply;
 
-    private Person StartExpedition(Person p, List<(int Id, int Patch)> packers, bool stocking = false)
+    private Person StartExpedition(Person p, List<(int Id, int Patch)> packers, Camp? stockCamp = null)
     {
         var trip = new TimberExpedition(tick, p.At);
-        var traveler = p with { Expedition = trip };
-        if (stocking)
+        if (stockCamp != null)
+        {
+            if (rules.HasTimberReturn && !people.Any(other => other.Id != p.Id && !other.Dead && other.At == p.At))
+                trip = trip with { CampDecayHours = stockCamp.DecayHours };
             Record(p, Act.StockRun, $"The roof at ({p.At.X}, {p.At.Y}) still holds. I'll fetch a spare pole.", null, p.At);
+        }
         else
             Record(p, Act.SettingOut, $"No wood left at ({p.At.X}, {p.At.Y}). I'll look for a stem beyond the bed.", null);
+
+        var traveler = p with { Expedition = trip };
         // Leave any protected stores alone. Take a fresh surplus through
         // the ordinary harvest queue, with meals and earlier claims first.
         var spare = p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions > 1);
@@ -53,6 +62,18 @@ public sealed partial class World
 
         if (p.Thirst >= Thirsty || p.Fatigue >= Tired || p.Goal.Code == Act.TimberStop && p.Fatigue > 1)
             return (BreakForWater(p, trip, thirstCost), null);
+
+        if (trip.CampDecayHours is int decay && p.Base?.Site == trip.From && !CanCut(p, p.At))
+        {
+            int away = tick - trip.Since;
+            var walk = Valley.Route(terrain, p, trip.From, 0, Wraps)
+                ?? throw new InvalidOperationException($"No known route back to {p.Name}'s camp.");
+            // Allow an extra hour per step for detours, one to end the search and one to use the bed.
+            if (decay - away <= 2 * walk.Distance + 2)
+                return (EndSearch(p, $"I'll turn back. Nobody else was at ({trip.From.X}, {trip.From.Y}) " +
+                    $"when I left {away} hours ago. The bed may last {decay} hours. " +
+                    $"It's {Steps(walk.Distance)} back, plus stops for food and water.", trip.From), null);
+        }
 
         // Only a meal won away from the old bed can lead to a move. MakeCamp
         // checks the remaining fruit and the known walk to water after harvest.
@@ -118,9 +139,9 @@ public sealed partial class World
             $"Looking for a straight stem for the bed at ({trip.From.X}, {trip.From.Y}).");
     }
 
-    private Person EndSearch(Person p, string reason)
+    private Person EndSearch(Person p, string reason, Cell? campSite = null)
     {
         if (p.Expedition is { Food: { } spare } trip) p = EatTrailFood(p, trip, spare);
-        return SetGoal(p with { Expedition = null }, Act.EndedSearch, reason);
+        return SetGoal(p with { Expedition = null }, Act.EndedSearch, reason, campSite: campSite);
     }
 }

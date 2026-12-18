@@ -82,6 +82,56 @@ public class ExpeditionTests
     }
 
     [Fact]
+    public void CoraTurnsBackForHerUnattendedCampAndSleepsOneHourBeforeItWouldDecay()
+    {
+        var world = new World(1421, rules: RuleSet.TimberReturn);
+        var before = Advance(world, 1643);
+        var cora = before.People.Single(p => p.Name == "Cora");
+        var trip = Assert.IsType<TimberExpedition>(cora.Expedition);
+        var bed = before.Camps!.Single(c => c.Site == trip.From);
+        Assert.Equal(1626, trip.Since);
+        Assert.Equal(trip.Since, bed.LastUsed);
+        Assert.Equal(bed.DecayHours, trip.CampDecayHours);
+        int expiry = bed.LastUsed + bed.DecayHours;
+
+        var old = Advance(new World(1421, rules: RuleSet.Traditions), expiry);
+        Assert.Equal(before.Events, old.Events.TakeWhile(e => e.Tick <= before.Tick));
+        Assert.True(old.Camps!.Single(c => c.Site == bed.Site).IsRuin(expiry));
+
+        var turn = Advance(world, 1);
+        Assert.Null(turn.People[cora.Id].Expedition);
+        var reason = Assert.Single(turn.Events, e => e.PersonId == cora.Id && e.Code == Act.EndedSearch && e.Tick == turn.Tick);
+        Assert.Equal(bed.Site, reason.CampSite);
+        Assert.Contains("18 hours ago", reason.Detail);
+        Assert.Contains("15 steps back", reason.Detail);
+        var after = Advance(world, expiry - turn.Tick);
+        Assert.Contains(after.Events, e => e.PersonId == cora.Id && e.Code == Act.SleepUnderRoof &&
+            e.Tick == expiry - 1 && e.CampSite == bed.Site);
+        Assert.False(after.Camps!.Single(c => c.Site == bed.Site).IsRuin(expiry));
+        Assert.Equal(cora.Base, after.People[cora.Id].Base);
+    }
+
+    [Fact]
+    public void OnlyTheBuilderWhoSawAnEmptyCampAtDepartureBudgetsForDecay()
+    {
+        var world = new World(1430, rules: RuleSet.TimberReturn);
+        var before = Advance(world, 490);
+        var tavi = before.People.Single(p => p.Name == "Tavi");
+        var wren = before.People.Single(p => p.Name == "Wren");
+        Assert.Equal(tavi.At, wren.At);
+        var shared = Advance(world, 1);
+        var first = Assert.IsType<TimberExpedition>(shared.People[tavi.Id].Expedition);
+        Assert.Contains(shared.Events, e => e.Tick == shared.Tick && e.PersonId == tavi.Id && e.Code == Act.StockRun);
+        Assert.Null(first.CampDecayHours);
+
+        var alone = Advance(world, 18);
+        var second = Assert.IsType<TimberExpedition>(alone.People[wren.Id].Expedition);
+        Assert.Equal(first.From, second.From);
+        Assert.Equal(48, second.CampDecayHours);
+        Assert.Null(alone.People[tavi.Id].Expedition!.CampDecayHours);
+    }
+
+    [Fact]
     public void ACheckpointCannotMoveTheTrailMarkOrEraseThePackedMeal()
     {
         var stop = Advance(new World(1430, rules: RuleSet.Expeditions), 370);
