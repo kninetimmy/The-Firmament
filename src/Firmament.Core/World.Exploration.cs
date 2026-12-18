@@ -2,19 +2,36 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    private Patch[]? indexedPatches;
+    private HashSet<Cell>? patchSites;
+
     // Only a forager's sight can bring a wild patch into mutable state. All
     // people still decide from the same stocks and update their own sightings.
     private void RevealPatches(Frontier land)
     {
+        var sites = patchSites ??= [];
+        // Restore and history forks replace the array; stock changes keep the sites.
+        if (indexedPatches != patches)
+        {
+            sites.Clear();
+            foreach (var patch in patches) sites.Add(patch.Site);
+            indexedPatches = patches;
+        }
+
         foreach (var person in people)
         {
             if (person.Dead) continue;
+            if (person.At.X is > 0 and < Valley.Width - 1 && person.At.Y is > 0 and < Valley.Height - 1)
+                continue;
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
-                if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
+                if (Frontier.InVale(site) || sites.Contains(site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
-                if (patch != null) patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
+                if (patch == null) continue;
+                patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
+                sites.Add(site);
+                indexedPatches = patches;
             }
         }
     }

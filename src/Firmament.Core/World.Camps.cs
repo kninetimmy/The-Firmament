@@ -49,6 +49,7 @@ public sealed partial class World
 {
     private const int RememberCampHours = 48;
     private readonly List<Camp> camps = [];
+    private readonly Dictionary<Cell, int> campIndexes = [];
 
     private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
@@ -101,12 +102,29 @@ public sealed partial class World
                 UseCamp(p.At, p.Id, tick);
 
         if (camps.Count == 0) return;
+        // Camps keep their site and list position, including after a history fork.
+        for (int i = campIndexes.Count; i < camps.Count; i++)
+            campIndexes.Add(camps[i].Site, i);
+
+        List<int> candidates = [];
         foreach (var p in people)
         {
             if (p.Dead) continue;
+            candidates.Clear();
+            if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add(here);
+            foreach (var neighbor in Valley.Neighbors(p.At, Wraps))
+                if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add(adjacent);
+            foreach (var sight in p.Sites ?? [])
+                if (tick - sight.Tick < RememberCampHours && p.At.Distance(sight.Site, Wraps) > 1 &&
+                    campIndexes.TryGetValue(sight.Site, out int remembered))
+                    candidates.Add(remembered);
+
+            // Both the sightings and the journal use camp founding order.
+            candidates.Sort();
             List<CampSight>? memories = null;
-            foreach (var camp in camps)
+            foreach (int index in candidates)
             {
+                var camp = camps[index];
                 var old = p.Sites?.FirstOrDefault(s => s.Site == camp.Site);
                 if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
