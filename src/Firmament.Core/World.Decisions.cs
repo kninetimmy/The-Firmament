@@ -112,6 +112,7 @@ public sealed partial class World
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return join;
         if (rules.HasHomesteads && SettleAfterMeal(person) is { } settle) return settle;
         if (rules.HasFamilyDays && PlanFamilyDay(person, thirstCost) is { } family) return family;
+        if (rules.HasBranches && CheckSupplies(person) is { } visit) return visit;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
         if (rules.HasBoats && BoatDecision(person) is { } boat) return boat;

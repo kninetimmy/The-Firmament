@@ -5,7 +5,14 @@ namespace Firmament.Core;
 // A remembered shortage belongs to the witness, not to everybody in the valley.
 public sealed record Crowding(Cell Site, int Since, int Witnesses, int Portions);
 public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Provision? Food,
-    int Heading, Cell? Previous = null, int? LastWater = null, Cell? Bank = null);
+    int Heading, Cell? Previous = null, int? LastWater = null, Cell? Bank = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FromCamp { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? WaterFrom { get; init; }
+}
 
 public partial record Person
 {
@@ -25,7 +32,8 @@ public sealed partial class World
     private readonly Dictionary<Cell, int> occupancy = [];
 
     public static bool IsExpansionEvent(Act code) =>
-        code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver;
+        code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
+            Act.FilledSkin or Act.CheckSupplies;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
@@ -67,7 +75,8 @@ public sealed partial class World
     // promised stores are settled before the party knows whether it can go.
     private void ArrangeTreks(Person?[] partners)
     {
-        bool Ready(Person p) => p.Goal.Since != tick && partners[p.Id] == null && p.Trek == null &&
+        HashSet<int>? staying = null;
+        bool Ready(Person p) => p.Goal.Since != tick && partners[p.Id] == null && p.Trek == null && staying?.Contains(p.Id) != true &&
             p.Provision == null && p.TimberFrom == null && p.Ember == null && p.Goal.Code != Act.TrailMeal &&
             !(p.Trip?.EndedAt == tick - 1 && p.Goal.Code == Act.Ate) &&
             (p.LastTrekAt == null || tick - p.LastTrekAt >= ReconsiderDays * 24) &&
@@ -75,6 +84,7 @@ public sealed partial class World
             p.LocalWeather is not (WeatherKind.Storm or WeatherKind.Hurricane) &&
             ChildOf(p.Id, tick) is not { Hunger: >= ShareSize };
 
+        if (rules.HasBranches) ArrangeBranches(Ready, ref staying);
         Span<int> visible = stackalloc int[5];
         foreach (var p in people)
         {
@@ -104,24 +114,49 @@ public sealed partial class World
         var companion = trek.PartnerId is int id ? people[id] : null;
         int size = companion == null ? 1 : 2;
         var patch = patches[trek.Food!.PatchId];
-        bool enough = patch.Portions > size;
-        if (enough) patches[patch.Id] = patch = patch with { Portions = patch.Portions - size };
-        string why = leader.Pressure is { } pressure
-            ? $"At hour {pressure.Since} I saw {NeighborsSeen(pressure.Witnesses)} at ({pressure.Site.X}, {pressure.Site.Y})."
-            : leader.Pursuit!.WillTry(Ambition.Explore) ? Motivation(leader.Pursuit, Ambition.Explore)
+        // A pair can take one from a two-portion patch if the camp can
+        // supply the second. A solo traveller can rely on the store alone.
+        bool useStore = trek.FromCamp && (trek.Food.StoredAt != null || size == 2 && patch.Portions == 2);
+        var spare = useStore ? TakeSpareRation(trek.From) : null;
+        int pick = useStore ? size - 1 : size;
+        bool enough = useStore ? spare != null : patch.Portions > size;
+        if (enough && pick > 0) patches[patch.Id] = patch = patch with { Portions = patch.Portions - pick };
+        string why;
+        if (trek.FromCamp)
+        {
+            why = $"A resident is staying at the camp at ({trek.From.X}, {trek.From.Y}).";
+            if (ChildOf(leader.Id, tick) is { } child) why += $" I'm taking {child.Name} with me.";
+        }
+        else if (leader.Pressure is { } pressure)
+            why = $"At hour {pressure.Since} I saw {NeighborsSeen(pressure.Witnesses)} at ({pressure.Site.X}, {pressure.Site.Y}).";
+        else why = leader.Pursuit!.WillTry(Ambition.Explore) ? Motivation(leader.Pursuit, Ambition.Explore)
             : "I'm willing to go farther for a better food supply.";
 
         void Pack(Person p, Act code, string reason)
         {
             // The organizer picks the fruit. A companion can wrap the two
             // portions without having seen the tree on the other side.
-            bool inSight = p.At.Distance(patch.Site, Wraps) <= 1;
+            bool inSight = pick > 0 && p.At.Distance(patch.Site, Wraps) <= 1;
             var ready = (inSight ? Remember(p, patch) : p) with { LastTrekAt = tick };
+            if (useStore && spare == null)
+            {
+                people[p.Id] = SetGoal(ready with { Trek = null }, Act.NoSurplus,
+                    "After the meal claims there isn't enough to pack and leave food here. I'll stay.", campSite: trek.From);
+                return;
+            }
+            if (spare != null && p.Id == leader.Id)
+            {
+                var food = spare.Food with { StoredAt = null };
+                people[p.Id] = SetGoal(ready with { Pressure = null, Trek = trek with { Food = food } }, code,
+                    $"{reason} Took the portion {people[spare.GathererId].Name} packed at hour {food.PackedAt}. " +
+                    $"Left food under the roof. Eat before hour {food.SpoilsAt}.", food.PatchId, trek.From);
+                return;
+            }
             string remains = inSight ? $" {Portions(patch.Portions)} left." : "";
             people[p.Id] = enough
                 ? SetGoal(ready with { Pressure = null }, code,
                     $"{reason} Packed a portion from {patch.Name}.{remains} " +
-                    $"Eat before hour {trek.Food.SpoilsAt}.", patch.Id, p.Base?.Site == p.At ? p.At : null)
+                    $"Eat before hour {trek.Food.SpoilsAt}.", patch.Id, trek.FromCamp ? trek.From : p.Base?.Site == p.At ? p.At : null)
                 : SetGoal(ready with { Trek = null }, Act.NoSurplus,
                     $"Only {Portions(patch.Portions)} left at {patch.Name}. We couldn't take {size} and leave one. " +
                     "I'll stay here.", patch.Id);
@@ -131,7 +166,8 @@ public sealed partial class World
         else
         {
             Pack(leader, Act.FormedParty, $"{why} {companion.Name} and I will look for a new home together.");
-            Pack(companion, Act.JoinedParty, $"While {leader.Name} gathered fruit, I wrapped our rations.");
+            Pack(companion, Act.JoinedParty, spare == null ? $"While {leader.Name} gathered fruit, I wrapped our rations." :
+                $"I'm travelling with {leader.Name}, who took a stored portion.");
         }
     }
 
@@ -152,11 +188,18 @@ public sealed partial class World
             }
             if (p.Goal.Since == tick && p.Goal.Code is Act.Adopt or Act.Camped)
             {
+                if (trek.FromCamp && trek.PartnerId == null && p.Goal.Code == Act.Adopt)
+                    origins.TryAdd(p.At, new(trek.From, trek.Since, tick, p.Id, null));
                 if (p.Goal.Code == Act.Adopt && trek.LeaderId == p.Id && trek.PartnerId is int id &&
                     people[id].Base is { } home && home.Since == tick && home.Site == p.At)
+                {
+                    if (trek.FromCamp)
+                        origins.TryAdd(p.At, new(trek.From, trek.Since, tick, p.Id, id));
+                    string from = trek.FromCamp ? $" from the camp at ({trek.From.X}, {trek.From.Y})" : "";
                     Record(p, Act.SettledTogether,
-                        $"{people[id].Name} and I settled at ({p.At.X}, {p.At.Y}). We left together at hour {trek.Since}.",
+                        $"{people[id].Name} and I settled at ({p.At.X}, {p.At.Y}). We left together{from} at hour {trek.Since}.",
                         p.Goal.PatchId, p.At);
+                }
                 people[p.Id] = p with { Trek = null };
                 continue;
             }

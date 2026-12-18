@@ -55,7 +55,9 @@ public sealed partial class World
             trek = trek with { LastWater = tick, Bank = water!.Value.Site };
             p = p with { Trek = trek };
         }
-        if (trek.Food is { } ration && (hunger >= 24 || tick + 1 >= ration.SpoilsAt || tick - trek.Since >= 12))
+        // A ration taken from storage can be older than the other traveller's fruit.
+        if (trek.Food is { } ration && (hunger >= 24 || tick + 1 >= ration.SpoilsAt ||
+            trek.FromCamp && tick + 1 >= other?.Trek?.Food?.SpoilsAt || tick - trek.Since >= 12))
         {
             if (tick >= ration.SpoilsAt) return (End("The food spoiled."), null);
             var fed = p with { Hunger = AfterMeal(p, false), Trek = trek with { Food = null } };
@@ -64,6 +66,15 @@ public sealed partial class World
         }
         if (fresh && thirst >= 12)
             return (SetGoal(p with { Thirst = 0 }, Act.Drank, "Stopped for fresh water on the way to a new home."), null);
+        if (rules.HasBranches && fresh && trek.WaterFrom == null)
+        {
+            var source = water!.Value.Site;
+            return (SetGoal(p with { Trek = trek with { WaterFrom = source } }, Act.FilledSkin,
+                $"Spent an hour filling a skin at ({source.X}, {source.Y}). One drink for the walk."), null);
+        }
+        if (rules.HasBranches && thirst >= Thirsty - 4 && trek.WaterFrom is { } carried)
+            return (SetGoal(p with { Thirst = 0, Trek = trek with { WaterFrom = null } }, Act.Drank,
+                $"Drank the water carried from ({carried.X}, {carried.Y}). My skin is empty."), null);
         if (thirst >= Thirsty - 4) return (End("We need a known source of water."), null);
         if (hunger >= Hungry - 2 || ChildOf(p.Id, tick) is { Hunger: >= Hungry })
             return (End("There is no food left for the walk."), null);
@@ -74,11 +85,11 @@ public sealed partial class World
             return (End("We've gone far enough without finding a suitable bed."), null);
 
         int distance = p.At.Distance(trek.From, Wraps);
-        if (trek.Food == null && distance >= (other == null ? 6 : 10) &&
+        if (trek.Food == null && distance >= (other == null && !trek.FromCamp ? 6 : 10) &&
             !Frontier.InVale(p.At) && tick - trek.LastWater <= MaxWaterWalk)
         {
             var fruit = p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions >= 2);
-            if (fruit != null)
+            if (fruit != null && (!trek.FromCamp || NewCampSite(p)))
             {
                 if (trek.LeaderId != p.Id)
                     return (SetGoal(p, Act.SurveyedSite, $"I can see {Portions(fruit.Portions)} at " +
@@ -102,8 +113,8 @@ public sealed partial class World
         // Use a familiar bank as a starting point. The companion follows
         // the guide one step at a time and learns only the ground crossed.
         var guide = people[trek.LeaderId];
-        bool pair = trek.PartnerId != null;
-        if (pair && trek.LastWater == null && tick - trek.Since <= 8 &&
+        bool followBank = trek.PartnerId != null || trek.FromCamp;
+        if ((followBank || rules.HasBranches) && trek.LastWater == null && tick - trek.Since <= 8 &&
             Valley.ToWater(terrain, guide, frontier) is { Distance: > 0 and <= 8 } bank)
             return bank.Step;
         // Continue outwards. When beside water the pair prefers a step
@@ -116,7 +127,8 @@ public sealed partial class World
             var at = adjacent[i];
             if (!Frontier.Contains(at, Wraps) || Frontier.Water(frontier!.Terrain(at)) || at == trek.Previous) continue;
             int score = at.Distance(trek.From, Wraps) * 2 + (i == trek.Heading ? 1 : 0);
-            if (pair && trek.Bank is { } source)
+            if (trek.FromCamp && guide.Trail?.Contains(at) != true) score += 3;
+            if (followBank && trek.Bank is { } source)
             {
                 if (trek.LastWater == tick && at.X != source.X && at.Y != source.Y) score += 6;
                 // Round a bend using the last sighting, even if the next
