@@ -32,7 +32,7 @@ public class AgeTests
         Assert.Equal(before.Tick + 1000 * Frontier.HoursPerYear, after.Tick);
         Assert.Equal(after.Tick, age.FoundedAt);
         Assert.Null(after.ExtinctAt);
-        Assert.Equal(before.Events, after.Events.Take(before.Events.Length));
+        Assert.Equal(before.Events, after.Events.Take(before.Events.Count));
         Assert.Equal(JsonSerializer.Serialize(before.People), JsonSerializer.Serialize(after.People[..age.FirstId]));
         Assert.NotEmpty(after.Camps!);
         foreach (var camp in after.Camps!)

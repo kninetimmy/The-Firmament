@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Firmament.Core;
 
 public sealed partial class World
@@ -14,7 +16,7 @@ public sealed partial class World
     private Patch[] patches;
     private readonly Frontier? frontier;
     private Person[] people;
-    private readonly List<Incident> events = [];
+    private ImmutableList<Incident>.Builder events = ImmutableList.CreateBuilder<Incident>();
     private int tick;
 
     private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
@@ -76,10 +78,10 @@ public sealed partial class World
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
     }
 
-    public Snapshot Observe() => Capture([.. events], history);
+    public Snapshot Observe() => Capture(history);
 
-    private Snapshot Capture(Incident[] journal, ReplayIndex? index = null) => new(rules, seed, tick, [.. terrain],
-        [.. patches], people.Select(CopyPerson).ToArray(), journal)
+    private Snapshot Capture(ReplayIndex? index = null) => new(rules, seed, tick, [.. terrain],
+        [.. patches], people.Select(CopyPerson).ToArray(), events.ToImmutable())
     {
         History = index,
         NewAges = Frontier.HasAges(rules) ? [.. newAges] : null,

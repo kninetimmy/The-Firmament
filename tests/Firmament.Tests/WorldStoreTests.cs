@@ -179,7 +179,9 @@ public class WorldStoreTests : IDisposable
         {
             var (loaded, mode) = store.Load();
             var clock = new ValleyClock(loaded, store, mode);
+            var committed = clock.Published.Events.ToArray();
             clock.Advance();
+            Assert.Equal(committed, clock.Published.Events);
             Assert.Contains("checkpoint refused", clock.Failure);
             clock.Advance();
             Assert.Equal(0, clock.Published.Tick);

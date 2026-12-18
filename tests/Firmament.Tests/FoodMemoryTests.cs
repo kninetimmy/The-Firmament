@@ -49,9 +49,11 @@ public class FoodMemoryTests
         Assert.Equal(before, JsonSerializer.Serialize(published));
         Assert.Equal(before, JsonSerializer.Serialize(World.Restore(published).Observe()));
 
-        var sight = Array.FindIndex(published.Events, e => e.PersonId == bela.Id && e.Tick == 25 && e.Kind == "Saw");
-        published.Events[sight] = published.Events[sight] with { Detail = "An inconsistent count." };
-        Assert.Throws<InvalidDataException>(() => World.CompareFoodMemory(published, bela.Id, 64, token));
+        var altered = published.Events.ToArray();
+        var sight = Array.FindIndex(altered, e => e.PersonId == bela.Id && e.Tick == 25 && e.Kind == "Saw");
+        altered[sight] = altered[sight] with { Detail = "An inconsistent count." };
+        Assert.Throws<InvalidDataException>(() =>
+            World.CompareFoodMemory(published with { Events = altered }, bela.Id, 64, token));
     }
 
     [Fact]

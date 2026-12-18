@@ -113,7 +113,7 @@ public record Incident(int Tick, int PersonId, string Kind, string Detail, int? 
     public int? FireId { get; init; }
 }
 public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
-    Person[] People, Incident[] Events)
+    Person[] People, IReadOnlyList<Incident> Events)
 {
     // Private to this run. Never serialized into a save or observer response.
     internal World.ReplayIndex? History { get; init; }

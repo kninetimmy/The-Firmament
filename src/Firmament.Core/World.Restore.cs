@@ -24,7 +24,7 @@ public sealed partial class World
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
                 if (inspection is { } check && replay.tick == check.Hour) check.Read(replay.people);
-                if (replay.events.Count > published.Events.Length)
+                if (replay.events.Count > published.Events.Count)
                     throw new InvalidDataException("Incomplete recorded history.");
             }
         }
@@ -40,7 +40,7 @@ public sealed partial class World
         }
         Reach(hour);
         if (!published.Events.TakeWhile(e => e != null && e.Tick <= hour).SequenceEqual(replay.events) ||
-            hour == published.Tick && published.Events.Length != replay.events.Count)
+            hour == published.Tick && published.Events.Count != replay.events.Count)
             throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
         return replay;
     }
@@ -314,7 +314,7 @@ public sealed partial class World
                 !saved.Events.Contains(new Incident(lead.Tick, p.Id, "Watched", world.Crossing(lead))))
                 throw new InvalidDataException($"Invalid witnessed crossing for {p.Name}.");
         }
-        world.events.AddRange(saved.Events.AsSpan(world.events.Count));
+        world.events.AddRange(saved.Events.Skip(world.events.Count));
         world.tick = saved.Tick;
         return world;
     }

@@ -97,7 +97,7 @@ public sealed class WorldStore : IDisposable
 
     private void Commit(SqliteTransaction transaction, Snapshot next)
     {
-        if (next.Events.Length < eventCount)
+        if (next.Events.Count < eventCount)
             throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
         if (next.Tick != hour + 1)
         {
@@ -114,15 +114,15 @@ public sealed class WorldStore : IDisposable
                 throw new IOException("Could not archive the extinct age.");
         }
         byte[] state = JsonSerializer.SerializeToUtf8Bytes(next with { Events = [] }, Json);
-        byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events[eventCount..], Json);
+        byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events.Skip(eventCount), Json);
         int written = Execute(transaction, """
             INSERT INTO history VALUES ($hour, $events);
             UPDATE checkpoint SET state = $state, event_count = $count WHERE id = 1;
-            """, ("$hour", next.Tick), ("$events", batch), ("$state", state), ("$count", next.Events.Length));
+            """, ("$hour", next.Tick), ("$events", batch), ("$state", state), ("$count", next.Events.Count));
         if (written != 2) throw new IOException("Could not commit both history and checkpoint.");
         transaction.Commit();
         hour = next.Tick;
-        eventCount = next.Events.Length;
+        eventCount = next.Events.Count;
     }
 
     public void Record(ClockMode mode)
@@ -167,7 +167,7 @@ public sealed class WorldStore : IDisposable
                 ?? throw new InvalidDataException("Empty checkpoint.");
             count = reader.GetInt64(2);
             cursor = reader.GetInt64(3);
-            if (state.Events.Length != 0 || state.Tick < 0 || count < 0 || cursor < 1)
+            if (state.Events.Count != 0 || state.Tick < 0 || count < 0 || cursor < 1)
                 throw new InvalidDataException("Invalid checkpoint metadata.");
         }
 
