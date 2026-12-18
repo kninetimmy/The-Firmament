@@ -18,6 +18,8 @@ dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --paused
 
 Open <http://127.0.0.1:5080/>, [choose a pace](#change-pace) and press **Resume**. Select a forager or use the journal arrows. **Follow** keeps them in view. Drag or use the arrow keys to pan, use the wheel or `+`/`-` to zoom, `Home` to fit the valley and `J` to toggle the journal. [Switch the fruit map](#fruit-on-the-map) between actual stock and the selected person's memory. Closing the tab leaves the clock running. Stop the host with Ctrl+C. Without `--new` or `--open` this is a temporary run.
 
+Choose one set of rules when starting a world. `--rules frontier-31` and `--food-and-water` select the same version. `--frontier` still selects `frontier-3`; omitting the selector starts `valley-3`. The host rejects unknown labels and multiple selectors. Opening a save always uses the rules it recorded.
+
 Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
 
 ```powershell
@@ -106,7 +108,18 @@ Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.
 
 #### Recovery contract
 
-Save format 1 stores a world ID and a checkpoint for each ordinary committed hour, replacing the prior checkpoint in the same SQLite transaction that appends that hour's incidents. [New ages](#begin-a-new-age) also preserve the checkpoint from just before each founding request. The ordered clock journal records pause, resume and suspension at their actual hours. The host validates the checkpoint, references, history and journal on load. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
+New worlds use **save format 2**. Each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.
+
+**Format 1 stays readable and writable.** Its original wording must still match replay. To upgrade, close the world, keep a [separate backup](#restore-a-separate-backup), and choose an unused name. From the published host folder:
+
+```powershell
+.\Firmament.Host.exe --open alder --upgrade-copy alder-v2
+.\Firmament.Host.exe --open alder-v2 --paused
+```
+
+The first command verifies the source from founding, writes a temporary copy, reopens it for verification and publishes the new file only on success. It preserves the world ID, rules, clock inputs and age archives. The source remains in format 1. Older builds can continue to read the original; they cannot open format 2. Keep one active copy so the histories do not diverge.
+
+Both formats replace the current checkpoint in the same SQLite transaction that appends the hour's incidents. [New ages](#begin-a-new-age) also preserve the checkpoint from just before each founding request. The ordered clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 
@@ -681,7 +694,9 @@ dotnet run --project src/Firmament.Host --no-build -- --open bela-1427 --port 51
 
 Open <http://127.0.0.1:51973/>. In the **Field journal**, find **Bela** and tap **Compare food memories** under **Seeking Bend pears**. The links revisit the latest count (H25), the previous walk (H20) and the original count (H0). **Return to paused** brings back the decision at H64. For a [choice that stays the same](ROADMAP.md#bela-remembers-six), find **Cora**, open **Search full history** and select **H45 · Seeking Hill pears**.
 
-`GET /api/people/{id}/food-memory/{hour}` takes the starting hour of a recorded walk toward fruit. The host replays through the preceding hour, checks the journal and changes just the remembered portion count for the previous destination to the count used on that walk. It keeps the sighting time, runs one ordinary hour and discards the replay. The comparison is absent when there is no earlier walk, the count stayed the same, the patch is visible again or the replay produces no comparable walk. The save and rules stay unchanged.
+`GET /api/people/{id}/food-memory/{hour}` takes the starting hour of a `SeekFood` walk. The host replays through the preceding hour, checks the journal and changes just the remembered portion count for the previous destination to the count used on that walk. It keeps the sighting time, runs one ordinary hour and discards the replay. The response contains `comparison` or a `reason` why the comparison is unavailable. The save and rules stay unchanged.
+
+On seed `1427` with `--food-and-water`, Zev set out for Pear grove at H363 remembering one portion. He saw it empty at H368. At H409 he was close enough to count again before leaving for Bend pears. Changing his old memory cannot change what he sees that hour.
 
 ### Camp life
 
@@ -843,9 +858,9 @@ dotnet run --project src/Firmament.Host --no-build -- --open journal
 
 `GET /api/people/{id}/events` reads one person's events through the stated live hour. `GET /api/history/{hour}` replays a separate world outside the clock lock. It checks the ordered incidents against the published history through that hour. Unknown people and unavailable hours return 404; conflicting histories return 409. The map receives the same six recent incidents per person as the live view.
 
-New runs keep an in-memory checkpoint every 336 hours (half a year). At 128 checkpoints the host doubles the spacing and keeps the checkpoints on that interval. The journal remains intact. A visit starts from a private copy of the nearest preceding checkpoint or from founding. A food comparison starts early enough to observe the previous walk. Older hours can take longer as checkpoints spread out.
+The host keeps an in-memory checkpoint every 336 hours (half a year). At 128 checkpoints it doubles the spacing and keeps the checkpoints on that interval. Published hours and checkpoints share immutable incident history. Later hours can append incidents without changing earlier views. A visit starts from a private copy of the nearest preceding checkpoint or from founding. A food comparison starts early enough to observe the previous walk. Older hours can take longer as checkpoints spread out.
 
-The checkpoints never enter the save. Opening a world with new-age support still replays its full history to validate it, rebuilding the index along the way. Older saves that use the original restore path still replay from founding.
+Opening either save format replays from founding and rebuilds these shortcuts. This verifies the history before any shortcut can serve an earlier hour. Reopening costs more as the world grows. Measure that cost at the [desktop performance gate](ROADMAP.md#desktop-release-gate) before trusting any persisted shortcut, since a checksum kept in the same database cannot independently establish that the simulated history is correct.
 
 ```powershell
 dotnet test --no-build --filter-class '*HistoryTests'
