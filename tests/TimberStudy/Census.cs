@@ -10,13 +10,15 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
-        if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50"])
+        if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50" or "frontier-51", .. var options] &&
+            options is [] or ["--years", "25" or "50" or "100"])
         {
             var level = RuleSets.Parse(args[1]);
+            int years = options.Length == 0 ? 100 : int.Parse(options[1]);
             Parallel.For(1421, 1431, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
             {
                 var world = new World(seed, regrowth: true, level, history: null);
-                Console.WriteLine(JsonSerializer.Serialize(world.MeasureGrowth()));
+                Console.WriteLine(JsonSerializer.Serialize(world.MeasureGrowth(years)));
             });
             return;
         }
@@ -34,7 +36,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51 [--years 25|50|100]]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair

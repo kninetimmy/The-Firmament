@@ -244,14 +244,14 @@ export function openJournal(
       return;
     }
     const { site } = camp;
-    const label = `Settlement ${address(camp)}`;
+    const label = `Settlement ${address(site)}`;
     show(label, "");
     count.textContent = `Observer’s record · H${world.tick}`;
     results.scrollTop = 0;
     element("dismiss").focus();
-    function visit(hour: number, id: number) {
+    function visit(hour: number, id: number, place = site) {
       locate(id);
-      jump(hour, site);
+      jump(hour, place);
     }
     inspectSettlement(results, world, camp, {
       locate() {
@@ -263,6 +263,7 @@ export function openJournal(
         locate(id);
       },
       revisit: visit,
+      settlement: (other) => settlements(world, other),
       back: () => settlements(world),
       history() {
         show(`${label} · History`, "Hour, person or event");

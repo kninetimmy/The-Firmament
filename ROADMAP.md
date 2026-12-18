@@ -893,6 +893,31 @@ On `1422`, Dara welcomes Kit at `(10, -7)` at H168. Kit grows up and welcomes a 
 
 **Verification.** All 357 .NET tests and 16 Node tests passed. Ten earlier histories matched `86b88b9` byte for byte. Reopening Sela's world at H593 reproduced the complete state and 8,365 incidents. The observer's history at H584 showed her discovery. With regrowth off on `1436`, two births and 27 hunger deaths were recorded by H408. On `1420` a wildfire emptied all five portions at Low orchard at H264.
 
+#### Three camps at once
+
+**[Founding journeys](TECHNICAL.md#founding-journeys) · `8207d3b` · `frontier-51`.** On `1423`, Vale leaves `(38, 7)` at H5424 and settles at `(51, 15)` at H5455. Ivo sets out from Vale's camp at H9793 and wins a meal near `(43, 10)`. At H9813 Ari still has the first bed, Vale the second and Ivo the third. The last walk brings Ivo closer to the valley. This valley's longest uninterrupted overlap of three linked sites lasts 6,990 hours, a little over ten years.
+
+On `1422`, Finn takes Roan from `(8, -2)` to `(6, -30)` between H1800 and H1847. Cora stays. On `1430`, Zev fills a skin at H286 and drinks the water at H301, thirteen steps from where he filled it. People still lose the bank, spend their last meal and give up a search.
+
+**Fifty years, ten valleys.** Each run began with 30 founders, renewing resources and no interventions or new ages. Each arrow compares `--homesteads` with `--branches`. The edge measures grid steps beyond the valley to the furthest occupied camp at the census. An edge of zero here means no inhabited camps. The last column counts new sites founded from a camp under `--branches`, then how many had residents at year 50.
+
+| Seed | Living | Inhabited camps | Edge | Branches founded / inhabited |
+|---|---:|---:|---:|---:|
+| 1421 | 68 → 71 | 14 → 24 | 42 → 42 | 8 / 1 |
+| 1422 | 91 → 90 | 18 → 24 | 39 → 44 | 8 / 4 |
+| 1423 | 80 → 82 | 12 → 16 | 34 → 34 | 7 / 2 |
+| 1424 | 18 → 23 | 0 → 1 | 0 → 10 | 0 / 0 |
+| 1425 | 18 → 24 | 2 → 3 | 11 → 10 | 0 / 0 |
+| 1426 | 13 → 11 | 4 → 0 | 12 → 0 | 0 / 0 |
+| 1427 | 65 → 89 | 10 → 21 | 21 → 30 | 7 / 5 |
+| 1428 | 40 → 34 | 2 → 8 | 3 → 27 | 1 / 1 |
+| 1429 | 14 → 15 | 3 → 3 | 9 → 11 | 0 / 0 |
+| 1430 | 85 → 97 | 16 → 19 | 43 → 26 | 8 / 3 |
+
+Living residents rose from 492 to 536 and inhabited camps from 81 to 119. Outlying sites held continuously for 20 years with a birth during the stay rose from six to fourteen. Hunger deaths totalled 51 and 52. The furthest occupied camp across the ten valleys moved from 43 to 44 steps. Only `1423` reached three linked settlements at once in this window. The comparison includes water carrying, departures and the longer life of completed camps; it cannot isolate the effect of each change.
+
+**Verification.** All 365 .NET tests and 18 Node tests passed. Ten earlier histories matched `b92053f` byte for byte. Reopening H9813 reproduced the complete world and 156,121 incidents. At widths of 390 and 1,280 pixels, the observer followed all three camps both ways, revisited Ivo's departure and returned to the paused hour.
+
 ### 5 · Technology and industry
 
 **Question:** Can one person's solution change how a town makes a living?

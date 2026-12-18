@@ -83,6 +83,7 @@ public sealed partial class World
             };
             camps.Add(new(site, personId, hour, hour, 1, decay)
             {
+                Origin = origins.GetValueOrDefault(site),
                 Shelter = rules.HasSharedCamps ? frontier.Bed(site) : null
             });
             return;
@@ -93,13 +94,21 @@ public sealed partial class World
     private void VisitCamps()
     {
         foreach (var (index, bed) in campWork)
-            camps[index] = camps[index].Use(tick) with { Shelter = bed };
+        {
+            var camp = camps[index].Use(tick);
+            // A completed frame can survive a season between visits. The
+            // covering still wears out and disasters can strip it early.
+            if (rules.HasBranches && bed.Covered && camp.DecayHours < Frontier.HoursPerYear / 4)
+                camp = camp with { DecayHours = Frontier.HoursPerYear / 4 };
+            camps[index] = camp with { Shelter = bed };
+        }
         campWork.Clear();
 
         // Commit in person order. Two sleepers on the same ground leave one ring.
         foreach (var p in people)
             if (UsesCamp(p.Goal.Code) && p.Goal.Since == tick)
                 UseCamp(p.At, p.Id, tick);
+        origins.Clear();
 
         if (camps.Count == 0) return;
         // Camps keep their site and list position, including after a history fork.
@@ -115,7 +124,7 @@ public sealed partial class World
             foreach (var neighbor in Valley.Neighbors(p.At, Wraps))
                 if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add(adjacent);
             foreach (var sight in p.Sites ?? [])
-                if (tick - sight.Tick < RememberCampHours && p.At.Distance(sight.Site, Wraps) > 1 &&
+                if (RememberCamp(p, sight) && p.At.Distance(sight.Site, Wraps) > 1 &&
                     campIndexes.TryGetValue(sight.Site, out int remembered))
                     candidates.Add(remembered);
 
@@ -142,13 +151,17 @@ public sealed partial class World
                         Record(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
                     (memories ??= []).Add(new(camp.Site, tick, ruins) { Roofed = roofed });
                 }
-                else if (old != null && tick - old.Tick < RememberCampHours)
+                else if (old != null && RememberCamp(p, old))
                     (memories ??= []).Add(old);
             }
             if (memories != null || p.Sites != null)
                 people[p.Id] = p with { Sites = memories?.ToArray() };
         }
     }
+
+    private bool RememberCamp(Person p, CampSight sight) =>
+        tick - sight.Tick < (rules.HasBranches && sight.Roofed && p.Base?.Site == sight.Site
+            ? Frontier.HoursPerYear / 4 : RememberCampHours);
 
     private void RestoreCampUse(Incident use, Goal previous, CampBase?[] bases)
     {

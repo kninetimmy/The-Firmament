@@ -199,7 +199,9 @@ public enum Act
     ReturnForFamily = 196,
     FamilyHour = 197,
     NoFamilyPlot = 198,
-    VisitFamily = 199
+    VisitFamily = 199,
+    FilledSkin = 200,
+    CheckSupplies = 201
 }
 
 internal static class ActLabels
@@ -398,6 +400,8 @@ internal static class ActLabels
         Act.FamilyHour => "Made time for family",
         Act.NoFamilyPlot => "No room for another home",
         Act.VisitFamily => "Visited a family camp",
+        Act.FilledSkin => "Filled a waterskin",
+        Act.CheckSupplies => "Checking travel supplies",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

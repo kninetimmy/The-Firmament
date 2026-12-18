@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { households } from "../src/observer/model.ts";
+import { campConnections, households } from "../src/observer/model.ts";
+
+test("Founding journeys link each camp to its source and direct branches, even after decay", () => {
+  const first = { site: { x: 3, y: -2 }, lastUsed: 50, decayHours: 48 };
+  const branch = (x, y, source) => ({ site: { x, y }, origin: { from: { ...source.site } } });
+  const second = branch(3, 17, first);
+  const third = branch(-8, 17, second);
+  const sibling = branch(25, -2, first);
+  const unrelated = { site: { x: 25, y: 17 }, origin: null };
+  const world = { tick: 150, camps: [first, second, third, sibling, unrelated] };
+  assert.deepEqual(campConnections(world, first), { source: undefined, branches: [second, sibling] });
+  assert.deepEqual(campConnections(world, second), { source: first, branches: [third] });
+  assert.deepEqual(campConnections(world, third), { source: second, branches: [] });
+  assert.deepEqual(campConnections(world, unrelated), { source: undefined, branches: [] });
+});
 
 test("A camp includes absent residents and children in their care, but not visitors", () => {
   const site = { x: 10, y: -6 };
