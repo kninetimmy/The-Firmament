@@ -10,15 +10,17 @@ internal sealed class PlanetMap
     private const int Sea = 0;
     private readonly Frontier land;
     private readonly Cell headwater;
+    private readonly Waterways? channels;
     private readonly int[] heights = new int[Rows * Columns];
     private readonly bool[] ocean = new bool[Rows * Columns];
     private readonly byte[] lakes = new byte[Rows * Columns];
     private readonly byte[] east = new byte[Rows * Columns];
     private readonly byte[] south = new byte[Rows * Columns];
 
-    public PlanetMap(Frontier land)
+    public PlanetMap(Frontier land, bool waterways)
     {
         this.land = land;
+        if (waterways) channels = new Waterways(land);
         headwater = new(30 + land.Sample(0, 0, 26) % 7, 3 + land.Sample(0, 0, 27) % 11);
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Columns; x++)
@@ -75,35 +77,88 @@ internal sealed class PlanetMap
             foreach (int next in Adjacent(i)) Flood(next);
     }
 
+    private int Downhill(int i)
+    {
+        int down = i;
+        foreach (int next in Adjacent(i))
+            if (heights[next] < heights[down]) down = next;
+        return down;
+    }
+
     private void Drain()
     {
         // Higher cells deposit runoff first. Only strictly lower neighbours
         // receive flow, so a tributary cannot form a cycle or run uphill.
         var runoff = new int[heights.Length];
+        var fed = channels == null ? null : new bool[heights.Length];
+        int vale = Index(Columns / 2, Rows / 2);
+        var fork = new Cell(-21 + land.Sample(0, 0, 83) % 9, 27 + land.Sample(0, 0, 84) % 9);
+        int collected = 0;
         foreach (int i in Enumerable.Range(0, heights.Length).OrderByDescending(i => heights[i]))
         {
             if (heights[i] <= Sea) continue;
             int flow = ++runoff[i];
-            int down = i;
-            foreach (int next in Adjacent(i))
-                if (heights[next] < heights[down]) down = next;
+            int down = Downhill(i);
             if (down == i)
             {
-                if (flow >= 6) lakes[i] = (byte)Math.Min(54, 6 + flow / 2);
+                // The founding lake already has a shore below the ford.
+                if (channels != null && i == vale) continue;
+                if (flow >= 6 || fed?[i] == true) lakes[i] = (byte)Math.Min(54, 6 + flow / 2);
                 continue;
             }
             runoff[down] += flow;
+            if (channels != null)
+            {
+                if (flow < 3 && down != vale) continue;
+                Cell mouth;
+                // Resolve the founding basin below the grid spacing. The two
+                // existing springs meet the north and east slopes. Streams
+                // from the west and south share a collector above the lake.
+                if (down != vale) mouth = Junction(down);
+                else if (i == vale - Columns) mouth = new(Valley.Bank(0), -16);
+                else if (i == vale + 1) mouth = new(headwater.X + 1, headwater.Y);
+                else
+                {
+                    mouth = fork;
+                    collected += flow;
+                }
+                channels.Connect(Junction(i), mouth, flow, !fed![i]);
+                fed[down] = true;
+                continue;
+            }
             if (flow < 10) continue;
             byte width = (byte)Math.Min(9, 2 + flow / 28);
             if (i / Columns == down / Columns)
                 east[(i + 1) % Columns == down % Columns ? i : down] = width;
             else south[Math.Min(i, down)] = width;
         }
+
+        if (channels != null && collected > 0)
+        {
+            var spring = new Cell(-45 + land.Sample(0, 0, 85) % 20, -16 + land.Sample(0, 0, 86) % 18);
+            channels.Connect(spring, fork, 1, true);
+            channels.Connect(fork, new(15, 34), collected + 1, false);
+        }
+
+        Cell Junction(int i)
+        {
+            int x = i % Columns * Spacing - Frontier.Circumference / 2;
+            int y = i / Columns * Spacing - Frontier.Radius;
+            // Pin mouths to the sea or lake. Confluences can move within the catchment.
+            if (heights[i] <= Sea || Downhill(i) == i)
+                return new(x + 15, y + 34);
+            return new(Frontier.Longitude(x + 15 + land.Sample(x, y, 80) / 4 - 32),
+                y + 34 + land.Sample(x, y, 81) / 4 - 32);
+        }
     }
 
     private int Warp(Cell p, int layer) =>
         (land.Field(p, 512, layer) - 128) / 2 + (land.Field(p, 128, layer + 1) - 128) / 6 +
         (land.Field(p, 32, layer + 2) - 128) / 22;
+
+    // Include the two original channels, which aren't in the drainage index.
+    public bool MayCross(Cell p, int step) => channels != null &&
+        (p.X is >= 0 and <= 40 && p.Y is >= -20 and <= 40 || channels.At(p, step) != null);
 
     public char Terrain(Cell p)
     {
@@ -126,11 +181,17 @@ internal sealed class PlanetMap
                     15 + (bend - 15) * -y / (34 - rim);
                 int offset = p.X - stream;
                 if (offset is 0 or 1) return p.Y == headwater.Y ? 'w' : '~';
-                if (offset is >= -2 and <= 3) return 'm';
+                if (offset is >= -2 and <= 3) return channels?.At(p) ?? 'm';
             }
         }
 
         int blend = Math.Clamp(Math.Max(Math.Abs(x), Math.Abs(y)) - 48, 0, 256);
+        if (channels != null)
+        {
+            // Hold the coastline and lake centres still at drainage outlets.
+            static int Distance(int n) => Math.Abs(((n + Spacing / 2) & (Spacing - 1)) - Spacing / 2);
+            blend = Math.Min(blend, Math.Max(Distance(x), Distance(y)) * 2);
+        }
         int u = x + Frontier.Circumference / 2 + Warp(p, 16) * blend / 256;
         int v = Math.Clamp(y + Frontier.Radius + Warp(p, 19) * blend / 256, 0, (Rows - 1) * Spacing - 1);
         int gx = (u & (Frontier.Circumference - 1)) / Spacing;
@@ -151,7 +212,11 @@ internal sealed class PlanetMap
         int rx = Math.Min(dx, Spacing - dx);
         int ry = Math.Min(dy, Spacing - dy);
         if (lakes[near] > 0 && rx * rx + ry * ry <= lakes[near] * lakes[near]) return 'l';
-        if (dy < east[a] || Spacing - dy < east[a + Columns] ||
+        if (channels != null)
+        {
+            if (channels.At(p) is { } water) return water;
+        }
+        else if (dy < east[a] || Spacing - dy < east[a + Columns] ||
             dx < south[a] || Spacing - dx < south[b]) return '~';
 
         int latitude = Math.Abs(p.Y);
@@ -161,7 +226,7 @@ internal sealed class PlanetMap
         if (heat < 52) return 'i';
         if (elevation > 160) return 'h';
         if (elevation < 7) return 'b';
-        if (rain > 84 && land.Sample(p.X, p.Y, 25) == 0) return 'w';
+        if (channels == null && rain > 84 && land.Sample(p.X, p.Y, 25) == 0) return 'w';
         if (heat < 98) return rain < 110 ? 'r' : 'p';
         if (heat > 155 && rain < 124) return rain < 80 ? 'd' : 's';
         return rain >= 133 ? 'f' : 'g';

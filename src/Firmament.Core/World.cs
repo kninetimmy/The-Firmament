@@ -34,13 +34,15 @@ public sealed partial class World
         bool firstWeek = rules == RuleSet.FirstWeek;
         this.seed = seed;
         this.rules = rules;
-        frontier = explore ? new Frontier(seed, Wraps) : null;
+        frontier = explore ? new Frontier(seed, Wraps, rules.HasWaterways) : null;
         if (rules.HasHusbandry) biosphere = new Biosphere(frontier!);
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
         if (rules.HasCamps) Valley.LinkFamilies(people);
         if (rules.HasLifetimes) SetBirthHours();
+        if (rules.HasAspirations)
+            foreach (var p in people) people[p.Id] = GiveAspiration(p);
         if (rules.HasShelters) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
         if (rules.HasFire) lightning = Strike(frontier!, people.Length);
         foreach (var p in people)
@@ -113,6 +115,8 @@ public sealed partial class World
         if (rules.HasTraditions) TeachCustoms(partners!);
         if (rules.HasInheritance) ClaimHomes(partners!);
         if (rules.HasPoleSharing) SharePoles(partners!);
+        if (rules.HasAspirations) ArrangeMentoring(partners!);
+        if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
@@ -128,7 +132,9 @@ public sealed partial class World
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
-            people[id] = frontier == null ? plan.Person : Arrive(frontier, people[id], plan.Person);
+            // A paddled course never becomes a route that someone can walk.
+            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null
+                ? plan.Person : Arrive(frontier, people[id], plan.Person);
         }
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
@@ -136,8 +142,10 @@ public sealed partial class World
         if (rules.HasCouncils) CloseOffices();
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
+        if (rules.HasMigrationPressure) FinishTrekHour();
         if (rules.HasCamps) VisitCamps();
         if (rules.HasFamilies) WelcomeChildren();
+        if (rules.HasAspirations) ReflectOnExperience();
         history?.Remember(this);
     }
 
@@ -220,6 +228,11 @@ public sealed partial class World
             .OrderBy(c => c.Walk.Distance)
             .ThenBy(c => c.Sight.PatchId)
             .ToArray();
+        // A sailor may still remember the far bank. A sighting with no
+        // walking route cannot keep a hungry person waiting on this one.
+        if (rules.HasBoats && (routes.Length == 0 ||
+            person.Goal.Code is Act.Scouting or Act.FollowingLead && routes.All(c => c.Sight.Portions == 0)))
+            return (Scout(frontier!, person, unreachable: true), null);
         if (routes.Length == 0)
             return (SetGoal(person, Act.WaitingForFruit, "The familiar patches were empty too recently to check again."), null);
 

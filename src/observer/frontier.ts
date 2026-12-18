@@ -78,6 +78,35 @@ const coast: [string, string, string, string] = ["#ad8b64", "#b8a076", "#f3e0ab"
 const brush: [string, string, string, string] = ["#8b7846", "#9c9654", "#ddc778", "#b39967"];
 const damp: [string, string, string, string] = ["#456f54", "#749569", "#bdcb83", "#aa8555"];
 
+// Carry the Vale's sand, shallows and glints out along the tributaries.
+// Draw inside wet tiles, leaving the walkable side of the bank unchanged.
+function riverbank(
+  g: CanvasRenderingContext2D,
+  rows: string[],
+  i: number,
+  j: number,
+  mark: number,
+) {
+  const left = i * unit;
+  const top = j * unit;
+  const dry = (code?: string) => code !== undefined && !water.includes(code);
+  const lip = ["#bc976a", "#91cfae", "#4cafa4"];
+  const west = dry(rows[j][i - 1]);
+  const east = dry(rows[j][i + 1]);
+  const north = dry(rows[j - 1]?.[i]);
+  const south = dry(rows[j + 1]?.[i]);
+  for (let k = 0; k < lip.length; k++) {
+    if (west) block(g, lip[k], left + k, top, 1, unit);
+    if (east) block(g, lip[k], left + unit - 1 - k, top, 1, unit);
+    if (north) block(g, lip[k], left, top + k, unit);
+    if (south) block(g, lip[k], left, top + unit - 1 - k, unit);
+  }
+  const x = left + 3 + Math.floor(mark * 4);
+  const y = top + 3 + Math.floor((mark * 17) % 5);
+  block(g, "#296f82", x - 1, y + 1, 4);
+  if (mark < 0.7) block(g, "#b6e3d1", x, y, 2);
+}
+
 type Detail = {
   rows: string[];
   column: number;
@@ -139,6 +168,7 @@ function paint(
       const cy = top + 6 + rand(4);
       if (wet) {
         channels.rect(left, top, unit, unit);
+        if (code === "~") riverbank(g, rows, i, j, mark);
         if (code === "w") {
           block(g, shade, cx - 3, cy - 1, 6, 2);
           block(g, light, cx - 2, cy - 2, 4);

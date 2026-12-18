@@ -90,7 +90,7 @@ public sealed partial class World
                 ChildOf(p.Id, tick) != null || NewChild(p, tick, site) is not { } child) continue;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
             people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child), campSite: site);
-            AddChild(child);
+            AddChild(rules.HasAspirations ? GiveAspiration(child) : child);
             Record(child, Act.Born, child.Goal.Reason, null, site);
         }
     }
@@ -113,7 +113,7 @@ public sealed partial class World
                 : SetGoal(child, Act.WithoutCare, $"{adult.Name} is gone. I have nobody to bring me food.");
 
         child = child with { At = adult.At };
-        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested)
+        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail)
             child = child with { Fatigue = Math.Min(child.Fatigue, adult.Fatigue) };
         if (adult.Goal.Code == Act.Feed && adult.Goal.Since == tick)
         {

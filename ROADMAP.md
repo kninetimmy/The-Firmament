@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -711,7 +711,7 @@ Two worlds finished with more people, one with fewer and seven with the same num
 
 **What changed survival?** In these ten matched histories, allowing births under shared roofs took survival from zero worlds to five. Reclaiming homes changed who lived where and how many people remained, but saved no additional world. The five losses all had zero or one camp birth, and nobody born in those worlds became a parent. A useful next comparison is to follow the failed family days in those five worlds and identify the first unmet condition.
 
-**Later voyages:** after migration, shared construction, generations and cultural memory, let crews provision boats and pass on routes. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
+**Later voyages:** solo paddlers can now [bring cargo back](#beyond-the-founding-river). Crewed voyages and passing on sailing directions remain ahead. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
 ### 3 · Civilization
 
@@ -773,6 +773,29 @@ At hour 59 Gwen sees the empty bank and turns toward Low orchard. Bend pears hel
 **The office can change hands.** On `1422`, Dara became keeper at `(10, -6)` at 486. The roof failed at 794, ending the agreement. By 816 the residents had elected Jori. Both meetings backed sharing.
 
 All 126 tests passed. We reopened the council world at 276 and matched the complete state and all 3,191 incidents to a headless run. Chrome followed the ruling to the vote and the original deposit. The journal also fit a 390-pixel viewport. The observer keeps this record; the residents have no written minutes.
+
+#### Beyond the founding river
+
+**[Follow the travellers](TECHNICAL.md#families-on-the-move) · `042398f`, `ee080fc` · seed `1422` · `frontier-46`.** At H33 [Yara learned from Zev](docs/yara-lesson-33.png). The lesson links to Zev’s work at H25. [Una launched a boat](docs/una-launch-55.png) at H55. Finn caught a fish at H64 and ate it on his own bank four hours later.
+
+Rae and Vale packed two portions at H196, leaving one on the tree. At H231 they both adopted the bed at `(14, 22)`. At H232 Una set off because she remembered two other people and no food at her bed at H76. On [the regional map at H240](docs/waterways-240.png) five camps had residents, three had none and three were ruins.
+
+There are two ways to start exploring after the founders die. On `1421` with `--aspirations`, Fen learned about packing for river travel at H3239. On `1414`, Iris saw water at `(12, 4)` at H8617 and wondered where it led. She later wanted to provide food. At H13316 she set out with the meal she had put away at H13299. She had neither a teacher’s route nor a navigation lesson.
+
+On `1430` with `--parties`, Ena and Dara packed at H381, gave up for lack of water at H388 and tried again at H1020. Dara checked the site while Ena took a meal. Both chose the same bed at H1061. On `1421` with `--boats`, Cai went ashore at H435, loaded a portion at H436, left three behind and brought it back to the launch at H445. Another test put an experienced sailor on a salt beach. It demonstrates coastal fishing. Whether a population reaches the coast on its own is a separate question.
+
+**[Four valleys at year 25](TECHNICAL.md#families-on-the-move).** Same seeds, 30 founders, regrowth, no interventions or new ages. Distances count grid steps beyond the original valley to the most distant camp still in use with a living resident. The comparison changes both the terrain and the people’s choices.
+
+| Seed | Harvest first · 40 | Council tallies · 41 | Boats · 46 | Parties that settled together / set out · 46 |
+|---|---:|---:|---:|---:|
+| 1421 | 17 | 17 | 32 | 0 / 1 |
+| 1422 | 15 | 15 | 24 | 6 / 7 |
+| 1427 | 15 | 15 | 23 | 0 / 4 |
+| 1430 | 14 | 14 | 31 | 3 / 6 |
+
+All four valleys reached farther at this census. The number alive across them was 99, 100 and 97 respectively. These runs show a wider distribution without a demonstrated survival gain. Solo river journeys on foot by people born after founding rose from one under the previous rules to nine with boats. A journey can still fail, and an adopted bed can fall to ruin.
+
+**Verification.** 307 .NET tests and 15 Node tests passed. Seven older histories matched the previous build byte for byte. At widths of 390 and 1,280 pixels, the observer followed a lesson, an expedition, a boat launch and a cargo run. Reopening H240 reproduced the complete state and all 3,571 incidents.
 
 ### 4 · The Aether
 

@@ -71,6 +71,27 @@ public class CampTests
     }
 
     [Fact]
+    public void NearbyCampsAndOlderSightingsStayInFoundingOrder()
+    {
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
+        const int hour = 541;
+        for (int i = 0; i < hour; i++) world.Advance();
+        var expected = world.Observe();
+        var ari = expected.People.Single(p => p.Name == "Ari");
+        Assert.Equal(
+            [(new Cell(23, 21), hour), (new Cell(28, 10), 517), (new Cell(24, 20), hour),
+                (new Cell(28, 6), 510), (new Cell(29, 9), 512)],
+            ari.Sites!.Select(s => (s.Site, s.Tick)));
+        Assert.Equal([Act.SawCamp, Act.FoundRuins], expected.Events
+            .Where(e => e.Tick == hour && e.PersonId == ari.Id && e.Code is Act.SawCamp or Act.FoundRuins)
+            .Select(e => e.Code));
+
+        world.Advance();
+        var replay = World.Revisit(world.Observe(), hour, TestContext.Current.CancellationToken);
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(replay));
+    }
+
+    [Fact]
     public void RestoreRejectsInventedBuildersAndUnwitnessedSites()
     {
         var world = new World(1407, rules: RuleSet.Camps);

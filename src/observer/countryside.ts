@@ -143,7 +143,8 @@ export function countryside(scene: Container) {
     for (const a of world.wildlife ?? [])
       mark(a.site, a.horse ? "horse" : "goat", a.horse ? -13 : 13, 0.65);
     const rider = world.people[selected];
-    if (rider.mount) mark(rider.at, "horse", -15, 0.94);
+    if (rider.mount)
+      mark(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse", -15, 0.94);
     for (let i = count; i < marks.length; i++) marks[i].sprite.visible = false;
     if (world.ecology) conditions(world.ecology);
   }

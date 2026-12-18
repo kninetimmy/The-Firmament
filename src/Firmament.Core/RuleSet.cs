@@ -45,7 +45,12 @@ public enum RuleSet
     Husbandry = 38,
     Weather = 39,
     HarvestFirst = 40,
-    Tallies = 41
+    Tallies = 41,
+    Waterways = 42,
+    Aspirations = 43,
+    MigrationPressure = 44,
+    ExpeditionParties = 45,
+    Boats = 46
 }
 
 public static class RuleSets
@@ -108,5 +113,10 @@ public static class RuleSets
         public bool HasWeather => level >= RuleSet.Weather;
         public bool HasHarvestFirst => level >= RuleSet.HarvestFirst;
         public bool HasTallies => level >= RuleSet.Tallies;
+        public bool HasWaterways => level >= RuleSet.Waterways;
+        public bool HasAspirations => level >= RuleSet.Aspirations;
+        public bool HasMigrationPressure => level >= RuleSet.MigrationPressure;
+        public bool HasExpeditionParties => level >= RuleSet.ExpeditionParties;
+        public bool HasBoats => level >= RuleSet.Boats;
     }
 }

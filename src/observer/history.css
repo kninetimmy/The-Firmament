@@ -13,6 +13,8 @@
   border: 1px solid #d6d9be;
   font-size: 14px;
   font-weight: 600;
+  padding: 4px 6px;
+  text-wrap: balance;
 }
 .history-links:has(#councils:not([hidden]), #settlements:not([hidden])) {
   display: grid;

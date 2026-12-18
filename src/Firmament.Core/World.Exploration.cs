@@ -2,19 +2,55 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    private Patch[]? indexedPatches;
+    private readonly Dictionary<Cell, int> patchSites = [];
+
+    // At most one patch here and on each of the four adjacent cells.
+    // Decisions use discovery order, even when looking up sites by location.
+    private ReadOnlySpan<int> VisiblePatches(Cell at, Span<int> ids)
+    {
+        int count = 0;
+        if (patches.Length <= 16)
+        {
+            foreach (var patch in patches)
+                if (at.Distance(patch.Site, Wraps) <= 1) ids[count++] = patch.Id;
+        }
+        else
+        {
+            if (patchSites.TryGetValue(at, out int here)) ids[count++] = here;
+            foreach (var cell in Valley.Neighbors(at, Wraps))
+                if (patchSites.TryGetValue(cell, out int id)) ids[count++] = id;
+            ids[..count].Sort();
+        }
+        return ids[..count];
+    }
+
     // Only a forager's sight can bring a wild patch into mutable state. All
     // people still decide from the same stocks and update their own sightings.
     private void RevealPatches(Frontier land)
     {
+        // Restore and history forks replace the array; stock changes keep the sites.
+        if (indexedPatches != patches)
+        {
+            patchSites.Clear();
+            foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
+            indexedPatches = patches;
+        }
+
         foreach (var person in people)
         {
             if (person.Dead) continue;
+            if (person.At.X is > 0 and < Valley.Width - 1 && person.At.Y is > 0 and < Valley.Height - 1)
+                continue;
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
-                if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
+                if (Frontier.InVale(site) || patchSites.ContainsKey(site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
-                if (patch != null) patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
+                if (patch == null) continue;
+                patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
+                patchSites.Add(site, patch.Id);
+                indexedPatches = patches;
             }
         }
     }
@@ -28,6 +64,7 @@ public sealed partial class World
             var from = traveler.At;
             var to = plans[traveler.Id].Person.At;
             if (from == to || !Frontier.InVale(from)) continue;
+            if (traveler.Voyage != null || plans[traveler.Id].Person.Voyage != null) continue;
             // A scout repeats one step. The endpoints of a ride omit the intermediate cell.
             if (rules.HasHusbandry && from.Distance(to, Wraps) != 1) continue;
             foreach (var before in people)
@@ -53,12 +90,12 @@ public sealed partial class World
         return $"Saw {people[lead.PersonId].Name} head {direction} from ({x}, {y}) at hour {lead.Tick}.";
     }
 
-    private Person Scout(Frontier land, Person person)
+    private Person Scout(Frontier land, Person person, bool unreachable = false)
     {
         if (person.Lead is { } lead && Valley.Route(terrain, person, lead.From, 0, Wraps) is { } walk)
         {
-            person = SetGoal(person, Act.FollowingLead,
-                $"{Crossing(lead)} My patches were empty. Trying that way.");
+            string reason = unreachable ? "I know no walk to the fruit I remember." : "My patches were empty.";
+            person = SetGoal(person, Act.FollowingLead, $"{Crossing(lead)} {reason} Trying that way.");
             return walk.Distance == 0
                 ? person with { At = lead.To, Lead = null }
                 : person with { At = walk.Step };
@@ -78,8 +115,9 @@ public sealed partial class World
             .OrderBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
-        person = SetGoal(person, Act.Scouting,
-            "Every familiar patch was empty. Looking for fruit beyond the ground I know.");
+        person = SetGoal(person, Act.Scouting, unreachable
+            ? "I know no walk to the fruit I remember. Looking for food on this bank."
+            : "Every familiar patch was empty. Looking for fruit beyond the ground I know.");
         return person with { At = step };
     }
 

@@ -41,6 +41,11 @@ public sealed partial class World
             if (p.Dead || CauseOfDeath(p, p.Goal, tick) is not { } cause) continue;
             if (p.Mount != null)
                 Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
+            if (p.Trek?.Food is { } food)
+                Record(p, Act.LostRation, $"Lost the portion {p.Name} packed at hour {food.PackedAt}.", food.PatchId);
+            if (p.Voyage?.Cargo is { } cargo) LoseCargo(p, cargo, "The sailor died.");
+            if (p.Voyage != null)
+                Record(p, Act.BoatLost, $"{p.Name} died before returning to the launch.", null);
             // Keep identity, work, memories and the lesson chain for the observer.
             var record = p with
             {
@@ -51,7 +56,11 @@ public sealed partial class World
                 Mount = null,
                 Provision = null,
                 Ember = null,
-                Expedition = null
+                Expedition = null,
+                Trek = null,
+                Pressure = null,
+                Boat = null,
+                Voyage = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
         }

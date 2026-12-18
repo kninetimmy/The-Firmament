@@ -300,17 +300,25 @@ canvas {
   border-radius: 20px;
   flex-direction: column;
   gap: 0;
-  padding: 4px 8px;
+  padding: 4px 9px;
   border: 1px solid var(--paper);
   background: var(--ink);
   color: var(--paper);
   font-weight: 650;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   white-space: nowrap;
   box-shadow: 0 1px 4px #132b2599;
 }
 .group small {
-  font-size: 12px;
+  font-size: inherit;
+}
+.group.ruins {
+  border-color: #dbcb9d;
+  color: #f4e7cc;
+  background: #493e2cf5;
+  font-weight: 500;
 }
 .group.selected {
   outline: 2px solid var(--ink);
@@ -366,6 +374,15 @@ canvas {
   }
 }
 @media (max-width: 700px) {
+  .group {
+    min-height: 38px;
+  }
+  #map[data-level="person"] + #markers .tag[aria-pressed="true"] span {
+    max-width: min(75vw, 24ch);
+    width: max-content;
+    white-space: normal;
+    text-align: center;
+  }
   #fruit-view {
     bottom: 50px;
     left: 8px;

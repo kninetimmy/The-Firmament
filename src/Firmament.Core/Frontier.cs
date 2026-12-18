@@ -23,13 +23,13 @@ public sealed class Frontier
     private readonly int seed;
     private readonly string[] home;
 
-    public Frontier(int seed, bool planet = false)
+    public Frontier(int seed, bool planet = false, bool waterways = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         this.seed = seed;
         home = Valley.Landscape(seed);
         Wraps = planet;
-        if (planet) this.planet = new PlanetMap(this);
+        if (planet) this.planet = new PlanetMap(this, waterways);
     }
 
     public static bool Contains(Cell at, bool wraps = false)
@@ -74,7 +74,8 @@ public sealed class Frontier
         return x >= -columns && x < columns && y >= -limit && y < limit;
     }
 
-    // At a distance sample the middle cell of each square, never a second terrain generator.
+    // Sample the middle cell. At regional scales also retain narrow waterways
+    // crossing the sampled square, so tributaries don't turn into dotted lines.
     public string[] Region(int x, int y, int step = 1)
     {
         if (!HasRegion(x, y, step, Wraps))
@@ -87,10 +88,24 @@ public sealed class Frontier
         for (int j = 0; j < size; j++)
         {
             for (int i = 0; i < size; i++)
-                row[i] = Terrain(new Cell(left + i * step, top + j * step));
+                row[i] = Survey(new Cell(left + i * step, top + j * step), step);
             rows[j] = new string(row);
         }
         return rows;
+    }
+
+    private char Survey(Cell at, int step)
+    {
+        char center = Terrain(at);
+        if (step is not (2 or 8) || Water(center) || center == '=' || planet?.MayCross(at, step) != true)
+            return center;
+        for (int y = at.Y - step / 2; y < at.Y + step / 2; y++)
+            for (int x = at.X - step / 2; x < at.X + step / 2; x++)
+            {
+                char code = Terrain(new(x, y));
+                if (code is '~' or 'w' or '=') return code;
+            }
+        return center;
     }
 
     public char Terrain(Cell at)

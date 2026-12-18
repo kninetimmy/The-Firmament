@@ -15,7 +15,7 @@ public sealed partial class World
         if (previous.Dead) return (previous, null);
         int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
         var (person, observations) = Perceive(previous, guardian, thirstCost);
-        var execute = Commitment(person, partner, guardian, thirstCost)
+        var execute = Commitment(person, partner, guardian, thirstCost, packers)
             ?? ChooseAction(person, partner, thirstCost, packers, requests);
         if (observations != null) events.AddRange(observations);
         return execute();
@@ -32,11 +32,9 @@ public sealed partial class World
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
         if (rules.HasWeather) person = FeelWeather(person, ref observations);
-        foreach (var patch in patches)
+        foreach (int id in VisiblePatches(person.At, stackalloc int[5]))
         {
-            if (person.At.Distance(patch.Site, Wraps) > 1)
-                continue;
-
+            var patch = patches[id];
             var old = person.Memory.FirstOrDefault(m => m.PatchId == patch.Id);
             person = Remember(person, patch);
             bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
@@ -64,9 +62,11 @@ public sealed partial class World
         return (person, observations);
     }
 
-    private Decision? Commitment(Person person, Person? partner, Person? guardian, int thirstCost)
+    private Decision? Commitment(Person person, Person? partner, Person? guardian, int thirstCost,
+        List<(int Id, int Patch)> packers)
     {
-        if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom && person.Goal.Since == tick)
+        if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill &&
+            person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
         if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
@@ -83,6 +83,8 @@ public sealed partial class World
             !people[id].Dead)
             return () => (HandOver(person, people[id]), null);
 
+        if (person.Trek is { } trek) return () => TravelTogether(person, trek);
+        if (person.Voyage != null) return () => Sail(person, packers);
         if (person.Trip is { EndedAt: null } trip) return () => TravelRiver(person, trip, thirstCost);
         if (person.Trip?.EndedAt == tick - 1 && person.Goal.Code == Act.Ate)
             return () => (MakeCamp(person, river: true), null);
@@ -107,6 +109,8 @@ public sealed partial class World
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
+        if (rules.HasBoats && BoatDecision(person) is { } boat) return boat;
+        if (rules.HasAspirations && PursueAim(person) is { } aim) return aim;
         if (rules.HasFarming && FarmDecision(person) is { } field) return field;
         if (rules.HasHusbandry && AnimalDecision(person) is { } animal) return animal;
         if (rules.HasJourneys && PlanDeparture(person) is { } departure) return departure;

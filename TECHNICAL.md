@@ -29,7 +29,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
-node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs
+node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs tests/observer-life.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -780,6 +780,43 @@ At <http://127.0.0.1:51981/>, open **Settlements**, search for `12, -17` and sel
 - **Reading.** At the next election, a resident with a taught custom follows it. Other voters present follow the local tally if one survives. A tie favors the contributor. With no custom or tally they judge the shelf, the nearby tree and their own need as before. Reading happens during the voting hour. A keeper still has to be there to apply the new vote.
 - **Evidence.** The observer can trace the author, date, voters and allocation. The marks convey only the counts. For a comparison, run the same seed through H971 with `--harvest-first` in a separate world.
 
+### Families on the move
+
+`--boats` selects `frontier-46` and includes the five steps below. Start a **fresh** world with an unused name and port. An older save keeps its original map and decisions.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new voyage-1422 --boats --seed 1422 --ticks 240 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open voyage-1422 --port 51984
+```
+
+Open <http://127.0.0.1:51984/>. Use **Region** to see the streams feeding the lake. A badge counts people at their current positions. **Home camps** have a living resident and a bed still in use. Other camps have no residents. **Ruins** are sites whose beds have decayed. Zoom in to see individual travellers.
+
+In **Migration journal**, search for **Yara** and revisit her lesson at H33. Under **Skills and lessons**, follow **Zev’s own practice** to H25. **Return to paused** brings you back to H240. Look up **Una** at H55 to follow the boat, or **Rae** at H196 to find the expedition. The migration journal keeps departures, discoveries and outcomes. **Search full history** includes each paddle stroke.
+
+| Selector | New decisions and costs |
+|---|---|
+| `--waterways` · 42 | Runoff joins thin tributaries to larger channels and lakes. Both sides of a region boundary use the same river bends. At survey steps 2 and 8, a narrow channel can color a whole sample square. Walking and drinking use the individual cells. |
+| `--aspirations` · 43 | A person can aim to explore, build, provide or teach. Experience can change that aim. Explorers may set out with a fresh meal even if they always take the shortest walk to dinner. Builders can start before exhaustion; providers can use food before it spoils. |
+| `--migration-pressure` · 44 | At their bed people can see nearby competition for food. A failed claim or a short supply can prompt a household to look for room. The memory lasts fourteen days. They need a free hour and enough fruit to take a portion and leave one. A dependent travels with their caregiver. |
+| `--parties` · 45 | Two available adults without dependents can agree to go together. Ordinary meals and stores take priority. They need two rations plus fruit left on the tree. A remembered refusal can stop the partnership. Both walk, drink and rest. One tries for a meal while the other checks the site. Each must still find food left and a short, familiar walk to fresh water. |
+| `--boats` · 46 | A builder can use a standing stem and a wedge, bundle bank reeds or lash driftwood. Each hull takes material and hours of work. Paddlers can fish, turn back or lose a damaged hull. A water route never turns into a walking trail. |
+
+**How a lesson spreads.** A teacher and a pupil within one step each give up an hour. A pupil needs to be at least four years old; a dependent learns from their caregiver. A dedicated teacher can demonstrate after one practice. Others need two practices, or a lesson and a practice. The lesson can change a later decision. Passing it on requires actual work. A lesson about packing for a river trip gives no map. A report of a route still needs checking on foot.
+
+**Rediscovery.** Between four and eighteen, some children remember the particular bank that sparked their curiosity. They can act on that question as adults even if their ambition changes and no instructor survives. They still have to find food, prepare it and rest. A caregiver waits until the child is independent.
+
+**Crossing by boat.** A lone adult works on a moored boat for three hours after gathering reeds or driftwood, five after cutting timber. Fish take 48 hours to return to a site and bank material takes a year with regrowth enabled. Two successful trips of at least three outward steps permit open water and visits to a different bank. A sailor must see fruit from the water, go ashore, compete for a spare portion and reboard. A hungry picker gets priority. The return follows the actual strokes in reverse. Salt water cannot refill the traveller’s water supply. A storm can cost the cargo and the boat. This supports short crossings and supply runs; moving a whole family by sea is still ahead.
+
+**How far did they get?** Run the same four seeds for 25 years under `--harvest-first`, `--tallies` and `--boats`, with regrowth and without interventions or new ages. The furthest site ever adopted can be an empty ruin by the census. The current edge counts only inhabited camps. Both numbers use the shortest grid distance to the original 28 × 18 valley.
+
+```powershell
+dotnet run -c Release --file tests/MeasureExpansion.cs
+dotnet run -c Release --file tests/MeasureLocalSight.cs -- recent 5
+dotnet run -c Release --file tests/MeasureLocalSight.cs -- scaled 5
+```
+
+The sighting benchmark discards two warm-ups. `recent` advances a real `frontier-41` history for 2,400 hours. `scaled` adds distant sites and repeated groups to exercise lookups under load. It is a synthetic performance fixture. Compare the printed snapshot digests before comparing time and allocated bytes.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
@@ -800,7 +837,7 @@ Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and 
 | Key | View | What to look for |
 |---|---|---|
 | `W` | World | The whole frontier. Darker squares have more pine forest or woodland among 64 samples. Double-click the map to visit a region, or select the population marker. |
-| `R` | Region | Numbers count nearby foragers. The outlined group includes the selected person. Look for the two stone rings east of the ford. Select a marker to zoom closer. |
+| `R` | Region | Numbers count nearby people. Home camps, other camps and ruins appear separately. The outlined group includes the selected person. Select a marker to zoom closer. |
 | `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
 | `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
 
