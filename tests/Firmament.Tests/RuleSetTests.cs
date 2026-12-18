@@ -50,6 +50,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Husbandry, "frontier-38", "--husbandry")]
     [InlineData(RuleSet.Weather, "frontier-39", "--weather")]
     [InlineData(RuleSet.HarvestFirst, "frontier-40", "--harvest-first")]
+    [InlineData(RuleSet.Tallies, "frontier-41", "--tallies")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -104,6 +105,7 @@ public class RuleSetTests
         Assert.Equal(version >= 38, level.HasHusbandry);
         Assert.Equal(version >= 39, level.HasWeather);
         Assert.Equal(version >= 40, level.HasHarvestFirst);
+        Assert.Equal(version >= 41, level.HasTallies);
     }
 
     [Fact]
@@ -122,7 +124,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-41")]
+    [InlineData("frontier-42")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -157,6 +159,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData(RuleSet.Weather, 3151, 2435, true)]
+    [InlineData(RuleSet.HarvestFirst, 3149, 2449, false)]
     [InlineData(null, 3149, 2449, false)]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share)
     {

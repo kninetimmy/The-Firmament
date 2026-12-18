@@ -160,7 +160,10 @@ public enum Act
     LostHorse = 157,
     SawWeather = 158,
     TookShelter = 159,
-    NoBrowse = 160
+    NoBrowse = 160,
+    MarkedTally = 161,
+    ReadTally = 162,
+    LostTally = 163
 }
 
 internal static class ActLabels
@@ -320,6 +323,9 @@ internal static class ActLabels
         Act.SawWeather => "Weather report",
         Act.TookShelter => "Took shelter",
         Act.NoBrowse => "No browse for the goats",
+        Act.MarkedTally => "Marked a council tally",
+        Act.ReadTally => "Read a council tally",
+        Act.LostTally => "Council tally lost",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -19,6 +19,9 @@ public partial record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, 
     public Mandate? Mandate { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CouncilTally? Tally { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampPole[]? Woodpile { get; init; }
 
     internal Camp Copy() => this with

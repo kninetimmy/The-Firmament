@@ -16,7 +16,7 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--harvest-first`) start with thirty foragers. They remember who helped them, trade food for timber and teach children their camp's rule for the last pear. A woodland bush can stand bare all winter while someone still [remembers a summer's worth of berries](ROADMAP.md#four-berries-in-memory). A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
+The latest local rules (`--tallies`) start with thirty foragers. They remember who helped them, trade food for timber and teach children their camp's rule for the last pear. A woodland bush can stand bare all winter while someone still [remembers a summer's worth of berries](ROADMAP.md#four-berries-in-memory). A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
 
 A builder who left nobody at the bed can [turn back empty-handed](ROADMAP.md#one-hour-to-spare). Cora went out for a spare pole and came home just in time to keep the roof she already had.
 
@@ -145,7 +145,7 @@ A settlement is where people keep returning. A road is evidence that enough of t
 
 Alder Vale's [first council](TECHNICAL.md#the-last-portion-and-the-vote) has jurisdiction over three portions of fruit. Gwen and Jori each spent an hour voting to share the last portion. They elected Gwen to keep the rule. Forty-three hours later, Jori asked for the pear Gwen had put away. [She handed it over](ROADMAP.md#who-gets-the-last-pear). In another camp, the motion failed on a tie.
 
-The people made that agreement aloud. The observer kept the minutes.
+The people made that agreement aloud. The observer kept the minutes. Now a keeper can [cut the count into a stick](TECHNICAL.md#council-tallies). Una lost her office when the roof gave way. Her tally still had a say in who ate 123 hours later.
 
 Surplus makes experiments possible. Storage produces arguments about ownership. A bad harvest can cost a school its only teacher. People invent ways of trading, governing, teaching and making sense of what scares them. Governments can levy, build, neglect, vote, fracture, merge and disappear. A city can inherit a name long after it has forgotten its founder.
 
