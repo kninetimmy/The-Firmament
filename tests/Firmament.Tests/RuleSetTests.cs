@@ -143,6 +143,19 @@ public class RuleSetTests
     }
 
     [Fact]
+    public void WatchingFromAnHourIsPausedAndCannotWriteOrRewindASave()
+    {
+        var preview = Launch.Parse(["--ocean-passages", "--seed", "1430", "--watch-from", "15981"]);
+        Assert.Equal(15981, preview.WatchFrom);
+        Assert.True(preview.Paused);
+        Assert.Null(preview.Ticks);
+        Assert.Null(preview.Name);
+        foreach (string option in new[] { "--new", "--open", "--ticks", "--watch-from" })
+            Assert.Throws<ArgumentException>(() => Launch.Parse(["--watch-from", "1", option, "2"]));
+        Assert.Throws<ArgumentException>(() => Launch.Parse(["--watch-from", "-1"]));
+    }
+
+    [Fact]
     public void SelectorsCannotOverrideEachOtherOrSavedRules()
     {
         Assert.Equal(RuleSet.Valley, Launch.Parse([]).Rules);
