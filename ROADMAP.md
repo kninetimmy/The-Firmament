@@ -830,6 +830,24 @@ Of 1,541 adult family days, 694 were spent caring for a dependent. On 86 the adu
 
 Location matters. On `1422` the last obstacle was a plot on 38 days. On `1426` nobody got that far and failed. There, 60 days ended with the adult at home or camp at some point but never free and awake there. A change to land use alone would miss those households. These counts describe the best opportunity each day; they cannot predict the outcome of changing a rule.
 
+#### A plot beyond the pears
+
+**[Making time for a family](TECHNICAL.md#making-time-for-a-family) · `45bf8ca` · `frontier-47` and `frontier-48`.** On `1427`, Finn goes for water at H325, three hours before Fen is born. He drinks, walks home and sets aside an hour under his roof. On `1426`, Oren sets off early too. He reaches the river at H178. His family day ends without a birth.
+
+At H601 on `1425`, Zev has time, water, food and a roof at `(26, 18)`. No adjacent plot is available. Under `--family-days` he remembers the failed search and goes back to his other work. Under `--households` he knows the walk past the pears at `(25, 18)` to a free plot at `(25, 19)`. Kit is born under the shared roof. The child starts with the walk, an empty plot and no idea how many pears are on the tree.
+
+On `1421`, Fen wakes under the trees at H14043. Sela is under a roof next door. Fen walks over at H14044 and sees a portion left on the tree at H14045. The water is beside the bed. Fen joins Sela's household.
+
+**[Same ten valleys, 50 years](TECHNICAL.md#count-family-days).** Each group started with 300 founders in total. No interventions or new ages.
+
+| Rules | Living at 25 / 50 | Births | Parents born here | Days blocked by land | Two-step plots |
+|---|---:|---:|---:|---:|---:|
+| Boats · 46 | 214 / 132 | 108 | 45 | 80 | 0 |
+| Family days · 47 | 212 / 130 | 111 | 49 | 88 | 0 |
+| Households · 48 | 217 / 151 | 132 | 59 | 11 | 21 |
+
+Making time alone gave three more births and two fewer people alive at year 50. With the household changes, five valleys had more residents than under boats, two had the same number and three had fewer. On `1423` the population returned to 30. On `1430` it fell from 27 under boats to 18. In four valleys nobody born there had become a parent by year 50. The cohort still falls short of replacing the founders.
+
 #### One day with 5,000 people
 
 **[Headless scale check](TECHNICAL.md#measure-population-scale) · `914fc2f` · `frontier-46` · seed `1422`.** Each hour, after arranging care, the simulation builds an index of dependents by caregiver for that hour's decisions. Previously it searched the whole population repeatedly, even for adults with no child in their care.
@@ -843,6 +861,27 @@ Location matters. On `1422` the last obstacle was a plot on 38 days. On `1426` n
 Median of three timed runs after one warm-up at each size, compared with `390952f` on Windows, Ryzen 7 5700X3D, .NET SDK 10.0.116. Each size produced the same final snapshot and ordered journal across builds. At 5,000 people the simulation thread still allocated about 336 MB over the day. The two larger populations are synthetic. Long-lived cities, save growth, recovery and the observer still need separate trials.
 
 **Verification.** All 309 .NET tests and 15 Node tests passed. Eight ordinary histories matched the previous build, including 224,255 incidents at year 25 on `1422`. Repeating the family study with the index reproduced all ten census rows.
+
+#### Crowded banks and a growing journal
+
+**[Crowded day](TECHNICAL.md#measure-population-scale) · `3dda144` · seed `1422` · `frontier-46`.** When two people look at the same ground the simulation can reuse the survey of where fruit grows. Each person still sees the current stock for themselves. The first resident to check for crowding after movement also triggers a count of who is standing where. Each resident sees only their own cell and its four neighbors.
+
+| Synthetic population | Pairs of adjacent homes | Before · `801c509` | After · `3dda144` | Incidents |
+|---|---:|---:|---:|---:|
+| 1,000 | 1,429 | 233.6 ms | 133.2 ms | 10,105 |
+| 5,000 | 7,448 | 1,485.3 ms | 731.6 ms | 49,387 |
+
+Median wall time for 24 hours across three timed runs after a warm-up on the same Windows machine as above. Both builds ran the new `--dense` fixture. Each population's final state and ordered history matched in all six runs. These are short headless trials with closely spaced homes. We still need to measure the cost of established cities over many years.
+
+**[Ten years of hourly saves](TECHNICAL.md#measure-save-growth) · `frontier-48` · seed `1422`.** A separate world began with the ordinary 30 founders. On each reopening the clock, complete state and history matched. Sizes are decimal MB.
+
+| Year | Living | Incidents | Managed heap | Closed save | Reopen |
+|---|---:|---:|---:|---:|---:|
+| 1 | 34 | 9,584 | 13.8 MB | 0.79 MB | 0.40 s |
+| 5 | 32 | 49,408 | 27.9 MB | 3.62 MB | 1.32 s |
+| 10 | 33 | 98,243 | 43.7 MB | 7.11 MB | 2.88 s |
+
+**Verification.** All 334 .NET tests and 15 Node tests passed. Ten earlier histories matched `801c509`. Reopening Kit's world at H601 reproduced the observer state and all 7,927 incidents. The migration journal showed the route to the plot. Rewinding to H600 took us to the hour before the birth.
 
 ### 5 · Technology and industry
 

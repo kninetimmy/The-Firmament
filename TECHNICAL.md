@@ -539,6 +539,24 @@ The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founder
 
 “20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
 
+### Making time for a family
+
+Start a fresh world. Opening an existing save always uses its original rules.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new finn-1427 --family-days --seed 1427 --ticks 328 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open finn-1427 --port 5086 --paused
+```
+
+At <http://127.0.0.1:5086/> follow Finn. Open his history at H325. He goes for water at thirst 36, drinks at H326 and walks home at H327. Fen is born at H328. Compare `--boats` on the same seed: nobody has been born by then.
+
+- `--family-days` (`frontier-47`) gives an eligible adult without a dependent a reason to postpone optional work. Promised meals, journeys, urgent needs, lessons, deliveries and shelter from dangerous weather still come first. They can drink early, use a meal stored at home or compete for fruit in sight. They must walk a familiar route and have time left for a free hour under a roof. A failed search for a plot is remembered for the rest of the day.
+- `--households` (`frontier-48`) keeps the adjacent plots first. If all fail, a parent can reserve a site two steps away along familiar ground. The birth record identifies the route. Outside the valley the child knows those steps, with no copy of the parent's food memories, lessons or supplies.
+
+An adult born during the run can also join a parent or former caregiver at a covered camp. They need an uncovered home, no other base or dependent, and time to spare. They can visit after waking next door or stay after personally winning a meal at the camp. To settle, they must see their relative there, see fruit remaining and know a route to fresh water within four steps. They keep their own plot. Look for the visit and adoption in the migration journal.
+
+For a short comparison, run `--family-days` and `--households` on seed `1425` through H601. Under both rules Zev sets aside the hour. In the second world Kit has a plot beyond the pears. Revisit H600 to see the same camp before the birth.
+
 ### Count family days
 
 Run the [50-year household study](ROADMAP.md#family-days) independently of the older population comparisons. The study compiles alongside the simulation and reads the end of each hour. It adds nothing to the save or journal.
@@ -547,9 +565,11 @@ Run the [50-year household study](ROADMAP.md#family-days) independently of the o
 dotnet restore tests/TimberStudy --locked-mode
 dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
 dotnet run --project tests/TimberStudy -c Release --no-build -- --families | ConvertFrom-Json
+dotnet run --project tests/TimberStudy -c Release --no-build -- --family-days | ConvertFrom-Json
+dotnet run --project tests/TimberStudy -c Release --no-build -- --households | ConvertFrom-Json
 ```
 
-Each seed from `1421` to `1430` starts with 30 founders, `--boats`, regrowth and no interventions or new ages. An adult aged 20–39 has one day per year tied to their original home. Count a day if they are alive and eligible for at least one hour. `eligibleFounders` counts distinct founders who had such a day. `parentsBornHere` counts distinct people born during the study who subsequently had a child.
+Each seed from `1421` to `1430` starts with 30 founders, regrowth and no interventions or new ages. The three runs compare `--boats`, `--family-days` and `--households`. An adult aged 20–39 has one day per year tied to their original home. Count a day if they are alive and eligible for at least one hour. `eligibleFounders` counts distinct founders who had such a day. `parentsBornHere` counts distinct people born during the study who subsequently had a child. `familyHours` counts hours deliberately set aside, and `twoSteps` counts births with a plot two steps from the birthplace.
 
 For each adult and day, keep the furthest point reached **in one hour** in this sequence:
 
@@ -560,7 +580,7 @@ For each adult and day, keep the furthest point reached **in one hour** in this 
 | `Busy` | They were there but asleep, arriving or doing other work. |
 | `Uncovered` | They had a free hour there but lacked a usable roof. |
 | `Needs` | Hunger was at least 30 or thirst at least 36. |
-| `NoPlot` | No eligible neighboring plot remained for the child's future home. |
+| `NoPlot` | No eligible plot within the allowed distance remained for the child's future home. |
 | `Birth` | A child was born. The study checks the parent, day, child ID and hour against the population and birth journal. |
 
 The order assigns one result even when several conditions fail. A day counted as `Busy` gives no assurance that the roof was intact. No part of the census changes what the adult tries to do.
@@ -863,6 +883,26 @@ try {
 Each run starts a fresh `frontier-46` world on seed `1422` with renewing food. The 30-person case uses ordinary founders. For the larger cases the benchmark adds adults aged 20–39 to the same world, each with a distinct plot beside fresh water, knowledge of that one cell and no food memories or dependents. These are synthetic, dispersed populations. They exercise ordinary individual decisions and many searches for a child when none is present. They do not reproduce the traffic, kinship or history of an established city.
 
 The timer covers 24 calls to `World.Advance`. A full warm-up supplies a reference SHA-256 digest of the final snapshot, including the ordered journal. Each timed run must match it. Compare the digests across builds before comparing speed. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
+
+For the crowded comparison, add `--dense` after the repeat count for 1,000 and 5,000. Keep the same seed and `frontier-46` rules to compare the simulation cost across builds. For example:
+
+```powershell
+dotnet run -c Release --file tests/MeasureScale.cs -- 5000 3 --dense
+```
+
+The benchmark fills neighboring plots up to four steps inland from each bank. Each new resident starts with a walk to water. The script counts distinct pairs of homes sharing an edge and requires at least two neighbors per resident on average. These worlds are for measuring a crowded day. They cannot be reopened as ordinary saves.
+
+### Measure save growth
+
+```powershell
+$output = Join-Path ([IO.Path]::GetTempPath()) ("save-study-" + [guid]::NewGuid().ToString("N"))
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- smoke
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output
+```
+
+This separate study starts an ordinary `--households` world on `1422` with 30 founders and renewing food. It saves every simulated hour in a disposable SQLite database. The short run checks hours 24 and 48. The full run closes and reopens the database after years 1, 5 and 10. Each recovery must reproduce the clock, state and complete ordered journal. The study removes its own temporary database on exit.
+
+The reported heap includes managed runtime data still in use after collection, measured before reopening. File size is measured after closing SQLite. Reopening includes validation and replay. These measurements describe one process and one particular history; resident count alone cannot predict them.
 
 ### Fruit on the map
 
