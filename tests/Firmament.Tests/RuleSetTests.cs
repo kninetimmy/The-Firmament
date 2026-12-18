@@ -123,13 +123,27 @@ public class RuleSetTests
     }
 
     [Fact]
-    public void NewestRulesInheritCustomLessons()
+    public void TimberReturnPreservesKitsLesson()
     {
-        var latest = Enum.GetValues<RuleSet>().Max();
-        var options = Launch.Parse(["--rules", latest.Label(), "--seed", "1422"]);
+        var options = Launch.Parse(["--rules", RuleSet.TimberReturn.Label(), "--seed", "1422"]);
         var world = new World(options.Seed!.Value, options.Regrowth, options.Rules);
         for (int i = 0; i < 3204; i++) world.Advance();
         Assert.Equal(3204, world.Observe().People.Single(p => p.Name == "Kit").Custom?.LearnedAt);
+    }
+
+    [Fact]
+    public void NewestRulesInheritCustomLessons()
+    {
+        var latest = Enum.GetValues<RuleSet>().Max();
+        var options = Launch.Parse(["--rules", latest.Label(), "--seed", "1430"]);
+        var world = new World(options.Seed!.Value, options.Regrowth, options.Rules);
+        for (int i = 0; i < 4851; i++) world.Advance();
+        var people = world.Observe().People;
+        var custom = Assert.IsType<CampCustom>(people.Single(p => p.Name == "Mina").Custom);
+        Assert.Equal(4851, custom.LearnedAt);
+        Assert.Equal(4850, custom.VoteAt);
+        Assert.Equal("Mara", people[custom.TeacherId].Name);
+        Assert.False(custom.ShareLast);
     }
 
     [Fact]
