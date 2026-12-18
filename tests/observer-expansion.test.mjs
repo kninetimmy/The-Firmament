@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { mapGestures } from "../src/observer/gestures.ts";
 
 // Resolve the observer's local TypeScript imports as Vite does, without starting a server.
 const hooks = registerHooks({
@@ -93,4 +94,47 @@ test("Crossing either way at the date line keeps the route one tile wide", () =>
   assert.deepEqual(routePoints(course, true), [0, 0, tile, 0, tile, tile, 0, tile]);
   assert.deepEqual(routePoints([water, launch], true), [0, 0, -tile, 0]);
   assert.deepEqual(routePoints([water, launch], false), [0, 0, 65535 * tile, 0]);
+});
+
+test("Pinching zooms around the moving midpoint and either finger can keep panning", () => {
+  const view = {
+    id: "map",
+    closest: () => view,
+    getBoundingClientRect: () => ({ left: 10, top: 20 }),
+    setPointerCapture() {},
+    hasPointerCapture: () => true,
+  };
+  const touch = (pointerId, clientX, clientY = 60) => ({
+    pointerId,
+    pointerType: "touch",
+    clientX,
+    clientY,
+    target: view,
+  });
+  const moves = [];
+  mapGestures(
+    view,
+    (x, y) => moves.push(["pan", x, y]),
+    (...args) => moves.push(args),
+    () => moves.push("tap"),
+  );
+  for (const lifted of [1, 2]) {
+    view.onpointerdown(touch(1, 30));
+    view.onpointerdown(touch(2, 70));
+    view.onlostpointercapture(touch(1, 30));
+    view.onpointermove(touch(2, 110));
+    view.onpointermove(touch(1, 70));
+    assert.deepEqual(moves.splice(0), [[2, 40, 40, 20, 0], [0.5, 60, 40, 20, 0]]);
+    view.onpointerup(touch(lifted, lifted === 1 ? 70 : 110));
+    const remaining = touch(3 - lifted, lifted === 1 ? 117 : 77, 57);
+    view.onpointermove(remaining);
+    view.onpointerup(remaining);
+    assert.deepEqual(moves.splice(0), [["pan", -7, 3]]);
+  }
+  view.onpointerdown(touch(3, 30));
+  view.onpointercancel(touch(3, 30));
+  view.onpointerdown(touch(4, 90));
+  view.onpointermove(touch(4, 93));
+  view.onpointerup(touch(4, 93));
+  assert.deepEqual(moves, ["tap"]);
 });

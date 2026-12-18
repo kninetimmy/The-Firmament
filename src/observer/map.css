@@ -13,6 +13,10 @@
 }
 #map {
   cursor: grab;
+}
+#map,
+#markers,
+#groups {
   touch-action: none;
 }
 #map:active {

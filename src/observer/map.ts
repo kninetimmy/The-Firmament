@@ -5,6 +5,7 @@ import { countryside } from "./countryside";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
+import { mapGestures } from "./gestures";
 import { openGroups } from "./groups";
 import {
   alive,
@@ -503,15 +504,16 @@ export async function openMap(
     focus = { x: width / 2, y: height / 2 };
     zoom = fit;
   };
-  let press: (Cell & { dragging: boolean }) | undefined;
-  root.onpointerdown = (e) => {
-    if (!e.isPrimary) return;
-    root.setPointerCapture(e.pointerId);
-    press = { x: e.clientX, y: e.clientY, dragging: false };
-  };
-  root.onpointerup = (e) => {
-    if (!e.isPrimary) return;
-    if (press && !press.dragging && (level() === "town" || level() === "person")) {
+  const view = element("view");
+  mapGestures(
+    view,
+    pan,
+    (factor, x, y, dx, dy) => {
+      magnify(factor, x, y);
+      if (!following) pan(-dx, -dy);
+    },
+    (e) => {
+      if (level() !== "town" && level() !== "person") return;
       const box = root.getBoundingClientRect();
       const x = (e.clientX - box.left - scene.x) / scene.scale.x;
       const y = (e.clientY - box.top - scene.y) / scene.scale.y;
@@ -521,11 +523,10 @@ export async function openMap(
       });
       if (camp) inspectCamp(camp);
       else inspectFruit(e);
-    }
-    press = undefined;
-  };
-  root.onlostpointercapture = () => {
-    press = undefined;
+    },
+  );
+  root.onpointermove = (e) => {
+    if (e.pointerType === "mouse" && !e.buttons) inspectFruit(e);
   };
   root.onpointerleave = (e) => {
     if (e.pointerType === "mouse") inspected = undefined;
@@ -540,19 +541,7 @@ export async function openMap(
     focus = { x, y };
     element("region").click();
   };
-  root.onpointermove = (e) => {
-    if (!e.isPrimary) return;
-    if (!press) {
-      if (e.pointerType === "mouse") inspectFruit(e);
-      return;
-    }
-    const dx = e.clientX - press.x;
-    const dy = e.clientY - press.y;
-    if (!press.dragging && Math.hypot(dx, dy) < 5) return;
-    press = { x: e.clientX, y: e.clientY, dragging: true };
-    pan(-dx, -dy);
-  };
-  element("view").onwheel = (e) => {
+  view.onwheel = (e) => {
     e.preventDefault();
     const box = root.getBoundingClientRect();
     magnify(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - box.left, e.clientY - box.top);
