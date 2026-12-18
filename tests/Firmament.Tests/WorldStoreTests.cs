@@ -76,6 +76,7 @@ public class WorldStoreTests : IDisposable
     [InlineData(RuleSet.FirstWeek, true, 3)]
     [InlineData(RuleSet.FirstWeek, false, 46)]
     [InlineData(RuleSet.Seasonal, true, 625, 1407)]
+    [InlineData(RuleSet.TimberReturn, true, 175, 1422)]
     public void ReopenReachesTheSameFutureIncludingEveryIncident(RuleSet rules, bool regrowth, int interruption,
         int seed = 1408)
     {
