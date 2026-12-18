@@ -54,7 +54,7 @@ public sealed partial class World
         if (!searching)
         {
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof) return null;
-            int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
+            int index = person.Base == null ? -1 : CampIndex(bed);
             var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
             if (rules.HasSettlements && SettlementWork(person, plot, index, packers) is { } work)
                 return work;
@@ -69,7 +69,7 @@ public sealed partial class World
             // consider a base here next hour, with the usual food and water tests.
             var fruit = person.Memory.FirstOrDefault(s => s.Tick == tick && s.Portions > 1 &&
                 !Frontier.InVale(patches[s.PatchId].Site));
-            if (fruit != null && Valley.ToWater(terrain, person, frontier) is { Distance: <= MaxWaterWalk })
+            if (fruit != null && WaterRoute(person) is { Distance: <= MaxWaterWalk })
                 return () => (person, fruit.PatchId);
         }
 
@@ -108,7 +108,7 @@ public sealed partial class World
         if (person.Base == null) shelters![person.PlotId] = Stock(shelters[person.PlotId]);
         else
         {
-            int index = camps.FindIndex(c => c.Site == bed);
+            int index = CampIndex(bed);
             var camp = camps[index];
             if (campWork.ContainsKey(index))
                 return SetGoal(person, Act.HoldingTimber, "Someone is working on the bed. I'll keep the pole for now.");

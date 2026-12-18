@@ -54,8 +54,8 @@ public sealed partial class World
     private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
         var site = person.At;
-        var camp = camps.Find(c => c.Site == site);
-        bool cleared = camp != null && !camp.IsRuin(tick);
+        var camp = FindCamp(site);
+        bool cleared = camp is { Uses: > 0 } && !camp.IsRuin(tick);
         bool roofed = camp?.Shelter?.Covered == true;
         string work = roofed ? "Reused the roofed bed" :
             cleared ? "Reused the cleared bed" : "Cleared stones to the edge of a sleeping place";
@@ -70,9 +70,9 @@ public sealed partial class World
         return SetGoal(camper, Act.Camped, reason, campSite: site);
     }
 
-    private void UseCamp(Cell site, int personId, int hour)
+    private void UseCamp(Cell site, int personId, int hour, Well? well = null)
     {
-        int index = camps.FindIndex(c => c.Site == site);
+        int index = CampIndex(site);
         if (index < 0)
         {
             int decay = frontier!.Terrain(site) switch
@@ -81,15 +81,48 @@ public sealed partial class World
                 'd' or 's' => 120,
                 _ => 72
             };
-            camps.Add(new(site, personId, hour, hour, 1, decay)
+            camps.Add(new(site, personId, hour, hour, well == null ? 1 : 0, decay)
             {
+                Well = well,
                 Origin = origins.GetValueOrDefault(site),
                 Shelter = rules.HasSharedCamps ? frontier.Bed(site) : null
             });
             return;
         }
-        camps[index] = camps[index].Use(hour);
+        var camp = camps[index];
+        // Digging a well neither clears a bed nor claims the founding of a later settlement.
+        if (well != null) camps[index] = camp with { Well = well };
+        else if (camp.Uses == 0)
+            camps[index] = camp.Use(hour) with
+            {
+                BuilderId = personId,
+                Founded = hour,
+                Origin = origins.GetValueOrDefault(site)
+            };
+        else camps[index] = camp.Use(hour);
     }
+
+    private void IndexCamps()
+    {
+        // Camps keep their site and list position, including after a history fork.
+        for (int i = campIndexes.Count; i < camps.Count; i++)
+            campIndexes.Add(camps[i].Site, i);
+    }
+
+    private int CampIndex(Cell site)
+    {
+        IndexCamps();
+        return campIndexes.GetValueOrDefault(site, -1);
+    }
+
+    private Camp? FindCamp(Cell site)
+    {
+        int index = CampIndex(site);
+        return index < 0 ? null : camps[index];
+    }
+
+    private Camp RequiredCamp(Cell site) =>
+        FindCamp(site) ?? throw new InvalidOperationException($"No camp at ({site.X}, {site.Y}).");
 
     private void VisitCamps()
     {
@@ -111,9 +144,7 @@ public sealed partial class World
         origins.Clear();
 
         if (camps.Count == 0) return;
-        // Camps keep their site and list position, including after a history fork.
-        for (int i = campIndexes.Count; i < camps.Count; i++)
-            campIndexes.Add(camps[i].Site, i);
+        IndexCamps();
 
         List<int> candidates = [];
         foreach (var p in people)
@@ -131,12 +162,20 @@ public sealed partial class World
             // Both the sightings and the journal use camp founding order.
             candidates.Sort();
             List<CampSight>? memories = null;
+            var wells = p.KnownWells;
             foreach (int index in candidates)
             {
                 var camp = camps[index];
                 var old = p.Sites?.FirstOrDefault(s => s.Site == camp.Site);
                 if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
+                    if (camp.Well != null && (wells.IsDefault || !wells.Contains(camp.Site)))
+                    {
+                        wells = wells.IsDefault ? [camp.Site] : wells.Add(camp.Site);
+                        Record(p, Act.FoundWater, $"Saw fresh water in the well at ({camp.Site.X}, {camp.Site.Y}).",
+                            null, camp.Site);
+                    }
+                    if (camp.Uses == 0) continue;
                     bool ruins = camp.IsRuin(tick);
                     if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
@@ -154,8 +193,8 @@ public sealed partial class World
                 else if (old != null && RememberCamp(p, old))
                     (memories ??= []).Add(old);
             }
-            if (memories != null || p.Sites != null)
-                people[p.Id] = p with { Sites = memories?.ToArray() };
+            if (memories != null || p.Sites != null || wells != p.KnownWells)
+                people[p.Id] = p with { Sites = memories?.ToArray(), KnownWells = wells };
         }
     }
 
@@ -193,6 +232,8 @@ public sealed partial class World
         }
         foreach (var p in people)
         {
+            if (!rules.HasOutposts && !p.KnownWells.IsDefault)
+                throw new InvalidDataException($"Unexpected well sightings for {p.Name}.");
             if (p.Sites == null) continue;
             var seen = new HashSet<Cell>();
             if (p.Sites.Length == 0) throw new InvalidDataException($"Empty list of camp sightings for {p.Name}.");

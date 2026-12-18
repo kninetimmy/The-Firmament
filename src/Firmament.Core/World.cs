@@ -117,6 +117,11 @@ public sealed partial class World
         if (rules.HasInheritance) ClaimHomes(partners!);
         if (rules.HasPoleSharing) SharePoles(partners!);
         if (rules.HasAspirations) ArrangeMentoring(partners!);
+        if (rules.HasTradeRoutes)
+        {
+            ShareRoads(partners!);
+            BargainOnRoad(partners!);
+        }
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
@@ -153,7 +158,7 @@ public sealed partial class World
 
     private Person SeekWater(Person person, int thirstCost, (Cell Step, int Distance)? route = null)
     {
-        var bank = route ?? Valley.ToWater(terrain, person, frontier)
+        var bank = route ?? WaterRoute(person)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
         string heat = CurrentSeason == Season.Summer
             ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "
@@ -161,7 +166,9 @@ public sealed partial class World
         if (bank.Distance == 0)
         {
             string source = "river";
-            if (Wraps)
+            if (rules.HasOutposts && WellAt(person.At))
+                source = $"well at ({person.At.X}, {person.At.Y})";
+            else if (Wraps)
             {
                 var water = frontier!.Shore(person.At) ?? throw new InvalidOperationException("Missing drinking water.");
                 source = $"{Frontier.Name(water.Code)} at ({water.Site.X}, {water.Site.Y})";

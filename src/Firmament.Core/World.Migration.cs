@@ -19,8 +19,8 @@ public sealed partial class World
 
         var (stay, why) = AssessBase(person, food);
         if (!stay) return null;
-        var camp = camps.Find(c => c.Site == person.At);
-        if (camp == null && people.Any(p => p.Home == person.At)) return null;
+        var camp = FindCamp(person.At);
+        if (camp is null or { Uses: 0 } && people.Any(p => p.Home == person.At)) return null;
         var bed = camp == null ? frontier!.Bed(person.At) : camp.Shelter!;
         string prospect = "There's a shared roof here.";
         if (!bed.Covered)
@@ -45,7 +45,7 @@ public sealed partial class World
         var patch = patches[food.PatchId];
         if (food.Portions == 0) return (false, $"{patch.Name} is empty.");
 
-        var water = Valley.ToWater(terrain, person, frontier);
+        var water = WaterRoute(person);
         if (water == null || water.Value.Distance > MaxWaterWalk)
             return (false, $"No known fresh water within {MaxWaterWalk} steps.");
 
@@ -81,8 +81,8 @@ public sealed partial class World
         bool empty = food.Portions == 0 && (food.Tick == tick || rules.HasSharedCamps);
         bool ruined = sight?.Ruins == true;
         if (rules.HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
-            ruined = camps.Single(c => c.Site == camp.Site).IsRuin(tick);
-        if (!ruined && (!empty || sight?.Roofed == true)) return null;
+            ruined = RequiredCamp(camp.Site).IsRuin(tick);
+        if (!ruined && (!empty || sight?.Roofed == true || WaitingForOrchard(camp))) return null;
 
         string why = empty ? $"Found {patches[camp.PatchId].Name} empty." : "Only the stone ring remains.";
         if (rules.HasSharedCamps && ruined) why = "Only the stone ring remains.";
@@ -92,25 +92,31 @@ public sealed partial class World
         { CampSite = camp.Site };
     }
 
+    private bool WaitingForOrchard(CampBase camp) =>
+        rules.HasOutposts && patches[camp.PatchId].Orchard is { } orchard && tick < orchard.RipeAt;
+
     private Person ReturnToCamp(Person person, CampBase camp)
     {
         var site = camp.Site;
         var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
-        bool forRoof = rules.HasSharedCamps && food.Portions == 0;
+        bool waiting = WaitingForOrchard(camp);
+        bool forRoof = rules.HasSharedCamps && food.Portions == 0 && !waiting;
         if (person.At != site)
         {
             var walk = Valley.Route(terrain, person, site, 0, Wraps)
                 ?? throw new InvalidOperationException($"No known route to {person.Name}'s camp.");
-            string why = forRoof ? $"I last saw the tree empty at hour {food.Tick}. I'm going back for the roof." :
+            string why = waiting ? "The orchard is still growing beside the bed." :
+                forRoof ? $"I last saw the tree empty at hour {food.Tick}. I'm going back for the roof." :
                 $"I remember fruit at {patches[camp.PatchId].Name} and water nearby.";
             return SetGoal(person with { At = walk.Step }, forRoof ? Act.ReturnToRoof : Act.ReturnToCamp,
                 $"Heading back to ({site.X}, {site.Y}), {Steps(walk.Distance)} along my trail. {why}", camp.PatchId);
         }
 
-        int index = camps.FindIndex(c => c.Site == site);
+        int index = CampIndex(site);
         if (rules.HasSharedCamps && WorkAtCamp(person, index) is { } working) return working;
         if (person.Fatigue < Tired && person.Goal.Code is not (Act.Sleep or Act.SleepUnderRoof))
-            return forRoof ? SetGoal(person, Act.UnderRoof, "The tree was empty. The roof is still here.") :
+            return waiting ? SetGoal(person, Act.AtCamp, "Waiting for the first fruit in the orchard.") :
+                forRoof ? SetGoal(person, Act.UnderRoof, "The tree was empty. The roof is still here.") :
                 SetGoal(person, Act.AtCamp, $"Staying near {patches[camp.PatchId].Name} and fresh water.");
 
         bool covered = camps[index].Shelter?.Covered == true;
@@ -138,7 +144,7 @@ public sealed partial class World
         {
             // Later exploration can shorten this walk. Reject a claim that
             // even the complete recorded trail cannot support.
-            var water = Valley.ToWater(terrain, person with { At = site }, frontier);
+            var water = WaterRoute(person with { At = site });
             if (water == null || water.Value.Distance > MaxWaterWalk)
                 throw new InvalidDataException($"No known water for {person.Name}'s camp.");
             bases[e.PersonId] = new(site, patch, e.Tick);

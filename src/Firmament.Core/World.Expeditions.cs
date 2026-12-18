@@ -83,7 +83,7 @@ public sealed partial class World
                 p.Sites?.Any(s => s.Site == home.Site && s.Roofed && !s.Ruins) == true) &&
             p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions > 1 &&
                 !Frontier.InVale(patches[m.PatchId].Site)) is { } fruit &&
-            Valley.ToWater(terrain, p, frontier) is { Distance: <= MaxWaterWalk })
+            WaterRoute(p) is { Distance: <= MaxWaterWalk })
             return (p, fruit.PatchId);
 
         return (SearchForTimber(p, trip), null);
@@ -99,7 +99,7 @@ public sealed partial class World
 
     private Person BreakForWater(Person p, TimberExpedition trip, int thirstCost)
     {
-        var bank = Valley.ToWater(terrain, p, frontier);
+        var bank = WaterRoute(p);
         if (bank == null) return EndSearch(p, "I know no way to fresh water from here.");
         if (trip.ResumeAt == null)
         {

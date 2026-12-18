@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
@@ -16,9 +17,13 @@ public record Patch(int Id, string Name, Cell Site, int Portions, int Capacity, 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsBlackberry { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Orchard? Orchard { get; init; }
+
     internal Patch Grow(int hour, Season? season) =>
         Portions < Capacity && RegrowHours > 0 && (!IsBlackberry || season == Season.Summer) &&
-        hour % (RegrowHours * (season == Season.Winter ? 2 : 1)) == 0
+        (Orchard == null || hour > Orchard.RipeAt) &&
+        (hour - (Orchard?.RipeAt ?? 0)) % (RegrowHours * (season == Season.Winter ? 2 : 1)) == 0
             ? this with { Portions = Portions + 1 }
             : this;
 }
@@ -298,12 +303,13 @@ internal static class Valley
     ];
 
     public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier,
-        List<Cell>? course = null) =>
+        List<Cell>? course = null, ImmutableArray<Cell> wells = default) =>
         Walk(terrain, person, frontier?.Wraps == true, here =>
+            !wells.IsDefault && wells.Contains(here) ||
             Neighbors(here, frontier?.Wraps == true).Any(cell =>
                 Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
             (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
-            course: course);
+            course: course, wells: wells);
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
@@ -331,9 +337,11 @@ internal static class Valley
     }
 
     private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
-        HashSet<Cell>? trail = null, List<Cell>? course = null)
+        HashSet<Cell>? trail = null, List<Cell>? course = null, ImmutableArray<Cell> wells = default)
     {
-        if (trail == null && person.Trail is { Length: > 32 }) trail = [.. person.Trail];
+        if (arrived(person.At)) return (person.At, 0);
+        if (trail == null && person.Trail is { Length: > 32 } knownTrail)
+            trail = Trails.GetValue(knownTrail, static cells => [.. cells]);
         var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
         var visited = new HashSet<Cell> { person.At };
         Dictionary<Cell, Cell>? previous = course == null ? null : [];
@@ -341,7 +349,7 @@ internal static class Valley
         while (frontier.TryDequeue(out var path))
         {
             var (step, here, distance) = path;
-            if (arrived(here))
+            if (distance > 0 && arrived(here))
             {
                 if (course != null)
                 {
@@ -353,8 +361,10 @@ internal static class Valley
 
             foreach (var next in Neighbors(here, wraps))
             {
+                // A well seen from the trail permits the last step, not a map beyond it.
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
-                    (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true;
+                    (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true ||
+                    !wells.IsDefault && wells.Contains(next);
                 if (known && visited.Add(next))
                 {
                     previous?.Add(next, here);
@@ -364,4 +374,8 @@ internal static class Valley
         }
         return null;
     }
+
+    // Arrive replaces trail arrays on discovery. Reuse a membership index
+    // until that happens, without keeping old journeys or worlds alive.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], HashSet<Cell>> Trails = new();
 }

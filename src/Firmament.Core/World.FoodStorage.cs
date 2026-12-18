@@ -3,8 +3,12 @@ namespace Firmament.Core;
 // Age starts at harvest. A roof buys a second day except in summer heat.
 public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? DriedAt { get; init; }
+
     public long SpoilsAt => (long)PackedAt +
-        (StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
+        (DriedAt != null ? 14 * 24 :
+            StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
 }
 
 public sealed partial class World
@@ -31,6 +35,12 @@ public sealed partial class World
         }
         patches[id] = patch with { Portions = patch.Portions - 1 };
         var updated = Remember(p, patches[id]);
+        if (p.Trek is { Caravan: not null } caravan)
+        {
+            people[p.Id] = SetGoal(updated with { Trek = caravan with { Food = new(id, tick) } },
+                Act.PackedCaravan, $"Picked a portion at {patch.Name} for the road. Left {Portions(patch.Portions - 1)}.", id);
+            return;
+        }
         if (p.Voyage != null)
         {
             people[p.Id] = PackBoat(updated, patch);

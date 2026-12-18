@@ -1,5 +1,11 @@
 namespace Firmament.Core;
 
+public partial record Person
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? BirthHome { get; init; }
+}
+
 public sealed partial class World
 {
     private const int ShareSize = MealSize / 3;
@@ -48,7 +54,8 @@ public sealed partial class World
     {
         int age = (hour - p.BornAt!.Value) / Frontier.HoursPerYear;
         if (age < 20 || age > (rules.HasGenerations ? 43 : 39)) return false;
-        int day = 7 + frontier!.Sample(p.Home.X, p.Home.Y, 33) % 21;
+        var birthplace = p.BirthHome ?? p.Home;
+        int day = 7 + frontier!.Sample(birthplace.X, birthplace.Y, 33) % 21;
         int today = hour % Frontier.HoursPerYear / 24;
         return today == day || rules.HasGenerations && today == (day + 14) % 28;
     }
@@ -169,7 +176,7 @@ public sealed partial class World
                 : SetGoal(child, Act.WithoutCare, $"{adult.Name} is gone. I have nobody to bring me food.");
 
         child = child with { At = adult.At };
-        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail)
+        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail or Act.MadeWaystation)
             child = child with { Fatigue = Math.Min(child.Fatigue, adult.Fatigue) };
         if (adult.Goal.Code == Act.Feed && adult.Goal.Since == tick)
         {
@@ -177,7 +184,7 @@ public sealed partial class World
             return SetGoal(child with { Hunger = hunger }, Act.Fed,
                 $"{Receiving(adult)} Hunger fell from {child.Hunger} to {hunger}.");
         }
-        if (adult.Goal.Code == Act.Drank && adult.Goal.Since == tick)
+        if (adult.Goal.Code is Act.Drank or Act.UsedSkin && adult.Goal.Since == tick)
             child = child with { Thirst = 0 };
         if (child.Hunger == 100) return Stranded();
         if (partner != null) return TakeLesson(child, partner);

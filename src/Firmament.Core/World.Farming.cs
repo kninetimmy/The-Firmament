@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
 
+public sealed record Orchard(int GrowerId, int SeedPatchId, int SownAt, int RipeAt);
+
 // A plot holds no edible food until ripening. It is removed when emptied or lost.
 public sealed record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int RipeAt, int Yield)
 {
@@ -84,8 +86,38 @@ public sealed partial class World
         };
     }
 
+    // The traveller supplies one already harvested portion and spends the hour
+    // only on success. Never take another portion from the distant source.
+    private int PlantOrchard(Person p, int seedPatchId)
+    {
+        var site = p.At;
+        if (!rules.HasOutposts || patches[0].RegrowHours == 0 || !Arable(site) ||
+            seedPatchId < 0 || seedPatchId >= patches.Length ||
+            !WellAt(site) && FreshAtLaunch(site) == null) return -1;
+
+        foreach (int id in VisiblePatches(site, stackalloc int[5]))
+            if (patches[id].Site == site || patches[id].Portions > 0 || patches[id].Orchard != null) return -1;
+
+        var orchard = new Orchard(p.Id, seedPatchId, tick, tick + CropHours);
+        var fruit = new Patch(patches.Length, $"Orchard ({site.X}, {site.Y})", site, 0, 4, 12) { Orchard = orchard };
+        patchSites.Add(site, fruit.Id);
+        patches = [.. patches, fruit];
+        indexedPatches = patches;
+        return fruit.Id;
+    }
+
     private void GrowFields()
     {
+        if (rules.HasOutposts)
+            foreach (var patch in patches)
+            {
+                if (patch.Orchard is not { } orchard || orchard.RipeAt != tick) continue;
+                patches[patch.Id] = patch with { Portions = 2 };
+                Record(people[orchard.GrowerId], Act.OrchardFruited,
+                    $"The seeds planted at hour {orchard.SownAt} yielded two portions at {patch.Name}.",
+                    patch.Id, patch.Site);
+            }
+
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];

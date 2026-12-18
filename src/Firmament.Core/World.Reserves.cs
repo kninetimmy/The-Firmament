@@ -9,7 +9,7 @@ public sealed partial class World
     {
         refusal = null;
         if (p.Goal.Code == Act.Refused || p.Base?.Site != p.At) return false;
-        var camp = camps.Single(c => c.Site == p.At);
+        var camp = RequiredCamp(p.At);
         if (camp.Reserve == null) return false;
         if (rules.HasTrust) refusal = RememberedRefusal(p, camp);
         return refusal == null;
@@ -19,7 +19,7 @@ public sealed partial class World
     {
         foreach (var group in requests.GroupBy(id => people[id].At))
         {
-            int index = camps.FindIndex(c => c.Site == group.Key);
+            int index = CampIndex(group.Key);
             var camp = camps[index];
             var stock = camp.Reserve!;
             var waiting = group.ToList();

@@ -41,7 +41,7 @@ public sealed partial class World
     {
         var patch = patches[fruit.PatchId];
         var course = new List<Cell>();
-        var bank = Valley.ToWater(terrain, p, frontier, course)
+        var bank = WaterRoute(p, course)
             ?? throw new InvalidOperationException($"No familiar riverbank for {p.Name}.");
         var atWater = course.Count == 0 ? p : p with { At = course[^1] };
         var back = Valley.Route(terrain, atWater, patch.Site, 1, Wraps)

@@ -41,7 +41,8 @@ public sealed partial class World
             p.Provision is not { StoredAt: not null } food || food.SpoilsAt - tick < 12 ||
             (p.Detour == 0 && route == null && !eager) || !Adult(p, tick) || ChildOf(p.Id, tick) != null ||
             p.Fatigue >= Tired / 2 || p.Hunger < (eager ? 8 : 12) || p.Hunger >= 32 || p.Thirst >= 36 ||
-            tick - p.Trip?.EndedAt < 7 * 24) return null;
+            tick - p.Trip?.EndedAt < 7 * 24 ||
+            rules.HasOutposts && Valley.ToWater(terrain, p, frontier) == null) return null;
 
         var trip = new RiverTrip(tick, food, []) { Guided = route != null };
         return () =>
