@@ -49,7 +49,7 @@ public class HistoryTests
         int ari = live.People.Single(p => p.Name == "Ari").Id;
         var token = TestContext.Current.CancellationToken;
         var comparison = World.CompareFoodMemory(live, ari, 338, token);
-        Assert.Equal(243, comparison?.PreviousTrip);
+        Assert.Equal(243, comparison.Comparison?.PreviousTrip);
         Assert.Equal(World.CompareFoodMemory(cold, ari, 338, token), comparison);
     }
 

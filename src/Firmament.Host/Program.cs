@@ -116,8 +116,7 @@ static async Task Run(Launch options, ValleyClock clock)
         if (id < 0 || id >= state.People.Length || hour < 1 || hour > state.Tick) return Results.NotFound();
         try
         {
-            var comparison = World.CompareFoodMemory(state, id, hour, cancellation);
-            return Results.Ok(new { comparison });
+            return Results.Ok(World.CompareFoodMemory(state, id, hour, cancellation));
         }
         catch (InvalidDataException error)
         {

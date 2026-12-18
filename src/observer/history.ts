@@ -196,12 +196,12 @@ export function openJournal(
   function foodMemory(world: World, id: number) {
     const { name, goal } = world.people[id];
     show(`${name} · Memory · H${goal.since}`, "");
-    void load<{ comparison: FoodMemory | null }>(
+    void load<{ comparison: FoodMemory; reason: null } | { comparison: null; reason: string }>(
       `/api/people/${id}/food-memory/${goal.since}`,
       "Replaying the decision…",
-      ({ comparison }) => {
+      ({ comparison, reason: unavailable }) => {
         if (!comparison) {
-          count.textContent = "There’s no change in remembered stock to test for this walk.";
+          count.textContent = unavailable;
           return;
         }
         const { earlier, latest, previousTrip, alternativePatchId } = comparison;
