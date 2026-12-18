@@ -38,7 +38,7 @@ public sealed partial class World
                 BornAt = tick - (20 + frontier.Sample(home.X, home.Y, 37) % 20) * Frontier.HoursPerYear,
                 Trail = site.PathToWater(home)
             };
-            arrivals[i] = p;
+            arrivals[i] = rules.HasAspirations ? GiveAspiration(p) : p;
             Record(p, Act.Settled, detail, null);
         }
         people = [.. people, .. arrivals];

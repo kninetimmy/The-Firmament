@@ -99,6 +99,10 @@ internal sealed class Launch
                         "--weather" => RuleSet.Weather,
                         "--harvest-first" => RuleSet.HarvestFirst,
                         "--tallies" => RuleSet.Tallies,
+                        "--waterways" => RuleSet.Waterways,
+                        "--aspirations" => RuleSet.Aspirations,
+                        "--migration-pressure" => RuleSet.MigrationPressure,
+                        "--parties" => RuleSet.ExpeditionParties,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -1,9 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 // Directions are a report, not a sighting. The student has to walk each
 // step before it joins their own trail or reveals any fruit or water.
 public record RouteLesson(int TeacherId, int Tick, int Since, int PatchId, Cell[] Course)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CheckedAt { get; init; }
+
     internal RouteLesson Copy() => this with { Course = [.. Course] };
 
     internal bool Matches(RouteLesson? saved) => saved?.Course != null &&
@@ -43,6 +48,7 @@ public sealed partial class World
     {
         bool Free(Person p) => partners[p.Id] == null && Adult(p, tick) && HasSpareHour(p) &&
             p.Goal.Since != tick && p.TimberFrom == null && p.Provision is not { StoredAt: null } &&
+            (!rules.HasAspirations || p.Ember == null && p.Goal.Code is not (Act.Ate or Act.TrailMeal or Act.Stalk)) &&
             ChildOf(p.Id, tick) == null;
 
         foreach (var teacher in people)
@@ -85,6 +91,7 @@ public sealed partial class World
         var sight = p.Memory.Single(m => m.PatchId == route.PatchId && m.Tick == tick);
         var supply = sight.Portions == 0 ? "The tree is empty." : $"I see {Portions(sight.Portions)}.";
         var reason = $"Reached the bank {people[route.TeacherId].Name} described. {supply}";
+        if (rules.HasAspirations) p = p with { Directions = route with { CheckedAt = tick } };
         var arrived = SetGoal(p with { Trip = trip with { EndedAt = tick } }, Act.CheckedRoute, reason, route.PatchId);
         return (arrived, sight.Portions > 1 && p.Hunger >= Hungry / 3 ? route.PatchId : null);
     }

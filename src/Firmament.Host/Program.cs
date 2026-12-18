@@ -71,7 +71,7 @@ static async Task Run(Launch options, ValleyClock clock)
     if (clock.Published.Level.IsFrontier)
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
-        var land = new Frontier(clock.Published.Seed, clock.Published.Level.Wraps);
+        var land = new Frontier(clock.Published.Seed, clock.Published.Level.Wraps, clock.Published.Level.HasWaterways);
         bool timber = clock.Published.Level.HasTimberRules;
         app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1, bool stems = false) =>
         {
@@ -138,6 +138,7 @@ static async Task Run(Launch options, ValleyClock clock)
         var state = Published();
         return Results.Ok(state.Events.Where(e => e.Code is Act.Adopt or Act.Leave ||
             World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Code) || World.IsCampFoodEvent(e.Code) ||
+            World.IsExpansionEvent(e.Code) ||
             state.Level.HasExpeditions && World.IsExpeditionEvent(e.Code) ||
             state.Level.HasSettlements && World.IsSettlementEvent(e)));
     });

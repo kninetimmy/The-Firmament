@@ -3,7 +3,8 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     private bool HasSpareHour(Person p) =>
-        !p.Dead && p.Trip is not { EndedAt: null } && p.Expedition == null && !HasAnimalShare(p) &&
+        !p.Dead && p.Trip is not { EndedAt: null } && p.Expedition == null && p.Trek == null &&
+        !HasAnimalShare(p) &&
         p.Goal.Code is not (Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.SavedShare or
             Act.StoredShare or Act.CampShare or Act.Offer or Act.WaitForShare) &&
         !(p.Goal.Code == Act.TakeIn && p.Goal.Since == tick) &&

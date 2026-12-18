@@ -163,7 +163,25 @@ public enum Act
     NoBrowse = 160,
     MarkedTally = 161,
     ReadTally = 162,
-    LostTally = 163
+    LostTally = 163,
+    TaughtSkill = 164,
+    LearnedSkill = 165,
+    GainedExperience = 166,
+    ChoseAim = 167,
+    RevisedAim = 168,
+    TriedSkill = 169,
+    FeltCrowded = 170,
+    SoughtRoom = 171,
+    FormedParty = 172,
+    JoinedParty = 173,
+    Travelled = 174,
+    AteRation = 175,
+    RestedOnTrail = 176,
+    AbandonedTrek = 177,
+    SettledTogether = 178,
+    LostRation = 179,
+    SurveyedSite = 188,
+    WonderedAboutRiver = 194
 }
 
 internal static class ActLabels
@@ -326,6 +344,24 @@ internal static class ActLabels
         Act.MarkedTally => "Marked a council tally",
         Act.ReadTally => "Read a council tally",
         Act.LostTally => "Council tally lost",
+        Act.TaughtSkill => "Taught a skill",
+        Act.LearnedSkill => "Learned a skill",
+        Act.GainedExperience => "Gained experience",
+        Act.ChoseAim => "Chose an aspiration",
+        Act.RevisedAim => "Changed aspirations",
+        Act.TriedSkill => "Tried a skill",
+        Act.FeltCrowded => "Ran short of space",
+        Act.SoughtRoom => "Set out to resettle",
+        Act.FormedParty => "Organized an expedition",
+        Act.JoinedParty => "Joined an expedition",
+        Act.Travelled => "Scouted for a new home",
+        Act.AteRation => "Ate a travel ration",
+        Act.RestedOnTrail => "Rested on the trail",
+        Act.AbandonedTrek => "Ended the search for a home",
+        Act.SettledTogether => "Made a home together",
+        Act.LostRation => "Lost a travel ration",
+        Act.SurveyedSite => "Checked a campsite",
+        Act.WonderedAboutRiver => "Wondered about the river",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

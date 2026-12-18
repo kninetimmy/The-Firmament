@@ -34,14 +34,24 @@ public sealed partial class World
     private Decision? PlanDeparture(Person p)
     {
         var route = p.Trip == null ? p.Directions : null;
+        // A willingness to walk farther for supper is separate from a reason
+        // to explore. A lesson in travel preparation supplies no directions.
+        bool eager = rules.HasAspirations && p.Pursuit!.WillTry(Ambition.Explore);
         if (p.At != Residence(p) || p.Base != null || p.TimberFrom != null || p.Goal.Code == Act.Resting ||
             p.Provision is not { StoredAt: not null } food || food.SpoilsAt - tick < 12 ||
-            (p.Detour == 0 && route == null) || !Adult(p, tick) || ChildOf(p.Id, tick) != null || p.Fatigue >= Tired / 2 ||
-            p.Hunger is < 12 or >= 32 || p.Thirst >= 36 || tick - p.Trip?.EndedAt < 7 * 24) return null;
+            (p.Detour == 0 && route == null && !eager) || !Adult(p, tick) || ChildOf(p.Id, tick) != null ||
+            p.Fatigue >= Tired / 2 || p.Hunger < (eager ? 8 : 12) || p.Hunger >= 32 || p.Thirst >= 36 ||
+            tick - p.Trip?.EndedAt < 7 * 24) return null;
 
         var trip = new RiverTrip(tick, food, []) { Guided = route != null };
-        return () => (SetGoal(p with { Provision = null, Trip = trip }, trip.Guided ? Act.Guided : Act.Departed,
-            Departure(trip, route), food.PatchId), null);
+        return () =>
+        {
+            if (eager && (p.Hunger < 12 || p.Detour == 0 && route == null))
+                Record(p, Act.TriedSkill, $"{Motivation(p.Pursuit!, Ambition.Explore)} " +
+                    $"I'll go while the meal stored at hour {food.StoredAt} is fresh.", food.PatchId);
+            return (SetGoal(p with { Provision = null, Trip = trip }, trip.Guided ? Act.Guided : Act.Departed,
+                Departure(trip, route), food.PatchId), null);
+        };
     }
 
     private (Person Person, int? Claim) TravelRiver(Person p, RiverTrip trip, int thirstCost)

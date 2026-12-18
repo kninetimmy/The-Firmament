@@ -51,6 +51,10 @@ public class RuleSetTests
     [InlineData(RuleSet.Weather, "frontier-39", "--weather")]
     [InlineData(RuleSet.HarvestFirst, "frontier-40", "--harvest-first")]
     [InlineData(RuleSet.Tallies, "frontier-41", "--tallies")]
+    [InlineData(RuleSet.Waterways, "frontier-42", "--waterways")]
+    [InlineData(RuleSet.Aspirations, "frontier-43", "--aspirations")]
+    [InlineData(RuleSet.MigrationPressure, "frontier-44", "--migration-pressure")]
+    [InlineData(RuleSet.ExpeditionParties, "frontier-45", "--parties")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -106,6 +110,10 @@ public class RuleSetTests
         Assert.Equal(version >= 39, level.HasWeather);
         Assert.Equal(version >= 40, level.HasHarvestFirst);
         Assert.Equal(version >= 41, level.HasTallies);
+        Assert.Equal(version >= 42, level.HasWaterways);
+        Assert.Equal(version >= 43, level.HasAspirations);
+        Assert.Equal(version >= 44, level.HasMigrationPressure);
+        Assert.Equal(version >= 45, level.HasExpeditionParties);
     }
 
     [Fact]
@@ -124,7 +132,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-42")]
+    [InlineData("frontier-46")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -160,18 +168,20 @@ public class RuleSetTests
     [Theory]
     [InlineData(RuleSet.Weather, 3151, 2435, true)]
     [InlineData(RuleSet.HarvestFirst, 3149, 2449, false)]
-    [InlineData(null, 3149, 2449, false)]
-    public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share)
+    [InlineData(RuleSet.Tallies, 3149, 2449, false)]
+    [InlineData(null, 3148, 150, true, "1430", "Iris", "Mara")]
+    public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
+        string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {
         var level = rules ?? Enum.GetValues<RuleSet>().Max();
-        var options = Launch.Parse(["--rules", level.Label(), "--seed", "1430"]);
+        var options = Launch.Parse(["--rules", level.Label(), "--seed", seed]);
         var world = new World(options.Seed!.Value, options.Regrowth, options.Rules);
         for (int i = 0; i < hour; i++) world.Advance();
         var people = world.Observe().People;
-        var custom = Assert.IsType<CampCustom>(people.Single(p => p.Name == "Kit").Custom);
+        var custom = Assert.IsType<CampCustom>(people.Single(p => p.Name == pupil).Custom);
         Assert.Equal(hour, custom.LearnedAt);
         Assert.Equal(vote, custom.VoteAt);
-        Assert.Equal("Mara", people[custom.TeacherId].Name);
+        Assert.Equal(teacher, people[custom.TeacherId].Name);
         Assert.Equal(share, custom.ShareLast);
     }
 
