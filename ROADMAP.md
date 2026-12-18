@@ -6,6 +6,8 @@
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
+**Current milestone:** [Societal advancement](#4--societal-advancement). The build order puts technology, cities and experimental science before the first detectable effects of the Aether. Different communities can make discoveries in different orders, pass them on or lose them.
+
 ## Tonight
 
 **Build one observable causal loop: a hungry person goes somewhere for a reason.** An understandable five minutes is worth more than a thousand years of unexplained dots.
@@ -713,7 +715,7 @@ Two worlds finished with more people, one with fewer and seven with the same num
 
 **Later voyages:** solo paddlers can now [bring cargo back](#beyond-the-founding-river). Crewed voyages and passing on sailing directions remain ahead. An island community could forget its place of origin and rediscover it. A voyage returning from the opposite direction could be evidence for a round world. Neither the voyage nor the conclusion is guaranteed.
 
-### 3 · Civilization
+### 3 · Early civilization
 
 **Question:** Can people create an institution powerful enough to make a terrible decision?
 
@@ -797,15 +799,51 @@ All four valleys reached farther at this census. The number alive across them wa
 
 **Verification.** 307 .NET tests and 15 Node tests passed. Seven older histories matched the previous build byte for byte. At widths of 390 and 1,280 pixels, the observer followed a lesson, an expedition, a boat launch and a cargo run. Reopening H240 reproduced the complete state and all 3,571 incidents.
 
-### 4 · The Aether
+### 4 · Societal advancement
+
+**Question:** Can a community raise another generation and afford to let somebody spend the day building?
+
+- Start with household formation. Follow births, care, access to a roof, food, water and room for a child. Count who grows up to raise children of their own. Keep the failed settlements in the study.
+- Let a surplus support regular trades, apprenticeships and education. Follow the cost of a carpenter's meals back through the market to the households supplying them. A poor harvest can put the carpenter back in the fields.
+- Let families pass on obligations and property. Give people reasons to keep accounts, agree on currency, dispute an inheritance, enforce a law or exclude a neighbor. Follow how wealth, status, kinship and faith shape local customs.
+- Measure population growth and computing cost separately. Start with 30 founders, then test 1,000 and 5,000 individuals in one world. Keep individual decisions and compare the whole history after each optimization. Investigate larger populations as the evidence allows.
+- **Exit:** show a community replacing its founders across generations, a household supporting a specialist and an apprentice carrying on the work. Explain a second history in which the same arrangement breaks down. Report the tested population range and its limits.
+
+### 5 · Technology and industry
+
+**Question:** Can one person's solution change how a town makes a living?
+
+- Let builders combine techniques they know using local materials and the space available. Then let someone try a new technique, spend time and materials, fail, improve it and teach it.
+- Follow one production chain from extraction through a workshop to a useful object. Pottery could change how much food survives winter. Metal tools, irrigation, wheels, mills and bridges each need a reason to exist and somebody to maintain them.
+- Let workshops grow into factories where transport, labor and power permit. Extend the same process to electricity, communication and computing. A neighbor can learn a method, misunderstand it or develop a different one.
+- **Exit:** follow a working invention from a practical problem through reproduction by a second maker. Show its effect on another trade and what happens when a supplier or the last practitioner disappears.
+
+### 6 · Cities and nations
+
+**Question:** Why did a suburb grow across the river when there was room beside the market?
+
+- Derive streets, markets, neighborhoods and industrial districts from repeated trips, land use, housing costs and access to work. A bridge can make a distant home practical. Its loss can leave a street empty.
+- Let residents pay for water, sanitation, transport, schools, hospitals, libraries and public buildings. Track who benefits, who bears the cost and what happens when maintenance stops. Show congestion, pollution and abandoned buildings on the map.
+- Let towns tax, trade, negotiate borders, form alliances, govern larger territories, fight, split or change governments. Trace a political claim to the people and resources that sustain it.
+- **Exit:** follow a household between home and work, show a town and an outlying neighborhood growing together or drifting apart, and trace a public decision across two settlements. Explain the map from the journeys and decisions that made it.
+
+### 7 · Enlightenment and science
+
+**Question:** Can someone be wrong, do science and change their mind?
+
+- Begin with ordinary observations such as regrowth. Let a researcher ask a question, compare explanations, make a prediction, return to check it, revise and teach. Give people a reason to build and calibrate an instrument before introducing a mystery into its readings.
+- Let schools and universities support research. Researchers can choose how to spend labor and materials, compare sample positions, request repeat measurements, disagree, publish, lose funding and inherit unfinished work.
+- **Exit:** in controlled scenarios a supported explanation predicts fresh observations better than a rival, and counterevidence can lower confidence. Show a replication, a failed idea, a lost result and an independent rediscovery. No date-based unlocks. No model required.
+
+### 8 · The Aether
 
 **Question:** Can a measurable outside influence matter without handing out miracles?
 
-- Give the field a synthetic source from tick zero of relevant worlds. Add local recording import, then a separately enabled live observatory adapter after data-use and freshness checks.
+- Give the field a synthetic source from tick zero of relevant worlds. Inhabitants can first notice it through discrepancies in measurements they already know how to make. Add local recording import, then a separately enabled live observatory adapter after data-use and freshness checks.
 - Give the first instrument a measurable, bounded variation in accuracy. Show provenance and source gaps in an observer-only view. Support replay at a different viewing speed.
 - **Exit:** compare equal starting conditions under two known signal histories. A reading differs for a documented reason. No field value grants knowledge on its own. A recorded live session replays offline. Stale data remain identifiable.
 
-### 5 · The Monolith
+### 9 · The Monolith
 
 **Question:** Can the phone be part of the world while sitting perfectly still?
 
@@ -814,15 +852,7 @@ All four valleys reached farther at this census. The number alive across them wa
 - Run the **six-inch experiment** below. Allow the observer to compare the instrument's map with the real measured field. Their names for either are theirs to invent.
 - **Exit:** stationary measurements are stable enough to be useful. A real changed viewpoint reveals previously unavailable evidence. Reconnection alone doesn't create a celestial event. Unplugging the instrument cannot halt the world. A fixture proves the software path; it does not count as a verified phone.
 
-### 6 · Enlightenment
-
-**Question:** Can someone be wrong, do science and change their mind?
-
-- Build a reusable sequence of question, competing explanations, prediction, due observation, comparison, revision and transmission. Begin with regrowth, then Aether readings and the Monolith.
-- Let researchers choose how to spend labor and materials. They can compare sample positions, request repeat measurements, disagree about interpretations, publish, lose funding and inherit unfinished work.
-- **Exit:** in controlled scenarios a supported explanation predicts fresh observations better than a rival, and counterevidence can lower confidence. Show a replication, a failed idea, a lost result and an independent rediscovery. No date-based unlocks. No model required.
-
-### 7 · The Oracle and the Great Library
+### 10 · The Oracle and the Great Library
 
 **Question:** Can an outside idea enter history without becoming an unquestionable fact?
 
@@ -830,7 +860,7 @@ All four valleys reached farther at this census. The number alive across them wa
 - Only after explicit opt-in, evaluate local inference and DeepSeek Flash with bounded cost and fictional context. Keep the world viable without either. Separate atmospheric writing from causal suggestions.
 - **Exit:** follow one idea from question through reception, interpretation, test and acceptance or rejection. The wrong person cannot read a diagram by virtue of its existence. Silence, outage, malformed replies and exhausted budget are playable. Replaying makes zero calls.
 
-### 8 · First contact and the first expedition
+### 11 · First contact and the first expedition
 
 **Question:** Can a civilization discover a reason to explore beyond its world?
 
@@ -869,9 +899,9 @@ Only after these checks should we designate **Genesis World 001**. Give it a sta
 
 | Phase | Deliverable | Evidence before going farther |
 |---|---|---|
-| 9 · ARES | Indoor rover carrying the instrument. Simulated missions first; optional one-way delay from seconds to 11 minutes. | A proposal becomes a bounded mission, an observation returns and a map changes. Demonstrate immediate local stop, disconnect and stale-command rejection independently of the delay before any real expedition. |
-| 10 · The Great Migration | Transfer this exact world to a capable native iPhone host once Mac access and iOS feasibility allow it. | Prove a reversible export/import on a copy, comparable replay, single-writer handoff, suspension recovery, thermal behavior and battery use. Keep the desktop observer. |
-| 11 · Marvin | A curious, anxious physical vessel with a life of its own. | Demonstrate believable approach, hesitation and retreat in a controlled space. The inhabitants can notice the vessel's preferences without knowing its internal variables. |
+| 12 · ARES | Indoor rover carrying the instrument. Simulated missions first; optional one-way delay from seconds to 11 minutes. | A proposal becomes a bounded mission, an observation returns and a map changes. Demonstrate immediate local stop, disconnect and stale-command rejection independently of the delay before any real expedition. |
+| 13 · The Great Migration | Transfer this exact world to a capable native iPhone host once Mac access and iOS feasibility allow it. | Prove a reversible export/import on a copy, comparable replay, single-writer handoff, suspension recovery, thermal behavior and battery use. Keep the desktop observer. |
+| 14 · Marvin | A curious, anxious physical vessel with a life of its own. | Demonstrate believable approach, hesitation and retreat in a controlled space. The inhabitants can notice the vessel's preferences without knowing its internal variables. |
 
 Recheck the chassis, mount, cell fit and price when buying. The original indoor candidate was the Waveshare WAVE ROVER with a phone clamp and a rough total budget of $145–175 before shipping. No hardware purchase belongs on the desktop critical path.
 
