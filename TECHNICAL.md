@@ -539,6 +539,32 @@ The ten independent `frontier-22` worlds use seeds 1421 through 1430, 30 founder
 
 “20+” counts people born during the run who reached the minimum age for a family day. “Parents” counts how many of them had a child. Founding kinship does not count as a birth. For this cohort the [results](ROADMAP.md#ten-valleys) measure replacement separately from survival.
 
+### Count family days
+
+Run the [50-year household study](ROADMAP.md#family-days) independently of the older population comparisons. The study compiles alongside the simulation and reads the end of each hour. It adds nothing to the save or journal.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+dotnet run --project tests/TimberStudy -c Release --no-build -- --families | ConvertFrom-Json
+```
+
+Each seed from `1421` to `1430` starts with 30 founders, `--boats`, regrowth and no interventions or new ages. An adult aged 20–39 has one day per year tied to their original home. Count a day if they are alive and eligible for at least one hour. `eligibleFounders` counts distinct founders who had such a day. `parentsBornHere` counts distinct people born during the study who subsequently had a child.
+
+For each adult and day, keep the furthest point reached **in one hour** in this sequence:
+
+| Output | What stopped progress that hour |
+|---|---|
+| `Caring` | The adult already had a dependent. |
+| `Away` | They were away from both their residence and any adopted camp. |
+| `Busy` | They were there but asleep, arriving or doing other work. |
+| `Uncovered` | They had a free hour there but lacked a usable roof. |
+| `Needs` | Hunger was at least 30 or thirst at least 36. |
+| `NoPlot` | No eligible neighboring plot remained for the child's future home. |
+| `Birth` | A child was born. The study checks the parent, day, child ID and hour against the population and birth journal. |
+
+The order assigns one result even when several conditions fail. A day counted as `Busy` gives no assurance that the roof was intact. No part of the census changes what the adult tries to do.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

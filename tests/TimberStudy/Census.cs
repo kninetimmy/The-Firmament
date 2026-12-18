@@ -10,11 +10,16 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
+        if (args is ["--families"])
+        {
+            StudyFamilyDays();
+            return;
+        }
         var pair = args switch
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair

@@ -809,6 +809,27 @@ All four valleys reached farther at this census. The number alive across them wa
 - Measure population growth and computing cost separately. Start with 30 founders, then test 1,000 and 5,000 individuals in one world. Keep individual decisions and compare the whole history after each optimization. Investigate larger populations as the evidence allows.
 - **Exit:** show a community replacing its founders across generations, a household supporting a specialist and an apprentice carrying on the work. Explain a second history in which the same arrangement breaks down. Report the tested population range and its limits.
 
+#### Family days
+
+**[Ten valleys over 50 years](TECHNICAL.md#count-family-days) · `frontier-46` · seeds `1421`–`1430`.** From 300 founders, 214 people were alive at year 25 and 132 at year 50. Only 82 founders lived through an eligible family day. Across all generations there were 108 births. Of those born during the study, 45 became parents themselves.
+
+| Seed | Living at 25 / 50 | Founders with a family day | Births | Parents born here | Days with no free plot |
+|---|---:|---:|---:|---:|---:|
+| 1421 | 22 / 12 | 7 | 12 | 5 | 24 |
+| 1422 | 27 / 23 | 8 | 20 | 9 | 38 |
+| 1423 | 23 / 20 | 10 | 16 | 8 | 8 |
+| 1424 | 18 / 5 | 7 | 1 | 0 | 0 |
+| 1425 | 17 / 6 | 8 | 4 | 1 | 0 |
+| 1426 | 19 / 4 | 6 | 3 | 0 | 0 |
+| 1427 | 21 / 13 | 7 | 12 | 6 | 0 |
+| 1428 | 25 / 18 | 9 | 14 | 6 | 2 |
+| 1429 | 15 / 4 | 9 | 3 | 0 | 0 |
+| 1430 | 27 / 27 | 11 | 23 | 10 | 8 |
+
+Of 1,541 adult family days, 694 were spent caring for a dependent. On 86 the adult was away whenever free of care. On 315 they reached home or camp but were sleeping or doing something else. On 228 they were available but lacked a usable roof. On 30 hunger or thirst intervened. On 80 every condition except a free neighboring plot was met. The remaining 108 ended in a birth.
+
+Location matters. On `1422` the last obstacle was a plot on 38 days. On `1426` nobody got that far and failed. There, 60 days ended with the adult at home or camp at some point but never free and awake there. A change to land use alone would miss those households. These counts describe the best opportunity each day; they cannot predict the outcome of changing a rule.
+
 ### 5 · Technology and industry
 
 **Question:** Can one person's solution change how a town makes a living?
