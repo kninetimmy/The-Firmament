@@ -335,6 +335,42 @@ article {
 article .eyebrow {
   color: #476243;
 }
+#life-story {
+  margin-bottom: 20px;
+}
+.story-card {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fdf9ec;
+}
+.story-card[data-tone="water"] {
+  border-color: #a2bfc4;
+  background: #e8f0ef;
+}
+.story-card[data-tone="trail"] {
+  border-color: #d7c39b;
+  background: #f5edd6;
+}
+.story-note + .story-note {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 8px;
+}
+.story-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: start;
+}
+.story-links button {
+  color: #315f54;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #meal-choice {
   border-top: 1px solid #c8d1b5;
   margin-top: 12px;
@@ -346,6 +382,10 @@ article .eyebrow {
 h3 {
   font-size: 22px;
   margin: 7px 0;
+}
+.story-card h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
 }
 p {
   font-size: 14px;

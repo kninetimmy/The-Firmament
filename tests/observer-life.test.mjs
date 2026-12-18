@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { lifeStory } from "../src/observer/life-story.ts";
+import { campStatus } from "../src/observer/model.ts";
+
+const bank = { x: 3, y: -2 };
+const water = { x: 3, y: -3 };
+const teacher = { id: 0, name: "Ari", pursuit: { aim: "Teach", since: 0 } };
+
+test("The bank that sparked a question remains accessible after a change of aim", () => {
+  const person = {
+    ...teacher,
+    pursuit: { aim: "Provide", since: 57, curiosity: { water, seenAt: 24 } },
+  };
+  const [aim] = lifeStory({ people: [person] }, person, true);
+  assert.match(aim.notes[1].detail, /\(3, -3\)/);
+  assert.deepEqual(aim.notes.map((n) => n.links[0].hour), [57, 24]);
+});
+
+test("A pupil links to the lesson and the teacher's own practice; the teacher links back", () => {
+  const pupil = {
+    id: 1,
+    name: "Uma",
+    pursuit: {
+      aim: "Build",
+      since: 1,
+      building: {
+        practice: 0,
+        practicedAt: null,
+        lesson: { teacherId: 0, tick: 9, practicedAt: 7 },
+      },
+    },
+  };
+  const world = { people: [teacher, pupil] };
+  const [aim, skills] = lifeStory(world, pupil, true);
+  assert.equal(aim.notes[0].detail, "Get a roof up before it’s time to sleep.");
+  assert.match(skills.notes[0].detail, /hasn’t tried/);
+  assert.deepEqual(
+    skills.notes[0].links.map(({ hour, person }) => [hour, person]),
+    [[9, undefined], [7, 0]],
+  );
+  const [teacherAim, taught] = lifeStory(world, teacher, true);
+  assert.equal(teacherAim.notes[0].links[0].hour, 0);
+  assert.deepEqual(taught.notes[0].links[0], {
+    label: "Uma · Roof building · H9",
+    hour: 9,
+    person: 1,
+  });
+});
+
+test("Pressure remembers the old scene, and a member revisits the leader's departure", () => {
+  const pressure = { since: 8, site: bank, witnesses: 2, portions: 0 };
+  const pupil = { id: 1, at: water, pressure };
+  const world = { people: [teacher, pupil], patches: [{ name: "Bank pears" }] };
+  assert.match(
+    lifeStory(world, pupil, true)[0].notes[0].detail,
+    /At \(3, -2\), saw 2 other people and 0 portions/,
+  );
+  const trek = {
+    since: 12,
+    from: bank,
+    leaderId: 0,
+    partnerId: 0,
+    food: { patchId: 0, packedAt: 12, spoilsAt: 24 },
+    lastWater: null,
+  };
+  const [expedition] = lifeStory(world, { ...pupil, pressure: undefined, trek }, true);
+  assert.match(expedition.notes[0].detail, /With Ari, who leads.*Bank pears.*H24/);
+  assert.deepEqual(
+    expedition.notes[0].links.map(({ hour, person }) => [hour, person]),
+    [[12, 0], [undefined, 0]],
+  );
+});
+
+test("A returning boat stays afloat at route index zero; absent records leave older journals alone", () => {
+  const old = { id: 0, at: water };
+  assert.deepEqual(lifeStory({ people: [old] }, old, true), []);
+  const sailor = {
+    ...old,
+    boat: { launch: bank, timber: true },
+    voyage: { since: 32, returnIndex: 0, fishFrom: water, waterFrom: null },
+  };
+  const [voyage] = lifeStory({ people: [sailor] }, sailor, true);
+  assert.equal(voyage.heading, "Aboard a dugout");
+  assert.match(voyage.notes[0].detail, /Heading back to shore.*One fish aboard/);
+  assert.equal(voyage.notes[0].links[0].hour, 32);
+  assert.deepEqual(lifeStory({ people: [sailor] }, sailor, false), []);
+});
+
+test("A reasonably fresh camp can have residents; a decayed camp counts as a ruin", () => {
+  const camp = { lastUsed: 10, decayHours: 16 };
+  assert.equal(campStatus(camp, 25, true), "inhabited");
+  assert.equal(campStatus(camp, 25, false), "camps");
+  assert.equal(campStatus(camp, 26, true), "ruins");
+});
+
+test("An ashore sailor keeps the mooring and cargo separate from their own position", () => {
+  const cargo = { patchId: 0, packedAt: 35, spoilsAt: 59 };
+  const sailor = { at: bank, voyage: { since: 31, course: [water], ashore: 0, cargo } };
+  const [story] = lifeStory({ patches: [{ name: "Far pears" }] }, sailor, true);
+  assert.equal(story.heading, "On the far bank");
+  assert.match(story.notes[0].detail, /moored at \(3, -3\).*Far pears.*H59/);
+  assert.deepEqual(story.notes[0].links.map((l) => l.hour), [31, 35]);
+});

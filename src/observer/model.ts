@@ -67,8 +67,48 @@ export type Camp = {
   uses: number;
   decayHours: number;
 };
+type Skill = {
+  practice: number;
+  practicedAt: number | null;
+  lesson?: { teacherId: number; tick: number; practicedAt: number } | null;
+};
 export type Person = {
   id: number;
+  pursuit?: {
+    aim: "Explore" | "Build" | "Provide" | "Teach";
+    since: number;
+    curiosity?: { water: Cell; seenAt: number };
+    navigation?: Skill | null;
+    building?: Skill | null;
+    provisioning?: Skill | null;
+    teaching?: Skill | null;
+  };
+  pressure?: { since: number; site: Cell; witnesses: number; portions: number };
+  trek?: {
+    since: number;
+    from: Cell;
+    leaderId: number;
+    partnerId: number | null;
+    food: { patchId: number; packedAt: number; spoilsAt: number } | null;
+    lastWater: number | null;
+  };
+  boat?: {
+    launch: Cell;
+    timber: boolean;
+    workLeft: number;
+    lastLaunch: number | null;
+  };
+  voyage?: {
+    since: number;
+    course: Cell[];
+    waterFrom: Cell | null;
+    returnIndex: number | null;
+    fishFrom: Cell | null;
+    damaged: boolean;
+    ashore: number | null;
+    cargo: { patchId: number; packedAt: number; spoilsAt: number } | null;
+  };
+  seamanship?: number;
   localWeather?: RegionLife["weather"];
   farming?: { harvests: number; avoidAutumn: boolean; pickFirst?: boolean };
   mount?: { tamedAt: number; practicedAt: number | null; learnedAt: number | null };
@@ -235,6 +275,15 @@ export function lifeLabel(world: World, person: Person) {
 
 export function residents(world: World, site: Cell) {
   return world.people.filter((p) => p.base?.site.x === site.x && p.base.site.y === site.y);
+}
+
+export function campStatus(
+  camp: Camp,
+  tick: number,
+  inhabited: boolean,
+): "ruins" | "inhabited" | "camps" {
+  if (tick - camp.lastUsed >= camp.decayHours) return "ruins";
+  return inhabited ? "inhabited" : "camps";
 }
 
 export function households(world: World, site: Cell) {

@@ -290,22 +290,29 @@ export function openJournal(
   }
 
   function camps(world: World, council = false) {
-    show(council ? "Camp councils" : "Migration journal", "Name, day, place or reason");
+    show(
+      council ? "Camp councils" : "Migration journal",
+      council ? "Name, day, place or reason" : "Name, hour, journey or reason",
+    );
     const path = council ? "/api/councils" : "/api/migrations";
-    void load<World["events"]>(path, "Reading camp records…", (events) => {
-      const entries = events
-        .filter((e) => e.tick <= world.tick)
-        .reverse()
-        .map((e) => ({
-          title: `Day ${1 + Math.floor(e.tick / 24)} · H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
-          detail: e.detail,
-          choose() {
-            locate(e.personId);
-            jump(e.tick);
-          },
-        }));
-      list(entries, world.tick);
-    });
+    void load<World["events"]>(
+      path,
+      council ? "Reading camp records…" : "Reading travel records…",
+      (events) => {
+        const entries = events
+          .filter((e) => e.tick <= world.tick)
+          .reverse()
+          .map((e) => ({
+            title: `Day ${1 + Math.floor(e.tick / 24)} · H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+            detail: e.detail,
+            choose() {
+              locate(e.personId);
+              jump(e.tick);
+            },
+          }));
+        list(entries, world.tick);
+      },
+    );
   }
 
   function fire(world: World) {

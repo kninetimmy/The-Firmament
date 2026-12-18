@@ -2,6 +2,7 @@ import { food } from "./art";
 import { portrait } from "./forager";
 import { foodWalkTarget } from "./fruit";
 import { describeChoice, openJournal } from "./history";
+import { showLifeStory } from "./life-story";
 import { openMap } from "./map";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
@@ -72,7 +73,7 @@ function inspect({ world }: Frame, id: number) {
       const birth = text("button", `Born · H${person.bornAt}`);
       birth.dataset.hour = String(person.bornAt);
       const meals = text("button", "Shared meals");
-      meals.dataset.meals = "true";
+      meals.dataset.history = "Received food";
       links.append(birth, meals);
     }
     function relation(title: string, relativeId: number) {
@@ -168,6 +169,23 @@ function inspect({ world }: Frame, id: number) {
     "Harvested",
     "TendedCrop",
     "CropFailed",
+    "TaughtSkill",
+    "LearnedSkill",
+    "AteRation",
+    "RestedOnTrail",
+    "AbandonedTrek",
+    "SettledTogether",
+    "LostRation",
+    "BuiltBoat",
+    "LaunchedBoat",
+    "LandedBoat",
+    "Fished",
+    "LearnedSailing",
+    "BoatLost",
+    "WentAshore",
+    "LoadedBoat",
+    "Reboarded",
+    "DeliveredCargo",
     "Drank",
     "Rested",
   ].includes(goal.code);
@@ -175,6 +193,7 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
+  showLifeStory(element("life-story"), world, person, living);
   element("food-memory").hidden = foodWalkTarget(goal) === undefined;
   const choice = world.events.findLast(
     (e) => e.personId === id && e.tick === world.tick && e.mealChoice,
@@ -445,7 +464,7 @@ async function start() {
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;
-    const { hour, relative, meals, treeX, treeY } = event.target.dataset;
+    const { hour, relative, history, treeX, treeY } = event.target.dataset;
     if (hour) {
       const site = treeX && treeY ? { x: Number(treeX), y: Number(treeY) } : undefined;
       journal.jump(Number(hour), site);
@@ -454,7 +473,7 @@ async function start() {
       select(Number(relative));
       follow(true);
     }
-    if (meals) journal.history((past ?? live).world, selected, "Received food");
+    if (history) journal.history((past ?? live).world, selected, history);
   };
   render();
   report(live.failure ?? "");

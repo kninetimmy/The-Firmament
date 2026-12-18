@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { firelight, food, landscape, margin, stoneRing, tile, timberTree } from "./art";
+import { boat } from "./boat";
 import { countryside } from "./countryside";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
@@ -207,7 +208,13 @@ export async function openMap(
       select((here.find((q) => q.id > selected) ?? here[0]).id);
     };
     labels.append(tag);
-    return { ...figure, tag, from: p.at, ember: undefined as Sprite | undefined };
+    return {
+      ...figure,
+      tag,
+      from: p.at,
+      ember: undefined as Sprite | undefined,
+      boat: undefined as ReturnType<typeof boat> | undefined,
+    };
   }
   const walkers = initial.world.people.map(addWalker);
   const hearthSprites: Sprite[] = [];
@@ -251,8 +258,14 @@ export async function openMap(
       movedAt = performance.now();
       for (const p of next.world.people) {
         const person = walkers[p.id];
+        const prior = frame.world.people[p.id];
         person.from =
-          next.world.tick === frame.world.tick + 1 ? (frame.world.people[p.id]?.at ?? p.at) : p.at;
+          next.world.tick === frame.world.tick + 1 &&
+          !(prior?.voyage && !p.voyage) &&
+          prior?.voyage?.ashore == null &&
+          p.voyage?.ashore == null
+            ? (prior?.at ?? p.at)
+            : p.at;
         if (planet) {
           const dx = longitude(person.from.x - p.at.x, circumference / tile);
           person.from = { x: p.at.x + dx, y: person.from.y };
@@ -341,21 +354,38 @@ export async function openMap(
             : "Nobody remembers");
     });
     showFruit(useMemory);
-    walkers.forEach(({ tag, body }, i) => {
-      body.visible = i < frame.world.people.length && alive(frame.world.people[i]);
-      const walker = walkers[i];
-      if (frame.world.people[i]?.ember && !walker.ember) {
+    walkers.forEach((walker, i) => {
+      const { tag, body } = walker;
+      const p = frame.world.people[i];
+      const living = !!p && alive(p);
+      const afloat = living && !!p.voyage && p.voyage.ashore == null;
+      body.visible = living && !afloat;
+      if (living && p.voyage && walker.boat?.timber !== (p.boat?.timber ?? false)) {
+        walker.boat?.body.destroy({ children: true });
+        walker.boat = boat(p.boat?.timber ?? false);
+        people.addChild(walker.boat.body);
+      }
+      if (walker.boat) {
+        walker.boat.body.visible = living && !!p.voyage;
+        walker.boat.paddler.visible = afloat;
+        walker.boat.body.zIndex = i === selected ? 1 : 0;
+      }
+      if (body.visible && p.ember && !walker.ember) {
         walker.ember = people.addChild(new Sprite(flames[1]));
         walker.ember.anchor.set(0.5, 0.75);
         walker.ember.scale.set(0.7);
         walker.ember.zIndex = 2;
       }
-      if (walker.ember) walker.ember.visible = !!frame.world.people[i]?.ember;
-      tag.hidden = !body.visible;
-      if (!body.visible) return;
+      if (walker.ember) walker.ember.visible = body.visible && !!p.ember;
+      tag.hidden = !living;
+      if (!living) return;
       const others = occupants(i).length - 1;
-      tag.children[0].textContent = frame.world.people[i].name + (others ? ` +${others}` : "");
-      tag.children[0].setAttribute("data-action", frame.world.people[i].goal.action);
+      tag.children[0].textContent = p.name + (others ? ` +${others}` : "");
+      tag.children[0].setAttribute("data-action", p.goal.action);
+      tag.setAttribute(
+        "aria-label",
+        `${p.name} · ${afloat ? "Aboard a boat · " : ""}${p.goal.action}`,
+      );
       tag.setAttribute("aria-pressed", String(i === selected));
       body.zIndex = i === selected ? 1 : 0;
     });
@@ -512,6 +542,12 @@ export async function openMap(
     const { from } = walkers[id];
     const p = frame.world.people[id];
     const { at } = p;
+    if (p.voyage) {
+      return {
+        x: center(from.x + progress * (at.x - from.x)),
+        y: center(from.y + progress * (at.y - from.y)),
+      };
+    }
     const seat = homes.seats.get(id);
     if (seat && (progress >= 1 || (from.x === at.x && from.y === at.y)))
       return { x: center(at.x) + seat.offset, y: center(at.y) + 4 - 5 * seat.scale };
@@ -612,9 +648,34 @@ export async function openMap(
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
-      const { body, pose, tag, from, ember } = walkers[p.id];
+      const { body, pose, tag, from, ember, boat } = walkers[p.id];
       const { x, y } = positions[p.id];
       const moving = from.x !== p.at.x || from.y !== p.at.y;
+      if (p.voyage && boat) {
+        const mooring = p.voyage.ashore != null ? p.voyage.course.at(-1) : undefined;
+        if (mooring) boat.body.position.set(near(center(mooring.x)), center(mooring.y));
+        else boat.body.position.set(x, y);
+        // Keep the hull legible at Town scale without enlarging the world position.
+        boat.body.scale.set(Math.max(1, 18 / (30 * s)));
+        const { course, returnIndex } = p.voyage;
+        const other =
+          returnIndex != null
+            ? (course?.[returnIndex - 1] ?? p.boat?.launch)
+            : (course?.at(-2) ?? p.boat?.launch);
+        // Derive a resting or replayed hull’s heading from the history it has sailed.
+        const dx = other ? (returnIndex != null ? other.x - p.at.x : p.at.x - other.x) : 0;
+        const dy = other ? (returnIndex != null ? other.y - p.at.y : p.at.y - other.y) : 0;
+        boat.body.rotation = moving
+          ? Math.atan2(p.at.y - from.y, p.at.x - from.x)
+          : Math.atan2(dy, planet ? longitude(dx, circumference / tile) : dx);
+        boat.wake.visible = p.goal.code === "Paddled" || p.goal.code === "LaunchedBoat";
+        if (!mooring) {
+          if (selected === p.id) ring.position.set(x, y + 1);
+          tag.style.setProperty("--body", `${Math.max(20, 22 * s)}px`);
+          place(tag, x, y - Math.max(10 / s, 11));
+          continue;
+        }
+      }
       const small = dependent(frame.world, p);
       const baby =
         small &&
