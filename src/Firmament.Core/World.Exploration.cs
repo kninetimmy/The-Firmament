@@ -28,6 +28,8 @@ public sealed partial class World
             var from = traveler.At;
             var to = plans[traveler.Id].Person.At;
             if (from == to || !Frontier.InVale(from)) continue;
+            // A scout repeats one step. The endpoints of a ride omit the intermediate cell.
+            if (rules.HasHusbandry && from.Distance(to, Wraps) != 1) continue;
             foreach (var before in people)
             {
                 if (before.Dead || Dependent(before, tick) || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
