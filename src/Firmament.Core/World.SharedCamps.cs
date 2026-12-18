@@ -6,6 +6,15 @@ public sealed partial class World
     // resident in decision order reserves it; all decisions see the old bed.
     private readonly Dictionary<int, ShelterPlot> campWork = [];
 
+    private int LocalWorkCamp(Person p)
+    {
+        if (p.Base?.Site != p.At || !Adult(p, tick)) return -1;
+        int index = camps.FindIndex(c => c.Site == p.At);
+        if (index < 0 || campWork.ContainsKey(index)) return -1;
+        var camp = camps[index];
+        return camp.Shelter?.Covered == true && !camp.IsRuin(tick) ? index : -1;
+    }
+
     private Person? WorkAtCamp(Person person, int index)
     {
         if (person.Lesson == null || person.Fatigue >= 2 * Tired || person.Goal.Code is Act.Sleep or Act.SleepUnderRoof ||
@@ -22,8 +31,12 @@ public sealed partial class World
             var camp = camps[i];
             if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
             if (camp.Woodpile != null) LoseWoodpile(camp);
-            if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null)
-                camps[i] = camp with { Shelter = bed with { Gathered = false, Parts = [] }, Woodpile = null };
+            if (camp.Tally is { } tally)
+                Record(people[tally.Vote.KeeperId], Act.LostTally,
+                    $"The camp at ({camp.Site.X}, {camp.Site.Y}) fell to ruin. The tally marked at hour {tally.MarkedAt} was lost.",
+                    null, camp.Site);
+            if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null || camp.Tally != null)
+                camps[i] = camp with { Shelter = bed with { Gathered = false, Parts = [] }, Woodpile = null, Tally = null };
         }
     }
 

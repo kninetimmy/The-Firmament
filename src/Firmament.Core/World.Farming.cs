@@ -36,22 +36,13 @@ public sealed partial class World
     private const int TendBefore = 18;
     private const int CropKeeps = 48;
 
-    private int LocalFieldCamp(Person p)
-    {
-        if (p.Base?.Site != p.At || !Adult(p, tick)) return -1;
-        int index = camps.FindIndex(c => c.Site == p.At);
-        if (index < 0 || campWork.ContainsKey(index)) return -1;
-        var camp = camps[index];
-        return camp.Shelter?.Covered == true && !camp.IsRuin(tick) ? index : -1;
-    }
-
     private Decision? FarmDecision(Person p)
     {
         if (patches[0].RegrowHours == 0 || p.Fatigue >= Tired || p.TimberFrom != null ||
             p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof ||
             ChildOf(p.Id, tick) != null) return null;
 
-        int index = LocalFieldCamp(p);
+        int index = LocalWorkCamp(p);
         if (index < 0) return null;
         var camp = camps[index];
         if (camp.Field is { } field)
@@ -140,7 +131,7 @@ public sealed partial class World
 
     private Decision? HarvestDecision(Person p)
     {
-        int index = LocalFieldCamp(p);
+        int index = LocalWorkCamp(p);
         if (index < 0) return null;
         var camp = camps[index];
         if (camp.Field is not { Portions: > 0 } field) return null;

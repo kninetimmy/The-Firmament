@@ -44,7 +44,8 @@ public enum RuleSet
     Farming = 37,
     Husbandry = 38,
     Weather = 39,
-    HarvestFirst = 40
+    HarvestFirst = 40,
+    Tallies = 41
 }
 
 public static class RuleSets
@@ -106,5 +107,6 @@ public static class RuleSets
         public bool HasHusbandry => level >= RuleSet.Husbandry;
         public bool HasWeather => level >= RuleSet.Weather;
         public bool HasHarvestFirst => level >= RuleSet.HarvestFirst;
+        public bool HasTallies => level >= RuleSet.Tallies;
     }
 }

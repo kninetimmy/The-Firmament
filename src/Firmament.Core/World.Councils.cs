@@ -6,10 +6,34 @@ public record Mandate(int KeeperId, int Since, int ForSharing, int Against)
     public bool Open => ForSharing > Against;
 }
 
+// A keeper can leave the count behind even after the agreement ends.
+public record CouncilTally(int MarkedAt, Mandate Vote);
+
 public sealed partial class World
 {
     public static bool IsCouncilEvent(Act kind) =>
-        kind is Act.Voted or Act.Elected or Act.Released or Act.Protected or Act.Dissolved or Act.TaughtCustom or Act.LearnedCustom;
+        kind is Act.Voted or Act.Elected or Act.Released or Act.Protected or Act.Dissolved or Act.TaughtCustom or
+            Act.LearnedCustom or Act.MarkedTally or Act.ReadTally or Act.LostTally;
+
+    private Decision? TallyDecision(Person p)
+    {
+        if (p.Fatigue >= Tired || p.TimberFrom != null ||
+            p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof) return null;
+        int index = LocalWorkCamp(p);
+        if (index < 0) return null;
+        var camp = camps[index];
+        if (camp.Mandate is not { } vote || vote.KeeperId != p.Id || camp.Tally?.Vote == vote) return null;
+
+        return () =>
+        {
+            campWork.Add(index, camp.Shelter!);
+            camps[index] = camp with { Tally = new(tick, vote) };
+            string rule = vote.Open ? "Share the last portion." : "The contributor has first claim.";
+            return (SetGoal(p, Act.MarkedTally,
+                $"Spent an hour cutting marks on a stick at ({camp.Site.X}, {camp.Site.Y}) for the vote at hour {vote.Since}. " +
+                $"{vote.ForSharing} for sharing, {vote.Against} against. {rule}", campSite: camp.Site), null);
+        };
+    }
 
     private void Convene(Person?[] partners)
     {
@@ -24,7 +48,9 @@ public sealed partial class World
 
             // Voters can see the shelf and the tree beside it. Only the contributor
             // knows whether they expect to need their portion before it spoils.
+            var tally = rules.HasTallies ? camp.Tally : null;
             bool Keep(Person p) => p.Custom is { } custom ? !custom.ShareLast :
+                tally != null ? !tally.Vote.Open :
                 stock.Length == 1 && stock[0].GathererId == p.Id &&
                 patches[p.Base!.PatchId].Portions <= 1 && (long)tick + Hungry - p.Hunger - 1 < stock[0].Food.SpoilsAt;
             var protect = voters.Where(Keep).ToArray();
@@ -44,8 +70,13 @@ public sealed partial class World
             {
                 bool keep = Keep(voter);
                 var choice = (keep ? closedCandidate : openCandidate)!;
+                if (voter.Custom == null && tally != null)
+                    Record(voter, Act.ReadTally,
+                        $"Read the tally at {place} marked by {people[tally.Vote.KeeperId].Name} at hour {tally.MarkedAt} " +
+                        $"for the vote at hour {tally.Vote.Since}.", null, camp.Site);
                 string reason = voter.Custom is { } custom
                     ? $"{people[custom.TeacherId].Name} taught me this custom at hour {custom.LearnedAt}."
+                    : tally != null ? $"I followed the marks here: {tally.Vote.ForSharing} for sharing, {tally.Vote.Against} against."
                     : keep ? "The tree is low. I'll need my portion before it spoils."
                     : stock.All(s => s.GathererId != voter.Id) ? "I may need a meal I didn't pick."
                     : stock.Length > 1 || patches[voter.Base!.PatchId].Portions > 1
