@@ -32,11 +32,9 @@ public sealed partial class World
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
         if (rules.HasWeather) person = FeelWeather(person, ref observations);
-        foreach (var patch in patches)
+        foreach (int id in VisiblePatches(person.At, stackalloc int[5]))
         {
-            if (person.At.Distance(patch.Site, Wraps) > 1)
-                continue;
-
+            var patch = patches[id];
             var old = person.Memory.FirstOrDefault(m => m.PatchId == patch.Id);
             person = Remember(person, patch);
             bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;

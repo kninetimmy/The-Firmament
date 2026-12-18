@@ -3,18 +3,37 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     private Patch[]? indexedPatches;
-    private HashSet<Cell>? patchSites;
+    private readonly Dictionary<Cell, int> patchSites = [];
+
+    // At most one patch here and on each of the four adjacent cells.
+    // Decisions use discovery order, even when looking up sites by location.
+    private ReadOnlySpan<int> VisiblePatches(Cell at, Span<int> ids)
+    {
+        int count = 0;
+        if (patches.Length <= 16)
+        {
+            foreach (var patch in patches)
+                if (at.Distance(patch.Site, Wraps) <= 1) ids[count++] = patch.Id;
+        }
+        else
+        {
+            if (patchSites.TryGetValue(at, out int here)) ids[count++] = here;
+            foreach (var cell in Valley.Neighbors(at, Wraps))
+                if (patchSites.TryGetValue(cell, out int id)) ids[count++] = id;
+            ids[..count].Sort();
+        }
+        return ids[..count];
+    }
 
     // Only a forager's sight can bring a wild patch into mutable state. All
     // people still decide from the same stocks and update their own sightings.
     private void RevealPatches(Frontier land)
     {
-        var sites = patchSites ??= [];
         // Restore and history forks replace the array; stock changes keep the sites.
         if (indexedPatches != patches)
         {
-            sites.Clear();
-            foreach (var patch in patches) sites.Add(patch.Site);
+            patchSites.Clear();
+            foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
             indexedPatches = patches;
         }
 
@@ -25,12 +44,12 @@ public sealed partial class World
                 continue;
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
-                if (Frontier.InVale(site) || sites.Contains(site)) continue;
+                if (Frontier.InVale(site) || patchSites.ContainsKey(site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
                 if (patch == null) continue;
                 patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
-                sites.Add(site);
+                patchSites.Add(site, patch.Id);
                 indexedPatches = patches;
             }
         }
