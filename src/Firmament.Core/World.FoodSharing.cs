@@ -9,16 +9,25 @@ public sealed partial class World
 
     // Only the last winner has a reason to offer. A claim can also be for
     // a hungry child, so the other adult must want food for themselves.
-    private Person? FindRecipient(Person winner, Person[] claims, int first, int taken)
+    private Person? FindRecipient(Person winner, Person[] claims, int first, int taken, int patchId)
     {
         if (!Adult(winner, tick)) return null;
+        Person? candidate = null;
         for (int i = taken; i < claims.Length; i++)
         {
             var other = claims[(first + i) % claims.Length];
-            if (Adult(other, tick) && other.Hunger >= Hungry && winner.At.Distance(other.At, Wraps) <= 1)
-                return other;
+            if (!Adult(other, tick) || other.Hunger < Hungry || winner.At.Distance(other.At, Wraps) > 1) continue;
+            if (!Frontier.HasTrust(rules)) return other;
+            if (Recall(winner, other.Id) is not { } memory)
+            {
+                candidate ??= other;
+                continue;
+            }
+            Record(winner, memory.Refused ? "Declined a share" : "Returned a favor",
+                $"{Account(memory)} " + (memory.Refused ? "I won't offer a third." : "I'll offer a third."), patchId);
+            if (!memory.Refused) return other;
         }
-        return null;
+        return candidate;
     }
 
     private static string Offering(Person recipient, Patch patch) =>
@@ -43,6 +52,7 @@ public sealed partial class World
         int patch = person.Goal.PatchId!.Value;
         if (person.Goal.Action == Offer) return MealGoal(person, Gave, other, patch, Giving(other));
         int hunger = person.Hunger - ShareSize;
+        person = RememberEncounter(person, other, "shared a meal with me");
         return MealGoal(person with { Hunger = hunger }, Received, other, patch,
             $"{Receiving(other)} Hunger fell from {person.Hunger} to {hunger}.");
     }

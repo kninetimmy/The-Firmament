@@ -398,6 +398,7 @@ time {
   display: flex;
   flex-wrap: wrap;
 }
+#encounters button,
 #relations button,
 #directions button,
 #provision button,

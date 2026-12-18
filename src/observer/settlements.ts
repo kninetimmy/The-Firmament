@@ -1,0 +1,124 @@
+import { type Camp, dependent, households, lifeLabel, type World } from "./model";
+
+export function address(camp: Camp) {
+  return `(${camp.site.x}, ${camp.site.y})`;
+}
+
+function quantity(count: number, unit: string) {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function shelter(world: World, camp: Camp) {
+  if (world.tick - camp.lastUsed >= camp.decayHours) return "Stone ring";
+  return camp.shelter?.covered ? "Shared roof" : "Uncovered camp";
+}
+
+export function settlementList(world: World, open: (camp: Camp) => void) {
+  return (world.camps ?? [])
+    .map((camp) => ({ camp, members: households(world, camp.site) }))
+    .sort((a, b) => b.members.length - a.members.length)
+    .map(({ camp, members }) => ({
+      title: `${shelter(world, camp)} ${address(camp)} · ${quantity(members.length, "resident")}`,
+      detail:
+        `Founded by ${world.people[camp.builderId].name} · H${camp.founded}` +
+        (members.length ? ` · ${members.map((p) => p.name).join(", ")}` : ""),
+      choose: () => open(camp),
+    }));
+}
+
+export function inspectSettlement(
+  root: HTMLElement,
+  world: World,
+  camp: Camp,
+  actions: {
+    locate: () => void;
+    history: () => void;
+    person: (id: number) => void;
+    revisit: (hour: number, id: number) => void;
+    back: () => void;
+  },
+) {
+  const node = (tag: string, label: string) => {
+    const item = document.createElement(tag);
+    item.textContent = label;
+    return item;
+  };
+  function link(label: string, onclick: () => void, detail?: string) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(node("strong", label));
+    if (detail) button.append(node("span", detail));
+    button.onclick = onclick;
+    root.append(button);
+  }
+
+  const members = households(world, camp.site);
+  const here = members.filter((p) => p.at.x === camp.site.x && p.at.y === camp.site.y);
+  const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
+  const roofers = members.filter((p) => p.lesson);
+  root.append(
+    node("h3", `${shelter(world, camp)} · ${quantity(members.length, "resident")}`),
+    node(
+      "p",
+      `${here.length} here · ${members.length - here.length} away · ${quantity(roofers.length, "roofer")}`,
+    ),
+  );
+  link("Locate on map", actions.locate);
+  link(
+    "Settlement history",
+    actions.history,
+    `First cleared by ${world.people[camp.builderId].name} at H${camp.founded} · Last used H${camp.lastUsed}`,
+  );
+  const vote = camp.mandate;
+  if (vote) {
+    const rule = vote.open ? "Share the last portion" : "Contributor first";
+    link(
+      `Keeper: ${world.people[vote.keeperId].name} · H${vote.since}`,
+      () => actions.revisit(vote.since, vote.keeperId),
+      `${rule} · ${vote.forSharing} for sharing, ${vote.against} against`,
+    );
+  } else root.append(node("p", "No elected keeper."));
+
+  root.append(
+    node("h3", "Stores"),
+    node(
+      "p",
+      `${quantity(stock.length, "food portion")} · ${quantity(camp.woodpile?.length ?? 0, "pole")} · Loose wood: ${camp.shelter?.branches ?? 0}`,
+    ),
+  );
+  for (const { food, tradedAt, gathererId } of stock) {
+    const hour = tradedAt ?? food.packedAt;
+    link(
+      `${tradedAt ? "Traded" : "Stocked"} by ${world.people[gathererId].name} · H${hour}`,
+      () => actions.revisit(hour, gathererId),
+      `Spoils at H${food.spoilsAt}`,
+    );
+  }
+  for (const pole of camp.woodpile ?? []) {
+    link(
+      `Pole from ${world.people[pole.supplierId].name} · H${pole.storedAt}`,
+      () => actions.revisit(pole.storedAt, pole.supplierId),
+      `Tree at (${pole.tree.x}, ${pole.tree.y})`,
+    );
+  }
+
+  root.append(node("h3", "Households and relationships"));
+  if (!members.length) root.append(node("p", "Nobody has a base here."));
+  for (const p of members) {
+    const facts = [lifeLabel(world, p), p.goal.action];
+    if (p.parentId !== undefined) facts.push(`Child of ${world.people[p.parentId].name}`);
+    if (p.caregiver && dependent(world, p))
+      facts.push(`In ${world.people[p.caregiver.personId].name}’s care`);
+    if (p.custom)
+      facts.push(
+        `${world.people[p.custom.teacherId].name} taught ${p.custom.shareLast ? "sharing" : "contributor priority"}`,
+      );
+    link(p.name, () => actions.person(p.id), facts.join(" · "));
+    for (const e of p.encounters ?? []) {
+      link(`${p.name}: ${world.people[e.otherId].name} ${e.action} · H${e.tick}`, () =>
+        actions.revisit(e.tick, p.id),
+      );
+    }
+  }
+  link("All settlements", actions.back);
+}

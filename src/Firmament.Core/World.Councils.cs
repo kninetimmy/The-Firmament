@@ -14,7 +14,8 @@ public sealed partial class World
     private const string Protected = "Protected portion";
     private const string Dissolved = "Office ended";
 
-    public static bool IsCouncilEvent(string kind) => kind is Voted or Elected or Released or Protected or Dissolved;
+    public static bool IsCouncilEvent(string kind) =>
+        kind is Voted or Elected or Released or Protected or Dissolved or TaughtCustom or LearnedCustom;
 
     private void Convene(Person?[] partners)
     {
@@ -29,7 +30,8 @@ public sealed partial class World
 
             // Voters can see the shelf and the tree beside it. Only the contributor
             // knows whether they expect to need their portion before it spoils.
-            bool Keep(Person p) => stock.Length == 1 && stock[0].GathererId == p.Id &&
+            bool Keep(Person p) => p.Custom is { } custom ? !custom.ShareLast :
+                stock.Length == 1 && stock[0].GathererId == p.Id &&
                 patches[p.Base!.PatchId].Portions <= 1 && (long)tick + Hungry - p.Hunger - 1 < stock[0].Food.SpoilsAt;
             var protect = voters.Where(Keep).ToArray();
             var share = voters.Where(p => !Keep(p)).ToArray();
@@ -48,7 +50,9 @@ public sealed partial class World
             {
                 bool keep = Keep(voter);
                 var choice = (keep ? closedCandidate : openCandidate)!;
-                string reason = keep ? "The tree is low. I'll need my portion before it spoils."
+                string reason = voter.Custom is { } custom
+                    ? $"{people[custom.TeacherId].Name} taught me this custom at hour {custom.LearnedAt}."
+                    : keep ? "The tree is low. I'll need my portion before it spoils."
                     : stock.All(s => s.GathererId != voter.Id) ? "I may need a meal I didn't pick."
                     : stock.Length > 1 || patches[voter.Base!.PatchId].Portions > 1
                         ? "There is food to spare." : "My share would spoil before I need it.";
@@ -92,11 +96,13 @@ public sealed partial class World
         var owner = people[portion.GathererId];
         var claimant = waiting.FirstOrDefault(id => id != owner.Id, -1);
         if (claimant < 0) return false;
+        if (!mandate.Open)
+            people[claimant] = RememberEncounter(people[claimant], keeper, "denied my request for food", refused: true);
         string ruling = mandate.Open ? $"Shared with {people[waiting[first]].Name}."
             : $"Kept for {owner.Name}, the contributor.";
         Record(keeper, mandate.Open ? Released : Protected,
             $"{people[claimant].Name} asked for the last portion at ({camp.Site.X}, {camp.Site.Y}). " +
-            $"{owner.Name} stocked it at hour {portion.Food.PackedAt}. " +
+            $"{owner.Name} stocked it at hour {portion.DepositedAt}. " +
             $"{keeper.Name} applied the vote of hour {mandate.Since}. {ruling}", null, camp.Site);
         return mandate.Open;
     }

@@ -75,6 +75,27 @@ function inspect({ world }: Frame, id: number) {
     }
   }
   element("family").hidden = !links.childElementCount;
+  const encounters = element("encounters");
+  encounters.replaceChildren();
+  if (person.custom) {
+    const { teacherId, learnedAt, keeperId, voteAt, shareLast } = person.custom;
+    const rule = shareLast ? "Share the last portion" : "Contributor first";
+    const lesson = text(
+      "button",
+      `${rule} · ${world.people[teacherId].name} taught me at H${learnedAt}`,
+    );
+    lesson.dataset.hour = String(learnedAt);
+    const vote = text("button", `Original vote · H${voteAt}`);
+    vote.dataset.relative = String(keeperId);
+    vote.dataset.hour = String(voteAt);
+    encounters.append(lesson, vote);
+  }
+  for (const e of person.encounters?.toReversed() ?? []) {
+    const link = text("button", `H${e.tick} · ${world.people[e.otherId].name} ${e.action}`);
+    link.dataset.hour = String(e.tick);
+    encounters.append(link);
+  }
+  element("trust").hidden = !encounters.childElementCount;
   element("habit").textContent = person.detour
     ? `Will walk up to ${person.detour} extra steps for more fruit based on past sightings.`
     : "Takes the shortest familiar route to food.";
@@ -279,13 +300,16 @@ async function start() {
     inspect(frame, selected);
   }
   show(!window.matchMedia("(max-width: 700px)").matches);
-  const { update, follow, locate, stop } = await openMap(live, select);
+  const { update, follow, locate, stop } = await openMap(live, select, (camp) =>
+    journal.settlements((past ?? live).world, camp),
+  );
 
   if (selected) locate(live.world.people[selected].home);
 
   function render() {
     const next = past ?? live;
     const { world, paused } = next;
+    element("settlements").hidden = !world.camps?.length;
     const { newAges, extinctAt } = world;
     element("ages").hidden = !newAges;
     if (newAges) {
@@ -364,6 +388,7 @@ async function start() {
       returnLabel();
       render();
     },
+    locate,
   );
   back.onclick = () => {
     const founded = live.world.newAges?.at(-1);
@@ -376,6 +401,7 @@ async function start() {
   };
   element("find").onclick = () => journal.find((past ?? live).world);
   element("history").onclick = () => journal.history(live.world, selected);
+  element("settlements").onclick = () => journal.settlements((past ?? live).world);
   element("food-memory").onclick = () => journal.foodMemory((past ?? live).world, selected);
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
@@ -389,6 +415,9 @@ async function start() {
     "frontier-29",
     "frontier-30",
     "frontier-31",
+    "frontier-32",
+    "frontier-33",
+    "frontier-34",
   ].includes(live.world.rules);
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {

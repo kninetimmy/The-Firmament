@@ -1,4 +1,14 @@
-import { alive, type Cell, element, hearths, type Incident, lifeLabel, type World } from "./model";
+import {
+  alive,
+  type Camp,
+  type Cell,
+  element,
+  hearths,
+  type Incident,
+  lifeLabel,
+  type World,
+} from "./model";
+import { address, inspectSettlement, settlementList } from "./settlements";
 
 type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
 type Sighting = World["people"][number]["memory"][number];
@@ -32,6 +42,7 @@ export function describeChoice(world: World, event: Incident) {
 export function openJournal(
   locate: (id: number) => void,
   revisit: (world: World, site?: Cell) => void,
+  focusSite: (site: Cell) => void,
 ) {
   const dialog = element("lookup") as HTMLDialogElement;
   const title = element("lookup-title");
@@ -222,6 +233,56 @@ export function openJournal(
     );
   }
 
+  function settlements(world: World, camp?: Camp) {
+    if (!camp) {
+      show("Settlements", "Coordinates, founder or resident");
+      list(
+        settlementList(world, (site) => settlements(world, site)),
+        world.tick,
+      );
+      return;
+    }
+    const { site } = camp;
+    const label = `Settlement ${address(camp)}`;
+    show(label, "");
+    count.textContent = `Observer’s record · H${world.tick}`;
+    results.scrollTop = 0;
+    element("dismiss").focus();
+    function visit(hour: number, id: number) {
+      locate(id);
+      jump(hour, site);
+    }
+    inspectSettlement(results, world, camp, {
+      locate() {
+        dialog.close();
+        focusSite(site);
+      },
+      person(id) {
+        dialog.close();
+        locate(id);
+      },
+      revisit: visit,
+      back: () => settlements(world),
+      history() {
+        show(`${label} · History`, "Hour, person or event");
+        void load<Incident[]>(
+          `/api/camps/${site.x}/${site.y}/events?through=${world.tick}`,
+          "Reading settlement records…",
+          (events) => {
+            list(
+              events.reverse().map((e) => ({
+                title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+                detail: e.detail,
+                choose: () => visit(e.tick, e.personId),
+              })),
+              world.tick,
+            );
+          },
+        );
+      },
+    });
+  }
+
   function camps(world: World, council = false) {
     show(council ? "Camp councils" : "Migration journal", "Name, day, place or reason");
     const path = council ? "/api/councils" : "/api/migrations";
@@ -287,5 +348,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, foodMemory, camps, fire };
+  return { find, history, jump, foodMemory, camps, settlements, fire };
 }

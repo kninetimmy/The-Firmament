@@ -27,7 +27,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
-node --test tests/fruit.test.mjs
+node --test tests/fruit.test.mjs tests/settlements.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -682,6 +682,22 @@ dotnet run --project src/Firmament.Host --no-build -- --open bela-1427 --port 51
 Open <http://127.0.0.1:51973/>. In the **Field journal**, find **Bela** and tap **Compare food memories** under **Seeking Bend pears**. The links revisit the latest count (H25), the previous walk (H20) and the original count (H0). **Return to paused** brings back the decision at H64. For a [choice that stays the same](ROADMAP.md#bela-remembers-six), find **Cora**, open **Search full history** and select **H45 · Seeking Hill pears**.
 
 `GET /api/people/{id}/food-memory/{hour}` takes the starting hour of a recorded walk toward fruit. The host replays through the preceding hour, checks the journal and changes just the remembered portion count for the previous destination to the count used on that walk. It keeps the sighting time, runs one ordinary hour and discards the replay. The comparison is absent when there is no earlier walk, the count stayed the same, the patch is visible again or the replay produces no comparable walk. The save and rules stay unchanged.
+
+### Camp life
+
+Each new rule includes the preceding ones. Open an existing save with its original rules. Use a fresh name and a free port to try [Mina's vote](ROADMAP.md#what-mina-took-with-her). Building the history can take several minutes.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new mina-vote --traditions --seed 1430 --ticks 12554 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open mina-vote --port 51975
+```
+
+Open <http://127.0.0.1:51975/>. Find **Mina**. Under **What I remember**, the lesson at H5862 leads to the original vote at H5861. **Return to paused** brings you back to H12554. In **Settlements**, search for `13, -10` and open **Settlement history**. Search `H12554` for the two votes and the result.
+
+- **Trust** (`--trust`, `frontier-32`). Keep the latest encounter per person. A completed meal handoff, a camp meal with the contributor present or a gift of timber can replace a prior grievance. A hungry adult may bypass a lone stored portion if the keeper who denied them is present. When choosing among eligible claimants for a third of a meal, prefer a past helper and pass over someone who refused help. A lost harvest race creates no grievance.
+- **Barter** (`--trade`, `frontier-33`). An eligible visitor on a timber expedition from an uncovered camp can offer one unspoiled trail portion to a builder at a different camp within one step. They need time for the exchange and a margin for hunger and spoilage. The seller keeps one pole for the roof and can refuse for lack of space or a past refusal by the buyer. Both spend an hour. After a refusal the visitor keeps the meal and cannot offer it again on that trip. A sale uses the original expiry and the buyer must carry the pole home.
+- **Customs** (`--traditions`, `frontier-34`). From age four until independence at twelve, a child can spend an hour with their caregiver at the caregiver's covered camp. Both must be free. A keeper teaches the current rule. Other caregivers can pass on a rule they learned as children. The first lesson sticks: as an adult the learner votes for that practice even at a different camp. A child gets no automatic knowledge at birth.
+- **Inspector.** Tap a camp on the Town or Person map, or open **Settlements** in the journal. The count includes living residents away from their base and dependent children in their care. Visitors do not count. The record stays at the displayed hour while the clock runs. Follow a resident, a vote, a stored portion or a pole to its source. `GET /api/camps/{x}/{y}/events?through={hour}` returns events tied to the site through that hour, including each camp's side of a trade. A future hour or a site not yet founded returns 404.
 
 ### Fruit on the map
 

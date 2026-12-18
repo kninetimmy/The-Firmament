@@ -104,7 +104,8 @@ public sealed partial class World
         {
             var founder = world.people[i];
             var p = saved.People[i];
-            if (p is null || p.Claim != null || p.Expedition != null || p.Id != i || p.Name != founder.Name ||
+            if (p is null || p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
+                p.Id != i || p.Name != founder.Name ||
                 p.Home != founder.Home || p.BornAt != founder.BornAt ||
                 p.Detour != founder.Detour || p.ParentId != founder.ParentId || !world.ValidTrail(p) ||
                 p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100 ||
@@ -170,7 +171,7 @@ public sealed partial class World
         }
         foreach (var e in saved.Events)
         {
-            if (e is null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
+            if (e is null || e.Exchange != null || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||
                 string.IsNullOrWhiteSpace(e.Detail) || e.Detail.Length > 1024)

@@ -29,6 +29,12 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
     Sighting[] Memory, Goal Goal, int Detour)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Encounter[]? Encounters { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CampCustom? Custom { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BornAt { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -85,6 +91,9 @@ public record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Th
 }
 public record Incident(int Tick, int PersonId, string Kind, string Detail, int? PatchId = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Exchange? Exchange { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MealChoice? MealChoice { get; init; }
 

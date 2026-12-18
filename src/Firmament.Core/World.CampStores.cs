@@ -1,7 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 // The food belongs to the bed. Keep the contributor even after they move away.
-public record CampPortion(int GathererId, Provision Food);
+public record CampPortion(int GathererId, Provision Food)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TradedAt { get; init; }
+    internal int DepositedAt => TradedAt ?? Food.PackedAt;
+}
 
 public sealed partial class World
 {
@@ -39,15 +46,21 @@ public sealed partial class World
         var camp = camps[index];
         var food = new Provision(home.PatchId, tick, tick);
         var portion = new CampPortion(p.Id, food);
+        Deposit(index, portion);
+        return SetGoal(p, StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
+    }
+
+    private void Deposit(int index, CampPortion portion)
+    {
+        var camp = camps[index];
         camps[index] = Frontier.HasReserves(rules)
             ? camp.Use(tick) with { Reserve = [.. (camp.Reserve ?? []).Append(portion).OrderBy(s => s.Food.SpoilsAt)] }
             : camp.Use(tick) with { Store = portion };
-        return SetGoal(p, StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
     }
 
     private string FromCamp(Camp camp, CampPortion portion, bool share) =>
         $"Ate {(share ? "two thirds of " : "")}the portion {people[portion.GathererId].Name} left at camp " +
-        $"({camp.Site.X}, {camp.Site.Y}) at hour {portion.Food.PackedAt}.";
+        $"({camp.Site.X}, {camp.Site.Y}) at hour {portion.DepositedAt}.";
 
     // Only a resident standing at the bed knows what is on the shelf.
     // The first hungry resident in decision order takes it exactly once.
@@ -63,6 +76,8 @@ public sealed partial class World
 
     private Person EatPortion(Person p, Camp camp, CampPortion portion)
     {
+        if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
+            p = RememberEncounter(p, contributor, "provided my camp meal");
         var (hunger, share, reserved) = DivideStoredMeal(p);
         return SetGoal(p with { Hunger = hunger }, share ? CampShare : CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
@@ -76,7 +91,7 @@ public sealed partial class World
     {
         string why = camp.Shelter!.Covered ? "The fruit was too old." : "The roof gave way.";
         return $"{why} The portion {people[portion.GathererId].Name} stored at camp ({camp.Site.X}, {camp.Site.Y}) " +
-            $"at hour {portion.Food.PackedAt} spoiled uneaten.";
+            $"at hour {portion.DepositedAt} spoiled uneaten.";
     }
 
     private void SpoilCampStores()

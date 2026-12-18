@@ -6,8 +6,12 @@ public sealed partial class World
     private const string Refused = "Claim refused";
 
     // One request costs an hour. After a refusal, try another source before asking again.
-    private bool CanRequest(Person p) =>
-        p.Goal.Action != Refused && p.Base?.Site == p.At && camps.Single(c => c.Site == p.At).Reserve != null;
+    private bool CanRequest(Person p)
+    {
+        if (p.Goal.Action == Refused || p.Base?.Site != p.At) return false;
+        var camp = camps.Single(c => c.Site == p.At);
+        return camp.Reserve != null && (!Frontier.HasTrust(rules) || AskKeeper(p, camp));
+    }
 
     private void ResolveRequests(List<int> requests)
     {
@@ -32,7 +36,7 @@ public sealed partial class World
                     first = waiting.IndexOf(owner.Id);
                     if (first < 0)
                     {
-                        refusal = $"The last portion belongs to {owner.Name}, who stocked it at hour {portion.Food.PackedAt} and is still here.";
+                        refusal = $"The last portion belongs to {owner.Name}, who stocked it at hour {portion.DepositedAt} and is still here.";
                         break;
                     }
                 }
@@ -43,7 +47,7 @@ public sealed partial class World
                 if (first == waiting.Count) first = 0;
                 stock = stock[1..];
                 camp = camp.Use(tick) with { Reserve = stock.Length == 0 ? null : stock };
-                refusal = $"{winner.Name} took the last portion, stocked by {owner.Name} at hour {portion.Food.PackedAt}.";
+                refusal = $"{winner.Name} took the last portion, stocked by {owner.Name} at hour {portion.DepositedAt}.";
             }
             camps[index] = camp;
             foreach (int id in waiting)

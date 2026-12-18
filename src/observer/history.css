@@ -14,7 +14,7 @@
   font-size: 14px;
   font-weight: 600;
 }
-.history-links:has(#councils:not([hidden])) {
+.history-links:has(#councils:not([hidden]), #settlements:not([hidden])) {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
@@ -23,7 +23,11 @@
   font-size: 14px;
   margin-bottom: 8px;
 }
+#settlements {
+  grid-column: 1 / -1;
+}
 #migrations,
+#settlements,
 #councils {
   background: #275244;
   color: #fff6dd;
@@ -125,6 +129,14 @@
   color: #315f54;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+#matches h3 ~ button:has(strong) {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  text-decoration: none;
+}
+#matches h3 ~ button strong::after {
+  content: " ›";
 }
 #matches button:focus-visible {
   outline-offset: -3px;

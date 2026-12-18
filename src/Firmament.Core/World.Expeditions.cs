@@ -1,7 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace Firmament.Core;
 
 // The mark is a place already walked, never a prediction about distant timber.
-public record TimberExpedition(int Since, Cell From, Cell? ResumeAt = null, Provision? Food = null);
+public record TimberExpedition(int Since, Cell From, Cell? ResumeAt = null, Provision? Food = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Offered { get; init; }
+}
 
 public sealed partial class World
 {

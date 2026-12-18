@@ -12,7 +12,8 @@ public sealed partial class World
         // other woodpile can see whether there's a pole to spare.
         foreach (var seeker in people)
         {
-            if (seeker.Expedition is not { Food: null } trip || seeker.Base?.Site != trip.From ||
+            if (seeker.Expedition is not { } trip || seeker.Base?.Site != trip.From ||
+                trip.Food != null && (!Frontier.HasTrade(rules) || trip.Offered || seeker.Hunger + 1 >= Hungry - 4) ||
                 seeker.Goal.Action == TrailMeal || seeker.Goal.Action == TimberStop && seeker.Fatigue > 0 ||
                 seeker.Sites?.Any(s => s.Site == trip.From && s.Tick >= trip.Since && !s.Ruins && !s.Roofed) != true)
                 continue;
@@ -26,11 +27,17 @@ public sealed partial class World
                 if (resident.Base?.Site != site || site == trip.From ||
                     seeker.At.Distance(site, Wraps) > 1 || !Free(resident)) continue;
                 int index = camps.FindIndex(c => c.Site == site);
+                if (trip.Food is { } food)
+                {
+                    if (TryTrade(seeker, resident, index, trip, food)) break;
+                    continue;
+                }
                 if (TakeSpare(index) is not { } pole) continue;
 
                 string place = $"({site.X}, {site.Y})";
                 people[resident.Id] = PoleWork(resident, GavePole,
                     $"Gave {seeker.Name} the spare at {place}. Kept one pole for our roof. {Origin(pole)}", site, pole);
+                returning = RememberEncounter(returning, resident, "gave me a pole");
                 people[seeker.Id] = PoleWork(returning with { TimberFrom = pole.Tree }, GotPole,
                     $"Asked {resident.Name} at {place} for a pole. I'll carry it back to ({trip.From.X}, {trip.From.Y}). " +
                     Origin(pole), site, pole);
