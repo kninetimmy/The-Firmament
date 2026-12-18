@@ -18,9 +18,31 @@ public sealed partial class World
 
     private static int CarerId(Person child) => child.Caregiver?.PersonId ?? child.ParentId!.Value;
 
-    private Person? ChildOf(int adult, int hour) => rules.HasFamilies
-        ? people.FirstOrDefault(c => Dependent(c, hour) && CarerId(c) == adult && (!c.Dead || c.Goal.Since > hour))
-        : null;
+    private int?[] childByCarer = [];
+    private int? indexedCareHour;
+
+    private static bool NeedsCare(Person child, int hour) =>
+        Dependent(child, hour) && (!child.Dead || child.Goal.Since > hour);
+
+    private void IndexCareForDecisions()
+    {
+        if (childByCarer.Length != people.Length) childByCarer = new int?[people.Length];
+        else Array.Clear(childByCarer);
+        foreach (var child in people)
+            if (NeedsCare(child, tick)) childByCarer[CarerId(child)] ??= child.Id;
+        indexedCareHour = tick;
+    }
+
+    private Person? ChildOf(int adult, int hour)
+    {
+        if (!rules.HasFamilies) return null;
+        if (hour == indexedCareHour) return childByCarer[adult] is int id ? people[id] : null;
+
+        // Meal reservations look ahead one hour; restore checks past relationships.
+        foreach (var child in people)
+            if (NeedsCare(child, hour) && CarerId(child) == adult) return child;
+        return null;
+    }
 
     private bool FamilyDay(Person p, int hour)
     {

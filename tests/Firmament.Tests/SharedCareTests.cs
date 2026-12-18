@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Firmament.Core;
 using Xunit;
@@ -11,6 +12,48 @@ public class SharedCareTests
         var world = new World(seed, rules: RuleSet.SharedCare);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
+    }
+
+    [Theory]
+    [InlineData(RuleSet.ExpeditionParties)]
+    [InlineData(RuleSet.Boats)]
+    public void EsmeFeedsFenAfterTakingThemInAndStopsSeekingFoodForThemAtTwelve(RuleSet rules)
+    {
+        var world = new World(1415, rules: rules);
+        for (int i = 0; i < 222; i++) world.Advance();
+
+        // Put a hungry orphan beside Esme, who has a pear stored under her roof.
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        var people = (Person[])typeof(World).GetField("people", fields)!.GetValue(world)!;
+        var fen = people.Single(p => p.Name == "Fen");
+        var esme = people.Single(p => p.Name == "Esme");
+        int parent = fen.ParentId!.Value;
+        people[parent] = people[parent] with { At = esme.At, Goal = new(Act.Starved, "Died of hunger.", 222) };
+        people[fen.Id] = fen with { At = esme.At, Hunger = 60 };
+
+        world.Advance();
+        var found = world.Observe();
+        Assert.Equal(new Caregiver(esme.Id, 223), found.People[fen.Id].Caregiver);
+        Assert.Equal(Act.TakeIn, found.People[esme.Id].Goal.Code);
+        world.Advance();
+        var reserved = world.Observe();
+        Assert.Equal(Act.StoredShare, reserved.People[esme.Id].Goal.Code);
+        Assert.Equal(60, reserved.People[fen.Id].Hunger);
+        world.Advance();
+        var fed = world.Observe();
+        Assert.Equal(Act.Feed, fed.People[esme.Id].Goal.Code);
+        Assert.Equal(Act.Fed, fed.People[fen.Id].Goal.Code);
+        Assert.Equal(41, fed.People[fen.Id].Hunger);
+
+        // Keep Fen hungry and Esme full across the last hour of care.
+        int independent = fen.BornAt!.Value + fed.CareHours!.Value;
+        typeof(World).GetField("tick", fields)!.SetValue(world, independent - 2);
+        world.Advance();
+        Assert.Equal(Act.SeekFood, world.Observe().People[esme.Id].Goal.Code);
+        world.Advance();
+        var grown = world.Observe();
+        Assert.Equal(Act.ReturningToCover, grown.People[esme.Id].Goal.Code);
+        Assert.Equal(Act.Scouting, grown.People[fen.Id].Goal.Code);
     }
 
     [Fact]
