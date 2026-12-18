@@ -12,13 +12,38 @@ const hooks = registerHooks({
 });
 const { atSea, crewAtSea, ship } = await import("../src/observer/boat.ts");
 const { groupNearby } = await import("../src/observer/groups.ts");
-const { routePoints, travelCourse } = await import("../src/observer/map.ts");
+const { coastalView, routePoints, travelCourse } = await import("../src/observer/map.ts");
 const { tile } = await import("../src/observer/art.ts");
 hooks.deregister();
 
 const launch = { x: 32767, y: -3 };
 const water = { x: -32768, y: -3 };
 const crossing = { since: 4, launch, leaderId: 1, mateId: 0, landedAt: null, returning: false };
+
+test("The coastal overview fits the original homes on both phone and desktop", () => {
+  const people = Array.from({ length: 250 }, (_, id) => {
+    const home = { x: -2100 + (id % 25) * 4, y: 800 + Math.floor(id / 25) * 12 };
+    return { id, name: `Founder ${id}`, home, at: home, goal: { code: "Rested" } };
+  });
+  assert.equal(coastalView({ people }), undefined);
+  const view = coastalView({
+    coastalFounders: people.length,
+    people: [{ ...people[0], at: launch }, ...people.slice(1), { home: water }],
+  });
+  assert.deepEqual(view.focus, { x: -2051.5 * tile, y: 854.5 * tile });
+  for (const [width, height] of [[360, 720], [1280, 680]]) {
+    const scale = view.scale(width, height);
+    assert.ok(Math.max(96 / width, 108 / height) * tile * scale > 0.6);
+    for (const { home } of people) {
+      assert.ok(Math.abs((home.x + 0.5) * tile - view.focus.x) * scale < width * 0.4);
+      assert.ok(Math.abs((home.y + 0.5) * tile - view.focus.y) * scale < height * 0.4);
+    }
+    const groups = groupNearby({ people }, 249, tile * scale, false);
+    assert.ok(groups.length > 1 && groups.length < people.length);
+    assert.equal(groups.flatMap((g) => g.names).length, people.length);
+    assert.ok(groups.find((g) => g.selected).names.includes(people[249].name));
+  }
+});
 
 test("The crew walks at launch and landfall but sails home even after a failed landing", () => {
   assert.equal(atSea({ at: launch, crossing }), false);

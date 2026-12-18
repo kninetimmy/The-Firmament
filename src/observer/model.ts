@@ -240,6 +240,7 @@ export type Incident = {
 };
 export type World = {
   rules: string;
+  coastalFounders?: number;
   ecology?: Ecology;
   wildlife?: { site: Cell; horse: boolean }[];
   wraps: boolean;

@@ -20,6 +20,7 @@ import {
   type Person,
   residents,
   type ShelterPlot,
+  type World,
 } from "./model";
 import { doorways, drawBed, treeCover } from "./shelters";
 
@@ -31,6 +32,24 @@ function sprite(canvas: HTMLCanvasElement) {
 
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
+
+export function coastalView({ coastalFounders, people }: World) {
+  if (coastalFounders === undefined) return;
+  const founders = people.slice(0, coastalFounders);
+  const span = (axis: keyof Cell) => {
+    const values = founders.map((p) => p.home[axis]);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    return { middle: center((low + high) / 2), size: (high - low + 1) * tile };
+  };
+  const x = span("x");
+  const y = span("y");
+  return {
+    focus: { x: x.middle, y: y.middle },
+    // Leave room for group badges and the map controls on each edge.
+    scale: (width: number, height: number) => 0.7 * Math.min(width / x.size, height / y.size),
+  };
+}
 
 export function travelCourse(person: Person) {
   const trip = person.trek?.caravan;
@@ -62,7 +81,6 @@ export async function openMap(
   const app = new Application();
   await app.init({ resizeTo: root, background: "#244c3d", preference: "webgl" });
   root.append(app.canvas);
-  new ResizeObserver(() => app.resize()).observe(root);
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-")
@@ -78,13 +96,21 @@ export async function openMap(
   let homes = doorways(initial.world);
   let selected = 0;
   let following = false;
-  let focus = { x: width / 2, y: height / 2 };
-  const fit = frontier ? 0.75 : 1;
-  // Zero fits the entire frontier on resize while retaining the previous local focus.
-  let zoom = fit;
+  const coast = coastalView(initial.world);
+  const home = coast?.focus ?? { x: width / 2, y: height / 2 };
+  let focus = { ...home };
+  const town = frontier ? 0.75 : 1;
   let movedAt = 0;
   const base = () =>
     Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
+  const homeZoom = () => (coast ? coast.scale(app.screen.width, app.screen.height) / base() : town);
+  let fitting = !!coast;
+  // Zero fits the entire frontier on resize while retaining the previous local focus.
+  let zoom = homeZoom();
+  new ResizeObserver(() => {
+    app.resize();
+    if (fitting) zoom = homeZoom();
+  }).observe(root);
   const minimum = () => {
     if (planet)
       return (0.92 * Math.min(app.screen.width / 2, app.screen.height)) / (2 * extent * base());
@@ -98,7 +124,7 @@ export async function openMap(
   const drawGroups = openGroups((at) => {
     follow(false);
     focus = { x: center(at.x), y: center(at.y) };
-    zoom = level() === "world" ? 0.2 : fit;
+    zoom = level() === "world" ? 0.2 : town;
   });
   const route = scene.addChild(new Graphics());
   let course: Cell[] | undefined;
@@ -453,6 +479,7 @@ export async function openMap(
 
   function follow(value: boolean) {
     inspected = undefined;
+    fitting = false;
     following = value;
     const button = element("follow");
     button.setAttribute("aria-pressed", String(value));
@@ -462,6 +489,7 @@ export async function openMap(
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
     inspected = undefined;
+    fitting = false;
     if (zoom === 0 && factor <= 1) return;
     const before = scale();
     const min = minimum();
@@ -496,13 +524,19 @@ export async function openMap(
   };
   element("town").onclick = () => {
     follow(false);
-    zoom = fit;
+    zoom = town;
   };
   element("person").onclick = () => follow(true);
-  element("fit").onclick = () => {
+  const fit = element("fit");
+  if (coast) {
+    fit.setAttribute("aria-label", "Fit founding homes");
+    fit.title = "Fit founding homes (Home)";
+  }
+  fit.onclick = () => {
     follow(false);
-    focus = { x: width / 2, y: height / 2 };
-    zoom = fit;
+    focus = { ...home };
+    fitting = !!coast;
+    zoom = homeZoom();
   };
   const view = element("view");
   mapGestures(
@@ -558,7 +592,7 @@ export async function openMap(
         magnify(0.8);
         break;
       case "Home":
-        element("fit").click();
+        fit.click();
         break;
       case "w":
       case "r":
@@ -652,7 +686,8 @@ export async function openMap(
       if (wide) patchNote.hidden = true;
       labels.hidden = wide;
       groups.hidden = !wide;
-      people.visible = groves.visible = sites.visible = !wide;
+      people.visible = groves.visible = !wide;
+      sites.visible = !wide || (!!coast && current === "region");
       land.visible = current !== "world";
     }
     ring.visible = !wide && alive(frame.world.people[selected]);
@@ -660,11 +695,7 @@ export async function openMap(
     route.visible = current !== "world" && !!course && course.length > 1;
     if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
     outdoors.position(wide, near);
-    if (wide) {
-      drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
-      return;
-    }
-    if (planet) {
+    if (planet && sites.visible) {
       cuts.forEach(({ site }, i) => {
         stumps[i].x = near(center(site.x)) - tile / 2;
       });
@@ -673,6 +704,10 @@ export async function openMap(
         for (const shape of records[i].shapes) shape.x = x;
         for (const shape of records[i].stages.values()) shape.x = x;
       });
+    }
+    if (wide) {
+      drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
+      return;
     }
     const positions = frame.world.people.map((p) => {
       const point = position(p.id, progress);

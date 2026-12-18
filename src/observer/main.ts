@@ -332,6 +332,13 @@ async function read(): Promise<Frame> {
 
 async function start() {
   let live = await read();
+  if (live.world.coastalFounders) {
+    const place = "Coastal village";
+    element("place-name").textContent = place;
+    document.title = `The Firmament · ${place}`;
+    const view = element("view");
+    view.ariaLabel = view.ariaLabel?.replace("Alder Vale", place) ?? place;
+  }
   let past: Frame | undefined;
   const requested = new URLSearchParams(location.search).get("person");
   const subject = live.world.people.find((p) => String(p.id) === requested);

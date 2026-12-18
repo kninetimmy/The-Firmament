@@ -19,6 +19,7 @@ public sealed class Frontier
     public const int Radius = 16_384;
     public const int Circumference = 4 * Radius;
     private readonly PlanetMap? planet;
+    internal IEnumerable<Cell> CoastalRivers => planet?.CoastalRivers ?? [];
     public bool Wraps { get; }
     private readonly int seed;
     private readonly string[] home;

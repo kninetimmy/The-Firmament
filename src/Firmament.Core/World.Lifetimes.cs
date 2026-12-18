@@ -15,7 +15,7 @@ public sealed partial class World
             if (rules.HasGenerations)
             {
                 // Start everyone young, then date each linked parent from their adult child.
-                int young = -(20 + Draw(28) % 12) * year - Draw(29) * year / 256;
+                int young = -(20 + Draw(28) % (rules.HasCoastalFounders ? 10 : 12)) * year - Draw(29) * year / 256;
                 people[p.Id] = p with { BornAt = young };
                 if (p.ParentId is int id)
                 {

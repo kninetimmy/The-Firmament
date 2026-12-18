@@ -11,6 +11,7 @@ internal sealed class PlanetMap
     private readonly Frontier land;
     private readonly Cell headwater;
     private readonly Waterways? channels;
+    internal List<Cell> CoastalRivers { get; } = [];
     private readonly int[] heights = new int[Rows * Columns];
     private readonly bool[] ocean = new bool[Rows * Columns];
     private readonly byte[] lakes = new byte[Rows * Columns];
@@ -122,7 +123,9 @@ internal sealed class PlanetMap
                     mouth = fork;
                     collected += flow;
                 }
-                channels.Connect(Junction(i), mouth, flow, !fed![i]);
+                var source = Junction(i);
+                if (ocean[down]) CoastalRivers.Add(source);
+                channels.Connect(source, mouth, flow, !fed![i]);
                 fed[down] = true;
                 continue;
             }
