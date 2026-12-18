@@ -61,7 +61,7 @@ public sealed partial class World
         string reason = $"{why} {work} at ({site.X}, {site.Y}). " +
             $"Spent an hour here and recovered {rest} fatigue.";
         var camper = person with { Fatigue = person.Fatigue - 1 - rest };
-        if (CanMigrate && person.Goal.PatchId is int patch)
+        if (rules.CanMigrate && person.Goal.PatchId is int patch)
             return ChooseBase(camper, patch, reason);
         return SetGoal(camper, "Camped", reason, campSite: site);
     }
@@ -79,7 +79,7 @@ public sealed partial class World
             };
             camps.Add(new(site, personId, hour, hour, 1, decay)
             {
-                Shelter = HasSharedCamps ? frontier.Bed(site) : null
+                Shelter = rules.HasSharedCamps ? frontier.Bed(site) : null
             });
             return;
         }
@@ -131,12 +131,12 @@ public sealed partial class World
 
     private void RestoreCampUse(Incident use, Goal previous, CampBase?[] bases)
     {
-        if (!HasCamps || use.CampSite is not { } site || !Frontier.Contains(site, Wraps) ||
+        if (!rules.HasCamps || use.CampSite is not { } site || !Frontier.Contains(site, Wraps) ||
             Frontier.InVale(site) || people[use.PersonId].Trail?.Contains(site) != true)
             throw new InvalidDataException($"Invalid camp use at hour {use.Tick}.");
         if (use.Kind is "Camped" or Adopt)
         {
-            bool meal = previous.Action == "Ate" || (Frontier.HasTimberRules(rules) && previous.Action == TrailMeal);
+            bool meal = previous.Action == "Ate" || (rules.HasTimberRules && previous.Action == TrailMeal);
             if (!meal || previous.Since != use.Tick - 1 || previous.PatchId is not int patch ||
                 patches[patch].Site.Distance(site, Wraps) > 1 || bases[use.PersonId] != null ||
                 (use.Kind == Adopt && patch != use.PatchId))
@@ -149,7 +149,7 @@ public sealed partial class World
 
     private void CheckCamps(Snapshot saved)
     {
-        if (HasCamps != (saved.Camps != null) || (saved.Camps != null && camps.Count != saved.Camps.Length))
+        if (rules.HasCamps != (saved.Camps != null) || (saved.Camps != null && camps.Count != saved.Camps.Length))
             throw new InvalidDataException("Saved camps disagree with their history.");
         for (int i = 0; i < camps.Count; i++)
         {
@@ -164,7 +164,7 @@ public sealed partial class World
             if (p.Sites.Length == 0) throw new InvalidDataException($"Empty list of camp sightings for {p.Name}.");
             foreach (var sight in p.Sites)
             {
-                if (sight == null || !seen.Add(sight.Site) || (sight.Roofed && !HasSharedCamps) ||
+                if (sight == null || !seen.Add(sight.Site) || (sight.Roofed && !rules.HasSharedCamps) ||
                     camps.Find(c => c.Site == sight.Site) is not { } camp ||
                     sight.Tick < camp.Founded || saved.Tick - sight.Tick is < 0 or >= RememberCampHours ||
                     p.Trail?.Any(c => c.Distance(sight.Site, Wraps) <= 1) != true ||

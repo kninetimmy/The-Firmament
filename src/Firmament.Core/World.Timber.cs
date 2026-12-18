@@ -61,10 +61,10 @@ public sealed partial class World
             if (person.At != bed || person.Fatigue >= Tired || person.Goal.Action is "Resting" or Sleep) return null;
             int index = person.Base == null ? -1 : camps.FindIndex(c => c.Site == bed);
             var plot = person.Base == null ? shelters![person.PlotId] : camps[index].Shelter!;
-            if (Frontier.HasSettlements(rules) && SettlementWork(person, plot, index, packers) is { } work)
+            if (rules.HasSettlements && SettlementWork(person, plot, index, packers) is { } work)
                 return (work, null);
             if (plot.Covered || plot.Gathered || plot.Branches != 0) return null;
-            if (Frontier.HasExpeditions(rules) && Adult(person, tick) && person.Provision == null &&
+            if (rules.HasExpeditions && Adult(person, tick) && person.Provision == null &&
                 ChildOf(person.Id, tick) == null)
                 return (StartExpedition(person, packers), null);
         }
@@ -117,7 +117,7 @@ public sealed partial class World
             var camp = camps[index];
             if (campWork.ContainsKey(index))
                 return SetGoal(person, "Holding timber", "Someone is working on the bed. I'll keep the pole for now.");
-            if (Frontier.HasSettlements(rules) && camp.Shelter!.Covered &&
+            if (rules.HasSettlements && camp.Shelter!.Covered &&
                 (camp.Woodpile?.Length ?? 0) < WoodpileCapacity)
                 return StorePole(person, index, source);
             campWork.Add(index, Stock(camp.Shelter!));
@@ -151,7 +151,7 @@ public sealed partial class World
         var person = people[id];
         var bed = camp?.Site ?? person.Home;
         InvalidDataException Error() => new($"Invalid timber history for {person.Name} at hour {e.Tick}.");
-        if (!Frontier.HasTimberRules(rules) || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
+        if (!rules.HasTimberRules || e.Tree is not { } site || e.PatchId != null || e.CampSite != null ||
             person.Lesson == null || person.Lesson.Tick >= e.Tick || person.Trail?.Contains(site) != true ||
             !frontier!.HasTimber(site) || e.Detail != TimberDetail(e.Kind, site, bed)) throw Error();
 
@@ -185,7 +185,7 @@ public sealed partial class World
 
     private void CheckTimber(Snapshot saved, int?[] wedges, Cell?[] loads)
     {
-        if (Frontier.HasTimberRules(rules) != (saved.Fellings != null) ||
+        if (rules.HasTimberRules != (saved.Fellings != null) ||
             (saved.Fellings != null && !fellings.SequenceEqual(saved.Fellings)) ||
             people.Any(p => p.WedgeAt != wedges[p.Id] || p.TimberFrom != loads[p.Id]))
             throw new InvalidDataException("Timber, tools or stumps disagree with the journal.");

@@ -17,7 +17,7 @@ public class SettlementTests
     [Fact]
     public void EnaRenewsTheSharedRoofWithMarasPoleBeforeTheOldCoverFails()
     {
-        var world = new World(1430, settlements: true);
+        var world = new World(1430, rules: RuleSet.Settlements);
         var before = Advance(world, 1393);
         var camp = Orchard(before);
         var mara = before.People.Single(p => p.Name == "Mara");
@@ -50,7 +50,7 @@ public class SettlementTests
     [Fact]
     public void MinaUsesTheSpareNextDoorAndTheReservedPoleStillCoversTheCamp()
     {
-        var world = new World(1430, settlements: true);
+        var world = new World(1430, rules: RuleSet.Settlements);
         var before = Advance(world, 9406);
         var camp = Orchard(before);
         var mina = before.People.Single(p => p.Name == "Mina");
@@ -78,7 +78,7 @@ public class SettlementTests
     [Fact]
     public void AbandoningTheCampLosesTheReservedPoleExactlyOnce()
     {
-        var world = new World(1425, settlements: true);
+        var world = new World(1425, rules: RuleSet.Settlements);
         var site = new Cell(17, 20);
         var camp = Advance(world, 1510).Camps!.Single(c => c.Site == site);
         var pole = Assert.Single(camp.Woodpile!);

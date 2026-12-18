@@ -9,8 +9,8 @@ public class CampFamilyTests
     [Fact]
     public void DinaCanRaiseKitAtHerAdoptedCampWithoutASeparateRoof()
     {
-        var world = new World(1427, campFamilies: true);
-        var comparison = new World(1427, councils: true);
+        var world = new World(1427, rules: RuleSet.CampFamilies);
+        var comparison = new World(1427, rules: RuleSet.Councils);
         for (int i = 0; i < 581; i++)
         {
             world.Advance();

@@ -41,14 +41,14 @@ public sealed partial class World
     {
         var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
         var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
-        bool empty = food.Portions == 0 && (food.Tick == tick || HasSharedCamps);
+        bool empty = food.Portions == 0 && (food.Tick == tick || rules.HasSharedCamps);
         bool ruined = sight?.Ruins == true;
-        if (HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
+        if (rules.HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
             ruined = camps.Single(c => c.Site == camp.Site).IsRuin(tick);
         if (!ruined && (!empty || sight?.Roofed == true)) return person;
 
         string why = empty ? $"Found {patches[camp.PatchId].Name} empty." : "Only the stone ring remains.";
-        if (HasSharedCamps && ruined) why = "Only the stone ring remains.";
+        if (rules.HasSharedCamps && ruined) why = "Only the stone ring remains.";
         else if (empty && food.Tick < tick) why = $"I last saw {patches[camp.PatchId].Name} empty and remember no roof.";
         Record(person, Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
             "I'll return to my old home for rest.", camp.PatchId, camp.Site);
@@ -59,7 +59,7 @@ public sealed partial class World
     {
         var site = camp.Site;
         var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
-        bool forRoof = HasSharedCamps && food.Portions == 0;
+        bool forRoof = rules.HasSharedCamps && food.Portions == 0;
         if (person.At != site)
         {
             var walk = Valley.Route(terrain, person, site, 0, Wraps)
@@ -71,7 +71,7 @@ public sealed partial class World
         }
 
         int index = camps.FindIndex(c => c.Site == site);
-        if (HasSharedCamps && WorkAtCamp(person, index) is { } working) return working;
+        if (rules.HasSharedCamps && WorkAtCamp(person, index) is { } working) return working;
         if (person.Fatigue < Tired && person.Goal.Action != Sleep)
             return forRoof ? SetGoal(person, "Under the roof", "The tree was empty. The roof is still here.") :
                 SetGoal(person, "At camp", $"Staying near {patches[camp.PatchId].Name} and fresh water.");
@@ -93,7 +93,7 @@ public sealed partial class World
     private void RestoreMigration(Incident e, Cell site, CampBase?[] bases)
     {
         var person = people[e.PersonId];
-        if (!CanMigrate || e.PatchId is not int patch ||
+        if (!rules.CanMigrate || e.PatchId is not int patch ||
             !person.Memory.Any(s => s.PatchId == patch))
             throw new InvalidDataException($"Invalid migration at hour {e.Tick}.");
 

@@ -10,7 +10,7 @@ public sealed partial class World
     private const int Thirsty = 48;
     private const int Tired = 24;
     private const int RevisitHours = 24;
-    private readonly string rules;
+    private readonly RuleSet rules;
     private readonly int seed;
     private readonly string[] terrain;
     private Patch[] patches;
@@ -19,60 +19,29 @@ public sealed partial class World
     private ImmutableList<Incident>.Builder events = ImmutableList.CreateBuilder<Incident>();
     private int tick;
 
-    private bool HasCamps => rules is Frontier.Rules or Frontier.Seasonal or Frontier.Shelters || Wraps;
-    private bool Wraps => Frontier.IsPlanet(rules);
-    private bool CanTeach => rules == Frontier.Teaching || Frontier.HasLifetimes(rules);
-    private bool HasSharedCamps => rules == Frontier.SharedCamps || CanTeach;
-    private bool HasRiverbanks => rules == Frontier.Riverbanks || HasSharedCamps;
-    private bool CanMigrate => rules == Frontier.Migration || HasRiverbanks;
-    private bool CanWatch => rules == Frontier.Watching || HasCamps;
+    private bool Wraps => rules.Wraps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
-    public World(int seed = DemoSeed, bool regrowth = true, bool firstWeek = false, bool explore = false,
-        bool seasons = false, bool shelters = false, bool planet = false, bool migration = false,
-        bool riverbanks = false, bool sharedCamps = false, bool teaching = false, bool lifetimes = false,
-        bool timber = false, bool families = false, bool sharedCare = false, bool foodSharing = false,
-        bool foodStorage = false, bool firstFire = false, bool riverJourneys = false, bool routeTeaching = false,
-        bool embers = false, bool campStores = false, bool ages = false, bool reserves = false, bool councils = false,
-        bool campFamilies = false, bool inheritance = false, bool expeditions = false, bool settlements = false,
-        bool timberRegrowth = false, bool poleSharing = false, bool foodAndWater = false, bool trust = false,
-        bool trade = false, bool traditions = false)
-        : this(seed, regrowth, traditions ? Frontier.Traditions : trade ? Frontier.Trade :
-            trust ? Frontier.Trust : foodAndWater ? Frontier.FoodAndWater :
-            poleSharing ? Frontier.PoleSharing : timberRegrowth ? Frontier.TimberRegrowth :
-            settlements ? Frontier.Settlements : expeditions ? Frontier.Expeditions :
-            inheritance ? Frontier.Inheritance : campFamilies ? Frontier.CampFamilies :
-            councils ? Frontier.Councils : reserves ? Frontier.Reserves : ages ? Frontier.Ages :
-            campStores ? Frontier.CampStores : embers ? Frontier.Embers :
-            routeTeaching ? Frontier.RouteTeaching : riverJourneys ? Frontier.RiverJourneys :
-            firstFire ? Frontier.FirstFire : foodStorage ? Frontier.FoodStorage :
-            foodSharing ? Frontier.FoodSharing : sharedCare ? Frontier.SharedCare :
-            families ? Frontier.Families : timber ? Frontier.Timber :
-            lifetimes ? Frontier.Lifetimes : teaching ? Frontier.Teaching :
-            sharedCamps ? Frontier.SharedCamps : riverbanks ? Frontier.Riverbanks :
-            migration ? Frontier.Migration : planet ? Frontier.Planet :
-            shelters ? Frontier.Shelters : seasons ? Frontier.Seasonal :
-            explore ? Frontier.Rules : firstWeek ? "valley-2" : "valley-3")
-    {
-        if (frontier != null && firstWeek) throw new ArgumentException("The first week has no frontier.");
-        history = new ReplayIndex();
-    }
+    public World(int seed = DemoSeed, bool regrowth = true, RuleSet rules = RuleSet.Valley)
+        : this(seed, regrowth, rules, new ReplayIndex()) { }
 
-    private World(int seed, bool regrowth, string rules)
+    private World(int seed, bool regrowth, RuleSet rules, ReplayIndex? history)
     {
+        if (!Enum.IsDefined(rules)) throw new ArgumentOutOfRangeException(nameof(rules));
+        this.history = history;
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
-        bool explore = Frontier.IsFrontier(rules);
-        bool firstWeek = rules == "valley-2";
+        bool explore = rules.IsFrontier;
+        bool firstWeek = rules == RuleSet.FirstWeek;
         this.seed = seed;
         this.rules = rules;
         frontier = explore ? new Frontier(seed, Wraps) : null;
         terrain = Valley.Landscape(seed);
         patches = Valley.Food(seed, regrowth, firstWeek, explore);
         people = Valley.Founders(patches, firstWeek);
-        if (HasCamps) Valley.LinkFamilies(people);
-        if (Frontier.HasLifetimes(rules)) SetBirthHours();
-        if (rules == Frontier.Shelters || Wraps) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
-        if (Frontier.HasFire(rules)) lightning = Strike(frontier!, people.Length);
+        if (rules.HasCamps) Valley.LinkFamilies(people);
+        if (rules.HasLifetimes) SetBirthHours();
+        if (rules.HasShelters) shelters = people.Select(p => frontier!.Bed(p.Home)).ToArray();
+        if (rules.HasFire) lightning = Strike(frontier!, people.Length);
         foreach (var p in people)
             foreach (var sight in p.Memory)
                 Record(p, "Saw", Evidence(patches[sight.PatchId], sight), sight.PatchId);
@@ -80,16 +49,16 @@ public sealed partial class World
 
     public Snapshot Observe() => Capture(history);
 
-    private Snapshot Capture(ReplayIndex? index = null) => new(rules, seed, tick, [.. terrain],
+    private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
         [.. patches], people.Select(CopyPerson).ToArray(), events.ToImmutable())
     {
         History = index,
-        NewAges = Frontier.HasAges(rules) ? [.. newAges] : null,
-        Camps = HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
+        NewAges = rules.HasAges ? [.. newAges] : null,
+        Camps = rules.HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
-        Fellings = Frontier.HasTimberRules(rules) ? [.. fellings] : null
+        Fellings = rules.HasTimberRules ? [.. fellings] : null
     };
 
     private static Person CopyPerson(Person p) =>
@@ -106,33 +75,33 @@ public sealed partial class World
     public void Advance()
     {
         tick++;
-        if (Frontier.HasLifetimes(rules)) EndLives();
-        if (HasSharedCamps) DecayShelters(tick);
-        if (Frontier.HasTimberRules(rules)) WeatherRoofs(tick);
-        if (Frontier.HasFoodStorage(rules)) SpoilFood();
-        if (Frontier.HasCampStores(rules)) SpoilCampStores();
-        if (Frontier.HasCouncils(rules)) CloseOffices();
+        if (rules.HasLifetimes) EndLives();
+        if (rules.HasSharedCamps) DecayShelters(tick);
+        if (rules.HasTimberRules) WeatherRoofs(tick);
+        if (rules.HasFoodStorage) SpoilFood();
+        if (rules.HasCampStores) SpoilCampStores();
+        if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
-        if (Frontier.HasEmbers(rules)) CoolEmbers();
+        if (rules.HasEmbers) CoolEmbers();
         bool winter = CurrentSeason == Season.Winter;
         for (int i = 0; i < patches.Length; i++)
             patches[i] = patches[i].Grow(tick, winter);
-        if (Frontier.HasAges(rules) && people.All(p => p.Dead))
+        if (rules.HasAges && people.All(p => p.Dead))
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
                 Record(last, "Age ended", $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
             return;
         }
         if (frontier != null) RevealPatches(frontier);
-        if (Frontier.HasSharedCare(rules)) ArrangeCare();
+        if (rules.HasSharedCare) ArrangeCare();
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
-        var partners = CanTeach ? PairForLessons() : null;
-        if (Frontier.HasRouteTeaching(rules)) ArrangeRouteLessons(partners!);
-        if (Frontier.HasCouncils(rules)) Convene(partners!);
-        if (rules == Frontier.Traditions) TeachCustoms(partners!);
-        if (Frontier.HasInheritance(rules)) ClaimHomes(partners!);
-        if (Frontier.HasPoleSharing(rules)) SharePoles(partners!);
+        var partners = rules.CanTeach ? PairForLessons() : null;
+        if (rules.HasRouteTeaching) ArrangeRouteLessons(partners!);
+        if (rules.HasCouncils) Convene(partners!);
+        if (rules.HasTraditions) TeachCustoms(partners!);
+        if (rules.HasInheritance) ClaimHomes(partners!);
+        if (rules.HasPoleSharing) SharePoles(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
         var plans = new (Person Person, int? Claim)[people.Length];
@@ -143,7 +112,7 @@ public sealed partial class World
             var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
             plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
         }
-        if (CanWatch) WatchDepartures(plans);
+        if (rules.CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
         foreach (var plan in plans)
         {
@@ -153,11 +122,11 @@ public sealed partial class World
 
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
-        if (Frontier.HasCouncils(rules)) CloseOffices();
+        if (rules.HasCouncils) CloseOffices();
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
-        if (HasCamps) VisitCamps();
-        if (Frontier.HasFamilies(rules)) WelcomeChildren();
+        if (rules.HasCamps) VisitCamps();
+        if (rules.HasFamilies) WelcomeChildren();
         history?.Remember(this);
     }
 
@@ -220,19 +189,19 @@ public sealed partial class World
 
         if (person.Thirst >= Thirsty && person.Hunger < 100)
         {
-            if (Frontier.HasFoodAndWater(rules) && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
+            if (rules.HasFoodAndWater && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
                 return ChooseFoodOrWater(person, fruit, thirstCost);
             return (SeekWater(person, thirstCost), null);
         }
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
         {
             // A starving forager can eat within reach, but cannot start another trip.
-            if (Frontier.HasReserves(rules) && CanRequest(person))
+            if (rules.HasReserves && CanRequest(person))
             {
                 requests.Add(person.Id);
                 return (person, null);
             }
-            if (Frontier.HasCampStores(rules) && EatAtCamp(person) is { } fed) return (fed, null);
+            if (rules.HasCampStores && EatAtCamp(person) is { } fed) return (fed, null);
             if (person.Provision is { StoredAt: not null } meal && (person.At == Residence(person) || person.Hunger < 100))
                 return (RetrieveFood(person, meal), null);
             if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))
@@ -243,14 +212,14 @@ public sealed partial class World
         if (person.Provision is { StoredAt: null } load) return (BringFood(person, load), null);
         if (person.Ember != null) return (BringEmber(person, person.Ember), null);
         if (fires.Count > 0 && TendFire(person) is { } tending) return (tending, null);
-        if (Frontier.HasJourneys(rules) && Depart(person) is { } traveler) return (traveler, null);
-        if (Frontier.HasFoodStorage(rules) && CanPack(person) ||
-            Frontier.HasCampStores(rules) && CanStockCamp(person, packers))
+        if (rules.HasJourneys && Depart(person) is { } traveler) return (traveler, null);
+        if (rules.HasFoodStorage && CanPack(person) ||
+            rules.HasCampStores && CanStockCamp(person, packers))
         {
             packers.Add((person.Id, person.Base?.PatchId ?? person.Goal.PatchId!.Value));
             return (person, null);
         }
-        if (Frontier.HasTimberRules(rules) && TimberDecision(person, packers) is { } timber) return timber;
+        if (rules.HasTimberRules && TimberDecision(person, packers) is { } timber) return timber;
         return (SeekCover(person), null);
     }
 
@@ -282,7 +251,7 @@ public sealed partial class World
     private Person SeekCover(Person person)
     {
         if (person.Base is { } camp) return ReturnToCamp(person, camp);
-        if (HasCamps && person.Goal.Action == "Ate" &&
+        if (rules.HasCamps && person.Goal.Action == "Ate" &&
             person.Fatigue >= Tired && person.At != Residence(person) && !Frontier.InVale(person.At))
             return MakeCamp(person);
 
@@ -382,7 +351,7 @@ public sealed partial class World
                 var child = ChildOf(person.Id, tick + 1);
                 bool canShare = CanSpareThird(person);
                 bool feedChild = canShare && child is { Hunger: >= ShareSize };
-                if (Frontier.HasFoodSharing(rules) && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
+                if (rules.HasFoodSharing && i == taken - 1 && taken < claims.Length && canShare && !feedChild)
                     recipient = FindRecipient(person, claims, first, taken, patch.Id);
                 int hunger = AfterMeal(person, feedChild || recipient != null);
                 string competition = claims.Length > 1 ? $" Claim {i + 1} of {claims.Length}." : "";
@@ -393,7 +362,7 @@ public sealed partial class World
                     continue;
                 }
                 string meal = feedChild ? SavedShare : person.Expedition != null ? TrailMeal :
-                    Frontier.HasTimberRules(rules) && person.Base == null && !Frontier.InVale(person.At) &&
+                    rules.HasTimberRules && person.Base == null && !Frontier.InVale(person.At) &&
                     person.Goal.Action is SeekWood or Discover ? TrailMeal : "Ate";
                 string reserved = feedChild ? $" Set aside a third for {child!.Name}." : "";
                 people[person.Id] = SetGoal(person with { Hunger = hunger }, meal,
@@ -422,7 +391,7 @@ public sealed partial class World
         // A second meal at the same tree is a new outcome. Camping needs
         // the actual hour of that meal, even when the goal didn't change.
         if (person.Goal.Action == action && person.Goal.PatchId == patchId &&
-            !(HasCamps && action == "Ate") && action is not (Teach or TakeIn or Voted or ToldRoute or StockedCamp or CampMeal or CampShare) &&
+            !(rules.HasCamps && action == "Ate") && action is not (Teach or TakeIn or Voted or ToldRoute or StockedCamp or CampMeal or CampShare) &&
             !(action is Sleep or TimberStop or "In care" && person.Goal.Reason != reason))
             return person;
         Record(person, action, reason, patchId, campSite);

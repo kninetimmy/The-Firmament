@@ -14,10 +14,10 @@ Parallel.For(0, results.Length, new ParallelOptions { MaxDegreeOfParallelism = 4
     int seed = 1421 + i;
     var world = mode switch
     {
-        "ages" => new World(seed, ages: true),
-        "councils" => new World(seed, councils: true),
-        "camp-families" => new World(seed, campFamilies: true),
-        "inheritance" => new World(seed, inheritance: true),
+        "ages" => new World(seed, rules: RuleSet.Ages),
+        "councils" => new World(seed, rules: RuleSet.Councils),
+        "camp-families" => new World(seed, rules: RuleSet.CampFamilies),
+        "inheritance" => new World(seed, rules: RuleSet.Inheritance),
         _ => throw new ArgumentException($"Unknown cohort: {mode}")
     };
     for (int hour = 0; hour < years * year; hour++) world.Advance();

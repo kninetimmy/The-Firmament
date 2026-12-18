@@ -17,7 +17,7 @@ public sealed partial class World
         {
             var other = claims[(first + i) % claims.Length];
             if (!Adult(other, tick) || other.Hunger < Hungry || winner.At.Distance(other.At, Wraps) > 1) continue;
-            if (!Frontier.HasTrust(rules)) return other;
+            if (!rules.HasTrust) return other;
             if (Recall(winner, other.Id) is not { } memory)
             {
                 candidate ??= other;
@@ -64,7 +64,7 @@ public sealed partial class World
         foreach (var e in exchanges.Values)
         {
             var person = people[e.PersonId];
-            if (!Frontier.HasFoodSharing(rules) || !Adult(person, e.Tick) || e.PatchId is not int patch ||
+            if (!rules.HasFoodSharing || !Adult(person, e.Tick) || e.PatchId is not int patch ||
                 e.MealPartnerId is not int id || id == person.Id ||
                 !exchanges.TryGetValue((e.Tick, id), out var other) ||
                 other.MealPartnerId != person.Id || other.PatchId != patch)

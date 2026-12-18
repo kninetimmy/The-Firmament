@@ -15,7 +15,7 @@ public class ExpeditionTests
     [Fact]
     public void RaeResumesFromHerMarkMovesOnlyAfterEatingAndBuildsFromHerNewBase()
     {
-        var world = new World(1430, expeditions: true);
+        var world = new World(1430, rules: RuleSet.Expeditions);
         var before = Advance(world, 1117);
         int id = before.People.Single(p => p.Name == "Rae").Id;
         var old = before.People[id].Base!;
@@ -66,7 +66,7 @@ public class ExpeditionTests
     [Fact]
     public void EnaRunsOutOfFoodWithoutClaimingTheTemporaryBed()
     {
-        var world = new World(1425, expeditions: true);
+        var world = new World(1425, rules: RuleSet.Expeditions);
         var stop = Advance(world, 506);
         var ena = stop.People.Single(p => p.Name == "Ena");
         Assert.Equal("Timber stop", ena.Goal.Action);
@@ -84,7 +84,7 @@ public class ExpeditionTests
     [Fact]
     public void ACheckpointCannotMoveTheTrailMarkOrEraseThePackedMeal()
     {
-        var stop = Advance(new World(1430, expeditions: true), 370);
+        var stop = Advance(new World(1430, rules: RuleSet.Expeditions), 370);
         var quin = stop.People.Single(p => p.Name == "Quin");
         var trip = Assert.IsType<TimberExpedition>(quin.Expedition);
         Assert.NotEqual(quin.At, trip.ResumeAt);

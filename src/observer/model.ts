@@ -118,6 +118,9 @@ export type Incident = {
 };
 export type World = {
   rules: string;
+  wraps: boolean;
+  hasCouncils: boolean;
+  hasEmbers: boolean;
   hoursPerYear?: number;
   reserveCapacity?: number;
   woodpileCapacity?: number;
@@ -158,37 +161,7 @@ export function hearths(world: World) {
 }
 
 export function isPlanet(world: World) {
-  return [
-    "frontier-6",
-    "frontier-7",
-    "frontier-8",
-    "frontier-9",
-    "frontier-10",
-    "frontier-11",
-    "frontier-12",
-    "frontier-13",
-    "frontier-14",
-    "frontier-15",
-    "frontier-16",
-    "frontier-17",
-    "frontier-18",
-    "frontier-19",
-    "frontier-20",
-    "frontier-21",
-    "frontier-22",
-    "frontier-23",
-    "frontier-24",
-    "frontier-25",
-    "frontier-26",
-    "frontier-27",
-    "frontier-28",
-    "frontier-29",
-    "frontier-30",
-    "frontier-31",
-    "frontier-32",
-    "frontier-33",
-    "frontier-34",
-  ].includes(world.rules);
+  return world.wraps;
 }
 
 export function alive(person: Person) {

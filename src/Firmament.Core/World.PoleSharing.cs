@@ -13,7 +13,7 @@ public sealed partial class World
         foreach (var seeker in people)
         {
             if (seeker.Expedition is not { } trip || seeker.Base?.Site != trip.From ||
-                trip.Food != null && (!Frontier.HasTrade(rules) || trip.Offered || seeker.Hunger + 1 >= Hungry - 4) ||
+                trip.Food != null && (!rules.HasTrade || trip.Offered || seeker.Hunger + 1 >= Hungry - 4) ||
                 seeker.Goal.Action == TrailMeal || seeker.Goal.Action == TimberStop && seeker.Fatigue > 0 ||
                 seeker.Sites?.Any(s => s.Site == trip.From && s.Tick >= trip.Since && !s.Ruins && !s.Roofed) != true)
                 continue;

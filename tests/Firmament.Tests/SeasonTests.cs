@@ -9,8 +9,8 @@ public class SeasonTests
     [Fact]
     public void OnlyTheRenewingFrontierFeedsTheGroupThroughWinter()
     {
-        var renewing = new World(1407, seasons: true);
-        var finite = new World(1407, regrowth: false, seasons: true);
+        var renewing = new World(1407, rules: RuleSet.Seasonal);
+        var finite = new World(1407, regrowth: false, rules: RuleSet.Seasonal);
         for (int hour = 1; hour <= 672; hour++)
         {
             renewing.Advance();
@@ -50,7 +50,7 @@ public class SeasonTests
     [Fact]
     public void DaraAndKiraReplanOnlyWhenTheySeeTheEmptyOrchard()
     {
-        var world = new World(1407, seasons: true);
+        var world = new World(1407, rules: RuleSet.Seasonal);
         for (int hour = 1; hour <= 623; hour++) world.Advance();
         var before = world.Observe();
         var orchard = before.Patches.Single(p => p.Name == "Low orchard");
@@ -91,8 +91,8 @@ public class SeasonTests
     [Fact]
     public void SummerThirstInterruptsPiasTripToTheOrchard()
     {
-        var year = new World(1407, seasons: true);
-        var mild = new World(1407, explore: true);
+        var year = new World(1407, rules: RuleSet.Seasonal);
+        var mild = new World(1407, rules: RuleSet.Camps);
         Person Pia(World world) => world.Observe().People.Single(p => p.Name == "Pia");
         for (int hour = 1; hour <= 171; hour++)
         {
@@ -115,10 +115,10 @@ public class SeasonTests
     [Fact]
     public void FinnLearnsThatWinterDelayedTheCurrantsOnlyWhenHeGetsThere()
     {
-        var winter = new World(1407, seasons: true);
+        var winter = new World(1407, rules: RuleSet.Seasonal);
         for (int i = 0; i < 503; i++) winter.Advance();
         // Compare identical autumn stocks, needs and memories, including the same summer.
-        var mild = World.Restore(winter.Observe() with { Rules = Frontier.Rules });
+        var mild = World.Restore(winter.Observe() with { Rules = RuleSet.Camps.Label() });
         for (int hour = 504; hour <= 522; hour++)
         {
             winter.Advance();
@@ -144,7 +144,7 @@ public class SeasonTests
     [Fact]
     public void AYearWrapsOnTheSameHourAfterRestoreAndNeverRevivesFiniteFruit()
     {
-        var world = new World(1407, regrowth: false, seasons: true);
+        var world = new World(1407, regrowth: false, rules: RuleSet.Seasonal);
         Assert.Equal("Spring", world.Observe().Season);
         foreach (string next in new[] { "Summer", "Autumn", "Winter", "Spring" })
         {

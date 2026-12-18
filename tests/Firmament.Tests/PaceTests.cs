@@ -13,8 +13,8 @@ public class PaceTests
     [InlineData(1, 60)]
     public void ChangingPaceAcrossPauseAndSummerMatchesHeadlessReplay(int spring, int summer)
     {
-        var replay = new World(1407, seasons: true);
-        var clock = new ValleyClock(new World(1407, seasons: true), null, ClockMode.Running);
+        var replay = new World(1407, rules: RuleSet.Seasonal);
+        var clock = new ValleyClock(new World(1407, rules: RuleSet.Seasonal), null, ClockMode.Running);
         Assert.Equal(TimeSpan.FromSeconds(2.5), clock.TimerPeriod);
 
         Assert.True(clock.TrySetPace(spring));

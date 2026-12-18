@@ -20,13 +20,7 @@ try
     }
     else
     {
-        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.FirstWeek,
-            options.Explore, options.Seasons, options.Shelters, options.Planet, options.Migration,
-            options.Riverbanks, options.SharedCamps, options.Teaching, options.Lifetimes, options.Timber, options.Families,
-            options.SharedCare, options.FoodSharing, options.FoodStorage, options.FirstFire, options.RiverJourneys,
-            options.RouteTeaching, options.Embers, options.CampStores, options.Ages, options.Reserves, options.Councils,
-            options.CampFamilies, options.Inheritance, options.Expeditions, options.Settlements, options.TimberRegrowth,
-            options.PoleSharing, options.FoodAndWater, options.Trust, options.Trade, options.Traditions);
+        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
         store?.Initialize(world.Observe(), mode);
     }
 
@@ -68,11 +62,11 @@ static async Task Run(Launch options, ValleyClock clock)
     app.UseDefaultFiles();
     app.UseStaticFiles();
 
-    if (Frontier.IsFrontier(clock.Published.Rules))
+    if (clock.Published.Level.IsFrontier)
     {
         // Browsing the immutable landscape never runs discovery or updates the save.
-        var land = new Frontier(clock.Published.Seed, Frontier.IsPlanet(clock.Published.Rules));
-        bool timber = Frontier.HasTimberRules(clock.Published.Rules);
+        var land = new Frontier(clock.Published.Seed, clock.Published.Level.Wraps);
+        bool timber = clock.Published.Level.HasTimberRules;
         app.MapGet("/api/regions/{x:int}/{y:int}", (int x, int y, int step = 1, bool stems = false) =>
         {
             if (!Frontier.HasRegion(x, y, step, land.Wraps)) return Results.NotFound();
@@ -138,11 +132,11 @@ static async Task Run(Launch options, ValleyClock clock)
         var state = Published();
         return Results.Ok(state.Events.Where(e => e.Kind is "Adopted camp" or "Left camp" ||
             World.IsHouseholdEvent(e) || World.IsRiverEvent(e.Kind) || World.IsCampFoodEvent(e.Kind) ||
-            Frontier.HasExpeditions(state.Rules) && World.IsExpeditionEvent(e.Kind) ||
-            Frontier.HasSettlements(state.Rules) && World.IsSettlementEvent(e)));
+            state.Level.HasExpeditions && World.IsExpeditionEvent(e.Kind) ||
+            state.Level.HasSettlements && World.IsSettlementEvent(e)));
     });
 
-    if (Frontier.HasCouncils(clock.Published.Rules))
+    if (clock.Published.Level.HasCouncils)
         app.MapGet("/api/councils", () =>
             Results.Ok(Published().Events.Where(e => World.IsCouncilEvent(e.Kind))));
 
@@ -185,7 +179,7 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     }
 
-    if (Frontier.HasAges(clock.Published.Rules))
+    if (clock.Published.Level.HasAges)
         app.MapPost("/api/ages/{age:int}/begin", (int age, HttpRequest request) =>
         {
             if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();

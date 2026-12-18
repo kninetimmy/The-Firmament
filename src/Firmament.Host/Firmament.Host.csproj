@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <InternalsVisibleTo Include="Firmament.Tests" />
     <ProjectReference Include="../Firmament.Core/Firmament.Core.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <None Update="Enable-Boot.ps1" CopyToPublishDirectory="PreserveNewest" />

@@ -29,13 +29,13 @@ public sealed partial class World
             !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
             packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
         var camp = camps.Single(c => c.Site == home.Site);
-        return camp.Shelter!.Covered && (Frontier.HasReserves(rules)
+        return camp.Shelter!.Covered && (rules.HasReserves
             ? (camp.Reserve?.Length ?? 0) < ReserveCapacity : camp.Store == null);
     }
 
     private string Stocking(Camp camp, Provision food) =>
         $"Spent an hour picking a spare portion at {patches[food.PatchId].Name} for the shared roof " +
-        $"at ({camp.Site.X}, {camp.Site.Y}). " + (Frontier.HasReserves(rules)
+        $"at ({camp.Site.X}, {camp.Site.Y}). " + (rules.HasReserves
             ? (camp.Mandate?.Open == true ? "The keeper can share the last portion. "
                 : "If it's the last portion and I'm here, I have first claim. ") + $"Spoils at hour {food.SpoilsAt}."
             : $"Any resident here can eat it before hour {food.SpoilsAt}.");
@@ -53,7 +53,7 @@ public sealed partial class World
     private void Deposit(int index, CampPortion portion)
     {
         var camp = camps[index];
-        camps[index] = Frontier.HasReserves(rules)
+        camps[index] = rules.HasReserves
             ? camp.Use(tick) with { Reserve = [.. (camp.Reserve ?? []).Append(portion).OrderBy(s => s.Food.SpoilsAt)] }
             : camp.Use(tick) with { Store = portion };
     }
@@ -113,7 +113,7 @@ public sealed partial class World
     private void RestoreCampStore(Incident e, CampBase? home, int savedHour)
     {
         InvalidDataException Error() => new($"Invalid camp food record at hour {e.Tick}.");
-        if (!Frontier.HasCampStores(rules) || e.CampSite is not { } site || e.PatchId is not int patch ||
+        if (!rules.HasCampStores || e.CampSite is not { } site || e.PatchId is not int patch ||
             e != new Incident(e.Tick, e.PersonId, e.Kind, e.Detail, patch) { CampSite = site }) throw Error();
         int index = camps.FindIndex(c => c.Site == site);
         if (index < 0) throw Error();

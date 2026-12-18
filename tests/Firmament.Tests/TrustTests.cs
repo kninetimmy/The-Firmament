@@ -9,8 +9,8 @@ public class TrustTests
     [Fact]
     public void DaraRemembersTheKeeperWhoRefusedHerAndEatsFromTheTreeInstead()
     {
-        var world = new World(1406, trust: true);
-        var control = new World(1406, foodAndWater: true);
+        var world = new World(1406, rules: RuleSet.Trust);
+        var control = new World(1406, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 320; i++) world.Advance();
         var denied = world.Observe();
         var dara = denied.People.Single(p => p.Name == "Dara");
@@ -44,7 +44,7 @@ public class TrustTests
     [Fact]
     public void RaeReciprocatesAnActualMealAndQuinRemembersTheHandoff()
     {
-        var world = new World(1405, trust: true);
+        var world = new World(1405, rules: RuleSet.Trust);
         for (int i = 0; i < 367; i++) world.Advance();
         var state = world.Observe();
         var rae = state.People.Single(p => p.Name == "Rae");

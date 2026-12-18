@@ -8,7 +8,7 @@ public class FoodStorageTests
 {
     private static World Run(int hour)
     {
-        var world = new World(1430, foodStorage: true);
+        var world = new World(1430, rules: RuleSet.FoodStorage);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

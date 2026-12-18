@@ -15,7 +15,7 @@ public class TimberRegrowthTests
     [Fact]
     public void YaraTakesOneNewStemFromTavisSiteAfterReopening()
     {
-        var world = new World(1425, timberRegrowth: true);
+        var world = new World(1425, rules: RuleSet.TimberRegrowth);
         var before = Advance(world, 3833);
         var site = new Cell(25, 19);
         var first = Assert.Single(before.Fellings!, f => f.Site == site);
@@ -39,13 +39,13 @@ public class TimberRegrowthTests
     [Fact]
     public void SettlementWorldsKeepTheirStumpsAndTheFiniteControlDisablesBothKindsOfGrowth()
     {
-        var original = Advance(new World(1425, settlements: true), 3834);
+        var original = Advance(new World(1425, rules: RuleSet.Settlements), 3834);
         Assert.Null(original.TimberRegrowHours);
         Assert.Single(original.Fellings!, c => c.Site == new Cell(25, 19));
         Assert.DoesNotContain(original.Fellings!, c => c.Tick == original.Tick);
 
-        var finite = new World(1425, timberRegrowth: true, regrowth: false).Observe();
-        Assert.Equal(Frontier.TimberRegrowth, finite.Rules);
+        var finite = new World(1425, rules: RuleSet.TimberRegrowth, regrowth: false).Observe();
+        Assert.Equal(RuleSet.TimberRegrowth.Label(), finite.Rules);
         Assert.Null(finite.TimberRegrowHours);
         Assert.All(finite.Patches, patch => Assert.Equal(0, patch.RegrowHours));
     }

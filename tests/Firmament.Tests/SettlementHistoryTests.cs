@@ -9,7 +9,7 @@ public class SettlementHistoryTests
     [Fact]
     public void ATradeAppearsOnceOnEachSideAndOnlyAfterItHappens()
     {
-        var world = new World(1427, traditions: true);
+        var world = new World(1427, rules: RuleSet.Traditions);
         for (int i = 0; i < 228; i++) world.Advance();
         var state = world.Observe();
         var buyer = new Cell(10, -9);

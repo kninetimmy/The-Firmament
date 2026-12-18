@@ -8,7 +8,7 @@ public class LifetimeTests
 {
     private static World Run(int seed, int hours, bool regrowth = true)
     {
-        var world = new World(seed, regrowth, lifetimes: true);
+        var world = new World(seed, regrowth, rules: RuleSet.Lifetimes);
         for (int i = 0; i < hours; i++) world.Advance();
         return world;
     }

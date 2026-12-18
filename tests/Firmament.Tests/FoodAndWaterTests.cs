@@ -15,10 +15,14 @@ public class FoodAndWaterTests
     private static Incident Decision(Snapshot state, Person person, int hour) =>
         Assert.Single(state.Events, e => e.PersonId == person.Id && e.Tick == hour && e.MealChoice != null);
 
-    [Fact]
-    public void AriCanEatBeforeTheWalkButWouldLeaveAtHigherThirst()
+    [Theory]
+    [InlineData(RuleSet.FoodAndWater)]
+    [InlineData(RuleSet.Trust)]
+    [InlineData(RuleSet.Trade)]
+    [InlineData(RuleSet.Traditions)]
+    public void AriCanEatBeforeTheWalkButWouldLeaveAtHigherThirst(RuleSet rules)
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: rules);
         var before = Advance(world, 17);
         var ari = before.People.Single(p => p.Name == "Ari");
         var meal = Advance(world, 1);
@@ -50,7 +54,7 @@ public class FoodAndWaterTests
         var altered = meal.Events.Select(e => e == plan ? e with { MealChoice = thirsty } : e).ToArray();
         Assert.Throws<InvalidDataException>(() => World.Restore(meal with { Events = altered }));
 
-        var control = Advance(new World(1427, poleSharing: true), 18);
+        var control = Advance(new World(1427, rules: RuleSet.PoleSharing), 18);
         Assert.Equal("Seeking water", control.People[ari.Id].Goal.Action);
         Assert.DoesNotContain(control.Events, e => e.MealChoice != null);
     }
@@ -58,7 +62,7 @@ public class FoodAndWaterTests
     [Fact]
     public void CoraPassesVisibleFruitWhenAnExtraHourWouldUseTheLastOfHerMargin()
     {
-        var world = new World(1422, foodAndWater: true);
+        var world = new World(1422, rules: RuleSet.FoodAndWater);
         var before = Advance(world, 187);
         var cora = before.People.Single(p => p.Name == "Cora");
         var next = Advance(world, 1);
@@ -75,7 +79,7 @@ public class FoodAndWaterTests
     [Fact]
     public void CaiAccountsForCoolerGroundAlongTheWayToWater()
     {
-        var world = new World(1429, foodAndWater: true);
+        var world = new World(1429, rules: RuleSet.FoodAndWater);
         var meal = Advance(world, 241);
         var cai = meal.People.Single(p => p.Name == "Cai");
         var choice = Decision(meal, cai, 241).MealChoice!;
@@ -91,7 +95,7 @@ public class FoodAndWaterTests
     [Fact]
     public void ChoosingFoodDoesNotGuaranteeWrenTheLastPear()
     {
-        var world = new World(1425, foodAndWater: true);
+        var world = new World(1425, rules: RuleSet.FoodAndWater);
         var contest = Advance(world, 153);
         var wren = contest.People.Single(p => p.Name == "Wren");
         var plan = Decision(contest, wren, 153);

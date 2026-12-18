@@ -9,7 +9,7 @@ public class FoodMemoryTests
     [Fact]
     public void ZevCanSeeTheGroveSoAnOlderCountCannotChangeHisWalk()
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 409; i++) world.Advance();
         var state = world.Observe();
         var zev = state.People.Single(p => p.Name == "Zev");
@@ -27,7 +27,7 @@ public class FoodMemoryTests
     [Fact]
     public void BelasUpdatedCountMakesTheShorterWalkWorthTaking()
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 67; i++) world.Advance();
         var published = world.Observe();
         var before = JsonSerializer.Serialize(published);
@@ -59,7 +59,7 @@ public class FoodMemoryTests
     [Fact]
     public void AChangedCountCanLeaveCorasDestinationAlone()
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 89; i++) world.Advance();
         var state = world.Observe();
         var cora = state.People.Single(p => p.Name == "Cora");

@@ -59,7 +59,7 @@ public sealed partial class World
     private Incident RestorePractice(Incident e, int last)
     {
         var student = people[e.PersonId];
-        if (!CanTeach || last != 0 || e.PatchId != null || e.CampSite != null ||
+        if (!rules.CanTeach || last != 0 || e.PatchId != null || e.CampSite != null ||
             student.Lesson is not { Practiced: true, TeacherId: int id } lesson || lesson.Tick != e.Tick ||
             id < 0 || id >= people.Length || people[id].Lesson is not { } prior || prior.Tick >= e.Tick)
             throw new InvalidDataException($"Invalid shelter practice at hour {e.Tick}.");

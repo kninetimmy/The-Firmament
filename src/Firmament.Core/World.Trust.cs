@@ -7,7 +7,7 @@ public sealed partial class World
 {
     private Person RememberEncounter(Person p, Person other, string action, bool refused = false)
     {
-        if (!Frontier.HasTrust(rules) || p.Id == other.Id) return p;
+        if (!rules.HasTrust || p.Id == other.Id) return p;
         var prior = p.Encounters ?? [];
         return p with
         {

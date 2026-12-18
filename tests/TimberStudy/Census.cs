@@ -12,8 +12,8 @@ public sealed partial class World
     {
         var pair = args switch
         {
-            [] => new[] { Frontier.Settlements, Frontier.TimberRegrowth },
-            ["--decisions"] => new[] { Frontier.TimberRegrowth, Frontier.FoodAndWater },
+            [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
+            ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
             _ => throw new ArgumentException("Usage: TimberStudy [--decisions]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
@@ -21,7 +21,7 @@ public sealed partial class World
                     select (seed, rules);
         Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = 4 }, trial =>
         {
-            var world = new World(trial.seed, regrowth: true, trial.rules);
+            var world = new World(trial.seed, regrowth: true, trial.rules, history: null);
             Console.WriteLine(JsonSerializer.Serialize(world.Measure()));
         });
     }
@@ -84,12 +84,12 @@ public sealed partial class World
         if (!recorded.SequenceEqual(fellings) || children.Length != events.Count(e => e.Kind == "Born") ||
             people.Count(p => p.Dead) != events.Count(e => e.Kind == "Died") ||
             lastBirth != (children.LastOrDefault()?.BornAt ?? 0))
-            throw new InvalidDataException($"Census disagrees with {rules} seed {seed}.");
+            throw new InvalidDataException($"Census disagrees with {rules.Label()} seed {seed}.");
 
         return new
         {
             seed,
-            rules,
+            rules = rules.Label(),
             census,
             births = children.Length,
             adults = children.Count(p => End(p) - p.BornAt >= 20 * Year),

@@ -8,7 +8,7 @@ public class FireTests
 {
     private static World Run(int seed, int hour)
     {
-        var world = new World(seed, firstFire: true);
+        var world = new World(seed, rules: RuleSet.FirstFire);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

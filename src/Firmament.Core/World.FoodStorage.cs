@@ -4,7 +4,7 @@ namespace Firmament.Core;
 public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 {
     public long SpoilsAt => (long)PackedAt +
-        (StoredAt != null && Frontier.SeasonAt(Frontier.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
+        (StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
 }
 
 public sealed partial class World
@@ -123,7 +123,7 @@ public sealed partial class World
         int id = e.PersonId;
         var p = people[id];
         InvalidDataException Error() => new($"Invalid food storage for {p.Name} at hour {e.Tick}.");
-        if (!Frontier.HasFoodStorage(rules) || !Adult(p, e.Tick) || e.PatchId is not int patch ||
+        if (!rules.HasFoodStorage || !Adult(p, e.Tick) || e.PatchId is not int patch ||
             e.CampSite != null || e.Tree != null || e.MealPartnerId != null ||
             !p.Memory.Any(s => s.PatchId == patch)) throw Error();
 

@@ -8,7 +8,7 @@ public class RouteTeachingTests
 {
     private static World Run(int hour)
     {
-        var world = new World(1430, routeTeaching: true);
+        var world = new World(1430, rules: RuleSet.RouteTeaching);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

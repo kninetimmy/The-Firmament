@@ -18,7 +18,7 @@ public class WorldStoreTests : IDisposable
     [InlineData(true)]
     public void OlderRulesCannotRecordAMealChoice(bool campStores)
     {
-        var world = new World(1427, campStores: campStores);
+        var world = new World(1427, rules: campStores ? RuleSet.CampStores : RuleSet.Valley);
         using (var store = new WorldStore(FileName, create: true))
         {
             store.Initialize(world.Observe(), ClockMode.Paused);
@@ -45,7 +45,7 @@ public class WorldStoreTests : IDisposable
     [Fact]
     public void AHarvestOutsideTheValeSurvivesReopeningAndAgesWithoutAViewer()
     {
-        var control = new World(explore: true);
+        var control = new World(rules: RuleSet.Camps);
         using (var store = new WorldStore(FileName, create: true))
         {
             store.Initialize(control.Observe(), ClockMode.Running);
@@ -69,16 +69,16 @@ public class WorldStoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, true, 27)]
-    [InlineData(false, false, 44)]
-    [InlineData(true, true, 3)]
-    [InlineData(true, false, 46)]
-    [InlineData(false, true, 625, 1407, true)]
-    public void ReopenReachesTheSameFutureIncludingEveryIncident(bool firstWeek, bool regrowth, int interruption,
-        int seed = 1408, bool seasons = false)
+    [InlineData(RuleSet.Valley, true, 27)]
+    [InlineData(RuleSet.Valley, false, 44)]
+    [InlineData(RuleSet.FirstWeek, true, 3)]
+    [InlineData(RuleSet.FirstWeek, false, 46)]
+    [InlineData(RuleSet.Seasonal, true, 625, 1407)]
+    public void ReopenReachesTheSameFutureIncludingEveryIncident(RuleSet rules, bool regrowth, int interruption,
+        int seed = 1408)
     {
-        var control = new World(seed, regrowth, firstWeek, seasons: seasons);
-        var original = new World(seed, regrowth, firstWeek, seasons: seasons);
+        var control = new World(seed, regrowth, rules);
+        var original = new World(seed, regrowth, rules);
         using (var store = new WorldStore(FileName, create: true))
         {
             store.Initialize(original.Observe(), ClockMode.Running);
@@ -213,7 +213,7 @@ public class WorldStoreTests : IDisposable
     [Fact]
     public void FoundingRollsBackAsOneUnitAndRetainsARecoverableCheckpoint()
     {
-        var world = new World(1427, regrowth: false, ages: true);
+        var world = new World(1427, regrowth: false, rules: RuleSet.Ages);
         using (var store = new WorldStore(FileName, create: true))
         {
             store.Initialize(world.Observe(), ClockMode.Running);

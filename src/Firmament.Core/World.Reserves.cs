@@ -10,7 +10,7 @@ public sealed partial class World
     {
         if (p.Goal.Action == Refused || p.Base?.Site != p.At) return false;
         var camp = camps.Single(c => c.Site == p.At);
-        return camp.Reserve != null && (!Frontier.HasTrust(rules) || AskKeeper(p, camp));
+        return camp.Reserve != null && (!rules.HasTrust || AskKeeper(p, camp));
     }
 
     private void ResolveRequests(List<int> requests)

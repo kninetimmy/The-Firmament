@@ -10,7 +10,7 @@ public class HistoryTests
     [Fact]
     public void PublishedHistoryStaysReadOnlyAsTheClockAdvances()
     {
-        var clock = new ValleyClock(new World(1427, foodAndWater: true), null, ClockMode.Running);
+        var clock = new ValleyClock(new World(1427, rules: RuleSet.FoodAndWater), null, ClockMode.Running);
         for (int i = 0; i < 336; i++) clock.Advance();
         var published = clock.Published;
         var expected = published.Events.ToArray();
@@ -31,7 +31,7 @@ public class HistoryTests
     [Fact]
     public void ObservingDoesNotAllocateAnotherJournal()
     {
-        var world = new World(1425, timberRegrowth: true);
+        var world = new World(1425, rules: RuleSet.TimberRegrowth);
         for (int i = 0; i < 16504; i++) world.Advance();
         var state = world.Observe();
         Assert.Equal(157521, state.Events.Count);
@@ -45,7 +45,7 @@ public class HistoryTests
     [Fact]
     public void ReopeningBuildsShortcutsWithoutTrustingOrChangingTheJournal()
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
         const int hour = 675;
         for (int i = 0; i < hour; i++) world.Advance();
         var expected = JsonSerializer.Serialize(world.Observe());
@@ -79,7 +79,7 @@ public class HistoryTests
     [Fact]
     public void ArisPreviousWalkPrecedesTheNearestCheckpoint()
     {
-        var world = new World(1427, foodAndWater: true);
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
         for (int i = 0; i < 338; i++) world.Advance();
         var live = world.Observe();
         var cold = JsonSerializer.Deserialize<Snapshot>(JsonSerializer.Serialize(live))!;
@@ -93,7 +93,7 @@ public class HistoryTests
     [Fact]
     public void ReplayingIntoANewAgeKeepsItsFoundingAndTheEmptyYearsDistinct()
     {
-        var world = new World(1427, regrowth: false, ages: true);
+        var world = new World(1427, regrowth: false, rules: RuleSet.Ages);
         for (int i = 0; i < 368; i++) world.Advance();
         Assert.Null(world.BeginNewAge(1));
         int founding = world.Observe().Tick;
@@ -107,14 +107,14 @@ public class HistoryTests
     }
 
     [Theory]
-    [InlineData(false, true, false, false, 0)]
-    [InlineData(true, true, false, false, 4)]
-    [InlineData(false, false, true, false, 72)]
-    [InlineData(false, true, false, true, 172)]
+    [InlineData(RuleSet.Valley, true, 0)]
+    [InlineData(RuleSet.FirstWeek, true, 4)]
+    [InlineData(RuleSet.Camps, false, 72)]
+    [InlineData(RuleSet.Seasonal, true, 172)]
     public void RevisitShowsOnlyTheSelectedHourAndLeavesTheLiveFutureAlone(
-        bool firstWeek, bool regrowth, bool explore, bool seasons, int hour)
+        RuleSet rules, bool regrowth, int hour)
     {
-        var world = new World(1407, regrowth, firstWeek, explore, seasons);
+        var world = new World(1407, regrowth, rules);
         for (int i = 0; i < hour; i++) world.Advance();
         var expected = world.Observe();
         for (int i = 0; i < 60; i++) world.Advance();
@@ -132,7 +132,7 @@ public class HistoryTests
     [Fact]
     public void RevisitRefusesUncommittedHoursAndConflictingAccounts()
     {
-        var world = new World(firstWeek: true);
+        var world = new World(rules: RuleSet.FirstWeek);
         for (int i = 0; i < 9; i++) world.Advance();
         var state = world.Observe();
         var token = TestContext.Current.CancellationToken;

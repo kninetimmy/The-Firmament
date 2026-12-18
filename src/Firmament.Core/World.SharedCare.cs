@@ -40,7 +40,7 @@ public sealed partial class World
     private void RestoreCare(Incident? pickup, Incident entry, Goal[] goals)
     {
         var child = people[entry.PersonId];
-        if (!Frontier.HasSharedCare(rules) || pickup == null || pickup.Tick != entry.Tick ||
+        if (!rules.HasSharedCare || pickup == null || pickup.Tick != entry.Tick ||
             entry.Kind != NewCare || !Dependent(child, entry.Tick) || entry.Tick == child.BornAt)
             throw new InvalidDataException($"Unpaired care record at hour {entry.Tick}.");
 

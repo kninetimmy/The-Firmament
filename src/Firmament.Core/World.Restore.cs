@@ -12,15 +12,15 @@ public sealed partial class World
     {
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
         cancellation.ThrowIfCancellationRequested();
-        var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0, published.Rules);
-        if (restoring) replay.history = new ReplayIndex();
-        else published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour);
+        var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0,
+            published.Level, restoring ? new ReplayIndex() : null);
+        if (!restoring) published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour);
         void Reach(int target)
         {
             while (replay.tick < target)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (Frontier.HasAges(replay.rules) && replay.people.All(p => p.Dead))
+                if (replay.rules.HasAges && replay.people.All(p => p.Dead))
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
                 if (inspection is { } check && replay.tick == check.Hour) check.Read(replay.people);
@@ -47,13 +47,12 @@ public sealed partial class World
 
     public static World Restore(Snapshot saved)
     {
-        if (saved.Rules is not ("valley-2" or "valley-3") && !Frontier.IsFrontier(saved.Rules))
-            throw new InvalidDataException($"Unsupported valley rules: {saved.Rules}.");
+        var level = saved.Level;
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||
             saved.Patches[0] is null)
             throw new InvalidDataException("Invalid valley seed, hour or patch list.");
 
-        if (Frontier.HasAges(saved.Rules) != (saved.NewAges != null))
+        if (level.HasAges != (saved.NewAges != null))
             throw new InvalidDataException("New age journal does not match the rules.");
         if (saved.NewAges != null)
         {
@@ -69,7 +68,7 @@ public sealed partial class World
 
         // Reconstruct the immutable geography and identities from the recorded rules.
         bool regrowth = saved.Patches[0].RegrowHours != 0;
-        var world = new World(saved.Seed, regrowth, saved.Rules);
+        var world = new World(saved.Seed, regrowth, level, history: null);
         if (world.frontier != null)
         {
             var sites = new HashSet<Cell>();
@@ -77,13 +76,13 @@ public sealed partial class World
             foreach (var patch in saved.Patches.Skip(world.patches.Length))
             {
                 if (patch == null || !sites.Add(patch.Site) ||
-                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth, world.HasRiverbanks) is not { } generated)
+                    world.frontier.WildFruit(patch.Site, expected.Count, regrowth, world.rules.HasRiverbanks) is not { } generated)
                     throw new InvalidDataException("Invalid wild fruit site.");
                 expected.Add(generated);
             }
             world.patches = [.. expected];
         }
-        if (Frontier.HasFamilies(world.rules)) world.RestoreBirths(saved);
+        if (world.rules.HasFamilies) world.RestoreBirths(saved);
         if (!saved.Terrain.SequenceEqual(world.terrain) || saved.Patches.Length != world.patches.Length ||
             saved.People.Length != world.people.Length)
             throw new InvalidDataException("The saved valley does not match its seed and rules.");
@@ -153,13 +152,13 @@ public sealed partial class World
             .Where(s => s != null).OrderBy(s => s.Tick));
         void StartHour(int next)
         {
-            if (!world.HasSharedCamps) return;
+            if (!world.rules.HasSharedCamps) return;
             while (sightings.TryPeek(out var sight) && sight.Tick < next)
             {
                 sightings.Dequeue();
                 var camp = world.camps.Find(c => c.Site == sight.Site);
                 var bed = camp?.Shelter;
-                if (bed != null && Frontier.HasTimberRules(world.rules)) bed = Weather(bed, sight.Tick);
+                if (bed != null && world.rules.HasTimberRules) bed = Weather(bed, sight.Tick);
                 if (camp == null || sight.Ruins != camp.IsRuin(sight.Tick) ||
                     sight.Roofed != (!sight.Ruins && bed?.Covered == true))
                     throw new InvalidDataException($"Invalid shared bed sighting at hour {sight.Tick}.");
@@ -167,7 +166,7 @@ public sealed partial class World
             world.campWork.Clear();
             world.AdvanceFire(Math.Min(next, saved.Tick));
             world.DecayShelters(Math.Min(next, saved.Tick));
-            if (Frontier.HasTimberRules(world.rules)) world.WeatherRoofs(Math.Min(next, saved.Tick));
+            if (world.rules.HasTimberRules) world.WeatherRoofs(Math.Min(next, saved.Tick));
         }
         foreach (var e in saved.Events)
         {
@@ -185,7 +184,7 @@ public sealed partial class World
                 world.RestoreCampStore(e, null, saved.Tick);
                 continue;
             }
-            if (Frontier.HasLifetimes(world.rules) || e.Kind == Died)
+            if (world.rules.HasLifetimes || e.Kind == Died)
                 world.CheckLifeEvent(e, goals[e.PersonId], bases);
             if (e.MealPartnerId != null || e.Kind is Offer or WaitForShare or Gave or Received)
             {
@@ -205,7 +204,7 @@ public sealed partial class World
                 teacher = null;
             }
             if (e.Kind == ToldRoute) teacher = e;
-            if (Frontier.HasFamilies(world.rules)) world.CheckFamilyEvent(e, goals, meals);
+            if (world.rules.HasFamilies) world.CheckFamilyEvent(e, goals, meals);
             else if (e.Kind is Born or Welcome or SavedShare or Feed or Fed)
                 throw new InvalidDataException($"Unexpected family record at hour {hour}.");
             if (e.Kind == Died)
@@ -237,7 +236,7 @@ public sealed partial class World
                 world.RestoreTimber(e, bases[e.PersonId], wedges, loads);
             else if (e.Kind == Teach)
             {
-                if (!world.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
+                if (!world.rules.CanTeach || !demonstrations.TryAdd((hour, e.PersonId), e))
                     throw new InvalidDataException($"Invalid demonstration at hour {hour}.");
             }
             else if (e.Kind == Practice)
@@ -263,9 +262,9 @@ public sealed partial class World
             }
             if (e.Kind is "Saw" or "Empty" || (world.frontier != null && e.Kind == "Entered") ||
                 (world.Wraps && e.Kind == "Saw water") ||
-                (world.CanWatch && e.Kind == "Watched") ||
-                (world.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
-                (world.HasSharedCamps && e.Kind == "Saw roof")) continue;
+                (world.rules.CanWatch && e.Kind == "Watched") ||
+                (world.rules.HasCamps && e.Kind is "Saw camp" or "Found ruins") ||
+                (world.rules.HasSharedCamps && e.Kind == "Saw roof")) continue;
             goals[e.PersonId] = new Goal(e.Kind, e.Detail, e.Tick, e.PatchId) { MealPartnerId = e.MealPartnerId };
         }
         StartHour(saved.Tick + 1);
@@ -273,7 +272,7 @@ public sealed partial class World
         world.CheckExchanges(exchanges, saved.Tick);
         if (pickup != null || !world.people.Select(p => p.Caregiver).SequenceEqual(saved.People.Select(p => p.Caregiver)))
             throw new InvalidDataException("Saved caregivers disagree with the care history.");
-        if (Frontier.HasFamilies(world.rules)) world.CheckDependents(saved.Tick);
+        if (world.rules.HasFamilies) world.CheckDependents(saved.Tick);
         world.CheckTimber(saved, wedges, loads);
         world.CheckJourneys(saved);
         if (teacher != null || world.people.Any(p => p.Directions == null ?
@@ -289,7 +288,7 @@ public sealed partial class World
                 (saved.Tick >= food.SpoilsAt || food.StoredAt != null && !world.shelters![p.Id].Covered ||
                     p.TimberFrom != null || p.Base != null))
                 throw new InvalidDataException($"Saved food disagrees with {p.Name}'s history.");
-        if (Frontier.HasLifetimes(world.rules))
+        if (world.rules.HasLifetimes)
             foreach (var p in world.people)
                 if (!p.Dead && world.CauseOfDeath(p, p.Goal, saved.Tick) != null)
                     throw new InvalidDataException($"Missing death record for {p.Name}.");
@@ -305,7 +304,7 @@ public sealed partial class World
         foreach (var p in world.people)
         {
             if (p.Lead is not { } lead) continue;
-            if (!world.CanWatch ||
+            if (!world.rules.CanWatch ||
                 lead.PersonId < 0 || lead.PersonId >= world.people.Length ||
                 lead.PersonId == p.Id || lead.Tick <= 0 || saved.Tick - lead.Tick is < 0 or >= RevisitHours ||
                 !Valley.Familiar(p.Home, lead.From) || Valley.Familiar(p.Home, lead.To) ||

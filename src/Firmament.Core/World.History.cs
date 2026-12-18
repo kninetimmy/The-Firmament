@@ -37,7 +37,7 @@ public sealed partial class World
                 int i = points.FindLastIndex(p => p.Tick <= through);
                 if (i < 0) return;
                 saved = points[i];
-                if (saved.Seed != replay.seed || saved.Rules != replay.rules ||
+                if (saved.Seed != replay.seed || saved.Level != replay.rules ||
                     saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
                     !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
                         .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))

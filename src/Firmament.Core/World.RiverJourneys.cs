@@ -159,7 +159,7 @@ public sealed partial class World
         var p = people[e.PersonId];
         var trip = p.Trip;
         InvalidDataException Error() => new($"Invalid river journey for {p.Name} at hour {e.Tick}.");
-        if (!Frontier.HasJourneys(rules) || !Adult(p, e.Tick) || e.Tree != null || e.MealPartnerId != null ||
+        if (!rules.HasJourneys || !Adult(p, e.Tick) || e.Tree != null || e.MealPartnerId != null ||
             (e.RiverStep != null) != (e.Kind == BankStep) || (e.CampSite != null) != (e.Kind == Waycamp))
             throw Error();
         if (e.Kind is Departed or Guided)

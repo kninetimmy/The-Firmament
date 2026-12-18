@@ -94,7 +94,7 @@ public sealed partial class World
     }
 
     private Incident FireRecord(Person p, string kind, string detail, int index) =>
-        new(tick, p.Id, kind, detail) { FireId = Frontier.HasEmbers(rules) ? index : null };
+        new(tick, p.Id, kind, detail) { FireId = rules.HasEmbers ? index : null };
 
     private Person FireGoal(Person p, string kind, string detail, int index)
     {
@@ -121,7 +121,7 @@ public sealed partial class World
         if (p.TimberFrom != null || p.Fatigue >= Tired || p.Goal.Action is "Resting" or Sleep) return null;
         int index = NearbyFire(p);
         if (index < 0) return null;
-        if (Frontier.HasEmbers(rules) && p.At != (p.Base?.Site ?? Residence(p)) && TakeEmber(p, index, tick) is { } ember)
+        if (rules.HasEmbers && p.At != (p.Base?.Site ?? Residence(p)) && TakeEmber(p, index, tick) is { } ember)
             return FireGoal(p with { Ember = ember }, TookEmber, Taking(ember), index);
         return AddFuel(p, index, tick) is { } detail ? FireGoal(p, Tended, detail, index) : null;
     }
@@ -131,7 +131,7 @@ public sealed partial class World
         var p = people[e.PersonId] with { Base = residence };
         InvalidDataException Error() => new($"Invalid fire record for {p.Name} at hour {e.Tick}.");
         int index = e.FireId ?? 0;
-        if (Frontier.HasEmbers(rules) != e.FireId.HasValue || index < 0 || index >= fires.Count ||
+        if (rules.HasEmbers != e.FireId.HasValue || index < 0 || index >= fires.Count ||
             e.PatchId != null || e.CampSite != null || e.Tree != null || e.MealPartnerId != null ||
             e.RiverStep != null) throw Error();
         var fire = fires[index];
@@ -148,7 +148,7 @@ public sealed partial class World
             throw Error();
         if (e.Kind == TookEmber)
         {
-            if (!Frontier.HasEmbers(rules) || TakeEmber(p, index, e.Tick) is not { } ember ||
+            if (!rules.HasEmbers || TakeEmber(p, index, e.Tick) is not { } ember ||
                 e.Detail != Taking(ember) || e.Tick == savedHour && p.At == ember.Destination) throw Error();
             people[p.Id] = people[p.Id] with { Ember = ember };
         }

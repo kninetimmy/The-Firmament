@@ -15,13 +15,13 @@ public class PoleSharingTests
     [Fact]
     public void JoriAsksDaraForTheSpareThenCarriesItHomeAcrossASave()
     {
-        var world = new World(1427, poleSharing: true);
+        var world = new World(1427, rules: RuleSet.PoleSharing);
         var before = Advance(world, 207);
         var jori = before.People.Single(p => p.Name == "Jori");
         var dara = before.People.Single(p => p.Name == "Dara");
         var gwen = before.People.Single(p => p.Name == "Gwen");
         var home = jori.Base!.Site;
-        Assert.Equal(Frontier.PoleSharing, before.Rules);
+        Assert.Equal(RuleSet.PoleSharing.Label(), before.Rules);
         Assert.Equal(5 * Frontier.HoursPerYear, before.TimberRegrowHours);
         Assert.Equal(home, jori.Expedition!.From);
         Assert.NotEqual(home, dara.At);
@@ -67,7 +67,7 @@ public class PoleSharingTests
         Assert.Equal(jori.Id, bed.Parts[^1].BuilderId);
         Assert.Equal(JsonSerializer.Serialize(Advance(world, 6)), JsonSerializer.Serialize(after));
 
-        var old = Advance(new World(1427, timberRegrowth: true), 214);
+        var old = Advance(new World(1427, rules: RuleSet.TimberRegrowth), 214);
         Assert.False(old.Camps!.Single(c => c.Site == home).Shelter!.Covered);
         Assert.DoesNotContain(old.Events, e => e.Kind is "Shared a pole" or "Received a pole");
     }
@@ -75,7 +75,7 @@ public class PoleSharingTests
     [Fact]
     public void WrenKeepsTheLastPoleForTheRoofWhileEsmeWalksPast()
     {
-        var world = new World(1422, poleSharing: true);
+        var world = new World(1422, rules: RuleSet.PoleSharing);
         var before = Advance(world, 783);
         var esme = before.People.Single(p => p.Name == "Esme");
         var wren = before.People.Single(p => p.Name == "Wren");

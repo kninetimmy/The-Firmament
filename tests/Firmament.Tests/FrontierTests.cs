@@ -46,7 +46,7 @@ public class FrontierTests
     [Fact]
     public void CaiFindsFoodOnlyOnArrivalAndIvoMustSeeItForHimself()
     {
-        var world = new World(explore: true);
+        var world = new World(rules: RuleSet.Camps);
         for (int hour = 1; hour <= 198; hour++) world.Advance();
         var before = world.Observe();
         var cai = before.People.Single(p => p.Name == "Cai");
@@ -77,7 +77,7 @@ public class FrontierTests
     [Fact]
     public void HeatMakesYaraTurnBackAndReachTheRiverAlongHerOwnTrail()
     {
-        var world = new World(1413, regrowth: false, explore: true);
+        var world = new World(1413, regrowth: false, rules: RuleSet.Camps);
         Person Yara() => world.Observe().People.Single(p => p.Name == "Yara");
         for (int i = 0; i < 55; i++) world.Advance();
         var edge = Yara();
@@ -101,7 +101,7 @@ public class FrontierTests
     [Fact]
     public void RestoreRejectsDisconnectedTrailsAndInventedOrchards()
     {
-        var world = new World(explore: true);
+        var world = new World(rules: RuleSet.Camps);
         for (int i = 0; i < 199; i++) world.Advance();
         var edited = world.Observe();
         edited.People.Single(p => p.Name == "Cai").Trail![0] = new Cell(-500, 400);

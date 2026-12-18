@@ -15,7 +15,7 @@ public class TradeTests
     [Fact]
     public void GwenPaysWithTrailFoodAndCarriesThePoleBackToTheRoof()
     {
-        var world = new World(1427, trade: true);
+        var world = new World(1427, rules: RuleSet.Trade);
         var before = Advance(world, 208);
         var gwen = before.People.Single(p => p.Name == "Gwen");
         var yara = before.People.Single(p => p.Name == "Yara");
@@ -53,7 +53,7 @@ public class TradeTests
     [Fact]
     public void DaraKeepsTheOnlyPoleAndJoriKeepsTheMeal()
     {
-        var world = new World(1421, trade: true);
+        var world = new World(1421, rules: RuleSet.Trade);
         var before = Advance(world, 207);
         var jori = before.People.Single(p => p.Name == "Jori");
         var dara = before.People.Single(p => p.Name == "Dara");

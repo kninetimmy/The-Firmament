@@ -331,12 +331,11 @@ async function start() {
     const fire = element("first-fire");
     fire.hidden = !world.fire;
     if (world.fire)
-      fire.textContent =
-        world.rules === "frontier-20" || world.rules === "frontier-21" || newAges
-          ? "Fire journal"
-          : world.tick < world.fire.outAt
-            ? "First fire"
-            : "Cold ashes";
+      fire.textContent = world.hasEmbers
+        ? "Fire journal"
+        : world.tick < world.fire.outAt
+          ? "First fire"
+          : "Cold ashes";
     back.hidden = !past;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;
@@ -406,19 +405,7 @@ async function start() {
   element("first-fire").onclick = () => journal.fire((past ?? live).world);
   element("migrations").hidden = !live.world.camps;
   element("migrations").onclick = () => journal.camps((past ?? live).world);
-  element("councils").hidden = ![
-    "frontier-24",
-    "frontier-25",
-    "frontier-26",
-    "frontier-27",
-    "frontier-28",
-    "frontier-29",
-    "frontier-30",
-    "frontier-31",
-    "frontier-32",
-    "frontier-33",
-    "frontier-34",
-  ].includes(live.world.rules);
+  element("councils").hidden = !live.world.hasCouncils;
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;

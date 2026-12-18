@@ -12,7 +12,7 @@ public sealed partial class World
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
                 if (Frontier.InVale(site) || patches.Any(p => p.Site == site)) continue;
-                var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0, HasRiverbanks);
+                var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0, rules.HasRiverbanks);
                 if (patch != null) patches = [.. patches, patch];
             }
         }

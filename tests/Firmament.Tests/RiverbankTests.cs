@@ -7,7 +7,7 @@ public class RiverbankTests
 {
     private static Snapshot Run(int seed, int hour, bool banks = true)
     {
-        var world = new World(seed, migration: true, riverbanks: banks);
+        var world = new World(seed, rules: banks ? RuleSet.Riverbanks : RuleSet.Migration);
         for (int i = 0; i < hour; i++) world.Advance();
         return world.Observe();
     }
@@ -30,7 +30,7 @@ public class RiverbankTests
 
         var old = Run(1425, 234, banks: false);
         Assert.DoesNotContain(old.Patches, p => p.Site == tree.Site);
-        Assert.Throws<InvalidDataException>(() => World.Restore(state with { Rules = Frontier.Migration }));
+        Assert.Throws<InvalidDataException>(() => World.Restore(state with { Rules = RuleSet.Migration.Label() }));
     }
 
     [Fact]

@@ -8,7 +8,7 @@ public class EmberTests
 {
     private static Snapshot Run(int seed, int hour)
     {
-        var world = new World(seed, embers: true);
+        var world = new World(seed, rules: RuleSet.Embers);
         for (int i = 0; i < hour; i++) world.Advance();
         return world.Observe();
     }

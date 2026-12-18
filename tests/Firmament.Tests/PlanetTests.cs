@@ -11,7 +11,7 @@ public class PlanetTests
     public void TheSurveyAndWalkersAgreeOnTheEasternSpring()
     {
         var land = new Frontier(1429, planet: true);
-        var world = new World(1429, regrowth: false, planet: true);
+        var world = new World(1429, regrowth: false, rules: RuleSet.Planet);
         for (int i = 0; i < 180; i++) world.Advance();
         var state = world.Observe();
         foreach (var person in state.People)
@@ -23,7 +23,7 @@ public class PlanetTests
     [Fact]
     public void AThirstyScoutCanDrinkAtTheSpringAfterReopening()
     {
-        var world = new World(1429, regrowth: false, planet: true);
+        var world = new World(1429, regrowth: false, rules: RuleSet.Planet);
         var directory = Directory.CreateTempSubdirectory("firmament-planet-");
         var path = Path.Combine(directory.FullName, "shore.sqlite3");
         try

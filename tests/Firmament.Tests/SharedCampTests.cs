@@ -8,7 +8,7 @@ public class SharedCampTests
 {
     private static World Run(int seed, int hour, bool shared = true)
     {
-        var world = new World(seed, riverbanks: true, sharedCamps: shared);
+        var world = new World(seed, rules: shared ? RuleSet.SharedCamps : RuleSet.Riverbanks);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

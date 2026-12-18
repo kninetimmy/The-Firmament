@@ -6,73 +6,13 @@ internal enum Season { Spring, Summer, Autumn, Winter }
 // No allocated region, observation or discovery order participates in generation.
 public sealed class Frontier
 {
-    public const string FirstExpedition = "frontier-1";
-    public const string Watching = "frontier-2";
-    public const string Rules = "frontier-3";
-    public const string Seasonal = "frontier-4";
-    public const string Shelters = "frontier-5";
-    public const string Planet = "frontier-6";
-    public const string Migration = "frontier-7";
-    public const string Riverbanks = "frontier-8";
-    public const string SharedCamps = "frontier-9";
-    public const string Teaching = "frontier-10";
-    public const string Lifetimes = "frontier-11";
-    public const string Timber = "frontier-12";
-    public const string Families = "frontier-13";
-    public const string SharedCare = "frontier-14";
-    public const string FoodSharing = "frontier-15";
-    public const string FoodStorage = "frontier-16";
-    public const string FirstFire = "frontier-17";
-    public const string RiverJourneys = "frontier-18";
-    public const string RouteTeaching = "frontier-19";
-    public const string Embers = "frontier-20";
-    public const string CampStores = "frontier-21";
-    public const string Ages = "frontier-22";
-    public const string Reserves = "frontier-23";
-    public const string Councils = "frontier-24";
-    public const string CampFamilies = "frontier-25";
-    public const string Inheritance = "frontier-26";
-    public const string Expeditions = "frontier-27";
-    public const string Settlements = "frontier-28";
-    public const string TimberRegrowth = "frontier-29";
-    public const string PoleSharing = "frontier-30";
-    public const string FoodAndWater = "frontier-31";
-    public const string Trust = "frontier-32";
-    public const string Trade = "frontier-33";
-    public const string Traditions = "frontier-34";
-    public static bool HasTrade(string rules) => rules is Trade or Traditions;
-    public static bool HasTrust(string rules) => rules == Trust || HasTrade(rules);
-    public static bool HasFoodAndWater(string rules) => rules == FoodAndWater || HasTrust(rules);
-    public static bool HasPoleSharing(string rules) => rules == PoleSharing || HasFoodAndWater(rules);
-    private static bool HasTimberRegrowth(string rules) => rules == TimberRegrowth || HasPoleSharing(rules);
-    public static bool HasSettlements(string rules) => rules == Settlements || HasTimberRegrowth(rules);
-    public static bool HasExpeditions(string rules) => rules == Expeditions || HasSettlements(rules);
-    public static bool HasInheritance(string rules) => rules == Inheritance || HasExpeditions(rules);
-    public static bool HasCampFamilies(string rules) => rules == CampFamilies || HasInheritance(rules);
-    public static bool HasCouncils(string rules) => rules == Councils || HasCampFamilies(rules);
-    public static bool HasReserves(string rules) => rules == Reserves || HasCouncils(rules);
-    public static bool HasAges(string rules) => rules == Ages || HasReserves(rules);
-    public static bool HasCampStores(string rules) => rules == CampStores || HasAges(rules);
-    public static bool HasEmbers(string rules) => rules == Embers || HasCampStores(rules);
-    public static bool HasRouteTeaching(string rules) => rules == RouteTeaching || HasEmbers(rules);
-    public static bool HasJourneys(string rules) => rules == RiverJourneys || HasRouteTeaching(rules);
-    public static bool HasFire(string rules) => rules == FirstFire || HasJourneys(rules);
-    public static bool HasFoodStorage(string rules) => rules == FoodStorage || HasFire(rules);
-    public static bool HasFoodSharing(string rules) => rules == FoodSharing || HasFoodStorage(rules);
-    public static bool HasSharedCare(string rules) => rules == SharedCare || HasFoodSharing(rules);
-    public static bool HasFamilies(string rules) => rules == Families || HasSharedCare(rules);
-    public static bool HasTimberRules(string rules) => rules == Timber || HasFamilies(rules);
-    public static bool HasLifetimes(string rules) => rules == Lifetimes || HasTimberRules(rules);
-    public static bool IsPlanet(string rules) => rules is Planet or Migration or Riverbanks or SharedCamps or Teaching || HasLifetimes(rules);
-    public static bool IsFrontier(string rules) => rules is FirstExpedition or Watching or Rules or Seasonal or Shelters || IsPlanet(rules);
-
     private const int HoursPerSeason = 7 * 24;
     public const int HoursPerYear = 4 * HoursPerSeason;
-    internal static int? TimberRegrowHours(string rules, bool regrowth) =>
-        HasTimberRegrowth(rules) && regrowth ? 5 * HoursPerYear : null;
+    internal static int? TimberRegrowHours(RuleSet rules, bool regrowth) =>
+        rules.HasTimberRegrowth && regrowth ? 5 * HoursPerYear : null;
 
-    internal static Season? SeasonAt(string rules, int hour) =>
-        rules is Seasonal or Shelters || IsPlanet(rules) ? (Season)(hour / HoursPerSeason % 4) : null;
+    internal static Season? SeasonAt(RuleSet rules, int hour) =>
+        rules.HasSeasons ? (Season)(hour / HoursPerSeason % 4) : null;
 
     public const int RegionSize = 32;
     private const int OverviewSize = 128;

@@ -8,7 +8,7 @@ public class TimberTests
 {
     private static World Run(int seed, int hour, bool timber = true)
     {
-        var world = new World(seed, lifetimes: true, timber: timber);
+        var world = new World(seed, rules: timber ? RuleSet.Timber : RuleSet.Lifetimes);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }

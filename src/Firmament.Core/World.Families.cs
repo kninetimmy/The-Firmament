@@ -23,7 +23,7 @@ public sealed partial class World
 
     private static int CarerId(Person child) => child.Caregiver?.PersonId ?? child.ParentId!.Value;
 
-    private Person? ChildOf(int adult, int hour) => Frontier.HasFamilies(rules)
+    private Person? ChildOf(int adult, int hour) => rules.HasFamilies
         ? people.FirstOrDefault(c => Dependent(c, hour) && CarerId(c) == adult && (!c.Dead || c.Goal.Since > hour))
         : null;
 
@@ -82,7 +82,7 @@ public sealed partial class World
         foreach (var p in people)
         {
             int camp = -1;
-            if (Frontier.HasCampFamilies(rules) && p.Base?.Site == p.At &&
+            if (rules.HasCampFamilies && p.Base?.Site == p.At &&
                 p.Goal.Action is "At camp" or "Under the roof")
             {
                 camp = camps.FindIndex(c => c.Site == p.At);
@@ -107,7 +107,7 @@ public sealed partial class World
     {
         // A new caregiver can arrive while hunger is already at 100. Keep the
         // original hour of collapse without naming someone who may be gone.
-        Person Stranded() => SetGoal(child, "Out of leads", Frontier.HasSharedCare(rules)
+        Person Stranded() => SetGoal(child, "Out of leads", rules.HasSharedCare
             ? "Too hungry to walk. I need someone to share a meal."
             : adult.Dead ? $"Too hungry to walk. {adult.Name} is gone."
             : $"Too hungry to walk. Waiting for {adult.Name} to find food.");

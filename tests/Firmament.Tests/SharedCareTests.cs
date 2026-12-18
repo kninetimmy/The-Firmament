@@ -8,7 +8,7 @@ public class SharedCareTests
 {
     private static World Run(int hour, int seed = 1430)
     {
-        var world = new World(seed, sharedCare: true);
+        var world = new World(seed, rules: RuleSet.SharedCare);
         for (int i = 0; i < hour; i++) world.Advance();
         return world;
     }
