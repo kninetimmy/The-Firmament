@@ -843,6 +843,27 @@ dotnet run -c Release --file tests/MeasureLocalSight.cs -- scaled 5
 
 The sighting benchmark discards two warm-ups. `recent` advances a real `frontier-41` history for 2,400 hours. `scaled` adds distant sites and repeated groups to exercise lookups under load. It is a synthetic performance fixture. Compare the printed snapshot digests before comparing time and allocated bytes.
 
+### Measure population scale
+
+Run the three sizes in sequence. The comparison uses Release builds with tiered compilation disabled so the runtime uses optimized code from the first measured hour. The last argument is the number of timed runs.
+
+```powershell
+$previous = $env:DOTNET_TieredCompilation
+try {
+    $env:DOTNET_TieredCompilation = '0'
+    foreach ($size in 30, 1000, 5000) {
+        dotnet run -c Release --file tests/MeasureScale.cs -- $size 3
+        if ($LASTEXITCODE) { throw "Scale check failed at $size people." }
+    }
+} finally {
+    $env:DOTNET_TieredCompilation = $previous
+}
+```
+
+Each run starts a fresh `frontier-46` world on seed `1422` with renewing food. The 30-person case uses ordinary founders. For the larger cases the benchmark adds adults aged 20–39 to the same world, each with a distinct plot beside fresh water, knowledge of that one cell and no food memories or dependents. These are synthetic, dispersed populations. They exercise ordinary individual decisions and many searches for a child when none is present. They do not reproduce the traffic, kinship or history of an established city.
+
+The timer covers 24 calls to `World.Advance`. A full warm-up supplies a reference SHA-256 digest of the final snapshot, including the ordered journal. Each timed run must match it. Compare the digests across builds before comparing speed. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
@@ -1214,6 +1235,6 @@ For contact, separate evidence of structure, agency and responsiveness. Log a ch
 
 ## What to measure
 
-The founding group is 30–60. Treat 1,000–5,000 individuals as a profiling target, not a measured capacity. Tens of thousands are exploratory. Track tick duration distributions, simulated days per second, memory, bytes per simulated year, save/restore time and viewer responsiveness separately. Report seed, rules, population, duration, input mode and workstation with results. A slow run should slow down, not silently change the laws.
+The founding group is 30–60. The [first one-day measurements](ROADMAP.md#one-day-with-5000-people) cover up to 5,000 individuals. A supported population range still needs long runs. Tens of thousands are exploratory. Track tick duration distributions, simulated days per second, memory, bytes per simulated year, save/restore time and viewer responsiveness separately. Report seed, rules, population, duration, input mode and workstation with results. A slow run should slow down, not silently change the laws.
 
 The [roadmap](ROADMAP.md) defines the behaviors that earn each milestone. The first end-to-end comparison is cheap and decisive: same seed, same inputs, same tick, one run watched and one ignored. The histories should agree.

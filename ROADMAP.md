@@ -830,6 +830,20 @@ Of 1,541 adult family days, 694 were spent caring for a dependent. On 86 the adu
 
 Location matters. On `1422` the last obstacle was a plot on 38 days. On `1426` nobody got that far and failed. There, 60 days ended with the adult at home or camp at some point but never free and awake there. A change to land use alone would miss those households. These counts describe the best opportunity each day; they cannot predict the outcome of changing a rule.
 
+#### One day with 5,000 people
+
+**[Headless scale check](TECHNICAL.md#measure-population-scale) · `914fc2f` · `frontier-46` · seed `1422`.** Each hour, after arranging care, the simulation builds an index of dependents by caregiver for that hour's decisions. Previously it searched the whole population repeatedly, even for adults with no child in their care.
+
+| Starting population | Time for one day before | After | 95th percentile per hour after | Incidents |
+|---|---:|---:|---:|---:|
+| 30 founders | 4.7 ms | 4.1 ms | 0.225 ms | 380 |
+| 1,000 people | 713.7 ms | 231.0 ms | 10.529 ms | 9,323 |
+| 5,000 people | 17,635.8 ms | 1,324.6 ms | 71.113 ms | 42,562 |
+
+Median of three timed runs after one warm-up at each size, compared with `390952f` on Windows, Ryzen 7 5700X3D, .NET SDK 10.0.116. Each size produced the same final snapshot and ordered journal across builds. At 5,000 people the simulation thread still allocated about 336 MB over the day. The two larger populations are synthetic. Long-lived cities, save growth, recovery and the observer still need separate trials.
+
+**Verification.** All 309 .NET tests and 15 Node tests passed. Eight ordinary histories matched the previous build, including 224,255 incidents at year 25 on `1422`. Repeating the family study with the index reproduced all ten census rows.
+
 ### 5 · Technology and industry
 
 **Question:** Can one person's solution change how a town makes a living?
