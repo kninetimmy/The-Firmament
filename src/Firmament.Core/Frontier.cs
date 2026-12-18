@@ -212,7 +212,9 @@ public sealed class Frontier
         return (int)(((long)Row(y) * (spacing - v) + (long)Row(y + 1) * v) / (spacing * spacing));
     }
 
-    internal int Sample(int x, int y, int layer)
+    internal int Sample(int x, int y, int layer) => Sample(seed, x, y, layer);
+
+    internal static int Sample(int seed, int x, int y, int layer)
     {
         unchecked
         {
