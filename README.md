@@ -16,14 +16,16 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--traditions`) start with thirty foragers. They remember who helped them, trade food for timber and teach children their camp's rule for the last pear. A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
+The latest local rules (`--timber-return`) start with thirty foragers. They remember who helped them, trade food for timber and teach children their camp's rule for the last pear. A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
+
+A builder who left nobody at the bed can [turn back empty-handed](ROADMAP.md#one-hour-to-spare). Cora went out for a spare pole and came home just in time to keep the roof she already had.
 
 Follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
 
 After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/).
 
 ```powershell
-dotnet run --project src/Firmament.Host --no-build -- --traditions --seed 1427 --paused
+dotnet run --project src/Firmament.Host --no-build -- --timber-return --seed 1427 --paused
 ```
 
 Press **Resume**. Once the clock reaches hour 26, press `/` and find **Ari**. Open **Search full history** and choose **H18 · Food or water**. [Ari stopped for pears](ROADMAP.md#ari-at-the-pears). **Why** shows how thirsty she expected to be by the time she reached the river. At hour 26 you can check her estimate.

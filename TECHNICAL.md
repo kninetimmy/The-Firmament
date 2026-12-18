@@ -714,6 +714,25 @@ Open <http://127.0.0.1:51975/>. Find **Mina**. Under **What I remember**, the le
 - **Customs** (`--traditions`, `frontier-34`). From age four until independence at twelve, a child can spend an hour with their caregiver at the caregiver's covered camp. Both must be free. A keeper teaches the current rule. Other caregivers can pass on a rule they learned as children. The first lesson sticks: as an adult the learner votes for that practice even at a different camp. A child gets no automatic knowledge at birth.
 - **Inspector.** Tap a camp on the Town or Person map, or open **Settlements** in the journal. The count includes living residents away from their base and dependent children in their care. Visitors do not count. The record stays at the displayed hour while the clock runs. Follow a resident, a vote, a stored portion or a pole to its source. `GET /api/camps/{x}/{y}/events?through={hour}` returns events tied to the site through that hour, including each camp's side of a trade. A future hour or a site not yet founded returns 404.
 
+### Turning back for camp
+
+`--timber-return` selects `frontier-35`, including [camp customs](#camp-life). [Compare Cora's two walks](ROADMAP.md#one-hour-to-spare) without creating a save:
+
+```powershell
+foreach ($rules in 'frontier-34', 'frontier-35') {
+    $world = dotnet run --project src/Firmament.Host --no-build -- --rules $rules --seed 1421 --ticks 1674 | ConvertFrom-Json
+    $cora = $world.people | Where-Object name -eq Cora
+    $bed = $world.camps | Where-Object { $_.site.x -eq 10 -and $_.site.y -eq -5 }
+    "$rules at H1674: last used H$($bed.lastUsed), decays after $($bed.decayHours) hours"
+    $world.events | Where-Object { $_.personId -eq $cora.id -and $_.tick -ge 1626 -and $_.code -eq 'EndedSearch' } |
+        Format-List tick, detail
+}
+```
+
+On a trip for a **spare** pole, a builder who saw nobody else at the bed remembers how long it can go unused. The builder cannot see later arrivals from the trail. After urgent needs, if the original camp is still their base and there is no stem to cut here, they count the shortest familiar walk home. They allow two hours per step for walking and detours, plus one to end the search and one to use the bed. When the remaining time reaches that allowance or falls below it, the builder ends the search. Hunger, thirst and rest can still delay the return.
+
+The **Ended timber search** entry records the estimate in the migration journal and the camp's history. Only actual use resets the camp's clock. A decision to return buys no time.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
