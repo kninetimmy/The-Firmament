@@ -96,7 +96,7 @@ public class RegionTests
     }
 
     [Fact]
-    public void WildfireBurnsFruitAndCanDestroyATendedField()
+    public void WildfireBurnsFruit()
     {
         var world = new World(1420, rules: RuleSet.Weather);
         var before = Advance(world, 263);
@@ -105,15 +105,22 @@ public class RegionTests
         Assert.Equal(4, before.Patches[3].Portions);
         Assert.Equal(0, fire.Patches[3].Portions);
         Assert.Contains(fire.Events, e => e.Tick == 264 && e.Code == Act.Spoiled && e.PersonId == 0);
+    }
 
-        var farm = new World(1410, rules: RuleSet.Weather);
-        var site = new Cell(10, -13);
-        var row = Advance(farm, 3551).Camps!.Single(c => c.Site == site).Field!;
+    [Theory]
+    [InlineData(346, 30, 11, 888, 888, 0)]
+    [InlineData(1410, 10, -13, 3539, 3552, 3)]
+    public void WildfireDestroysATendedField(int seed, int x, int y, int ripeAt, int fireAt, int portions)
+    {
+        var farm = new World(seed, rules: RuleSet.Weather);
+        var site = new Cell(x, y);
+        var row = Advance(farm, fireAt - 1).Camps!.Single(c => c.Site == site).Field!;
         Assert.NotNull(row.TendedAt);
-        Assert.Equal(3552, row.RipeAt);
+        Assert.Equal(ripeAt, row.RipeAt);
+        Assert.Equal(portions, row.Portions);
         var burned = Advance(farm, 1);
         Assert.Null(burned.Camps!.Single(c => c.Site == site).Field);
-        Assert.Contains(burned.Events, e => e.Tick == 3552 && e.Code == Act.CropFailed &&
+        Assert.Contains(burned.Events, e => e.Tick == fireAt && e.Code == Act.CropFailed &&
             e.CampSite == site && e.Detail.Contains("Wildfire"));
     }
 
