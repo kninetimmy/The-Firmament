@@ -140,7 +140,14 @@ export type World = {
   seed: number;
   tick: number;
   terrain: string[];
-  patches: { id: number; name: string; site: Cell; portions: number; regrowHours: number }[];
+  patches: {
+    id: number;
+    name: string;
+    site: Cell;
+    portions: number;
+    regrowHours: number;
+    isBlackberry?: boolean;
+  }[];
   people: Person[];
   camps?: Camp[];
   fellings?: { site: Cell; tick: number; personId: number }[];

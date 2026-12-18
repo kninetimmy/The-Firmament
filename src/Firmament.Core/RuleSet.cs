@@ -39,7 +39,8 @@ public enum RuleSet
     Trust = 32,
     Trade = 33,
     Traditions = 34,
-    TimberReturn = 35
+    TimberReturn = 35,
+    Blackberries = 36
 }
 
 public static class RuleSets
@@ -96,5 +97,6 @@ public static class RuleSets
         public bool HasTrade => level >= RuleSet.Trade;
         public bool HasTraditions => level >= RuleSet.Traditions;
         public bool HasTimberReturn => level >= RuleSet.TimberReturn;
+        public bool HasBlackberries => level >= RuleSet.Blackberries;
     }
 }

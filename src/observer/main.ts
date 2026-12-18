@@ -212,7 +212,7 @@ function inspect({ world }: Frame, id: number) {
 
   const memories = person.memory.map((m) => {
     const patch = world.patches[m.patchId];
-    const icon = food(m.patchId, m.portions > 0);
+    const icon = food(patch, m.portions > 0);
     icon.style.width = "29px";
     const quantity = m.portions ? `${m.portions} left` : "Empty";
     const row = document.createElement("li");
@@ -353,7 +353,7 @@ async function start() {
       let note = "Fruit and thirst follow their usual rhythms.";
       if (season === "Summer") note = "Heat adds one point of thirst each hour.";
       else if (!world.patches[0].regrowHours) note = "Fruit cannot regrow in this valley.";
-      else if (season === "Winter") note = "Fruit takes twice as long to regrow.";
+      else if (season === "Winter") note = "Pears and currants regrow at half speed.";
       conditions.textContent = `${season} · ${note}`;
     }
     element("hour").textContent = past ? `History · H${world.tick}` : `Hour ${world.tick}`;

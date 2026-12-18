@@ -172,7 +172,7 @@ public sealed class Frontier
         return [.. sites];
     }
 
-    internal Patch? WildFruit(Cell site, int id, bool regrowth, bool riverbanks)
+    internal Patch? WildFruit(Cell site, int id, bool regrowth, bool riverbanks, bool blackberries = false)
     {
         if (!Contains(site, Wraps) || InVale(site)) return null;
         char biome = Terrain(site);
@@ -186,9 +186,16 @@ public sealed class Frontier
             's' => 7,
             _ => 0
         };
-        if (Sample(site.X, site.Y, 6) >= abundance) return null;
+        int roll = Sample(site.X, site.Y, 6);
+        if (roll >= abundance) return null;
+        // Divide the existing woodland sites without moving fruit or timber.
+        bool bush = blackberries && biome == 'f' && roll < abundance / 4;
+        string fruit = bush ? "Blackberry bush" : "Wild pears";
         int capacity = biome == 'f' ? 4 : 2;
-        return new(id, $"Wild pears ({site.X}, {site.Y})", site, capacity, capacity, regrowth ? 24 : 0);
+        return new(id, $"{fruit} ({site.X}, {site.Y})", site, capacity, capacity, regrowth ? 24 : 0)
+        {
+            IsBlackberry = bush
+        };
     }
 
     // Integer interpolation across the same lattice on both sides of zero.
