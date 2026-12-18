@@ -10,6 +10,16 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
+        if (args is ["--continent", var label, "--seed", var seedText, "--years", var duration] &&
+            int.TryParse(seedText, out int chosen) && chosen >= 0 &&
+            int.TryParse(duration, out int horizon) && horizon is >= 1 and <= 500)
+        {
+            var level = RuleSets.Parse(label);
+            if (!level.HasCuriosity) throw new ArgumentException("Use frontier-52 or later for a continental study.");
+            var world = new World(chosen, regrowth: true, level, history: null);
+            Console.WriteLine(JsonSerializer.Serialize(world.MeasureContinent(horizon)));
+            return;
+        }
         if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50" or "frontier-51" or "frontier-52", .. var options] &&
             options is [] or ["--years", "25" or "50" or "100"])
         {
@@ -36,7 +46,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair
