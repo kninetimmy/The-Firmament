@@ -80,6 +80,20 @@ public class AnimalTests
     }
 
     [Fact]
+    public void ConsecutiveGoatCatchesEachLeaveARecord()
+    {
+        var state = Run(1428, 5712, RuleSet.HarvestFirst);
+        var site = new Cell(7, -3);
+        var cora = state.People.Single(p => p.Name == "Cora");
+        Assert.Equal(2, state.Camps!.Single(c => c.Site == site).Herd!.Count);
+        var catches = state.Events.Where(e => e.Code == Act.CaughtGoat && e.CampSite == site &&
+            e.PersonId == cora.Id && e.Tick >= 5711).ToArray();
+        Assert.Equal([5711, 5712], catches.Select(e => e.Tick));
+        Assert.Equal(5712, cora.Goal.Since);
+        Assert.Equal(catches[1].Detail, cora.Goal.Reason);
+    }
+
+    [Fact]
     public void AThirdOfTheHuntFeedsFenOnTheFollowingHour()
     {
         var state = Run(1407, 666, RuleSet.Weather);

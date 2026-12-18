@@ -311,7 +311,7 @@ public sealed partial class World
         if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
-                Act.StockedCamp or Act.CampMeal or Act.CampShare) &&
+                Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
             !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))
             return person;
         string label = action is Act.SeekFood or Act.CheckFood
