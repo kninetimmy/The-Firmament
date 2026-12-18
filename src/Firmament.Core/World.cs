@@ -222,11 +222,7 @@ public sealed partial class World
             return (Scout(frontier, person), null);
 
         // An old empty sighting is a reason to check again, never evidence of new fruit.
-        var routes = person.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours)
-            .Select(m => (Sight: m, Patch: patches[m.PatchId],
-                Walk: Valley.Route(terrain, person, patches[m.PatchId].Site, 1, Wraps)))
-            .Where(c => c.Walk.HasValue)
-            .Select(c => (c.Sight, c.Patch, Walk: c.Walk!.Value))
+        var routes = FoodRoutes(person)
             .OrderBy(c => c.Walk.Distance)
             .ThenBy(c => c.Sight.PatchId)
             .ToArray();
@@ -315,8 +311,17 @@ public sealed partial class World
     private Person Remember(Person person, Patch patch)
     {
         var sight = new Sighting(patch.Id, patch.Portions, tick);
-        var known = person.Memory.Where(m => m.PatchId != patch.Id).Append(sight).OrderBy(m => m.PatchId);
-        return person with { Memory = [.. known] };
+        // A long journey can leave hundreds of ordered sightings. Replace
+        // just the one sighting, retaining the previous snapshot's array.
+        var known = person.Memory;
+        int index = 0;
+        while (index < known.Length && known[index].PatchId < patch.Id) index++;
+        bool replace = index < known.Length && known[index].PatchId == patch.Id;
+        var updated = new Sighting[known.Length + (replace ? 0 : 1)];
+        known.AsSpan(0, index).CopyTo(updated);
+        updated[index] = sight;
+        known.AsSpan(replace ? index + 1 : index).CopyTo(updated.AsSpan(index + 1));
+        return person with { Memory = updated };
     }
 
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null)

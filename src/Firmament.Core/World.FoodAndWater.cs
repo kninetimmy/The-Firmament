@@ -13,6 +13,26 @@ public sealed record MealChoice(int Hunger, int Thirst, int Portions, int WaterS
 
 public sealed partial class World
 {
+    // Once a known walk is available, a straight-line lower bound can rule
+    // out distant sightings without walking the entire continental trail again.
+    private IEnumerable<(Sighting Sight, Patch Patch, (Cell Step, int Distance) Walk)> FoodRoutes(Person p)
+    {
+        int range = int.MaxValue;
+        bool scouting = p.Goal.Code is Act.Scouting or Act.FollowingLead;
+        int LowerBound(Sighting m) => p.At.Distance(patches[m.PatchId].Site, Wraps) - 1;
+        var eligible = p.Memory.Where(m => m.Portions > 0 || tick - m.Tick >= RevisitHours);
+        if (p.Memory.Length > 8) eligible = eligible.OrderBy(LowerBound);
+        foreach (var sight in eligible)
+        {
+            if (!scouting && LowerBound(sight) > range) continue;
+            var patch = patches[sight.PatchId];
+            if (Valley.Route(terrain, p, patch.Site, 1, Wraps) is not { } walk) continue;
+            if (sight.Portions > 0) scouting = false;
+            range = Math.Min(range, walk.Distance + p.Detour);
+            yield return (sight, patch, walk);
+        }
+    }
+
     private Sighting? FruitInReach(Person p) =>
         p.Memory.Where(m => m.Tick == tick && m.Portions > 0)
             .OrderByDescending(m => m.Portions).ThenBy(m => m.PatchId).FirstOrDefault();
