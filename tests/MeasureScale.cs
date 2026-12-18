@@ -8,18 +8,23 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
 
-if (args is not [string population, string count] ||
-    !int.TryParse(population, out int size) || size is not (30 or 1000 or 5000) ||
-    !int.TryParse(count, out int repeats) || repeats < 1)
-    throw new ArgumentException("Expected a population (30, 1000 or 5000) and a positive repeat count.");
+bool dense = args is [_, _, "--dense"];
+if (args.Length != 2 && !dense ||
+    !int.TryParse(args[0], out int size) || size is not (30 or 1000 or 5000) || dense && size == 30 ||
+    !int.TryParse(args[1], out int repeats) || repeats < 1)
+    throw new ArgumentException("Usage: MeasureScale (30|1000|5000) REPEATS [--dense for 1000 or 5000]");
 
 const int hours = 24;
 string? expected = null;
 for (int repeat = -1; repeat < repeats; repeat++)
 {
     var world = new World(1422, rules: RuleSet.Boats);
-    if (size > 30) AddResidents(world, size);
-    Check(world.Observe(), size, 0);
+    if (size > 30) AddResidents(world, size, dense);
+    var startState = world.Observe();
+    Check(startState, size, 0);
+    int adjacent = AdjacentHomes(startState);
+    if (dense && adjacent < size)
+        throw new InvalidDataException("Expected at least two neighboring homes per resident on average.");
 
     var steps = new double[hours];
     GC.Collect(2, GCCollectionMode.Forced, blocking: true);
@@ -48,12 +53,19 @@ for (int repeat = -1; repeat < repeats; repeat++)
     double median = (steps[(hours - 1) / 2] + steps[hours / 2]) / 2;
     double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
     double elapsed = steps.Sum();
-    Console.WriteLine($"{state.Seed} {state.Rules} {size} living, run {repeat + 1}: {hours} ticks in {elapsed:F1} ms, " +
+    Console.WriteLine($"{state.Seed} {state.Rules} {size} living, {adjacent} adjacent pairs, run {repeat + 1}: {hours} ticks in {elapsed:F1} ms, " +
         $"median {median:F3} ms, p95 {p95:F3} ms, {hours / 24d * 1000 / elapsed:F3} days/s, " +
         $"{allocated} B, {state.Patches.Length} patches, {state.Events.Count} events, SHA256 {digest}");
 }
 
-static void AddResidents(World world, int size)
+static int AdjacentHomes(Snapshot state)
+{
+    var homes = state.People.Select(p => p.Home).ToHashSet();
+    return homes.Sum(c => (homes.Contains(new(c.X + 1, c.Y)) ? 1 : 0) +
+        (homes.Contains(new(c.X, c.Y + 1)) ? 1 : 0));
+}
+
+static void AddResidents(World world, int size, bool dense)
 {
     const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
     FieldInfo Field(string name) => typeof(World).GetField(name, flags)!;
@@ -67,21 +79,42 @@ static void AddResidents(World world, int size)
     var people = founders.People.ToList();
     var shelters = founders.Shelters!.ToList();
 
-    // A single known cell suffices for a drink when home is on the bank.
-    foreach (var home in Banks(land).Distinct())
+    foreach (var trail in Plots(land, dense))
     {
+        var home = trail[0];
         if (fruit(home, 0, true, true, true) != null) continue;
         int id = people.Count;
         people.Add(aspire(new(id, $"Resident {id}", home, home, id % World.Hungry, 0, 0, [], people[0].Goal, id % 3 * 2)
         {
             BornAt = -(20 + id % 20) * Frontier.HoursPerYear,
-            Trail = [home]
+            Trail = trail
         }));
         shelters.Add(bed(home));
         if (people.Count == size) break;
     }
     Field("people").SetValue(world, people.ToArray());
     Field("shelters").SetValue(world, shelters.ToArray());
+}
+
+// Fill the blocks around each bank in walking order. Every resident knows
+// the route from their own plot to water, even several rows inland.
+static IEnumerable<Cell[]> Plots(Frontier land, bool dense)
+{
+    var visited = new HashSet<Cell>();
+    var plots = new Queue<Cell[]>();
+    foreach (var bank in Banks(land))
+    {
+        if (!visited.Add(bank)) continue;
+        plots.Enqueue([bank]);
+        while (plots.TryDequeue(out var path))
+        {
+            yield return path;
+            if (!dense || path.Length == 5) continue;
+            foreach (var next in land.Neighbors(path[0]))
+                if (!Frontier.InVale(next) && !Frontier.Water(land.Terrain(next)) && visited.Add(next))
+                    plots.Enqueue([next, .. path]);
+        }
+    }
 }
 
 static IEnumerable<Cell> Banks(Frontier land)

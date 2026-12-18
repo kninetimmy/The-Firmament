@@ -104,6 +104,8 @@ internal sealed class Launch
                         "--migration-pressure" => RuleSet.MigrationPressure,
                         "--parties" => RuleSet.ExpeditionParties,
                         "--boats" => RuleSet.Boats,
+                        "--family-days" => RuleSet.FamilyDays,
+                        "--households" => RuleSet.Households,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -8,12 +8,12 @@ public sealed partial class World
     // reached in any single hour; never combine food at noon with a roof at dusk.
     private enum Outcome { Caring, Away, Busy, Uncovered, Needs, NoPlot, Birth }
 
-    private static void StudyFamilyDays()
+    private static void StudyFamilyDays(RuleSet level)
     {
         var rows = new string[10];
         Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
-            var world = new World(1421 + i, regrowth: true, RuleSet.Boats, history: null);
+            var world = new World(1421 + i, regrowth: true, level, history: null);
             rows[i] = JsonSerializer.Serialize(world.MeasureFamilyDays());
         });
         foreach (string row in rows) Console.WriteLine(row);
@@ -24,9 +24,13 @@ public sealed partial class World
         int founders = people.Length;
         var days = new Dictionary<(int Adult, int Day), Outcome>();
         int livingAt25 = 0;
+        int twoSteps = 0;
         while (tick < 50 * Year)
         {
+            int before = people.Length;
             Advance();
+            foreach (var child in people.AsSpan(before))
+                if (child.At.Distance(child.Home, Wraps) == 2) twoSteps++;
             if (tick == 25 * Year) livingAt25 = people.Count(p => !p.Dead);
             foreach (var p in people)
             {
@@ -54,6 +58,8 @@ public sealed partial class World
             livingAt50 = people.Count(p => !p.Dead),
             eligibleFounders = days.Keys.Where(k => k.Adult < founders).Select(k => k.Adult).Distinct().Count(),
             parentsBornHere = births.Select(p => p.ParentId!.Value).Where(id => id >= founders).Distinct().Count(),
+            twoSteps,
+            familyHours = events.Count(e => e.Code == Act.FamilyHour),
             familyDays = days.Count,
             counts,
             incidents = events.Count
@@ -68,7 +74,7 @@ public sealed partial class World
         if (!AtFamilyRoof(p, out int camp))
         {
             if (p.At != Residence(p) && p.At != p.Base?.Site) return Outcome.Away;
-            if (p.Goal.Code is not (Act.AtCover or Act.AtCamp or Act.UnderRoof)) return Outcome.Busy;
+            if (p.Goal.Code is not (Act.AtCover or Act.AtCamp or Act.UnderRoof or Act.FamilyHour)) return Outcome.Busy;
             return Outcome.Uncovered;
         }
         if (!FamilyNeedsMet(p)) return Outcome.Needs;

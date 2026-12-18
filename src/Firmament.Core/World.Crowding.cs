@@ -22,6 +22,7 @@ public partial record Person
 public sealed partial class World
 {
     private const int ReconsiderDays = 14;
+    private readonly Dictionary<Cell, int> occupancy = [];
 
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver;
@@ -42,10 +43,14 @@ public sealed partial class World
         // Once a day at the bed, or immediately after losing a claim. Nobody
         // sees through a distant roof or counts people beyond one step.
         if (!lost && ((tick + p.Id) % 24 != 0 || p.At != (p.Base?.Site ?? Residence(p)))) return;
-        int nearby = 0;
-        foreach (var other in people)
-            if (other.Id != p.Id && !other.Dead && other.At.Distance(p.At, Wraps) <= 1 &&
-                !Dependent(other, tick)) nearby++;
+        // Everyone has moved. Count independent people once, on the first
+        // observation this hour, and leave the observer out of their own count.
+        if (occupancy.Count == 0)
+            foreach (var other in people)
+                if (!other.Dead && !Dependent(other, tick))
+                    occupancy[other.At] = occupancy.GetValueOrDefault(other.At) + 1;
+        int nearby = occupancy[p.At] - 1;
+        foreach (var site in Valley.Neighbors(p.At, Wraps)) nearby += occupancy.GetValueOrDefault(site);
         if (nearby < (lost ? 1 : 2)) return;
         int portions = 0;
         foreach (int id in VisiblePatches(p.At, stackalloc int[5])) portions += patches[id].Portions;
@@ -132,6 +137,7 @@ public sealed partial class World
 
     private void FinishTrekHour()
     {
+        occupancy.Clear();
         foreach (var p in people)
         {
             if (p.Trek is not { } trek)

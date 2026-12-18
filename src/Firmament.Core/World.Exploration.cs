@@ -4,6 +4,8 @@ public sealed partial class World
 {
     private Patch[]? indexedPatches;
     private readonly Dictionary<Cell, int> patchSites = [];
+    private HashSet<Cell> surveyed = [];
+    private HashSet<Cell> lastSurvey = [];
 
     // At most one patch here and on each of the four adjacent cells.
     // Decisions use discovery order, even when looking up sites by location.
@@ -32,11 +34,16 @@ public sealed partial class World
         // Restore and history forks replace the array; stock changes keep the sites.
         if (indexedPatches != patches)
         {
+            surveyed.Clear();
             patchSites.Clear();
             foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
             indexedPatches = patches;
         }
 
+        // Whether fruit grows at a site is fixed by geography. Reuse surveys
+        // across overlapping views for one hour; Perceive still reads current stock.
+        (lastSurvey, surveyed) = (surveyed, lastSurvey);
+        surveyed.Clear();
         foreach (var person in people)
         {
             if (person.Dead) continue;
@@ -44,7 +51,8 @@ public sealed partial class World
                 continue;
             foreach (var site in land.Neighbors(person.At).Append(person.At))
             {
-                if (Frontier.InVale(site) || patchSites.ContainsKey(site)) continue;
+                if (Frontier.InVale(site) || !surveyed.Add(site) || lastSurvey.Contains(site) ||
+                    patchSites.ContainsKey(site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
                 if (patch == null) continue;

@@ -50,7 +50,9 @@ public enum RuleSet
     Aspirations = 43,
     MigrationPressure = 44,
     ExpeditionParties = 45,
-    Boats = 46
+    Boats = 46,
+    FamilyDays = 47,
+    Households = 48
 }
 
 public static class RuleSets
@@ -118,5 +120,7 @@ public static class RuleSets
         public bool HasMigrationPressure => level >= RuleSet.MigrationPressure;
         public bool HasExpeditionParties => level >= RuleSet.ExpeditionParties;
         public bool HasBoats => level >= RuleSet.Boats;
+        public bool HasFamilyDays => level >= RuleSet.FamilyDays;
+        public bool HasHouseholds => level >= RuleSet.Households;
     }
 }
