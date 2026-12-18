@@ -75,7 +75,8 @@ public sealed partial class World
                 Trek = null,
                 Pressure = null,
                 Boat = null,
-                Voyage = null
+                Voyage = null,
+                Crossing = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
         }

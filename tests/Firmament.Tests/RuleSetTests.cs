@@ -65,6 +65,9 @@ public class RuleSetTests
     [InlineData(RuleSet.Outposts, "frontier-53", "--outposts")]
     [InlineData(RuleSet.Caravans, "frontier-54", "--caravans")]
     [InlineData(RuleSet.TradeRoutes, "frontier-55", "--trade-routes")]
+    [InlineData(RuleSet.Seafaring, "frontier-56", "--seafaring")]
+    [InlineData(RuleSet.Homelands, "frontier-57", "--homelands")]
+    [InlineData(RuleSet.OceanPassages, "frontier-58", "--ocean-passages")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -134,6 +137,9 @@ public class RuleSetTests
         Assert.Equal(version >= 53, level.HasOutposts);
         Assert.Equal(version >= 54, level.HasCaravans);
         Assert.Equal(version >= 55, level.HasTradeRoutes);
+        Assert.Equal(version >= 56, level.HasSeafaring);
+        Assert.Equal(version >= 57, level.HasHomelands);
+        Assert.Equal(version >= 58, level.HasOceanPassages);
     }
 
     [Fact]
@@ -152,7 +158,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-56")]
+    [InlineData("frontier-59")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -197,6 +203,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Homesteads, 2952, 151, false, "1430", "Sol", "Zev")]
     [InlineData(RuleSet.Branches, 2952, 151, false, "1430", "Sol", "Zev")]
     [InlineData(RuleSet.Curiosity, 3219, 2905, false, "1422", "Tess", "Mara")]
+    [InlineData(RuleSet.Seafaring, 3219, 2877, false, "1422", "Tess", "Mara")]
     [InlineData(null, 3219, 2877, false, "1422", "Tess", "Mara")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

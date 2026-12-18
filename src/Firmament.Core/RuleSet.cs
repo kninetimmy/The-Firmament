@@ -59,7 +59,10 @@ public enum RuleSet
     Curiosity = 52,
     Outposts = 53,
     Caravans = 54,
-    TradeRoutes = 55
+    TradeRoutes = 55,
+    Seafaring = 56,
+    Homelands = 57,
+    OceanPassages = 58
 }
 
 public static class RuleSets
@@ -136,5 +139,8 @@ public static class RuleSets
         public bool HasOutposts => level >= RuleSet.Outposts;
         public bool HasCaravans => level >= RuleSet.Caravans;
         public bool HasTradeRoutes => level >= RuleSet.TradeRoutes;
+        public bool HasSeafaring => level >= RuleSet.Seafaring;
+        public bool HasHomelands => level >= RuleSet.Homelands;
+        public bool HasOceanPassages => level >= RuleSet.OceanPassages;
     }
 }

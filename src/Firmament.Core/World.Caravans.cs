@@ -48,7 +48,7 @@ public sealed partial class World
             if (fruit == null || child != null && fruit.Portions < 3) continue;
 
             var resident = camp ? people.FirstOrDefault(q => q.Id != p.Id && !q.Dead && q.Base?.Site == p.At &&
-                q.Trek == null && q.At.Distance(p.At, Wraps) <= 1 && Adult(q, tick)) : null;
+                q.Trek == null && q.Crossing == null && q.At.Distance(p.At, Wraps) <= 1 && Adult(q, tick)) : null;
             if (resident != null) (staying ??= []).Add(resident.Id);
             int heading = CaravanHeading(p);
             string reason = merchant != null ? $"I'll try the route mapped at hour {p.Road!.MappedAt} for trade." :

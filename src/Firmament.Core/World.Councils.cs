@@ -13,7 +13,8 @@ public sealed partial class World
 {
     public static bool IsCouncilEvent(Act kind) =>
         kind is Act.Voted or Act.Elected or Act.Released or Act.Protected or Act.Dissolved or Act.TaughtCustom or
-            Act.LearnedCustom or Act.MarkedTally or Act.ReadTally or Act.LostTally;
+        Act.LearnedCustom or Act.MarkedTally or Act.ReadTally or Act.LostTally or
+        Act.CarriedCustom or Act.KeptCustom or Act.DisputedClaim or Act.TaughtHeritage;
 
     private Decision? TallyDecision(Person p)
     {

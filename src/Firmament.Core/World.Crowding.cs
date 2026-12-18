@@ -40,13 +40,14 @@ public sealed partial class World
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
-            >= Act.WentExploring and <= Act.MissedTrade;
+            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
     private void NoticeCrowding(Person p)
     {
-        if (!Adult(p, tick) || p.Dead || p.Voyage != null || p.Expedition != null || p.Trip is { EndedAt: null }) return;
+        if (!Adult(p, tick) || p.Dead || p.Voyage != null || p.Crossing != null ||
+            p.Expedition != null || p.Trip is { EndedAt: null }) return;
         if (p.Pressure != null)
         {
             if (tick - p.Pressure.Since >= ReconsiderDays * 24 || p.Goal.Code == Act.Adopt)

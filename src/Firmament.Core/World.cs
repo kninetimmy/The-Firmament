@@ -122,6 +122,7 @@ public sealed partial class World
             ShareRoads(partners!);
             BargainOnRoad(partners!);
         }
+        if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
@@ -140,7 +141,8 @@ public sealed partial class World
         {
             int id = plan.Person.Id;
             // A paddled course never becomes a route that someone can walk.
-            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null
+            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
+                people[id].Crossing != null || plan.Person.Crossing != null
                 ? plan.Person : Arrive(frontier, people[id], plan.Person);
         }
 
@@ -150,7 +152,9 @@ public sealed partial class World
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
         if (rules.HasMigrationPressure) FinishTrekHour();
+        if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();
+        if (rules.HasHomelands) RememberHomelands();
         if (rules.HasFamilies) WelcomeChildren();
         if (rules.HasAspirations) ReflectOnExperience();
         history?.Remember(this);

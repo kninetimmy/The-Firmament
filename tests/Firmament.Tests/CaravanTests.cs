@@ -74,7 +74,7 @@ public class CaravanTests
     [Fact]
     public void SolLearnsUnasMapWithoutSeeingTheDistantFruit()
     {
-        var world = new World(1421, rules: RuleSet.TradeRoutes);
+        var world = new World(1421, rules: RuleSet.Seafaring);
         var moved = Through(world, 2400);
         var dev = moved.People.Single(p => p.Name == "Dev");
         var wren = moved.People.Single(p => p.Name == "Wren");

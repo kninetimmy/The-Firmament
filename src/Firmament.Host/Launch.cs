@@ -113,6 +113,9 @@ internal sealed class Launch
                         "--outposts" => RuleSet.Outposts,
                         "--caravans" => RuleSet.Caravans,
                         "--trade-routes" => RuleSet.TradeRoutes,
+                        "--seafaring" => RuleSet.Seafaring,
+                        "--homelands" => RuleSet.Homelands,
+                        "--ocean-passages" => RuleSet.OceanPassages,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

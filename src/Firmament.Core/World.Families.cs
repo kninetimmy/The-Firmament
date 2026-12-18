@@ -1,11 +1,5 @@
 namespace Firmament.Core;
 
-public partial record Person
-{
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Cell? BirthHome { get; init; }
-}
-
 public sealed partial class World
 {
     private const int ShareSize = MealSize / 3;
