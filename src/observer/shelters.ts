@@ -1,5 +1,13 @@
 import { block, oval, sapling, stoneRing, surface } from "./art";
-import { alive, type Corner, dependent, element, type ShelterPlot, type World } from "./model";
+import {
+  alive,
+  type Corner,
+  dependent,
+  element,
+  shelterLesson,
+  type ShelterPlot,
+  type World,
+} from "./model";
 
 const corners: Corner[] = ["NW", "NE", "SE", "SW"];
 
@@ -337,21 +345,13 @@ export function inspectBed(world: World, id: number) {
   element("bed-name").textContent = `${state} · Locate (${bed.site.x}, ${bed.site.y})`;
   showWork(world, bed, "bed");
   const when = element("lesson-hour");
+  element("bed-lesson").textContent = shelterLesson(world, world.people[id]);
   when.hidden = !lesson;
   if (lesson) {
     when.dataset.hour = String(lesson.tick);
     when.textContent = `H${lesson.tick}`;
-    element("bed-lesson").textContent =
-      lesson.teacherId === null
-        ? claim && lesson.tick > claim.since
-          ? "Traced the old beam to its two supports."
-          : "Noticed a limb caught between two tree forks."
-        : lesson.practiced
-          ? `Practiced supporting a roof with ${world.people[lesson.teacherId].name}.`
-          : `Watched ${world.people[lesson.teacherId].name} lay a roof.`;
   } else {
     delete when.dataset.hour;
-    element("bed-lesson").textContent = "Has yet to learn how to support a roof.";
   }
 }
 

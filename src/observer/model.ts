@@ -277,6 +277,22 @@ export function residents(world: World, site: Cell) {
   return world.people.filter((p) => p.base?.site.x === site.x && p.base.site.y === site.y);
 }
 
+export function shelterLesson(world: World, person: Person) {
+  const { lesson, id } = person;
+  if (!lesson) return "Has yet to learn how to support a roof.";
+  if (lesson.teacherId !== null) {
+    const teacher = world.people[lesson.teacherId].name;
+    return lesson.practiced
+      ? `Practiced supporting a roof with ${teacher}.`
+      : `Watched ${teacher} lay a roof.`;
+  }
+  // A recent frame may no longer include the hour of discovery.
+  const study = world.events.find(
+    (e) => e.personId === id && e.tick === lesson.tick && e.code === "Study",
+  );
+  return study?.detail ?? "Worked out how two supports can carry a roof.";
+}
+
 export function campStatus(
   camp: Camp,
   tick: number,

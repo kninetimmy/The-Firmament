@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { lifeStory } from "../src/observer/life-story.ts";
-import { campStatus } from "../src/observer/model.ts";
+import { campStatus, shelterLesson } from "../src/observer/model.ts";
 
 const bank = { x: 3, y: -2 };
 const water = { x: 3, y: -3 };
 const teacher = { id: 0, name: "Ari", pursuit: { aim: "Teach", since: 0 } };
+
+test("A camp lesson follows the recorded discovery even after moving home", () => {
+  const person = { id: 1, lesson: { teacherId: null, tick: 20 } };
+  const study = { personId: 1, tick: 20, code: "Study", detail: "Traced the beam at camp." };
+  const events = [{ ...study, personId: 0, detail: "Studied two tree forks." }, study];
+  assert.equal(shelterLesson({ events }, person), study.detail);
+  assert.equal(shelterLesson({ events: [] }, person), "Worked out how two supports can carry a roof.");
+});
 
 test("The bank that sparked a question remains accessible after a change of aim", () => {
   const person = {
