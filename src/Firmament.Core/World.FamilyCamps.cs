@@ -1,13 +1,22 @@
 namespace Firmament.Core;
 
+public partial record Person
+{
+    // Replay rebuilds this sighting. A storm at home is news only on return.
+    internal bool SawHomeRoof { get; init; }
+}
+
 public sealed partial class World
 {
+    private bool FreeToSettle(Person p) =>
+        p.Goal.Since == tick - 1 && p.Base == null && p.TimberFrom == null && p.Boat is not { WorkLeft: > 0 } &&
+        p.Fatigue < Tired && Adult(p, tick) && ChildOf(p.Id, tick) == null &&
+        !(rules.HasHomesteads ? p.SawHomeRoof : shelters![p.PlotId].Covered);
+
     private Decision? JoinFamilyCamp(Person person)
     {
-        if (person.Goal.Code is not (Act.Ate or Act.Rested or Act.VisitFamily) || person.Goal.Since != tick - 1 ||
-            person.BornAt is not > 0 || person.ParentId == null || !Adult(person, tick) ||
-            person.Base != null || person.TimberFrom != null || person.Boat is { WorkLeft: > 0 } ||
-            person.Fatigue >= Tired || ChildOf(person.Id, tick) != null || shelters![person.PlotId].Covered)
+        if (person.Goal.Code is not (Act.Ate or Act.Rested or Act.VisitFamily) ||
+            person.BornAt is not > 0 || person.ParentId == null || !FreeToSettle(person))
             return null;
 
         // A new caregiver takes over only after the previous one dies.

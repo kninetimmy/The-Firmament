@@ -16,7 +16,7 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--boats`) start with thirty foragers. [Follow a family beyond Alder Vale](TECHNICAL.md#families-on-the-move). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
+The latest local rules (`--homesteads`) start with thirty foragers. [Watch Sela build a roof beyond Alder Vale](TECHNICAL.md#growth-across-generations). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
 
 ![New tributaries enter the lake near five inhabited camps in Alder Vale](docs/waterways-240.png)
 
@@ -34,7 +34,7 @@ The [regional survey](TECHNICAL.md#fields-herds-and-weather) follows wild goats,
 
 Ari saw a whole crop rot. At hour 289 she tried again, spending one of her two stored portions on seed. The new row is due in an hour. It is raining.
 
-After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). This walk uses `--timber-return` to preserve Ari and Yara's history. For the newest rules, [visit the river](TECHNICAL.md#families-on-the-move).
+After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). This walk uses `--timber-return` to preserve Ari and Yara's history. For the newest rules, [visit Sela's camp](TECHNICAL.md#growth-across-generations).
 
 ```powershell
 dotnet run --project src/Firmament.Host --no-build -- --timber-return --seed 1427 --paused

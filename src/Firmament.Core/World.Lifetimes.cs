@@ -12,6 +12,20 @@ public sealed partial class World
         foreach (var p in people)
         {
             int Draw(int layer) => frontier!.Sample(p.Home.X, p.Home.Y, layer);
+            if (rules.HasGenerations)
+            {
+                // Start everyone young, then date each linked parent from their adult child.
+                int young = -(20 + Draw(28) % 12) * year - Draw(29) * year / 256;
+                people[p.Id] = p with { BornAt = young };
+                if (p.ParentId is int id)
+                {
+                    var elder = people[id];
+                    int gap = 20 + frontier!.Sample(elder.Home.X, elder.Home.Y, 28) % 10;
+                    people[id] = elder with { BornAt = young - gap * year };
+                }
+                continue;
+            }
+
             int born = p.ParentId is int parent
                 ? people[parent].BornAt!.Value + (20 + Draw(28) % 10) * year
                 : -(49 + Draw(28) % 23) * year - Draw(29) * year / 256;

@@ -585,6 +585,38 @@ For each adult and day, keep the furthest point reached **in one hour** in this 
 
 The order assigns one result even when several conditions fail. A day counted as `Busy` gives no assurance that the roof was intact. No part of the census changes what the adult tries to do.
 
+### Growth across generations
+
+Start a fresh world with `--generations` (`frontier-49`) or `--homesteads` (`frontier-50`). Saves keep their original rules. Compare both with `--households` (`frontier-48`).
+
+**Generations.** The two banks still have 30 founders, including 14 pairs of parents and adult children. The younger adults and the two unpaired founders start aged 20–31. Each linked parent is 20–29 years older. Birth hours also influence aspirations, so the same seed can produce different ambitions. From age 20 through 43, each person has their usual family day and another half a year away. Each opportunity still requires a free hour under a usable roof, low hunger and thirst, a future plot and no current dependent. Raising one child to independence takes twelve years.
+
+**Homesteads.** A rested adult without a base or a dependent can settle after winning a meal beyond the valley. They must remember an uncovered home, see food left and know fresh water within four steps. The round trip for water must be shorter than the walk home. The site must have a roof or enough materials and a way to learn or use the method. Settling takes an hour. At an open camp a fed, hydrated resident can spend a separate hour studying paired forks or a surviving beam. They still have to gather or haul the wood and build.
+
+To follow Sela, run these commands with an unused save name after [building the observer and host](#run-alder-vale):
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --new sela-1424 --homesteads --seed 1424 --ticks 593 --paused | Out-Null
+dotnet run --project src/Firmament.Host --no-build -- --open sela-1424 --port 51978 --paused
+```
+
+Open <http://127.0.0.1:51978/>. Find Sela and revisit her lesson at H584. The two forks are present. The beam goes up at H586. She stops for sleep and water before laying the roof at H593.
+
+**Repeat the study.** Each run covers seeds `1421`–`1430` for 100 years with regrowth, no interventions and no new ages. The census includes extinct worlds. Allow time for long histories in growing valleys.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+foreach ($rules in 'frontier-48', 'frontier-49', 'frontier-50') {
+    dotnet run --project tests/TimberStudy -c Release --no-build -- --growth $rules |
+        ConvertFrom-Json | Sort-Object seed | ConvertTo-Json -Depth 5
+}
+```
+
+- `peak` is the highest living population at any hour, including founding. The census gives current population at 20-year intervals and at years 25 and 50. Births, deaths, locally born parents and disaster losses of camp roofs are cumulative.
+- Compare successive 20-year counts, starting at 30. Subtract the previous `adultDays` and `suppliedDays` totals. Each 24 hours, count each living adult (18+) seen during that period once. A supplied day requires at least one hour with hunger below 30 and thirst below 36 while under a roof at the adult's residence or adopted camp. Flag periods when more than half of adult-days qualify. This measures access to necessities; it cannot establish a lasting surplus or attribute a decline to a storm.
+- `inhabited` counts usable camps with a living resident at that hour. `edge` is the greatest grid distance from the valley to one of them. `generations` counts distinct sites outside the valley that sustained continuous occupancy for at least 20 years with a birth under that roof during the same stay. The count includes sites lost later. Residents can hand off a bed; an empty hour or a ruin breaks the run.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

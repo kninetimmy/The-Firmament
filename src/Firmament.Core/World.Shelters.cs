@@ -80,18 +80,23 @@ public sealed partial class World
     // Home plots are indexed by person. A shared bed belongs to its camp.
     private ShelterPlot[]? shelters;
     private static bool IsWork(Act kind) => kind is Act.GatheredWood or Act.SetPost or Act.RaisedBeam or Act.LaidRoof;
-    private const string Example = "Tired at home. A fallen limb caught between two tree forks holds leaves above the ground. I could copy that.";
+    private const string Forks = "A fallen limb caught between two tree forks holds leaves above the ground. I could copy that.";
+    private const string Example = "Tired at home. " + Forks;
+
+    private Person? StudyShelter(Person person, ShelterPlot bed, bool shared = false)
+    {
+        string lesson;
+        if ((shared || person.Claim != null) && bed.Parts.Any(part => part.Kind == PartKind.Beam))
+            lesson = "Spent an hour tracing the old beam to its two supports. I could lay leafy boughs across it.";
+        else if (bed.Forks.Length == 2) lesson = shared ? Forks : Example;
+        else return null;
+        if (shared) lesson = $"At the shared bed ({bed.Site.X}, {bed.Site.Y}). {lesson}";
+        return SetGoal(person with { Lesson = new(tick, null) }, Act.Study, lesson, campSite: shared ? bed.Site : null);
+    }
 
     private Person? WorkOnShelter(Person person, ShelterPlot bed)
     {
-        if (person.Lesson == null)
-        {
-            if (person.Claim != null && bed.Parts.Any(part => part.Kind == PartKind.Beam))
-                return SetGoal(person with { Lesson = new(tick, null) }, Act.Study,
-                    "Spent an hour tracing the old beam to its two supports. I could lay leafy boughs across it.");
-            if (bed.Forks.Length < 2) return null;
-            return SetGoal(person with { Lesson = new(tick, null) }, Act.Study, Example);
-        }
+        if (person.Lesson == null) return StudyShelter(person, bed);
         if (bed.Work(person.Id, tick) is not { } work) return null;
         shelters![person.PlotId] = work.After;
         if (person.Claim != null && work.Action == Act.LaidRoof)

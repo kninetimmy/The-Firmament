@@ -46,10 +46,11 @@ public sealed partial class World
 
     private bool FamilyDay(Person p, int hour)
     {
-        // One opportunity per household per year, after the first spring.
         int age = (hour - p.BornAt!.Value) / Frontier.HoursPerYear;
+        if (age < 20 || age > (rules.HasGenerations ? 43 : 39)) return false;
         int day = 7 + frontier!.Sample(p.Home.X, p.Home.Y, 33) % 21;
-        return age is >= 20 and < 40 && hour % Frontier.HoursPerYear / 24 == day;
+        int today = hour % Frontier.HoursPerYear / 24;
+        return today == day || rules.HasGenerations && today == (day + 14) % 28;
     }
 
     private Person? NewChild(Person parent, int hour, Cell? campSite = null)

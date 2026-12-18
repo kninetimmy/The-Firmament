@@ -17,9 +17,12 @@ public sealed partial class World
 
     private Person? WorkAtCamp(Person person, int index)
     {
-        if (person.Lesson == null || person.Fatigue >= 2 * Tired || person.Goal.Code is Act.Sleep or Act.SleepUnderRoof ||
-            campWork.ContainsKey(index) || camps[index].IsRuin(tick) ||
-            camps[index].Shelter?.Work(person.Id, tick, shared: true) is not { } work) return null;
+        if (person.Fatigue >= 2 * Tired || person.Goal.Code is Act.Sleep or Act.SleepUnderRoof ||
+            campWork.ContainsKey(index) || camps[index].IsRuin(tick) || camps[index].Shelter is not { } bed) return null;
+        if (person.Lesson == null)
+            return rules.HasHomesteads && !bed.Covered && FamilyNeedsMet(person)
+                ? StudyShelter(person, bed, shared: true) : null;
+        if (bed.Work(person.Id, tick, shared: true) is not { } work) return null;
         campWork.Add(index, work.After);
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail, campSite: person.At);
     }

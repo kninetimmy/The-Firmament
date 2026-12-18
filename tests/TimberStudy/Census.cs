@@ -10,6 +10,16 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
+        if (args is ["--growth", "frontier-48" or "frontier-49" or "frontier-50"])
+        {
+            var level = RuleSets.Parse(args[1]);
+            Parallel.For(1421, 1431, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+            {
+                var world = new World(seed, regrowth: true, level, history: null);
+                Console.WriteLine(JsonSerializer.Serialize(world.MeasureGrowth()));
+            });
+            return;
+        }
         if (args is ["--families" or "--family-days" or "--households"])
         {
             StudyFamilyDays(args[0] switch
@@ -24,7 +34,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair
@@ -34,6 +44,18 @@ public sealed partial class World
             var world = new World(trial.seed, regrowth: true, trial.rules, history: null);
             Console.WriteLine(JsonSerializer.Serialize(world.Measure()));
         });
+    }
+
+    // A handoff counts. An empty hour or a ruin interrupts the run.
+    private void TrackStays(HashSet<Cell> occupied, Dictionary<Cell, (int Last, int Run, int Best)> stays)
+    {
+        foreach (var camp in camps)
+        {
+            if (camp.IsRuin(tick) || !occupied.Contains(camp.Site)) continue;
+            var old = stays.GetValueOrDefault(camp.Site);
+            int run = old.Last == tick - 1 ? old.Run + 1 : 1;
+            stays[camp.Site] = (tick, run, Math.Max(run, old.Best));
+        }
     }
 
     private object Measure()
@@ -71,14 +93,7 @@ public sealed partial class World
             }
             else without = 0;
 
-            // A handoff counts. An empty hour or a ruin interrupts the run.
-            foreach (var camp in camps)
-            {
-                if (camp.IsRuin(h) || !occupied.Contains(camp.Site)) continue;
-                var old = stays.GetValueOrDefault(camp.Site);
-                int run = old.Last == h - 1 ? old.Run + 1 : 1;
-                stays[camp.Site] = (h, run, Math.Max(run, old.Best));
-            }
+            TrackStays(occupied, stays);
             if (h == 50 * Year) decadeAt50 = Lasted(10);
             if (h % Year == 0 && h / Year is 25 or 50 or 100 or 200)
                 census.Add(new { year = h / Year, alive, roofers, learned });
