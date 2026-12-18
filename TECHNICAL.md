@@ -627,6 +627,18 @@ Each line is one world's census. The runner compiles alongside the simulation so
 - **Settlement.** Count each site once per threshold. At least one living resident must name the usable camp as a base every hour. An empty hour or a ruin breaks the run. Handoffs and trips away are allowed. `longest` is in hours; `generation` counts sites reaching 20 years.
 - **Knowledge.** `roofers` counts living people who know how to support a roof. `learned` counts those who learned it from another person, by watching or practicing. `gaps` counts intervals when everyone who knew the method was gone but someone was still alive. It excludes the time before the first discovery and after extinction. Knowing the method does not put a roof over anyone's head.
 
+### Survival with pole sharing and meal decisions
+
+After building [the census](#timber-across-generations), select the second comparison:
+
+```powershell
+dotnet run --project tests/TimberStudy -c Release --no-build -- --decisions | ConvertFrom-Json | Sort-Object seed, rules
+```
+
+Each seed from `1421` through `1430` starts twice with the same 30 founders, renewable fruit and five-year timber regrowth. `frontier-29` is the control. `frontier-31` adds [sharing a spare pole](#sharing-a-spare-pole) and [weighing a meal against the walk to water](#food-or-water) together. This measures their combined effect. Separating the two would require a third run per seed with `frontier-30`.
+
+Match the 20 rows by seed and rules. Check the controls against [the timber study](ROADMAP.md#a-forest-for-the-grandchildren) before comparing individual seeds. Count inhabited worlds and living people separately: a large population in one valley can hide an extinction in another.
+
 ### Sharing a spare pole
 
 `--pole-sharing` selects `frontier-30` with [timber regrowth](#returning-timber). Use a fresh save name and a free port.

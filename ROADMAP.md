@@ -573,6 +573,36 @@ At hour 64 both patches looked equally good from memory. [Bela chose the three-s
 
 A new count can leave a choice intact. At hour 45 Cora chose Hill pears with either four or five portions in mind. Both comparisons left the paused world and its 697 incidents unchanged. These are tests of a single decision; the alternative walks end at the first step.
 
+#### A meal, a pole and 200 years
+
+**Measured · `1b05fa5` · `frontier-29` → `frontier-31`.** [Repeat the comparison](TECHNICAL.md#survival-with-pole-sharing-and-meal-decisions) · [All 20 censuses](docs/decision-census.jsonl). Ten matched seeds started with 30 founders each, renewing fruit and timber, no interventions and no new ages. Only the second group could share spare poles and weigh a meal against the walk to water. The controls reproduced the timber study's population, roofing and settlement counts.
+
+| Across ten worlds | Timber regrowth | Both decisions |
+|---|---:|---:|
+| Living at years 25 / 50 / 100 / 200 | 196 / 123 / 259 / 1,013 | 202 / 122 / 263 / 1,005 |
+| Worlds inhabited at year 200 | 7 | 6 |
+| Born / reached 20 / became parents | 1,584 / 1,178 / 990 | 1,561 / 1,169 / 976 |
+| Deaths from hunger | 205 | 170 |
+| Sites held for at least 1 / 10 / 20 years | 1,021 / 259 / 106 | 1,031 / 227 / 72 |
+| Living roofers / learned from another person at year 200 | 934 / 922 | 918 / 905 |
+
+| Seed | Living at 200 | Sites held 20 years | Hunger deaths | Last death H or still inhabited |
+|---|---:|---:|---:|---|
+| 1421 | 321 → 214 | 25 → 14 | 36 → 8 | alive → alive |
+| 1422 | 159 → 217 | 22 → 20 | 7 → 5 | alive → alive |
+| 1423 | 152 → 87 | 14 → 10 | 63 → 19 | alive → alive |
+| 1424 | 0 → 0 | 0 → 0 | 8 → 9 | 36073 → 36073 |
+| 1425 | 5 → 0 | 1 → 0 | 4 → 5 | alive → 103200 |
+| 1426 | 0 → 0 | 0 → 0 | 7 → 6 | 54416 → 54837 |
+| 1427 | 115 → 181 | 18 → 16 | 6 → 35 | alive → alive |
+| 1428 | 15 → 24 | 3 → 2 | 7 → 6 | alive → alive |
+| 1429 | 0 → 0 | 0 → 0 | 7 → 9 | 54408 → 54989 |
+| 1430 | 246 → 282 | 23 → 10 | 60 → 68 | alive → alive |
+
+On `1425` six people were alive at year 100, one more than in the control. The last birth had already happened at H54816. The last resident died at H103200. In the control, five lived to the cutoff, though nobody had been born in 18 years.
+
+Four worlds finished with more people, three with fewer and three unchanged. All seven seeds with a generation-long settlement in the control had fewer such sites under the combined rules. Hunger deaths are raw counts; exposure varies with population. These ten pairs cannot separate the two decisions or establish a general survival effect.
+
 #### Ten valleys
 
 **Measured · `97710d4` · `frontier-22` · regrowth on.** [Run the cohort](TECHNICAL.md#population-across-generations). All ten worlds died out within 122 years. The population fell from 300 to 167 at year 25, 52 at year 50 and two at year 100. At year 200 there was nobody left.
