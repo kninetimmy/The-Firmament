@@ -110,6 +110,7 @@ export type Person = {
   };
   pressure?: { since: number; site: Cell; witnesses: number; portions: number };
   trail?: Cell[];
+  trailLength?: number;
   knownWells?: Cell[];
   road?: {
     mapperId: number;

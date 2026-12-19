@@ -87,7 +87,7 @@ static async Task Run(Launch options, ValleyClock clock)
         });
     }
 
-    app.MapGet("/api/world", (HttpContext context, bool recent = false) =>
+    app.MapGet("/api/world", (HttpContext context, bool recent = false, bool compact = false) =>
     {
         lock (gate)
         {
@@ -99,7 +99,7 @@ static async Task Run(Launch options, ValleyClock clock)
                 if (context.Request.Headers.IfNoneMatch == tag)
                     return Results.StatusCode(StatusCodes.Status304NotModified);
             }
-            return Results.Ok(new
+            var frame = new
             {
                 paused = clock.Mode != ClockMode.Running || clock.Failure != null,
                 clock.TickMs,
@@ -107,7 +107,8 @@ static async Task Run(Launch options, ValleyClock clock)
                 saveName = options.Name,
                 failure = clock.Failure,
                 world = recent ? clock.Recent() : clock.Published
-            });
+            };
+            return recent && compact ? Results.Json(frame, MapJson.Options) : Results.Ok(frame);
         }
     });
 
