@@ -41,7 +41,7 @@ public sealed partial class World
         for (int index = 0; index < camps.Count; index++)
         {
             var camp = camps[index];
-            if (camp.Mandate != null || camp.Reserve is not { } stock) continue;
+            if (camp.Mandate != null || MealStock(camp) is not { } stock) continue;
             var voters = people.Where(p => p.At == camp.Site && p.Base?.Site == camp.Site &&
                 Adult(p, tick) && HasSpareHour(p) && partners[p.Id] == null &&
                 p.TimberFrom == null && p.Ember == null && ChildOf(p.Id, tick) is not { Hunger: >= Hungry }).ToArray();
@@ -50,10 +50,11 @@ public sealed partial class World
             // Voters can see the shelf and the tree beside it. Only the contributor
             // knows whether they expect to need their portion before it spoils.
             var tally = rules.HasTallies ? camp.Tally : null;
+            var expiry = camp.Reserve == null ? camp.Pot!.SpoilsAt : stock[0].Food.SpoilsAt;
             bool Keep(Person p) => p.Custom is { } custom ? !custom.ShareLast :
                 tally != null ? !tally.Vote.Open :
                 stock.Length == 1 && stock[0].GathererId == p.Id &&
-                patches[p.Base!.PatchId].Portions <= 1 && (long)tick + Hungry - p.Hunger - 1 < stock[0].Food.SpoilsAt;
+                patches[p.Base!.PatchId].Portions <= 1 && (long)tick + Hungry - p.Hunger - 1 < expiry;
             var protect = voters.Where(Keep).ToArray();
             var share = voters.Where(p => !Keep(p)).ToArray();
             // Each side puts forward a visible contributor, rotating equal candidates.

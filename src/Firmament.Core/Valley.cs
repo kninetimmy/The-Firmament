@@ -113,6 +113,9 @@ public record Incident(int Tick, int PersonId, Act Code, string Detail, int? Pat
     public DryingJob? DryingJob { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ClayPot? Pot { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MealChoice? MealChoice { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

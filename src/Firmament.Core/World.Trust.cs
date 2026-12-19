@@ -26,9 +26,9 @@ public sealed partial class World
 
     // A past refusal by the keeper can cost the claimant a meal even if a
     // later election has changed the rule. They can see who is at the bed.
-    private Encounter? RememberedRefusal(Person p, Camp camp)
+    private Encounter? RememberedRefusal(Person p, Camp camp, CampPortion[] stock)
     {
-        if (camp.Reserve is not [var portion] || portion.GathererId == p.Id ||
+        if (stock is not [var portion] || portion.GathererId == p.Id ||
             camp.Mandate is not { } office || people[office.KeeperId].At != camp.Site ||
             Recall(p, office.KeeperId) is not { Refused: true } memory) return null;
         return memory;

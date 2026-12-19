@@ -7,11 +7,13 @@ public sealed partial class World
     internal const int WoodpileCapacity = 2;
 
     public static bool IsSettlementEvent(Incident e) =>
-        e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork || IsRackEvent(e.Code) ||
+        e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork || IsRackEvent(e.Code) || IsPotEvent(e.Code) ||
         e.Code is Act.Sowed or Act.TendedCrop or Act.Harvested or Act.LearnedFarming or Act.CropFailed or
             Act.CaughtGoat or Act.KidBorn or Act.LostHerd or Act.HerdMeal or Act.TamedHorse or Act.LearnedRiding ||
         e.Code is Act.StockRun or Act.StoredPole or Act.Renewed or Act.LostPole or Act.GavePole or Act.GotPole || e.Exchange != null ||
         e.Tree != null && e.CampSite != null && IsWork(e.Code);
+
+    private bool RoofDue(ShelterPlot bed) => !bed.Covered || tick - bed.Parts[^1].Tick >= Frontier.HoursPerYear - 24;
 
     // Only the builder standing at the bed can inspect the stock. Reserve the
     // same work slot as a delivery, a fire or construction on the common frame.
@@ -32,8 +34,7 @@ public sealed partial class World
 
         var camp = camps[index];
         if (camp.IsRuin(tick) || campWork.ContainsKey(index)) return null;
-        if (camp.Woodpile != null && !bed.Gathered && bed.Parts.Any(part => part.Kind == PartKind.Beam) &&
-            (!bed.Covered || tick - bed.Parts[^1].Tick >= Frontier.HoursPerYear - 24))
+        if (camp.Woodpile != null && !bed.Gathered && bed.Parts.Any(part => part.Kind == PartKind.Beam) && RoofDue(bed))
             return () => (RenewRoof(p, bed, index), null);
 
         // A beach has no standing timber. Use the same stranded wood a boat
