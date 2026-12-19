@@ -79,7 +79,7 @@ public sealed partial class World
         if (person.Wage != null) return () => (person, null);
         if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
             return () => (person with { At = Residence(person) }, null);
-        if (person.Goal.Code is Act.TakeIn or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
+        if (person.Goal.Code is Act.TakeIn or Act.FedNeighbor or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute && person.Goal.Since == tick)

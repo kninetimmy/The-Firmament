@@ -181,6 +181,7 @@ public sealed partial class World
         foreach (var e in saved.Events)
         {
             if (e is null || e.DryingJob != null || e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork ||
+                e.Code is Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||

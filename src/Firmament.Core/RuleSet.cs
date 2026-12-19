@@ -66,7 +66,8 @@ public enum RuleSet
     CoastalFounders = 59,
     TradeStops = 60,
     CaregiverTrade = 61,
-    Livelihoods = 62
+    Livelihoods = 62,
+    NeighborMeals = 63
 }
 
 public static class RuleSets
@@ -150,5 +151,6 @@ public static class RuleSets
         public bool HasTradeStops => level >= RuleSet.TradeStops;
         public bool HasCaregiverTrade => level >= RuleSet.CaregiverTrade;
         public bool HasLivelihoods => level >= RuleSet.Livelihoods;
+        public bool HasNeighborMeals => level >= RuleSet.NeighborMeals;
     }
 }

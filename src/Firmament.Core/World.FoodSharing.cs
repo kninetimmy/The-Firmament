@@ -36,9 +36,9 @@ public sealed partial class World
 
     private static string Receiving(Person giver) => $"{giver.Name} shared a third of a portion.";
 
-    private Person MealGoal(Person person, Act action, Person other, int patchId, string reason)
+    private Person MealGoal(Person person, Act action, Person other, int patchId, string reason, Cell? site = null)
     {
-        events.Add(new Incident(tick, person.Id, action, reason, patchId) { MealPartnerId = other.Id });
+        events.Add(new Incident(tick, person.Id, action, reason, patchId) { MealPartnerId = other.Id, CampSite = site });
         return person with { Goal = new Goal(action, reason, tick, patchId) { MealPartnerId = other.Id } };
     }
 

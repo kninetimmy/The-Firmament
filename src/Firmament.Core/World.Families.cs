@@ -185,9 +185,12 @@ public sealed partial class World
             : $"Too hungry to walk. Waiting for {adult.Name} to find food.");
 
         if (adult.Dead)
+        {
+            if (rules.HasNeighborMeals && ReceiveNeighborMeal(child) is { } fed) return fed;
             return child.Hunger == 100
                 ? Stranded()
                 : SetGoal(child, Act.WithoutCare, $"{adult.Name} is gone. I have nobody to bring me food.");
+        }
 
         child = child with { At = adult.At };
         if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail or Act.MadeWaystation)

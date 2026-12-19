@@ -16,6 +16,7 @@ public sealed partial class World
     // between equally close adults and between children needing the same help.
     private void ArrangeCare()
     {
+        waitingForNeighborMeal.Clear();
         foreach (var child in people)
         {
             if (child.Dead || !Dependent(child, tick)) continue;
@@ -24,7 +25,15 @@ public sealed partial class World
             var adult = people.Where(p => p.At.Distance(child.At, Wraps) <= 1 &&
                 Adult(p, tick) && HasSpareHour(p) && ChildOf(p.Id, tick) == null)
                 .MinBy(p => p.At.Distance(child.At, Wraps));
-            if (adult == null) continue;
+            if (adult == null)
+            {
+                if (rules.HasNeighborMeals)
+                {
+                    HonorNeighborMeal(child);
+                    if (Dependent(child, tick + 1)) waitingForNeighborMeal.Add(child.Id);
+                }
+                continue;
+            }
 
             people[child.Id] = child with { Caregiver = new(adult.Id, tick) };
             people[adult.Id] = SetGoal(adult, Act.TakeIn, PickUp(child, child.At));
