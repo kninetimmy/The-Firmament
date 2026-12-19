@@ -99,6 +99,7 @@ export type Person = {
     mapperId: number;
     mappedAt: number;
     course: Cell[];
+    stop?: { index: number; seenAt: number };
     teacherId: number | null;
     learnedAt: number | null;
   };

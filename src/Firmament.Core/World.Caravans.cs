@@ -9,6 +9,9 @@ public sealed record Caravan(string Reason, ImmutableList<Cell> Course, Immutabl
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TradeJourney? Trade { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TradeStop? Stop { get; init; }
 }
 
 public sealed partial class World
@@ -51,7 +54,7 @@ public sealed partial class World
                 q.Trek == null && q.Crossing == null && q.At.Distance(p.At, Wraps) <= 1 && Adult(q, tick)) : null;
             if (resident != null) (staying ??= []).Add(resident.Id);
             int heading = CaravanHeading(p);
-            string reason = merchant != null ? $"I'll try the route mapped at hour {p.Road!.MappedAt} for trade." :
+            string reason = merchant != null ? $"I'll try the route mapped at hour {p.Road!.MappedAt} for trade.{StopReport(p.Road)}" :
                 p.Pressure is { } shortage ? $"There wasn't enough to go around at hour {shortage.Since}." :
                 crowded ? $"I couldn't find room for a child at hour {p.NoPlotAt}." :
                 "I want to know what lies beyond the last watering place.";
@@ -159,7 +162,7 @@ public sealed partial class World
                 if (!sight.Roofed || sight.Ruins || p.At.Distance(sight.Site, Wraps) != 1 ||
                     !people.Any(q => !q.Dead && q.Base?.Site == sight.Site && q.At == sight.Site) ||
                     trip.Course.Contains(sight.Site)) continue;
-                var arriving = Carry(trip with { Course = trip.Course.Add(sight.Site), Orchard = null });
+                var arriving = Carry(ExtendRoad(p, trip, sight.Site));
                 return (SetGoal(arriving with { At = sight.Site }, Act.JoinedHarbour,
                     "I see a roof and a resident beside the sea. I'll check their water and food.", campSite: sight.Site), null);
             }
@@ -207,7 +210,7 @@ public sealed partial class World
         if (trip.Trade != null) return (FollowTradeRoute(Carry(trip), trek, trip), null);
         if (tick - trek.Since >= 21 * 24) return (Stop("Three weeks out. I'm giving up this search."), null);
         if (OverlandStep(p, trek, trip) is not { } next) return (Stop("No way forward here."), null);
-        var step = trip with { Course = trip.Course.Add(next), Orchard = null };
+        var step = ExtendRoad(p, trip, next);
         var moving = Carry(step) with { At = next };
         return (SetGoal(moving, length == 0 ? Act.TookRoad : Act.FollowedRoad,
             $"Heading {new[] { "east", "south", "west", "north" }[trek.Heading]} from ({trek.From.X}, {trek.From.Y}). " +

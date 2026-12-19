@@ -112,6 +112,9 @@ test("A new trail takes precedence over a remembered road, but trade follows the
   assert.deepEqual(travelCourse({ ...person, trek: { caravan } }), caravan.course);
   const trade = { course: [launch], trade: { index: 0, returning: true } };
   assert.deepEqual(travelCourse({ ...person, trek: { caravan: trade } }), course);
+  const road = { course: [water, ...course], stop: { index: 1, seenAt: 4 } };
+  assert.deepEqual(travelCourse({ road, trek: { caravan: trade } }), course);
+  assert.deepEqual(travelCourse({ road }), road.course);
 });
 
 test("Crossing either way at the date line keeps the route one tile wide", () => {

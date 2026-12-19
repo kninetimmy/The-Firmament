@@ -4,7 +4,13 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 public sealed record Road(int MapperId, int MappedAt, ImmutableList<Cell> Course,
-    int? TeacherId = null, int? LearnedAt = null);
+    int? TeacherId = null, int? LearnedAt = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TradeStop? Stop { get; init; }
+}
+
+public sealed record TradeStop(int Index, int SeenAt);
 
 public sealed record TradeJourney(int Index, bool Returning = false);
 
@@ -16,12 +22,31 @@ public partial record Person
 
 public sealed partial class World
 {
+    // Look back as we leave a cell. The bed where the journey ends cannot
+    // become its own trade destination, even if a resident welcomes us.
+    private Caravan ExtendRoad(Person p, Caravan trip, Cell next)
+    {
+        var stop = trip.Stop;
+        if (rules.HasTradeStops && UnderSharedRoof(p.At) && people.Any(q =>
+            q.Id != p.Id && !q.Dead && q.At == p.At && q.Base?.Site == p.At && Adult(q, tick)))
+            stop = new(trip.Course.Count - 1, tick);
+        return trip with { Course = trip.Course.Add(next), Orchard = null, Stop = stop };
+    }
+
+    private string StopReport(Road road)
+    {
+        if (road.Stop is not { } stop) return "";
+        var site = road.Course[stop.Index];
+        return $" {people[road.MapperId].Name} saw a resident under the roof at ({site.X}, {site.Y}) at hour {stop.SeenAt}.";
+    }
+
     private Person RememberRoad(Person p, Trek trek)
     {
         var course = trek.Caravan!.Course;
+        var road = new Road(p.Id, tick, course) { Stop = trek.Caravan.Stop };
         Record(p, Act.MappedRoad, $"Traced {Steps(course.Count - 1)} from ({trek.From.X}, {trek.From.Y}) " +
-            $"to my bed at ({p.At.X}, {p.At.Y}). I left at hour {trek.Since}.", p.Base!.PatchId, p.At);
-        return p with { Road = new(p.Id, tick, course) };
+            $"to my bed at ({p.At.X}, {p.At.Y}). I left at hour {trek.Since}.{StopReport(road)}", p.Base!.PatchId, p.At);
+        return p with { Road = road };
     }
 
     // A map is a report. Only walking the indicated steps changes a pupil's
@@ -40,7 +65,7 @@ public sealed partial class World
                     q.Pursuit!.Aim == Ambition.Explore));
             if (pupil == null) continue;
             string path = $"{Steps(road.Course.Count - 1)} to ({road.Course[0].X}, {road.Course[0].Y}), " +
-                $"mapped by {people[road.MapperId].Name} at hour {road.MappedAt}.";
+                $"mapped by {people[road.MapperId].Name} at hour {road.MappedAt}.{StopReport(road)}";
             people[teacher.Id] = SetGoal(teacher, Act.TaughtRoad, $"Showed {pupil.Name} the route: {path}",
                 campSite: teacher.At);
             var lesson = road with { TeacherId = teacher.Id, LearnedAt = tick };
@@ -53,11 +78,16 @@ public sealed partial class World
     {
         if (p.Road is not { } road || p.At != road.Course[^1] || p.Pressure != null ||
             p.Lesson == null || p.Hunger >= Hungry / 2 || p.Fatigue >= Tired / 2 ||
-            tick - p.Base!.Since < 7 * 24 || Frontier.InVale(road.Course[0])) return null;
+            tick - p.Base!.Since < 7 * 24) return null;
         var home = RequiredCamp(p.At);
-        // The traveller must have a reason to expect a seller. An abandoned
-        // stop on an unstaffed road is still useful for directions.
-        if (home.Origin?.From != road.Course[0] || home.Woodpile is { Length: >= WoodpileCapacity }) return null;
+        if (home.Woodpile is { Length: >= WoodpileCapacity }) return null;
+        if (rules.HasTradeStops)
+        {
+            // Teaching never refreshes a sighting. Only arrival reveals today's stock.
+            if (road.Stop is not { } stop || tick - stop.SeenAt >= Frontier.HoursPerYear ||
+                road.Course[stop.Index] == p.At) return null;
+        }
+        else if (Frontier.InVale(road.Course[0]) || home.Origin?.From != road.Course[0]) return null;
         return new(road.Course.Count - 1);
     }
 
@@ -67,7 +97,8 @@ public sealed partial class World
     {
         foreach (var buyer in people)
         {
-            if (buyer.Trek is not { Caravan: { Trade: { Returning: false, Index: 0 } trade } trip } trek ||
+            if (buyer.Trek is not { Caravan: { Trade: { Returning: false } trade } trip } trek ||
+                trade.Index != (buyer.Road!.Stop?.Index ?? 0) ||
                 trek.Food != null || buyer.Hunger + 1 >= Hungry || buyer.Fatigue >= Tired ||
                 buyer.Thirst >= Thirsty - 5) continue;
             var seller = people.FirstOrDefault(q => q.At == buyer.At && q.Base?.Site == buyer.At &&
@@ -99,9 +130,10 @@ public sealed partial class World
         var trade = trip.Trade!;
         if (trade.Returning && trade.Index == road.Course.Count - 1)
             return SetGoal(p with { Trek = null }, Act.ReturnedFromTrade,
-                $"Back at ({p.At.X}, {p.At.Y}) after visiting the other end of the road. " +
+                $"Back at ({p.At.X}, {p.At.Y}) after visiting " +
+                (road.Stop == null ? "the other end of the road. " : "the reported camp. ") +
                 (p.TimberFrom != null ? "I brought back a pole." : "I came back without a pole."), campSite: p.At);
-        if (!trade.Returning && trade.Index == 0)
+        if (!trade.Returning && trade.Index == (road.Stop?.Index ?? 0))
             return SetGoal(p, Act.SetOutToTrade, "I'll look for a resident willing to trade.");
         int index = trade.Index + (trade.Returning ? 1 : -1);
         var at = road.Course[index];

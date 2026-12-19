@@ -176,6 +176,24 @@ test("Trade follows the road in reverse, and links the original mapper and later
   assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
 });
 
+test("A trade stop shortens both legs and links back to the mapper's sighting", () => {
+  const road = { course: [{ x: 2, y: -2 }, bank, water], mapperId: 0, mappedAt: 8, stop: { index: 1, seenAt: 6 } };
+  const trade = { index: 2, returning: false };
+  const trek = { from: water, since: 20, leaderId: 1, caravan: { stores: [], drinks: 1, trade } };
+  const person = { id: 1, at: water, trek, road };
+  const world = { people: [teacher, person] };
+  const [out, map] = lifeStory(world, person, true);
+  assert.match(out.notes[0].detail, /To \(3, -2\).*1 step left/);
+  const report = map.notes[0].links.at(-1);
+  assert.match(report.label, /Resident seen at \(3, -2\)/);
+  assert.equal(report.hour, 6);
+  assert.equal(report.person, 0);
+  trade.index = 1;
+  trade.returning = true;
+  const [back] = lifeStory(world, { ...person, at: bank }, true);
+  assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
+});
+
 test("Both crew accounts distinguish preparing, sailing, landing and returning", () => {
   const crossing = {
     since: 12, leaderId: 0, mateId: 1, launch: bank, waterFrom: water,
