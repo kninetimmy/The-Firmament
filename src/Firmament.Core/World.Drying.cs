@@ -21,6 +21,14 @@ public partial record Person
 
 public sealed partial class World
 {
+    private IEnumerable<Person> ResidentsAtShelf(Cell site, List<int> nearby)
+    {
+        FindPeopleWithinStep(site, nearby);
+        return nearby.Select(id => people[id]).Where(q => !q.Dead && q.At == site && q.Base?.Site == site);
+    }
+
+    private bool MealDue(Person p) => p.Hunger >= Hungry - 1 || ChildOf(p.Id, tick) is { Hunger: >= Hungry - 1 };
+
     private void ArrangeDrying(Person?[] partners)
     {
         bool Free(Person p) => p.Goal.Since != tick && partners[p.Id] == null &&
@@ -46,11 +54,8 @@ public sealed partial class World
             if (wage.GathererId == worker.Id || wage.Food.SpoilsAt <= tick + 1L ||
                 shelf.Skip(1).FirstOrDefault(s => s.Food.DriedAt == null) is not { } fruit) continue;
 
-            FindPeopleWithinStep(camp.Site, nearby);
-            var residents = nearby.Select(id => people[id]).Where(q =>
-                !q.Dead && q.At == camp.Site && q.Base?.Site == camp.Site);
-            if (residents.Any(q => q.Hunger >= Hungry - 1 || ChildOf(q.Id, tick) is { Hunger: >= Hungry - 1 }))
-                continue;
+            var residents = ResidentsAtShelf(camp.Site, nearby);
+            if (residents.Any(MealDue)) continue;
             var pupil = worker.Drying is { Proven: true }
                 ? residents.FirstOrDefault(q => q.Drying == null && Free(q)) : null;
             CampPortion Dry(CampPortion portion) => portion with { Food = portion.Food with { DriedAt = tick } };
@@ -77,6 +82,7 @@ public sealed partial class World
         }
         if (rules.HasDryingRacks) ArrangeRacks(Free);
         if (rules.HasRackStudy) StudyRacks(Free);
+        if (rules.HasPottery) ArrangePottery(Free, nearby);
     }
 
     private void RecordDrying(Person worker, Person? pupil, DryingJob job)

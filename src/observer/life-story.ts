@@ -255,7 +255,7 @@ export function lifeStory(world: World, person: Person, living: boolean) {
     let progress = "";
     if (trek.exploration) {
       const { home, trailAtDeparture, turnedAt } = trek.exploration;
-      const added = (person.trail?.length ?? 0) - trailAtDeparture;
+      const added = (person.trailLength ?? person.trail?.length ?? 0) - trailAtDeparture;
       heading = turnedAt == null ? "Exploring on foot" : `Returning to ${coordinates(home)}`;
       progress = ` Added ${added} new ${added === 1 ? "step" : "steps"} to the trail.`;
       if (turnedAt != null) links.push(atHour("Turned home", turnedAt));

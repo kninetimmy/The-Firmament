@@ -19,6 +19,42 @@ function quantity(count: number, unit: string) {
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 
+export function potteryShelf(
+  world: World,
+  pot: NonNullable<Camp["pot"]>,
+  link: (label: string, hour: number, personId: number, detail?: string) => void,
+) {
+  const { makerId, clay, shapedAt, firedAt, fuel, sealedAt, portion, spoilsAt } = pot;
+  link(
+    `Clay vessel · Shaped by ${world.people[makerId].name} · H${shapedAt}`,
+    shapedAt,
+    makerId,
+    `Clay from the bank at ${address(clay)}${firedAt === null ? " · Unfired" : ""}`,
+  );
+  if (firedAt !== null)
+    link(`Fired in a pit · H${firedAt}`, firedAt, makerId, portion ? undefined : "Empty");
+  if (fuel)
+    link(
+      `Spare pole burned · Stored by ${world.people[fuel.supplierId].name} · H${fuel.storedAt}`,
+      fuel.storedAt,
+      fuel.supplierId,
+      `Tree at ${address(fuel.tree)}`,
+    );
+  if (portion) {
+    const { gathererId, tradedAt, food } = portion;
+    const hour = tradedAt ?? food.packedAt;
+    const source = `${tradedAt == null ? "Gathered" : "Traded"} by ${world.people[gathererId].name} · H${hour}`;
+    link(
+      `1 sealed portion from ${world.patches[food.patchId].name}`,
+      hour,
+      gathererId,
+      source +
+        (sealedAt === null ? "" : ` · Sealed H${sealedAt}`) +
+        (spoilsAt === null ? "" : ` · Spoils at H${spoilsAt}`),
+    );
+  }
+}
+
 function voteResult(vote: Mandate) {
   const rule = vote.open ? "Share the last portion" : "Contributor first";
   return `${rule} · ${vote.forSharing} for sharing, ${vote.against} against`;
@@ -212,6 +248,10 @@ export function inspectSettlement(
       `Spoils at H${food.spoilsAt}`,
     );
   }
+  if (camp.pot)
+    potteryShelf(world, camp.pot, (label, hour, id, detail) =>
+      link(label, () => actions.revisit(hour, id), detail),
+    );
   if (camp.rack) {
     const { makerId, builtAt, batches, pole } = camp.rack;
     link(

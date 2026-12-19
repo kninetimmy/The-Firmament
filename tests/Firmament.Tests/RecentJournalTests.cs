@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Firmament.Core;
 using Firmament.Host;
 using Microsoft.Data.Sqlite;
@@ -7,6 +8,22 @@ namespace Firmament.Tests;
 
 public class RecentJournalTests
 {
+    [Fact]
+    public void LiveMapSendsTheExplorersStepCountWithoutTheirEntireTrail()
+    {
+        var view = ValleyClock.Recent(new World().Observe());
+        view.People[0] = view.People[0] with { Trail = [new(9, 3), new(9, 4)] };
+        var map = JsonSerializer.SerializeToElement(new { world = view }, MapJson.Options)
+            .GetProperty("world").GetProperty("people");
+        Assert.False(map[0].TryGetProperty("trail", out _));
+        Assert.Equal(2, map[0].GetProperty("trailLength").GetInt32());
+        Assert.False(map[1].TryGetProperty("trailLength", out _));
+        var full = JsonSerializer.SerializeToElement(view, JsonSerializerOptions.Web).GetProperty("people");
+        Assert.Equal(2, full[0].GetProperty("trail").GetArrayLength());
+        Assert.False(full[0].TryGetProperty("trailLength", out _));
+        Assert.True(JsonElement.DeepEquals(full[0].GetProperty("memory"), map[0].GetProperty("memory")));
+    }
+
     [Fact]
     public void LiveTrailMatchesHistoryAcrossABirthAndSkippedHours()
     {

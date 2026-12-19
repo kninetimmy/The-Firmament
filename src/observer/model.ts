@@ -37,6 +37,16 @@ type CampPortion = {
   tradedAt?: number;
   food: Provision;
 };
+type CampPot = {
+  makerId: number;
+  clay: Cell;
+  shapedAt: number;
+  firedAt: number | null;
+  fuel: CampPole | null;
+  sealedAt: number | null;
+  portion: CampPortion | null;
+  spoilsAt: number | null;
+};
 export type Mandate = {
   keeperId: number;
   since: number;
@@ -77,6 +87,7 @@ export type Camp = {
   reserve?: CampPortion[];
   woodpile?: CampPole[];
   rack?: DryingRack;
+  pot?: CampPot;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;
@@ -110,6 +121,7 @@ export type Person = {
   };
   pressure?: { since: number; site: Cell; witnesses: number; portions: number };
   trail?: Cell[];
+  trailLength?: number;
   knownWells?: Cell[];
   road?: {
     mapperId: number;
@@ -255,6 +267,7 @@ export type Incident = {
   detail: string;
   patchId: number | null;
   mealChoice?: MealChoice;
+  pot?: CampPot;
   dryingJob?: {
     workerId: number;
     wage: CampPortion;

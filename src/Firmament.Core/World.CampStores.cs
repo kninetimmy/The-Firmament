@@ -100,6 +100,8 @@ public sealed partial class World
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
+            if (rules.HasPottery && camp.Pot is { } pot && (!camp.Shelter!.Covered || tick >= pot.SpoilsAt))
+                camps[i] = camp = BreakPot(camp);
             if (camp.Reserve != null)
             {
                 SpoilReserve(i, camp);

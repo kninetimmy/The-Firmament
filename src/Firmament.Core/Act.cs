@@ -269,7 +269,11 @@ public enum Act
     BuiltRack = 266,
     LearnedRack = 267,
     LostRack = 268,
-    StudiedRack = 269
+    StudiedRack = 269,
+    ShapedPot = 270,
+    FiredPot = 271,
+    SealedPot = 272,
+    BrokePot = 273
 }
 
 internal static class ActLabels
@@ -538,6 +542,10 @@ internal static class ActLabels
         Act.LearnedRack => "Learned to brace a drying rack",
         Act.LostRack => "Lost a drying rack",
         Act.StudiedRack => "Studied a drying rack’s bracing",
+        Act.ShapedPot => "Shaped a clay pot",
+        Act.FiredPot => "Fired a clay pot",
+        Act.SealedPot => "Sealed food in a pot",
+        Act.BrokePot => "Broke a pot",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

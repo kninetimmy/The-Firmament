@@ -2,13 +2,13 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), [caregiver trade](#an-hour-before-the-offer), [paid work and apprenticeship](#a-wage-and-an-apprentice), [neighbor meals](#a-third-for-a-neighbor), [return visits to market](#a-return-to-market), and [drying racks](#two-portions-on-one-pole). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), [caregiver trade](#an-hour-before-the-offer), [paid work and apprenticeship](#a-wage-and-an-apprentice), [neighbor meals](#a-third-for-a-neighbor), [return visits to market](#a-return-to-market), [drying racks](#two-portions-on-one-pole), and [pottery](#the-pear-and-the-goat). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next investigation:** [Pottery](#5a--invention-materials-and-production). What would it cost a household to keep food in a fired pot through winter?
+**Next investigation:** [Workshops and skilled occupations](#5a--invention-materials-and-production). Who feeds the potter while they work?
 
 ## Tonight
 
@@ -1145,9 +1145,27 @@ Remove only Dara's rack after H282 and Kira picks the pear. She learns directly 
 
 The browser links returned to Kira's study, her build and Dara's original. Back at H1488, the world and all 226,352 events matched the headless run.
 
+#### The pear and the goat
+
+**5.5 · [Follow Rae's pot](TECHNICAL.md#the-pear-and-the-goat) · `b67fd26` and `593f5bc` · `frontier-68`.** On seed `2326`, Wren Pike stored a pear at H439. Una Pike brought a second pole from `(15086, -7631)` at H441. At their camp `(15091, -7631)`, Rae Pike shaped bank clay at H442, let it dry for an hour and burned Una's pole to fire the pot at H444. The first pole stayed in the woodpile. At H445 Rae sealed the pear. Its deadline moved from H487 to H775.
+
+At H638 the shelf was empty. Wren applied a vote taken at H30 and released the last portion. Rae broke the pot, ate two thirds and gave the rest to Alba 3 at H639. Alba's hunger fell from 26 to 6.
+
+**The same winter, H504–671.** Remove only the empty fired pot after H444. The fuel is already gone. Follow Rae and the child in her care in both histories:
+
+| Rae's meal | With the pot | Without the pot |
+|---|---|---|
+| H518 and H558 | Stored pears | Stored pears |
+| H598 | Wren's dried pear from H312 | Goat milk |
+| H638 | Wren's sealed pear from H439 | Goat milk |
+
+Alba received a third at H519, H599 and H639 in both histories. By winter's end Rae's hunger was 33 and Alba's was 17 in both. The pot changed which foods they used. The goats had two fewer appointments.
+
+At another camp, Tavi Cove sealed fruit at H102. It spoiled unopened at H420. The observer followed the fuel, the vote and the meal; reopening at H671 reproduced the full state and all 71,328 events.
+
 #### 5A · Invention, materials and production
 
-**Next · 5.5 · Pottery.** Follow one vessel from local clay through shaping, firing and use. Account for fuel and time, show a failed batch or breakage, and compare what the household eats through winter with and without a sound pot.
+**Next · 5.6 · Workshops and skilled occupations.** Follow a raw material from its source to a dedicated workplace, then follow the finished object and the meals that supported its maker.
 
 | Step | Capability | What to follow |
 |---|---|---|

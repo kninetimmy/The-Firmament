@@ -4,14 +4,20 @@ public sealed partial class World
 {
     internal const int ReserveCapacity = 3;
 
+    // Only meal claims and the council can see a sealed portion as stock.
+    private CampPortion[]? MealStock(Camp camp) =>
+        camp.Reserve ?? (rules.HasPottery && camp.Pot?.Portion is { } portion ? [portion] : null);
+
     // One request costs an hour. After a refusal, try another source before asking again.
     private bool CanRequest(Person p, out Encounter? refusal)
     {
         refusal = null;
         if (p.Goal.Code == Act.Refused || p.Base?.Site != p.At) return false;
         var camp = RequiredCamp(p.At);
-        if (camp.Reserve == null) return false;
-        if (rules.HasTrust) refusal = RememberedRefusal(p, camp);
+        var stock = MealStock(camp);
+        if (stock == null || camp.Reserve == null && CurrentSeason != Season.Winter && FruitInReach(p) != null)
+            return false;
+        if (rules.HasTrust) refusal = RememberedRefusal(p, camp, stock);
         return refusal == null;
     }
 
@@ -21,7 +27,7 @@ public sealed partial class World
         {
             int index = CampIndex(group.Key);
             var camp = camps[index];
-            var stock = camp.Reserve!;
+            var stock = MealStock(camp)!;
             var waiting = group.ToList();
             int first = (int)(((long)seed + tick + camp.Founded) % waiting.Count);
             string? refusal = null;
@@ -44,6 +50,7 @@ public sealed partial class World
                 }
 
                 var winner = people[waiting[first]];
+                if (camp.Reserve == null) camp = BreakPot(camp, winner);
                 people[winner.Id] = EatPortion(winner, camp, portion);
                 waiting.RemoveAt(first);
                 if (first == waiting.Count) first = 0;

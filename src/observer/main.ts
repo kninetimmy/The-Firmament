@@ -157,6 +157,10 @@ function inspect({ world }: Frame, id: number) {
     "LearnedRack",
     "StudiedRack",
     "LostRack",
+    "ShapedPot",
+    "FiredPot",
+    "SealedPot",
+    "BrokePot",
     "SavedForNeighbor",
     "FedNeighbor",
     "ReceivedNeighborShare",
@@ -338,7 +342,7 @@ function saved(name: string, tick: number) {
 type LiveFrame = Frame & { tag: string | null };
 
 async function read(previous?: LiveFrame): Promise<LiveFrame> {
-  const reply = await fetch("/api/world?recent=true", {
+  const reply = await fetch("/api/world?recent=true&compact=true", {
     cache: "no-store",
     headers: previous?.tag ? { "If-None-Match": previous.tag } : {},
   });
@@ -369,6 +373,10 @@ async function start() {
   function show(open: boolean) {
     inspector.hidden = !open;
     element("journal").setAttribute("aria-expanded", String(open));
+  }
+  function toggleJournal() {
+    show(!!inspector.hidden);
+    if (!inspector.hidden) inspect(past ?? live, selected);
   }
   function select(id: number) {
     const frame = past ?? live;
@@ -445,7 +453,7 @@ async function start() {
     const news = last.code === "Saw" || last.code === "Empty" ? last.detail : last.kind;
     element("latest").textContent = `${world.people[last.personId].name} · ${news}`;
     update(next, selected);
-    inspect(next, selected);
+    if (!inspector.hidden) inspect(next, selected);
   }
 
   function returnLabel() {
@@ -511,11 +519,11 @@ async function start() {
   }
   element("next").onclick = () => cycle(1);
   element("prev").onclick = () => cycle(-1);
-  element("journal").onclick = () => show(!!inspector.hidden);
+  element("journal").onclick = toggleJournal;
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || element("journal").hidden) return;
     if (e.target instanceof Element && e.target.closest("dialog, select")) return;
-    if (e.key === "j") show(!!inspector.hidden);
+    if (e.key === "j") toggleJournal();
     if (e.key === "/") {
       e.preventDefault();
       element("find").click();

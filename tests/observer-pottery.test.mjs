@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+// Resolve the observer's local TypeScript imports as Vite does, without starting a server.
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    const local = context.parentURL?.endsWith(".ts") && /^\.\/[\w-]+$/.test(name);
+    return next(local ? `${name}.ts` : name, context);
+  },
+});
+const { openJournal } = await import("../src/observer/history.ts");
+const { inspectSettlement } = await import("../src/observer/settlements.ts");
+const { inspectBed } = await import("../src/observer/shelters.ts");
+hooks.deregister();
+
+function element() {
+  const attributes = new Map();
+  return {
+    children: [],
+    dataset: {},
+    append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; },
+    getContext() { return { canvas: this, fillRect() {} }; },
+    setAttribute(name, value) { attributes.set(name, value); },
+    getAttribute(name) { return attributes.get(name); },
+    focus() {},
+    showModal() { this.open = true; },
+    close() { this.open = false; this.onclose?.(); },
+  };
+}
+
+function documentFor(t) {
+  const elements = new Map();
+  const document = {
+    createElement: element,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, element());
+      return elements.get(id);
+    },
+  };
+  globalThis.document = document;
+  t.after(() => { delete globalThis.document; });
+  return document;
+}
+
+function text(node) {
+  return [node.textContent, ...node.children.map(text)].filter(Boolean).join(" ");
+}
+
+function row(root, label) {
+  const item = root.children.find((child) => text(child).includes(label));
+  assert.ok(item, `Missing row: ${label}`);
+  return item;
+}
+
+const site = { x: 3, y: -2 };
+const bed = { site, forks: [], branches: 0, covered: false, parts: [] };
+const fresh = { patchId: 0, packedAt: 19, storedAt: 19, spoilsAt: 37 };
+const shaped = {
+  makerId: 0, clay: { x: 3, y: -1 }, shapedAt: 10,
+  firedAt: null, fuel: null, sealedAt: null, portion: null, spoilsAt: null,
+};
+const fired = {
+  ...shaped, firedAt: 16, fuel: { supplierId: 1, tree: { x: 0, y: -3 }, storedAt: 8 },
+};
+const sealed = {
+  ...fired, sealedAt: 22, spoilsAt: 355,
+  portion: { gathererId: 2, tradedAt: 21, food: fresh },
+};
+const camp = {
+  site, shelter: { ...bed, covered: true, parts: [{ kind: "Beam", from: "NW", to: "NE", builderId: 0, tick: 3 }] },
+  builderId: 0, founded: 1, lastUsed: 24, uses: 2, decayHours: 48,
+  reserve: [{ gathererId: 0, food: { ...fresh, packedAt: 24, storedAt: 24, spoilsAt: 42 } }],
+  woodpile: [],
+  pot: sealed,
+};
+const world = {
+  tick: 24,
+  people: ["Pia", "Ari", "Uma"].map((name, id) => ({
+    id, name, at: site, goal: { code: "Rested", action: "Rested" },
+  })),
+  patches: [{ name: "Bank pears" }],
+  camps: [camp],
+  shelters: [bed],
+  reserveCapacity: 3,
+};
+
+test("Settlement stores trace the pot and its spent pole without counting its food as reserve", (t) => {
+  documentFor(t);
+  const root = element();
+  const visits = [];
+  const actions = { revisit: (...args) => visits.push(args) };
+  inspectSettlement(root, world, camp, actions);
+  assert.match(text(root), /1 food portion · 0 poles/);
+  const vessel = row(root, "Clay vessel");
+  assert.match(text(vessel), /Shaped by Pia · H10.*Clay from the bank at \(3, -1\)/);
+  const fuel = row(root, "Spare pole burned");
+  assert.match(text(fuel), /Stored by Ari · H8.*Tree at \(0, -3\)/);
+  const food = row(root, "1 sealed portion from Bank pears");
+  assert.match(text(food), /Traded by Uma · H21 · Sealed H22 · Spoils at H355/);
+  for (const item of [vessel, row(root, "Fired in a pit · H16"), fuel, food]) item.onclick();
+  assert.deepEqual(visits, [[10, 0], [16, 0], [8, 1], [21, 2]]);
+});
+
+test("The selected camp shelf shows pottery stages and clears the vessel when broken", (t) => {
+  const document = documentFor(t);
+  const store = document.getElementById("camp-store");
+  function inspect(pot) {
+    inspectBed({
+      ...world,
+      people: [{ ...world.people[0], base: { site } }, ...world.people.slice(1)],
+      camps: [{ ...camp, pot }],
+    }, 0);
+  }
+  inspect(shaped);
+  assert.match(text(store), /Clay vessel.*Unfired/);
+  assert.doesNotMatch(text(store), /Fired|sealed portion|Spare pole burned/);
+  inspect(fired);
+  assert.match(text(store), /Fired in a pit · H16 · Empty/);
+  inspect(sealed);
+  assert.equal(store.hidden, false);
+  assert.match(text(store), /Camp reserve · 1 \/ 3.*1 sealed portion.*Spoils at H355/);
+  assert.deepEqual(row(store, "Spare pole burned").dataset, { hour: "8", relative: "1" });
+  assert.deepEqual(row(store, "1 sealed portion").dataset, { hour: "21", relative: "2" });
+  inspect(undefined);
+  assert.match(text(store), /Camp reserve · 1 \/ 3/);
+  assert.doesNotMatch(text(store), /Clay vessel|sealed portion|Spare pole burned/);
+});
+
+test("Settlement history names every pottery step and revisits the break at the camp", async (t) => {
+  const document = documentFor(t);
+  const results = document.getElementById("matches");
+  const codes = ["ShapedPot", "FiredPot", "SealedPot", "BrokePot"];
+  const kinds = ["Shaped a clay pot", "Fired a clay pot", "Sealed food in a pot", "Broke a pot"];
+  const snapshots = [shaped, fired, sealed, sealed];
+  const events = [10, 16, 22, 24].map((tick, i) => ({
+    tick, personId: i < 2 ? 0 : 2, code: codes[i], kind: kinds[i], pot: snapshots[i],
+    detail: i === 3 ? "Broke the pot to eat the last sealed portion." : "Worked on the pot.",
+  }));
+  const later = { ...world, camps: [{ ...camp, pot: undefined }] };
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (path) => {
+    requests.push(path);
+    return { ok: true, json: async () => path.startsWith("/api/camps/") ? events : later };
+  });
+  const selected = [];
+  const revisits = [];
+  const journal = openJournal((id) => selected.push(id), (...args) => revisits.push(args));
+  journal.settlements(later, later.camps[0]);
+  row(results, "Settlement history").onclick();
+  await new Promise(setImmediate);
+  for (const kind of kinds) row(results, kind);
+  const broken = row(results, "Broke a pot");
+  assert.match(text(broken), /Broke the pot to eat/);
+  broken.onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ["/api/camps/3/-2/events?through=24", "/api/history/24"]);
+  assert.deepEqual(selected, [2]);
+  assert.deepEqual(revisits, [[later, site]]);
+});

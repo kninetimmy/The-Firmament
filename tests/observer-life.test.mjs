@@ -99,6 +99,8 @@ test("An explorer can retrace the decision to turn for a bed away from the packi
   const [out] = lifeStory({}, person, true);
   assert.equal(out.heading, "Exploring on foot");
   assert.match(out.notes[0].detail, /from \(5, 2\).*Added 1 new step /);
+  const live = { id: 0, trek, trailLength: person.trail.length };
+  assert.deepEqual(lifeStory({}, live, true), [out]);
   assert.deepEqual(out.notes[0].links.map((link) => link.hour), [12]);
   exploration.turnedAt = 72;
   const [back] = lifeStory({}, person, true);

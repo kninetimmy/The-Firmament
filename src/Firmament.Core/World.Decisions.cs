@@ -73,7 +73,8 @@ public sealed partial class World
             return () => (RestOnRoad(person), null);
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
             Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
-            Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack &&
+            Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
+            Act.ShapedPot or Act.FiredPot or Act.SealedPot &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
@@ -119,8 +120,9 @@ public sealed partial class World
                 RequiredCamp(person.At).Reserve is { Length: >= 2 }) return meal;
             return () =>
             {
+                string where = rules.HasPottery ? "on the shelf" : "under this roof";
                 Record(person, Act.NoDryingWork,
-                    "There aren't two portions under this roof. I'll have to find a meal without drying fruit.", null, person.At);
+                    $"There aren't two portions {where}. I'll have to find a meal without drying fruit.", null, person.At);
                 return meal();
             };
         }

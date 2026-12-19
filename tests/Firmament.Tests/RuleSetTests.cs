@@ -77,6 +77,7 @@ public class RuleSetTests
     [InlineData(RuleSet.TravelRations, "frontier-65", "--travel-rations")]
     [InlineData(RuleSet.DryingRacks, "frontier-66", "--drying-racks")]
     [InlineData(RuleSet.RackStudy, "frontier-67", "--rack-study")]
+    [InlineData(RuleSet.Pottery, "frontier-68", "--pottery")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -158,6 +159,7 @@ public class RuleSetTests
         Assert.Equal(version >= 65, level.HasTravelRations);
         Assert.Equal(version >= 66, level.HasDryingRacks);
         Assert.Equal(version >= 67, level.HasRackStudy);
+        Assert.Equal(version >= 68, level.HasPottery);
     }
 
     [Fact]
@@ -168,6 +170,38 @@ public class RuleSetTests
         Assert.Equal(267, (int)Act.LearnedRack);
         Assert.Equal(268, (int)Act.LostRack);
         Assert.Equal(269, (int)Act.StudiedRack);
+    }
+
+    [Fact]
+    public void PotteryActionsKeepTheirSaveIds()
+    {
+        Assert.Equal(270, (int)Act.ShapedPot);
+        Assert.Equal(271, (int)Act.FiredPot);
+        Assert.Equal(272, (int)Act.SealedPot);
+        Assert.Equal(273, (int)Act.BrokePot);
+    }
+
+    [Fact]
+    public void IncidentsWithoutPotteryOmitThePotField()
+    {
+        var incident = new World().Observe().Events[0];
+        Assert.False(JsonSerializer.SerializeToElement(incident).TryGetProperty(nameof(Incident.Pot), out _));
+    }
+
+    [Theory]
+    [InlineData(Act.ShapedPot)]
+    [InlineData(Act.FiredPot)]
+    [InlineData(Act.SealedPot)]
+    [InlineData(Act.BrokePot)]
+    public void LegacyHistoryCannotRecordPotteryActions(Act code)
+    {
+        var world = new World();
+        world.Advance();
+        var saved = world.Observe();
+        var incident = new Incident(saved.Tick, 0, code, "Worked on a clay pot.");
+        saved.People[0] = saved.People[0] with { Goal = new(code, incident.Detail, incident.Tick) };
+
+        Assert.Throws<InvalidDataException>(() => World.Restore(saved with { Events = [.. saved.Events, incident] }));
     }
 
     [Fact]
@@ -199,7 +233,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-68")]
+    [InlineData("frontier-69")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -253,7 +287,8 @@ public class RuleSetTests
     [InlineData(RuleSet.ReturnMarkets, 2885, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.TravelRations, 5223, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.DryingRacks, 2808, 88, true, "1667", "Kit", "Jori Pike")]
-    [InlineData(null, 2810, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(RuleSet.RackStudy, 2810, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(null, 3856, 88, true, "1667", "Kit", "Jori Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {

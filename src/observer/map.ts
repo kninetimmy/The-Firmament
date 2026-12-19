@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { firelight, food, fruitKind, landscape, margin, stoneRing, tile, timberTree } from "./art";
 import { atSea, boat, crewAtSea, ship } from "./boat";
+import { openCampRecords } from "./camp-records";
 import { countryside } from "./countryside";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
@@ -10,7 +11,7 @@ import { openGroups } from "./groups";
 import {
   alive,
   type Camp,
-  campLabel,
+  campStatus,
   type Cell,
   dependent,
   element,
@@ -18,7 +19,6 @@ import {
   hearths,
   isPlanet,
   type Person,
-  residents,
   type ShelterPlot,
   type World,
 } from "./model";
@@ -174,6 +174,7 @@ export async function openMap(
     zoom = 2;
   }
 
+  const showCampRecords = openCampRecords(() => frame.world, locate);
   const records: ReturnType<typeof addCamp>[] = [];
   let rings: HTMLCanvasElement[] | undefined;
   function addCamp({ site }: Camp) {
@@ -184,15 +185,7 @@ export async function openMap(
       stones.position.set(center(site.x), center(site.y));
       return stones;
     });
-    const button = document.createElement("button");
-    button.type = "button";
-    button.onclick = () => locate(site);
-    const heading = document.createElement("strong");
-    const origin = document.createElement("span");
-    const history = document.createElement("span");
-    button.append(heading, origin, history);
-    element("camp-list").append(button);
-    return { shapes, heading, origin, history, button, stages: new Map<number, Sprite>() };
+    return { shapes, stages: new Map<number, Sprite>() };
   }
 
   const groves = scene.addChild(new Container());
@@ -394,53 +387,24 @@ export async function openMap(
     // Camps and patches are appended in discovery order. A past frame may
     // predate some of the sprites already allocated for the live world.
     const campCount = frame.world.camps?.length ?? 0;
-    element("camp-records").hidden = campCount === 0;
     for (const record of records.slice(campCount)) {
-      record.button.hidden = true;
       for (const sprite of record.shapes) sprite.visible = false;
       for (const sprite of record.stages.values()) sprite.visible = false;
     }
     frame.world.camps?.forEach((camp, i) => {
-      const { site, lastUsed, uses, decayHours, well, builderId, founded } = camp;
       records[i] ??= addCamp(camp);
-      const { shapes, heading, origin, history, button, stages } = records[i];
-      button.hidden = false;
-      if (well && uses === 0) {
+      const { shapes, stages } = records[i];
+      if (camp.well && camp.uses === 0) {
         for (const shape of shapes) shape.visible = false;
         for (const shape of stages.values()) shape.visible = false;
-        button.classList.remove("ruin");
-        heading.textContent = `${campLabel(camp, tick)} (${site.x}, ${site.y}) · Locate`;
-        origin.textContent = `Dug by ${frame.world.people[well.diggerId].name} at H${well.dugAt}`;
-        history.textContent = "Fresh water";
         return;
       }
       if (camp.shelter) drawStage(camp.shelter, stages);
-      origin.textContent = `First cleared by ${frame.world.people[builderId].name} at H${founded}`;
-      const ruins = frame.world.tick - lastUsed >= decayHours;
+      const ruins = campStatus(camp, tick, false) === "ruins";
       shapes[0].visible = !ruins;
       shapes[1].visible = ruins;
-      button.classList.toggle("ruin", ruins);
-      const based = residents(frame.world, site);
-      const kind = ruins
-        ? "Stone ring"
-        : camp.shelter?.covered
-          ? "Roofed camp"
-          : based.length
-            ? "Base"
-            : "Camp";
-      heading.textContent = `${kind} (${site.x}, ${site.y}) · Locate`;
-      const known = frame.world.people.filter((p) =>
-        p.sites?.some((s) => s.site.x === site.x && s.site.y === site.y),
-      );
-      const names = known.map((p) => p.name).join(", ");
-      history.textContent =
-        `${uses} ${uses === 1 ? "use" : "uses"} · Last used H${lastUsed} · ` +
-        (based.length
-          ? `Base for ${based.map((p) => p.name).join(", ")}`
-          : names
-            ? `Remembered by ${names}`
-            : "Nobody remembers");
     });
+    showCampRecords();
     showFruit(useMemory);
     walkers.forEach((walker, i) => {
       const { tag, body } = walker;

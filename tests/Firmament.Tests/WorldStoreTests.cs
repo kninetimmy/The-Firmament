@@ -88,6 +88,7 @@ public class WorldStoreTests : IDisposable
     [InlineData(RuleSet.Households, true, 300, 1422)]
     [InlineData(RuleSet.Livelihoods, true, 38, 1551)]
     [InlineData(RuleSet.RackStudy, true, 78, 2173)]
+    [InlineData(RuleSet.Pottery, true, 102, 2326)]
     public void ReopenReachesTheSameFutureIncludingEveryIncident(RuleSet rules, bool regrowth, int interruption,
         int seed = 1408)
     {
