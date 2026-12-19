@@ -5,6 +5,9 @@ namespace Firmament.Core;
 public sealed record ClayPot(int MakerId, Cell Clay, int ShapedAt, int? FiredAt = null, CampPole? Fuel = null,
     int? SealedAt = null, CampPortion? Portion = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PotteryJob? Job { get; init; }
+
     public long? SpoilsAt => Portion is { } stock ? (long)stock.Food.PackedAt + 14 * 24 : null;
 }
 
@@ -17,7 +20,8 @@ public partial record Camp
 public sealed partial class World
 {
     private static bool IsPotEvent(Act code) =>
-        code is Act.ShapedPot or Act.FiredPot or Act.SealedPot or Act.BrokePot;
+        code is Act.ShapedPot or Act.FiredPot or Act.SealedPot or Act.BrokePot or
+            Act.OpenedWorkshop or Act.DugClay or Act.LostWorkshop;
 
     private Cell? BankClay(Cell site)
     {
@@ -28,6 +32,7 @@ public sealed partial class World
 
     private void ArrangePottery(Func<Person, bool> free, List<int> nearby)
     {
+        if (rules.HasWorkshops) ArrangeWorkshops(free, nearby);
         foreach (var p in people)
         {
             if (!free(p)) continue;
@@ -78,7 +83,12 @@ public sealed partial class World
 
             camps[index] = camp with { Pot = pot };
             RecordPot(p.Id, camp.Site, action, pot, detail);
-            people[p.Id] = p with { Goal = new(action, detail, tick, pot.Portion?.Food.PatchId), Fatigue = p.Fatigue + 1 };
+            people[p.Id] = p with
+            {
+                Goal = new(action, detail, tick, pot.Portion?.Food.PatchId),
+                Fatigue = p.Fatigue + 1,
+                LastPotFiredAt = rules.HasWorkshops && action == Act.FiredPot ? tick : p.LastPotFiredAt
+            };
         }
     }
 

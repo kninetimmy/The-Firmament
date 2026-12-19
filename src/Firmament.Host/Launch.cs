@@ -137,6 +137,7 @@ internal sealed class Launch
                         "--drying-racks" => RuleSet.DryingRacks,
                         "--rack-study" => RuleSet.RackStudy,
                         "--pottery" => RuleSet.Pottery,
+                        "--workshops" => RuleSet.Workshops,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

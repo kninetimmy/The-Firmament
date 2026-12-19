@@ -128,6 +128,43 @@ test("The selected camp shelf shows pottery stages and clears the vessel when br
   assert.doesNotMatch(text(store), /Clay vessel|sealed portion|Spare pole burned/);
 });
 
+test("The workshop links earlier practice, the clay delivery, the supplier and the next hour", (t) => {
+  const document = documentFor(t);
+  const load = { diggerId: 1, bank: shaped.clay, dugAt: 9 };
+  const workshop = { builderId: 0, builtAt: 8, practiceAt: 5, load };
+  const staged = { ...camp, workshop, pot: undefined };
+  const visits = [];
+  const actions = { revisit: (...args) => visits.push(args) };
+  const root = element();
+  inspectSettlement(root, world, staged, actions);
+  row(root, "Pottery workshop · Pia · H8").onclick();
+  row(root, "Pia’s earlier firing").onclick();
+  assert.match(text(row(root, "Clay brought by Ari")), /Bank at \(3, -1\)/);
+  row(root, "Clay brought by Ari").onclick();
+
+  const wage = { gathererId: 2, tradedAt: 7, food: { ...fresh, packedAt: 6, storedAt: 7 } };
+  const pot = { ...shaped, job: { builtAt: 8, diggerId: 1, dugAt: 9, wage } };
+  const working = { ...camp, workshop: { ...workshop, load: null }, pot };
+  const atShaping = element();
+  inspectSettlement(atShaping, { ...world, tick: 10 }, working, actions);
+  assert.doesNotMatch(text(atShaping), /One load of clay ready|Follow Pia’s wage/);
+  const later = element();
+  inspectSettlement(later, world, working, actions);
+  row(later, "Clay for this pot").onclick();
+  row(later, "Potter’s wage · Uma · H7").onclick();
+  row(later, "Follow Pia’s wage · H11").onclick();
+  assert.deepEqual(visits, [[8, 0], [5, 0], [9, 1], [9, 1], [7, 2], [11, 0]]);
+
+  inspectBed({
+    ...world,
+    people: [{ ...world.people[0], base: { site } }, ...world.people.slice(1)],
+    camps: [working],
+  }, 0);
+  const store = document.getElementById("camp-store");
+  assert.deepEqual(row(store, "Potter’s wage").dataset, { hour: "7", relative: "2" });
+  assert.deepEqual(row(store, "Follow Pia’s wage").dataset, { hour: "11", relative: "0" });
+});
+
 test("Settlement history names every pottery step and revisits the break at the camp", async (t) => {
   const document = documentFor(t);
   const results = document.getElementById("matches");

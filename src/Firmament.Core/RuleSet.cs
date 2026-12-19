@@ -72,7 +72,8 @@ public enum RuleSet
     TravelRations = 65,
     DryingRacks = 66,
     RackStudy = 67,
-    Pottery = 68
+    Pottery = 68,
+    Workshops = 69
 }
 
 public static class RuleSets
@@ -162,5 +163,6 @@ public static class RuleSets
         public bool HasDryingRacks => level >= RuleSet.DryingRacks;
         public bool HasRackStudy => level >= RuleSet.RackStudy;
         public bool HasPottery => level >= RuleSet.Pottery;
+        public bool HasWorkshops => level >= RuleSet.Workshops;
     }
 }

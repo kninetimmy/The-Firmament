@@ -899,6 +899,22 @@ Open [Rae Pike's journal](http://127.0.0.1:5687/?person=77). On a phone, tap **F
 
 One vessel holds one fresh spare from the shelf. Its fourteen days run from harvest. The sealed food stays at camp, separate from wages, fodder, seed and travel supplies. When the shelf is empty, a hungry resident can request it. Outside winter, visible fruit within reach takes priority. The usual claim and council rules decide who may open the pot. A refusal leaves it intact. Opening, expiry or loss of cover breaks it. The paired test removes just the empty vessel in memory after H444.
 
+### The potter's wage
+
+After [building the observer](#run-alder-vale), replay [Tavi's working day](ROADMAP.md#the-potters-wage):
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet test -c Release --no-build --filter-class '*WorkshopTests'
+dotnet run --project src/Firmament.Host -c Release --no-build -- --workshops --seed 2326 --watch-from 627 --port 5689
+```
+
+Open [Tavi Cove's journal](http://127.0.0.1:5689/?person=49). On a phone, tap **Field journal**. At H627 Tavi has just opened the pot. In **Search full history**, search for `H437` and choose **Sealed food in a pot**. The camp shelf links to the workshop, earlier firing, clay, wage, fuel and fruit. **Potter’s wage** takes you to the supplier. **Follow Tavi Cove’s wage** takes you to H429, when Tavi ate it.
+
+`--workshops` selects `frontier-69`. A resident who has fired a pot can spend an hour preparing a bench and pit at a covered camp. Digging and carrying clay from a local freshwater bank takes another hour. The bench holds one load for any experienced resident. A ruined camp loses the workshop. Household pottery remains available.
+
+After drying and rack work, a free potter at home with hunger 20–38 can start work if the camp has no pot, a spare pole and at least two portions on the shelf. A roof due for renewal or a resident or dependent due a meal takes priority. At each step the potter checks that someone else has contributed a portion that will keep through the next hour and that fresh fruit will remain. Shaping takes the clay and the earliest expiring eligible wage. The worker eats it the following hour while the pot dries. Firing and sealing still depend on the fuel and fruit available at the time.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

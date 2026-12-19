@@ -320,7 +320,8 @@ export function inspectBed(world: World, id: number) {
     }
     const store = element("camp-store");
     const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
-    store.hidden = !camp.pot && !stock.length && !(world.reserveCapacity && covered);
+    store.hidden =
+      !camp.workshop && !camp.pot && !stock.length && !(world.reserveCapacity && covered);
     store.replaceChildren();
     if (world.reserveCapacity) {
       const count = document.createElement("strong");
@@ -338,15 +339,14 @@ export function inspectBed(world: World, id: number) {
         `Spoils at H${food.spoilsAt}`;
       store.append(link);
     }
-    if (camp.pot)
-      potteryShelf(world, camp.pot, (label, hour, id, detail) => {
-        const link = document.createElement("button");
-        link.type = "button";
-        link.dataset.hour = String(hour);
-        link.dataset.relative = String(id);
-        link.textContent = detail ? `${label} · ${detail}` : label;
-        store.append(link);
-      });
+    potteryShelf(world, camp, (label, hour, id, detail) => {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.dataset.hour = String(hour);
+      link.dataset.relative = String(id);
+      link.textContent = detail ? `${label} · ${detail}` : label;
+      store.append(link);
+    });
     const pile = element("camp-woodpile");
     const poles = camp.woodpile ?? [];
     pile.hidden = !world.woodpileCapacity || (!covered && !poles.length);

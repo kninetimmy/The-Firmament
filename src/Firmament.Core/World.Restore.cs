@@ -108,8 +108,8 @@ public sealed partial class World
         {
             var founder = world.people[i];
             var p = saved.People[i];
-            if (p is null || p.Drying != null || p.Wage != null || p.RackMaking != null || p.Road != null ||
-                p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
+            if (p is null || p.Drying != null || p.Wage != null || p.RackMaking != null || p.LastPotFiredAt != null ||
+                p.Road != null || p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
                 p.Farming != null || p.Mount != null || p.LocalWeather != WeatherKind.Clear ||
                 p.Pursuit != null || p.Pressure != null || p.Trek != null || p.LastTrekAt != null ||
                 p.Boat != null || p.Voyage != null || p.Seamanship != 0 || p.Directions?.CheckedAt != null ||

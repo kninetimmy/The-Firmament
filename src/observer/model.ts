@@ -46,6 +46,7 @@ type CampPot = {
   sealedAt: number | null;
   portion: CampPortion | null;
   spoilsAt: number | null;
+  job?: { builtAt: number; diggerId: number; dugAt: number; wage: CampPortion };
 };
 export type Mandate = {
   keeperId: number;
@@ -87,6 +88,12 @@ export type Camp = {
   reserve?: CampPortion[];
   woodpile?: CampPole[];
   rack?: DryingRack;
+  workshop?: {
+    builderId: number;
+    builtAt: number;
+    practiceAt: number;
+    load: { diggerId: number; bank: Cell; dugAt: number } | null;
+  };
   pot?: CampPot;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
