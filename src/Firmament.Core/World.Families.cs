@@ -74,7 +74,7 @@ public sealed partial class World
         return today == day || rules.HasGenerations && today == (day + 14) % 28;
     }
 
-    private Person? NewChild(Person parent, int hour, Cell? campSite = null)
+    private (Person Child, int? FormerPlot)? NewChild(Person parent, int hour, Cell? campSite = null)
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
@@ -83,7 +83,18 @@ public sealed partial class World
         bool Land(Cell cell) => local
             ? Valley.Familiar(birthplace, cell) && (birthplace.X < 13) == (cell.X < 13) && terrain[cell.Y][cell.X] == '.'
             : !Frontier.Water(frontier!.Terrain(cell));
-        bool Free(Cell site) => !people.Any(p => p.Home == site) && !patches.Any(p => p.Site == site);
+
+        // Prefer fresh ground, even two steps away. Keep the first abandoned
+        // site in walking order in case all the usual plots are taken.
+        (int Id, Cell? Via)? fallback = null;
+        bool Free(Cell site, Cell? via = null)
+        {
+            int former = Array.FindLastIndex(people, p => p.Home == site);
+            if (former < 0) return !patches.Any(p => p.Site == site);
+            if (rules.HasVacantPlots && fallback == null && people[former].Dead && AbandonedPlot(site))
+                fallback = (former, via);
+            return false;
+        }
 
         foreach (var site in frontier!.Neighbors(birthplace))
         {
@@ -101,12 +112,12 @@ public sealed partial class World
         {
             if (!KnownLand(via)) continue;
             foreach (var site in frontier.Neighbors(via))
-                if (site != birthplace && KnownLand(site) && Free(site) && CampIndex(site) < 0)
+                if (site != birthplace && KnownLand(site) && Free(site, via) && CampIndex(site) < 0)
                     return ChildAt(site, via);
         }
-        return null;
+        return fallback is { } old ? ChildAt(people[old.Id].Home, old.Via, old.Id) : null;
 
-        Person ChildAt(Cell site, Cell? via = null)
+        (Person, int?) ChildAt(Cell site, Cell? via = null, int? former = null)
         {
             int id = people.Length;
             int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
@@ -114,25 +125,41 @@ public sealed partial class World
             if (index >= Names.Length) name += $" {1 + index / Names.Length}";
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
-            if (via is { } step)
-                detail += $" Reserved a plot at ({site.X}, {site.Y}) via ({step.X}, {step.Y}).";
-            return new(id, name, site, birthplace, 0, 0, 0, [], new(Act.Born, detail, hour), 0)
+            if (former != null || via != null)
+            {
+                string plot = former != null ? "an abandoned plot" : "a plot";
+                string route = via is { } step ? $" via ({step.X}, {step.Y})" : "";
+                detail += $" Reserved {plot} at ({site.X}, {site.Y}){route}.";
+            }
+            return (new Person(id, name, site, birthplace, 0, 0, 0, [], new(Act.Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
                 BornAt = hour,
                 Trail = local ? null : via is { } next ? [birthplace, next, site] : [birthplace, site]
-            };
+            }, former);
         }
     }
 
-    private void AddChild(Person child)
+    private void AddChild(Person child, int? former = null)
     {
+        // Transfer what remains at the site. Generating a new bed would replenish
+        // boughs already burned or used before the previous resident died.
+        ShelterPlot bed;
+        if (former is int id)
+        {
+            bed = shelters![id];
+            shelters[id] = bed with { Branches = 0 };
+        }
+        else bed = frontier!.Bed(child.Home);
         people = [.. people, child];
-        shelters = [.. shelters!, frontier!.Bed(child.Home)];
+        shelters = [.. shelters!, bed];
     }
 
-    private static string WelcomeDetail(Person child) =>
-        $"{child.Name} was born here. I'll bring them along and share my meals.";
+    private static string WelcomeDetail(Person child, bool reclaimed = false)
+    {
+        string plot = reclaimed ? $" I reserved an abandoned plot at ({child.Home.X}, {child.Home.Y})." : "";
+        return $"{child.Name} was born here.{plot} I'll bring them along and share my meals.";
+    }
 
     private bool AtFamilyRoof(Person p, out int camp)
     {
@@ -156,7 +183,7 @@ public sealed partial class World
             if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
             if (ChildOf(p.Id, tick) != null) continue;
-            if (NewChild(p, tick, site) is not { } child)
+            if (NewChild(p, tick, site) is not { } birth)
             {
                 if (p.Goal.Code == Act.FamilyHour)
                 {
@@ -165,9 +192,10 @@ public sealed partial class World
                 }
                 continue;
             }
+            var (child, former) = birth;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
-            people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child), campSite: site);
-            AddChild(rules.HasAspirations ? GiveAspiration(child) : child);
+            people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child, former != null), campSite: site);
+            AddChild(rules.HasAspirations ? GiveAspiration(child) : child, former);
             Record(child, Act.Born, child.Goal.Reason, null, site);
         }
     }
@@ -217,7 +245,7 @@ public sealed partial class World
             if (e?.Code != Act.Born) continue;
             if (e.PersonId != people.Length || e.PersonId >= saved.People.Length || e.Tick <= 0 ||
                 saved.People[e.PersonId]?.ParentId is not int id || id < 0 || id >= e.PersonId ||
-                !FamilyDay(people[id], e.Tick) || NewChild(people[id], e.Tick) is not { } child ||
+                !FamilyDay(people[id], e.Tick) || NewChild(people[id], e.Tick) is not { Child: var child } ||
                 e != new Incident(e.Tick, child.Id, Act.Born, child.Goal.Reason))
                 throw new InvalidDataException($"Invalid birth at hour {e.Tick}.");
             AddChild(child);

@@ -17,6 +17,93 @@ public class FamilyPlotTests
         (Person[])typeof(World).GetField("people", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
 
     [Fact]
+    public void NellCanReserveKirasBarePlotOnlyUnderTheNewRules()
+    {
+        var old = Run(2573, 983, RuleSet.Workshops).Observe();
+        Assert.Contains(old.Events, e => e.Tick == 983 && e.PersonId == 133 && e.Code == Act.NoFamilyPlot);
+
+        var world = Run(2573, 982, RuleSet.VacantPlots);
+        var before = world.Observe();
+        var kira = before.People[130];
+        var nell = before.People[133];
+        Assert.Equal("Kira Brook", kira.Name);
+        Assert.Equal(Act.Starved, kira.Goal.Code);
+        Assert.Equal(719, kira.Goal.Since);
+        Assert.Equal("Nell Brook", nell.Name);
+        Assert.Equal(4, before.Shelters![kira.Id].Branches);
+        world.Advance();
+        var birth = world.Observe();
+        var child = Assert.Single(birth.People, p => p.ParentId == nell.Id && p.BornAt == 983);
+        Assert.Equal(kira.Home, child.Home);
+        Assert.Equal(nell.At, child.At);
+        Assert.Equal(3, child.Trail!.Length);
+        Assert.All(child.Trail, step => Assert.Contains(step, nell.Trail!));
+        Assert.Null(child.Claim);
+        Assert.Empty(child.Memory);
+        Assert.Empty(birth.Shelters![child.Id].Parts);
+        Assert.Equal(4, birth.Shelters[child.Id].Branches);
+        Assert.Equal(0, birth.Shelters[kira.Id].Branches);
+        Assert.Equal(4, before.Shelters[kira.Id].Branches);
+        Assert.Equal(kira.Home, birth.People[kira.Id].Home);
+        var entry = Assert.Single(birth.Events, e => e.PersonId == child.Id && e.Code == Act.Born);
+        Assert.Contains("abandoned plot", entry.Detail);
+        Assert.Contains("(-9226, -4356)", entry.Detail);
+        Assert.Contains("via", entry.Detail);
+        Assert.Contains("abandoned plot", birth.People[nell.Id].Goal.Reason);
+        Assert.DoesNotContain(birth.Events, e => e.Tick == 983 && e.PersonId == nell.Id && e.Code == Act.NoFamilyPlot);
+    }
+
+    [Fact]
+    public void ReservingAVacantSiteDoesNotReplaceSpentWood()
+    {
+        var world = Run(2573, 982, RuleSet.VacantPlots);
+        var beds = Beds(world);
+        beds[130] = beds[130] with { Branches = 1 };
+        world.Advance();
+        var state = world.Observe();
+        var child = Assert.Single(state.People, p => p.ParentId == 133 && p.BornAt == 983);
+        Assert.Equal(1, state.Shelters![child.Id].Branches);
+        Assert.Equal(1, state.Shelters.Where(b => b.Site == child.Home).Sum(b => b.Branches));
+    }
+
+    private static ShelterPlot[] Beds(World world) =>
+        (ShelterPlot[])typeof(World).GetField("shelters", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+
+    [Theory]
+    [InlineData("post")]
+    [InlineData("gathered")]
+    [InlineData("resident")]
+    [InlineData("unknown")]
+    public void NellCannotDisplaceAResidentOrUseUnfinishedWorkOrUnknownLand(string obstacle)
+    {
+        var world = Run(2573, 982, RuleSet.VacantPlots);
+        var people = Residents(world);
+        var beds = Beds(world);
+        const int kira = 130, nell = 133;
+        var plot = beds[kira];
+        switch (obstacle)
+        {
+            case "post":
+                beds[kira] = plot with { Parts = [new(PartKind.Post, Corner.NW, Corner.NW, kira, 400)] };
+                break;
+            case "gathered":
+                beds[kira] = plot with { Gathered = true };
+                break;
+            case "resident":
+                people[124] = people[124] with { Claim = new(kira, kira, 900) };
+                break;
+            case "unknown":
+                people[nell] = people[nell] with { Trail = [.. people[nell].Trail!.Except([plot.Site])] };
+                break;
+        }
+        world.Advance();
+        var state = world.Observe();
+        Assert.Contains(state.Events, e => e.Tick == 983 && e.PersonId == nell && e.Code == Act.NoFamilyPlot);
+        Assert.DoesNotContain(state.People, p => p.ParentId == nell && p.BornAt == 983);
+        Assert.Equal(plot.Branches, state.Shelters![kira].Branches);
+    }
+
+    [Fact]
     public void KitLearnsOnlyTheWalkFromZevsCampPastThePearsToTheReservedPlot()
     {
         var birth = Run(1425, 601).Observe();

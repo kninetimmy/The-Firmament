@@ -18,8 +18,26 @@ const { tile } = await import("../src/observer/art.ts");
 const { openFrontier } = await import("../src/observer/frontier.ts");
 const { motionDuration, motionOrigin } = await import("../src/observer/motion.ts");
 const { doorways, representative } = await import("../src/observer/shelters.ts");
-const { visibleCells } = await import("../src/observer/sites.ts");
+const { visibleCells, visibleHomes } = await import("../src/observer/sites.ts");
 hooks.deregister();
+
+test("the current bed replaces a former resident's tree on the map after independence", () => {
+  const site = { x: -9226, y: -4356 };
+  const former = { site, branches: 0, parts: [] };
+  const current = { site: { ...site }, branches: 4, parts: [] };
+  const world = {
+    tick: 983, careHours: 8064,
+    shelters: [former, current],
+    people: [
+      { bornAt: -100, goal: { code: "Starved", since: 719 } },
+      { bornAt: 983, goal: { code: "Born", since: 983 } },
+    ],
+  };
+  assert.deepEqual([...visibleHomes(world, () => true)], [former]);
+  world.tick += world.careHours;
+  assert.deepEqual([...visibleHomes(world, () => true)], [current]);
+  assert.deepEqual([...visibleHomes(world, () => false)], []);
+});
 
 test("zoom keeps the prior terrain until every replacement arrives and reuses recent tiles", async (t) => {
   class Canvas {

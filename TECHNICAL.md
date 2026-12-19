@@ -961,6 +961,16 @@ For the [repair](ROADMAP.md#the-beam-rae-left), start `--inheritance --seed 1430
 - **Continuity.** The original plot anchors childhood geography, family day and lifespan. A claim redirects shelter work, rest, stored food, fire and births to the existing bed. Its parts, wood and builders stay on that plot. A novice can study the supports in person. Replacing a weathered covering takes material and time; the old beam survives.
 - **Replay.** The host checks the entire history on reopening these worlds. For long runs, use a temporary world or the cohort runner to avoid writing a checkpoint every hour.
 
+#### Reserving an abandoned plot
+
+`--vacant-plots` selects `frontier-70`. A parent first tries the usual adjacent plots and familiar two-step walks. If those fail, the first bare former home on those walks can be reserved for a child. Living owners and claimants keep their sites. A camp, ruin, fruit patch, burning hearth, gathered building material or any surviving construction rules a site out. The remaining loose branches transfer once. A surviving frame still follows the adult inheritance rules.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --vacant-plots --seed 2573 --watch-from 1848 --port 51270
+```
+
+Open [Nell Pike's journal](http://127.0.0.1:51270/?person=73). At hour 1848 she welcomes Mina 6 and reserves the plot at `(-9217, -4342)`. In **Migration journal**, revisit Alba 5's birth at hour 983 for a two-step example. Repeat with `--workshops` to see Nell Brook fail to find a plot at that earlier hour. Opening a saved world keeps its recorded rules.
+
 ### Timber expeditions
 
 `--expeditions` selects `frontier-27`, including [reclaimed homes](#camp-births-and-reclaimed-homes). Use a fresh save name and a free port:

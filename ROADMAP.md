@@ -434,6 +434,12 @@ All 129 tests passed. Restoring hour 8711 reproduced the repair. In Chrome the o
 
 Fen had a different problem. At 8587 Fen reclaimed Gwen's bed without knowing how to make a roof. At 8604 Fen studied the beam to see how the supports worked. The claim alone taught nothing.
 
+#### Kira's former plot
+
+**Verified · `a353cd1` · seed `2573` · `frontier-70`.** [Follow two families](TECHNICAL.md#reserving-an-abandoned-plot). Kira Brook died at H719. Her empty plot still had four loose branches. At H983 Nell Brook knew a two-step walk to it. Under `frontier-69` she found no room for a child. Under `frontier-70` she reserved the site for Alba 5. All four branches transferred once. At H1848 Nell Pike welcomed Mina 6 and reserved Gwen Reed's former plot next door.
+
+By the end of day 1,200, seven children had received abandoned plots. Starting with the same 203 founders, births rose from 333 to 373 and deaths from hunger rose from 123 to 129. One resident died of old age in each run. That left 412 people under the earlier rules and 446 under the new ones. The two histories diverged after the first reservation; the difference in population includes everything that followed.
+
 #### Two stops and a new home
 
 **Verified · `bd15d88` · seed `1430` · `frontier-27`.** [Follow Rae's expedition](TECHNICAL.md#timber-expeditions). Rae went out to replace the roof at `(17, 18)`. The roof went up seven cells south.

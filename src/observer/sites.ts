@@ -30,6 +30,16 @@ export function visibleCells(
   return { key: [left, top, right, bottom].join(), contains, column };
 }
 
+// The journal keeps a bed per person. Several generations can reuse one site.
+export function visibleHomes(world: World, contains: (site: Cell) => boolean) {
+  const homes = new Map<string, ShelterPlot>();
+  world.shelters?.forEach((plot, i) => {
+    if (contains(plot.site) && !dependent(world, world.people[i]))
+      homes.set(`${plot.site.x},${plot.site.y}`, plot);
+  });
+  return homes.values();
+}
+
 function texture(canvas: HTMLCanvasElement) {
   const image = Texture.from(canvas);
   image.source.scaleMode = "nearest";
@@ -90,9 +100,7 @@ export function openSites(scene: Container, planet: boolean) {
         if (timberRegrowHours && tick - cut.tick >= timberRegrowHours) continue;
         if (camera.contains(cut.site)) place(cut.site, stump);
       }
-      world.shelters?.forEach((plot, i) => {
-        if (camera.contains(plot.site) && !dependent(world, world.people[i])) bed(plot, true);
-      });
+      for (const plot of visibleHomes(world, camera.contains)) bed(plot, true);
       for (const camp of world.camps ?? []) {
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         place(camp.site, rings[Number(campStatus(camp, world.tick, false) === "ruins")]);
