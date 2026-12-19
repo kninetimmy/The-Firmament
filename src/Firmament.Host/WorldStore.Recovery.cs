@@ -61,7 +61,8 @@ public sealed partial class WorldStore
         }
     }
 
-    private (World World, ClockMode Mode) Verify(WorldStore? copy, RecoveryProgress? progress = null)
+    private (World World, ClockMode Mode) Verify(WorldStore? copy, RecoveryProgress? progress = null,
+        ReplayStart? start = null)
     {
         progress?.Begin("Checking database");
         using var command = db.CreateCommand();
@@ -113,6 +114,33 @@ public sealed partial class WorldStore
         if (ages.Any(a => a == null || a.RequestedAt < 0 || a.FoundedAt <= a.RequestedAt || a.FoundedAt > header.Tick))
             throw new InvalidDataException("Invalid founding interval.");
 
+        int previous = -1;
+        int recorded = 0;
+        int transition = 0;
+        bool verified = false;
+        if (start != null)
+        {
+            var prefix = start.Prefix;
+            var earlier = start.World.Observe();
+            if (prefix.Identity != identity || prefix.Version != (long)version || prefix.Hour != earlier.Tick ||
+                prefix.Hour > through || prefix.InputId > cursor || earlier.Level != level || earlier.Seed != header.Seed ||
+                earlier.Patches[0].RegrowHours != header.Patches[0].RegrowHours ||
+                !ages.AsSpan().StartsWith(earlier.NewAges ?? []) ||
+                prefix.History != HistoryHash(prefix.Hour, prefix.InputId, level.HasAges))
+                throw new InvalidDataException("Saved history no longer extends the audited world.");
+            // A weekly checkpoint may predate the cached hour. Only the exact
+            // previously audited checkpoint can be skipped; compare newer ones below.
+            if (header.Tick <= earlier.Tick)
+            {
+                if (prefix.Checkpoint != CheckpointHash(state))
+                    throw new InvalidDataException("The earlier checkpoint changed.");
+                verified = true;
+            }
+            previous = earlier.Tick;
+            recorded = earlier.Events.Count;
+            transition = earlier.NewAges?.Length ?? 0;
+        }
+
         progress?.Begin("Checking clock inputs");
         using var transaction = copy?.BeginWrite();
         copy?.CreateSchema(transaction!, level.HasAges);
@@ -127,6 +155,7 @@ public sealed partial class WorldStore
                 long tick = reader.GetInt64(1);
                 long value = reader.GetInt64(2);
                 if (reader.GetInt64(0) != ++lastId || tick < lastHour || tick > through ||
+                    (start != null && lastId > start.Prefix.InputId && tick < start.Prefix.Hour) ||
                     ages.Any(a => tick > a.RequestedAt && tick < a.FoundedAt) ||
                     (lastId == 1 && tick != 0) || value is < 0 or > 2)
                     throw new InvalidDataException($"Invalid clock input {lastId}.");
@@ -139,19 +168,18 @@ public sealed partial class WorldStore
         }
 
         progress?.Replay(header.Tick, (int)through);
-        var world = new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
+        var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         using var archives = db.CreateCommand();
         archives.CommandText = """
             SELECT hour, founded, state, event_count, input_id,
                 (SELECT count(*) FROM inputs WHERE hour <= a.hour)
-            FROM age_checkpoints a ORDER BY hour
+            FROM age_checkpoints a WHERE $after IS NULL OR hour >= $after ORDER BY hour
             """;
+        archives.Parameters.AddWithValue("$after", (object?)start?.Prefix.Hour ?? DBNull.Value);
         using var archive = level.HasAges ? archives.ExecuteReader() : null;
-        int previous = -1;
-        int recorded = 0;
-        int transition = 0;
-        bool verified = false;
-        command.CommandText = "SELECT hour, events FROM history ORDER BY hour";
+        command.CommandText = start == null ? "SELECT hour, events FROM history ORDER BY hour"
+            : "SELECT hour, events FROM history WHERE hour > $after ORDER BY hour";
+        if (start != null) command.Parameters.AddWithValue("$after", previous);
         using (var reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -176,6 +204,7 @@ public sealed partial class WorldStore
                 {
                     progress?.Advancing.Start();
                     world.Advance();
+                    if (start != null) start.Advances++;
                     progress?.Advancing.Stop();
                 }
 

@@ -63,6 +63,28 @@ On 2174 the database check took 0.23 s, reading the checkpoint 0.36 s and compar
 
 A separate weekly save reopened at hour 170 after a clean stop and after an interruption with pending SQLite writes. Both matched the uninterrupted state and 2,369 ordered incidents. The next hour also matched in the weekly replay test. Damaged checkpoints, batches and totals failed verification.
 
+**[Authenticated cache experiment](TECHNICAL.md#test-a-local-recovery-cache) · `8b44de6`.** Can we keep the readable accounts from a successful audit and skip decisions we have already checked? Three paired trials per save used the same hardware and runtime limits as the baseline. Each process encoded and decoded the first map update locally. These timings exclude HTTP and browser drawing. Normal host startup still runs the full audit.
+
+| Seed and committed hour | Full audit | Cached open | Create cache | Extra disk space | Peak memory, audit → cache |
+|---|---:|---:|---:|---:|---:|
+| 1422 · 170, checkpoint 168 | 821 ms | 605 ms | 84 ms | 440 KB | 70.4 → 62.8 MiB |
+| 2174 · 16,365, checkpoint 16,365 | 50.19 s | 7.54 s | 3.93 s | 488 MB | 1.43 → 1.60 GiB |
+
+Medians above. All three cached opens of 2174 took 7.51–7.83 s. Every trial matched the clock, complete state and ordered history on open, then matched state and new incidents after one hour and one day. The same checks passed for a suspended second age on 1427 and a weekly `frontier-70` save on 2573. The original files stayed unchanged.
+
+The first cache needed 488 MB beyond the 203 MB mature save, and even a suspension invalidated it.
+
+**[Reopen after later saves](TECHNICAL.md#test-a-local-recovery-cache) · `a31df9e`.** The experiment now verifies earlier records, reads the current clock and replays just the hours added since the audit. Standard incident labels come from their numeric action codes. Custom labels and full accounts remain in the cache.
+
+| Seed | Cached → committed hour | Hours replayed | Full audit | Cached open | Create cache | Extra disk |
+|---|---|---:|---:|---:|---:|---:|
+| 1422 | 170 → 338 | 168 | 912 ms | 1,012 ms | 95 ms | 375 KB |
+| 2174 | 16,365 → 16,389 | 24 | 48.94 s | 9.17 s | 3.61 s | 413 MB |
+
+Medians of three paired headless trials under the same limits. Each copy recorded two new clock inputs. The small world crossed a weekly checkpoint and was quicker to audit from founding. On 2174 cached opens took 9.07–9.25 s. Median peak memory rose from 1.40 to 1.68 GiB. Decoding the snapshot took 5.03 s; checking saved history and replaying new hours took 2.53 s. All 2,934,599 incidents, the suspended clock and the following day matched. The original save stayed byte-identical.
+
+A clock change alone required zero simulated hours. On `frontier-70`, a cache from hour 166 matched full audits before, at and after checkpoint 168. The study still reads the entire old journal. Normal host startup and the save formats are unchanged.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:

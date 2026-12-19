@@ -1283,6 +1283,28 @@ The timer starts at process launch and stops after the client receives and parse
 
 Read the phase durations alongside the two cumulative timers. Advancing hours measures `World.Advance`; matching batches includes reading the replayed journal, serializing each new batch and comparing it with the stored incidents. Both are part of replay. Other work includes creating founders, stepping through database rows and checking age transitions. Record the CPU model, installed memory, runtime limits and competing workloads when comparing builds.
 
+#### Test a local recovery cache
+
+`RecoveryStudy` is a headless experiment. Normal host startup still audits from founding. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for a disposable database and a second copy of the history with the original wording.
+
+```powershell
+dotnet restore tests/RecoveryStudy --locked-mode
+dotnet run -c Release --no-restore --project tests/RecoveryStudy
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --advance 0
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --advance 168
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --advance 24 alder
+```
+
+The first audit records the snapshot and readable journal. The cache stores numeric action codes, regenerates their standard labels and retains any custom wording. With `--advance N` the study then records a running clock, saves another N hours and suspends the disposable copy. Zero tests a clock change at the same hour. The weekly control starts at hour 170, so 168 more hours cross the checkpoint at 336. Two fresh processes open the resulting save: one audits from founding and the other attempts to reuse the earlier hour.
+
+ASP.NET Core Data Protection authenticates a receipt specific to the builds of the core, host and study. It binds the world identity, save format, hour and clock cursor to SHA-256 fingerprints of the snapshot, checkpoint and earlier records. While holding the SQLite lock, recovery checks the ordered incident batches, earlier clock inputs and prior age archives against that receipt. It verifies the current clock journal in full. An unchanged weekly checkpoint can predate the cached hour. New checkpoints, hours and founding requests must match replay starting from that hour. The final clock mode comes from the save.
+
+The study trusts its private temporary directory and key ring. Windows protects the keys for the current user. The snapshot itself is readable. The trial removes its directory on exit. No cache or key travels with a save. A rejected cache triggers a full audit, which still rejects damaged saves.
+
+- **Time:** launch to encoding and decoding the first map update. Includes loading and validation. Excludes HTTP, browser drawing, cache creation, appending hours and the comparison. Cache creation time and extra disk bytes are reported separately.
+- **Correctness:** compare SHA-256 digests of the serialized clock, state and entire ordered journal at open, plus the state and new incidents after one hour and one day. Any difference, fallback in the timed cache run or unexpected number of hours replayed fails the trial.
+- **Limits:** checking the earlier records still reads the entire journal. Earlier historical visits may need to replay from founding because the study restores only one snapshot.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
