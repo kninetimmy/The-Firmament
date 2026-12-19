@@ -71,7 +71,9 @@ public sealed partial class World
         {
             if (teacher.Road is not { } road || teacher.At != road.Course[^1] || !Free(teacher) ||
                 !Adult(teacher, tick) || teacher.Base?.Site != teacher.At) continue;
+            // A child who stops for a lesson while their carer walks on misses a step of the trail.
             var pupil = people.FirstOrDefault(q => q.Road == null && q.At == teacher.At && Free(q) &&
+                (!rules.HasLivelihoods || !Dependent(q, tick) || CarerId(q) == teacher.Id) &&
                 CanLearn(q, tick) && (q.ParentId == teacher.Id || q.Base?.Site == teacher.At ||
                     q.Pursuit!.Aim == Ambition.Explore));
             if (pupil == null) continue;

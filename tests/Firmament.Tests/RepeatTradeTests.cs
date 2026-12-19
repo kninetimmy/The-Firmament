@@ -135,6 +135,50 @@ public class RepeatTradeTests
         Assert.Null(state.People[0].Trek);
     }
 
+    [Theory]
+    [InlineData(RuleSet.CaregiverTrade, false)]
+    [InlineData(RuleSet.Livelihoods, false)]
+    [InlineData(RuleSet.TravelRations, true)]
+    [InlineData(RuleSet.TravelRations, false)]
+    public void RoadLessonsKeepDependentChildrenWithTheirCarer(RuleSet rules, bool teacherIsCarer)
+    {
+        // Two steps before independence, a resident offers a map as a visitor walks away.
+        const int start = 12 * Frontier.HoursPerYear - 2;
+        var world = TwoCamps(rules, start);
+        var people = Field<Person[]>(world, "people");
+        var road = people[0].Road!.Course;
+        people[0] = people[0] with { At = Market };
+        people[1] = people[1] with { Road = new(1, 20, [.. road.Reverse()]) };
+        var plot = new Cell(Market.X - 1, Market.Y);
+        var child = new Person(2, "Fennel", plot, Market, 0, 0, 0, [], new(Act.InCare, "With my parent.", start), 0)
+        {
+            BornAt = 1,
+            ParentId = teacherIsCarer ? 1 : 0,
+            Trail = [plot, Market],
+            Pursuit = new(Ambition.Explore, 1)
+        };
+        Field("people").SetValue(world, new[] { people[0], people[1], child });
+
+        world.Advance();
+        var first = world.Observe().People[2];
+        if (teacherIsCarer || rules == RuleSet.CaregiverTrade)
+        {
+            Assert.Equal(Act.LearnedRoad, first.Goal.Code);
+            Assert.Equal(Market, first.At);
+            return;
+        }
+
+        world.Advance();
+        var second = world.Observe().People[2];
+        world.Advance();
+        var independent = world.Observe().People[2];
+        Assert.Null(first.Road);
+        Assert.Equal(road[1], first.At);
+        Assert.Equal(road[2], second.At);
+        Assert.Equal(Act.ReturningToCover, independent.Goal.Code);
+        Assert.Equal(road[1], independent.At);
+    }
+
     private static Snapshot AdvanceTo(World world, int hour)
     {
         for (int i = world.ReadJournal().Tick; i < hour; i++) world.Advance();
@@ -148,10 +192,9 @@ public class RepeatTradeTests
 
     // Two independent builders with wells. The buyer's fruit grows faster and the
     // roof is older. The residents must pack, walk, sell, restock and repair it.
-    private static World TwoCamps(RuleSet rules = RuleSet.ReturnMarkets)
+    private static World TwoCamps(RuleSet rules = RuleSet.ReturnMarkets, int start = 400)
     {
         var world = new World(1421, rules: rules);
-        const int start = 400;
         Field("tick").SetValue(world, start);
         var people = Field<Person[]>(world, "people")[..2];
         Field("people").SetValue(world, people);
