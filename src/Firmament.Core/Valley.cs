@@ -325,7 +325,7 @@ internal static class Valley
         Walk(terrain, person, frontier?.Wraps == true, here =>
             !wells.IsDefault && wells.Contains(here) ||
             ByFamiliarRiver(terrain, person.Home, here, frontier?.Wraps == true) ||
-            (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
+            (OnTrail(person, here) && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
             course: course, wells: wells);
 
     private static bool ByFamiliarRiver(string[] terrain, Cell home, Cell here, bool wraps)
@@ -339,8 +339,32 @@ internal static class Valley
     }
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
-    public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
-        Walk(terrain, person, wraps, here => here.Distance(target, wraps) <= reach);
+    public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps)
+    {
+        bool Arrived(Cell here) => here.Distance(target, wraps) <= reach;
+        if (reach != 0 || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home) ||
+            target != person.Home && target != person.Base?.Site || person.At.Distance(target, wraps) < 8)
+            return Walk(terrain, person, wraps, Arrived);
+
+        // Outside the vale this walk depends only on the immutable trail and wrap rule.
+        // A suffix of the first shortest path also wins the same neighbour-order ties.
+        if (Homeward.TryGetValue(trail, out var route) && route.Target == target && route.Wraps == wraps)
+        {
+            int index = route.Steps.IndexOf(person.At);
+            if (index >= 0) return (route.Steps[index + 1], route.Steps.Count - index - 1);
+        }
+        List<Cell> steps = [];
+        var result = Walk(terrain, person, wraps, Arrived, course: steps);
+        if (result != null)
+        {
+            steps.Insert(0, person.At);
+            Homeward.AddOrUpdate(trail, new(target, wraps, steps));
+        }
+        return result;
+    }
+
+    private sealed record ReturnPath(Cell Target, bool Wraps, List<Cell> Steps);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], ReturnPath> Homeward = new();
 
     // Terrain at the edge of a trail is visible from that trail. A distant
     // tree, its suitability and whether it is still standing are not.
@@ -407,4 +431,9 @@ internal static class Valley
     // Arrive replaces trail arrays on discovery. Reuse a membership index
     // until that happens, without keeping old journeys or worlds alive.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], HashSet<Cell>> Trails = new();
+
+    // A walk has usually indexed this trail already. Avoid building a set just to take one step.
+    internal static bool OnTrail(Person person, Cell site) =>
+        person.Trail is { } trail && (trail.Length > 32 && Trails.TryGetValue(trail, out var sites)
+            ? sites.Contains(site) : trail.Contains(site));
 }

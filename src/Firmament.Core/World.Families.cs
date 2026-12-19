@@ -89,7 +89,7 @@ public sealed partial class World
         {
             if (!Land(site)) continue;
             if ((campSite != null || parent.Claim != null) &&
-                (!local && Frontier.InVale(site) || camps.Any(c => c.Site == site))) continue;
+                (!local && Frontier.InVale(site) || CampIndex(site) >= 0)) continue;
             if (Free(site)) return ChildAt(site);
         }
 
@@ -101,7 +101,7 @@ public sealed partial class World
         {
             if (!KnownLand(via)) continue;
             foreach (var site in frontier.Neighbors(via))
-                if (site != birthplace && KnownLand(site) && Free(site) && !camps.Any(c => c.Site == site))
+                if (site != birthplace && KnownLand(site) && Free(site) && CampIndex(site) < 0)
                     return ChildAt(site, via);
         }
         return null;
@@ -139,7 +139,7 @@ public sealed partial class World
         camp = -1;
         if (rules.HasCampFamilies && p.Base?.Site == p.At && p.Goal.Code is Act.AtCamp or Act.UnderRoof or Act.FamilyHour)
         {
-            camp = camps.FindIndex(c => c.Site == p.At);
+            camp = CampIndex(p.At);
             return camp >= 0 && !camps[camp].IsRuin(tick) && camps[camp].Shelter?.Covered == true;
         }
         return p.Goal.Code is Act.AtCover or Act.FamilyHour && p.At == Residence(p) && shelters![p.PlotId].Covered;

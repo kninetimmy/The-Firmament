@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Firmament.Tests;
 
-public class WorldStoreTests : IDisposable
+public partial class WorldStoreTests : IDisposable
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("firmament-store-");
     private string FileName => Path.Combine(directory.FullName, "valley.sqlite3");

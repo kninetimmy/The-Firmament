@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { firelight, food, fruitKind, landscape, margin, stoneRing, tile, timberTree } from "./art";
+import { firelight, landscape, margin, tile } from "./art";
 import { atSea, boat, crewAtSea, ship } from "./boat";
 import { openCampRecords } from "./camp-records";
 import { countryside } from "./countryside";
@@ -11,7 +11,6 @@ import { openGroups } from "./groups";
 import {
   alive,
   type Camp,
-  campStatus,
   type Cell,
   dependent,
   element,
@@ -19,10 +18,10 @@ import {
   hearths,
   isPlanet,
   type Person,
-  type ShelterPlot,
   type World,
 } from "./model";
-import { doorways, drawBed, treeCover } from "./shelters";
+import { doorways, representative } from "./shelters";
+import { openSites } from "./sites";
 
 function sprite(canvas: HTMLCanvasElement) {
   const texture = Texture.from(canvas);
@@ -73,6 +72,7 @@ export async function openMap(
   initial: Frame,
   select: (id: number) => void,
   inspectCamp: (camp: Camp) => void,
+  inspectGroup: (group: Person[]) => void,
 ) {
   const root = element("map");
   const labels = element("markers");
@@ -155,11 +155,7 @@ export async function openMap(
     .ellipse(0, 0, 15, 7)
     .stroke({ color: 0xffeb87, width: 2 });
 
-  const sites = scene.addChild(new Container());
-  const stumps: Sprite[] = [];
-  let cuts = initial.world.fellings ?? [];
-  const stump = timberTree(true);
-  const beds: Map<number, Sprite>[] = [];
+  const sites = openSites(scene, planet);
   element("locate-bed").onclick = () => {
     const plot = frame.world.people[selected].claim?.plotId ?? selected;
     locate(frame.world.people[plot].home);
@@ -175,38 +171,8 @@ export async function openMap(
   }
 
   const showCampRecords = openCampRecords(() => frame.world, locate);
-  const records: ReturnType<typeof addCamp>[] = [];
-  let rings: HTMLCanvasElement[] | undefined;
-  function addCamp({ site }: Camp) {
-    rings ??= [stoneRing(false), stoneRing(true)];
-    const shapes = rings.map((ring) => {
-      const stones = sites.addChild(sprite(ring));
-      stones.anchor.set(0.5);
-      stones.position.set(center(site.x), center(site.y));
-      return stones;
-    });
-    return { shapes, stages: new Map<number, Sprite>() };
-  }
-
-  const groves = scene.addChild(new Container());
-  const crops = new Map<string, HTMLCanvasElement[]>();
-  function addPatch(patch: Frame["world"]["patches"][number]) {
-    const kind = fruitKind(patch);
-    let images = crops.get(kind);
-    if (!images) {
-      images = [food(patch, false), food(patch, true)];
-      crops.set(kind, images);
-    }
-    return images.map((image) => {
-      const bush = groves.addChild(sprite(image));
-      bush.anchor.set(0.5, 0.8);
-      bush.position.set(center(patch.site.x), center(patch.site.y));
-      return bush;
-    });
-  }
-  const patches = initial.world.patches.map(addPatch);
   const patchNote = element("patch-note");
-  const highlight = groves
+  const highlight = scene
     .addChild(new Graphics())
     .circle(0, 0, 19)
     .stroke({ color: 0x533819, width: 4 })
@@ -216,22 +182,16 @@ export async function openMap(
   const actual = element("actual-fruit");
   const remembered = element("remembered-fruit");
   let useMemory = false;
-  let stock = fruitStock(frame.world);
+  let stock: ReturnType<typeof fruitStock> | undefined;
 
   function showFruit(memory: boolean) {
     useMemory = memory;
     const person = frame.world.people[selected];
-    stock = fruitStock(frame.world, memory ? person : undefined);
+    stock = memory ? fruitStock(frame.world, person) : undefined;
     actual.setAttribute("aria-pressed", String(!memory));
     remembered.setAttribute("aria-pressed", String(memory));
     remembered.textContent = `${person.name}’s memory`;
-    if (inspected !== undefined && !stock.has(inspected)) inspected = undefined;
-    for (const patch of frame.world.patches) patches[patch.id] ??= addPatch(patch);
-    patches.forEach(([bare, full], id) => {
-      const sight = stock.get(id);
-      bare.visible = sight?.portions === 0;
-      full.visible = !!sight?.portions;
-    });
+    if (inspected !== undefined && stock && !stock.has(inspected)) inspected = undefined;
   }
 
   function switchFruit(memory: boolean) {
@@ -248,8 +208,7 @@ export async function openMap(
     const box = root.getBoundingClientRect();
     const s = scene.scale.x;
     let nearest = Math.max(e.pointerType === "touch" ? 18 : 8, 20 * s);
-    for (const id of stock.keys()) {
-      const { x, y } = patches[id][0];
+    for (const [id, { x, y }] of sites.fruit) {
       const distance = Math.hypot(
         e.clientX - box.left - scene.x - x * s,
         e.clientY - box.top - scene.y - (y - 12) * s,
@@ -270,15 +229,17 @@ export async function openMap(
     tag.type = "button";
     tag.className = "tag";
     tag.append(document.createElement("span"));
-    tag.onclick = (event) => {
-      if (event.detail === 0 || p.id !== selected) return select(p.id);
-      const here = occupants(selected);
-      select((here.find((q) => q.id > selected) ?? here[0]).id);
+    tag.onclick = () => {
+      const here = homes.here(frame.world.people[p.id]);
+      if (here.length > 1) inspectGroup(here);
+      else select(p.id);
     };
     labels.append(tag);
     return {
       ...figure,
       tag,
+      leader: true,
+      labelled: false,
       from: p.at,
       ember: undefined as Sprite | undefined,
       boat: undefined as ReturnType<typeof boat> | undefined,
@@ -292,22 +253,6 @@ export async function openMap(
     image.source.scaleMode = "nearest";
     return image;
   });
-
-  function occupants(id: number) {
-    const { at } = frame.world.people[id];
-    return frame.world.people.filter((p) => alive(p) && p.at.x === at.x && p.at.y === at.y);
-  }
-
-  // Journal jumps can revisit a frame before the beam or roof went up.
-  function drawStage(bed: ShelterPlot, stages: Map<number, Sprite>, home = false) {
-    const stage = bed.parts.length * 2 + Number(bed.gathered);
-    for (const [key, shape] of stages) shape.visible = key === stage;
-    if ((!home && !stage) || stages.has(stage)) return;
-    const shape = sites.addChild(sprite(stage ? drawBed(bed) : treeCover(bed)));
-    shape.anchor.set(0.5, bed.covered || !stage ? 2 / 3 : 0.5);
-    shape.position.set(center(bed.site.x), center(bed.site.y));
-    stages.set(stage, shape);
-  }
 
   function update(next: Frame, id: number) {
     if (next.world.season !== frame.world.season) {
@@ -360,50 +305,6 @@ export async function openMap(
       const left = fire.outAt - frame.world.tick;
       hearth.texture = flames[left <= 0 ? 2 : left <= 2 ? 1 : 0];
     });
-    // The terrain already shows each standing stem. Cover it only while the
-    // stump is present at the selected hour, including on a visit to the past.
-    const { fellings = [], tick, timberRegrowHours } = frame.world;
-    cuts = timberRegrowHours
-      ? fellings.filter((cut) => tick - cut.tick < timberRegrowHours)
-      : fellings;
-    for (const shape of stumps.slice(cuts.length)) shape.visible = false;
-    cuts.forEach(({ site }, i) => {
-      if (!stumps[i]) {
-        const shape = sites.addChildAt(sprite(stump), 0);
-        shape.width = shape.height = tile;
-        stumps.push(shape);
-      }
-      stumps[i].position.set(site.x * tile, site.y * tile);
-      stumps[i].visible = true;
-    });
-    for (const stages of beds.slice(frame.world.people.length))
-      for (const shape of stages.values()) shape.visible = false;
-    frame.world.shelters?.forEach((bed, i) => {
-      beds[i] ??= new Map();
-      if (dependent(frame.world, frame.world.people[i])) {
-        for (const shape of beds[i].values()) shape.visible = false;
-      } else drawStage(bed, beds[i], true);
-    });
-    // Camps and patches are appended in discovery order. A past frame may
-    // predate some of the sprites already allocated for the live world.
-    const campCount = frame.world.camps?.length ?? 0;
-    for (const record of records.slice(campCount)) {
-      for (const sprite of record.shapes) sprite.visible = false;
-      for (const sprite of record.stages.values()) sprite.visible = false;
-    }
-    frame.world.camps?.forEach((camp, i) => {
-      records[i] ??= addCamp(camp);
-      const { shapes, stages } = records[i];
-      if (camp.well && camp.uses === 0) {
-        for (const shape of shapes) shape.visible = false;
-        for (const shape of stages.values()) shape.visible = false;
-        return;
-      }
-      if (camp.shelter) drawStage(camp.shelter, stages);
-      const ruins = campStatus(camp, tick, false) === "ruins";
-      shapes[0].visible = !ruins;
-      shapes[1].visible = ruins;
-    });
     showCampRecords();
     showFruit(useMemory);
     walkers.forEach((walker, i) => {
@@ -435,16 +336,14 @@ export async function openMap(
         walker.ember.zIndex = 2;
       }
       if (walker.ember) walker.ember.visible = body.visible && !!p.ember;
-      tag.hidden = !living;
-      if (!living) return;
-      const others = occupants(i).length - 1;
-      tag.children[0].textContent = p.name + (others ? ` +${others}` : "");
-      tag.children[0].setAttribute("data-action", p.goal.action);
-      tag.setAttribute(
-        "aria-label",
-        `${p.name} · ${crew ? "Aboard a ship · " : afloat ? "Aboard a boat · " : ""}${p.goal.action}`,
-      );
-      tag.setAttribute("aria-pressed", String(i === selected));
+      if (!living) {
+        tag.hidden = true;
+        return;
+      }
+      const group = homes.here(p);
+      const shared = group.length > 1;
+      walker.leader = !shared || representative(group, selected) === i;
+      walker.labelled = false;
       body.zIndex = i === selected ? 1 : 0;
     });
   }
@@ -523,9 +422,12 @@ export async function openMap(
       const box = root.getBoundingClientRect();
       const x = (e.clientX - box.left - scene.x) / scene.scale.x;
       const y = (e.clientY - box.top - scene.y) / scene.scale.y;
-      const camp = frame.world.camps?.find((_, i) => {
-        const marker = records[i].shapes[0];
-        return Math.abs(marker.x - x) < tile / 2 && Math.abs(marker.y - y) < tile / 2;
+      const camp = frame.world.camps?.find(({ site }) => {
+        const dx = center(site.x) - x;
+        return (
+          Math.abs(planet ? longitude(dx) : dx) < tile / 2 &&
+          Math.abs(center(site.y) - y) < tile / 2
+        );
       });
       if (camp) inspectCamp(camp);
       else inspectFruit(e);
@@ -609,8 +511,7 @@ export async function openMap(
     const offset =
       dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult]) ? 10 : 0;
     // Leave a gap between a passerby's feet and the ridge one cell south.
-    const behind = (cell: Cell) =>
-      homes.roofs.some((r) => r.x === cell.x && r.y === cell.y + 1) ? 6 : 0;
+    const behind = (cell: Cell) => (homes.behind(cell) ? 6 : 0);
     return {
       x: center(from.x + progress * (at.x - from.x)) + offset,
       y:
@@ -649,6 +550,7 @@ export async function openMap(
     );
     frontier?.(app.screen.width, app.screen.height, s, zoom === 0);
     const current = level();
+    labels.classList.toggle("distant", tile * s < 20);
     const wide = current === "world" || current === "region";
     if (root.dataset.level !== current) {
       root.dataset.level = current;
@@ -658,8 +560,8 @@ export async function openMap(
       if (wide) patchNote.hidden = true;
       labels.hidden = wide;
       groups.hidden = !wide;
-      people.visible = groves.visible = !wide;
-      sites.visible = !wide || (!!coast && current === "region");
+      people.visible = !wide;
+      if (wide) highlight.visible = false;
       land.visible = current !== "world";
     }
     ring.visible = !wide && alive(frame.world.people[selected]);
@@ -667,47 +569,71 @@ export async function openMap(
     route.visible = current !== "world" && !!course && course.length > 1;
     if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
     outdoors.position(wide, near);
-    if (planet && sites.visible) {
-      cuts.forEach(({ site }, i) => {
-        stumps[i].x = near(center(site.x)) - tile / 2;
-      });
-      frame.world.camps?.forEach((camp, i) => {
-        const x = near(center(camp.site.x));
-        for (const shape of records[i].shapes) shape.x = x;
-        for (const shape of records[i].stages.values()) shape.x = x;
-      });
-    }
+    sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock);
     if (wide) {
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
       return;
     }
-    const positions = frame.world.people.map((p) => {
-      const point = position(p.id, progress);
-      return { x: near(point.x), y: point.y };
-    });
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
     };
-    if (planet) {
-      for (const patch of frame.world.patches) {
-        const x = near(center(patch.site.x));
-        for (const shape of patches[patch.id]) shape.x = x;
-      }
-    }
-    const sight = inspected === undefined ? undefined : stock.get(inspected);
-    highlight.visible = !!sight;
-    if (patchNote.hidden === !!sight) patchNote.hidden = !sight;
-    if (inspected !== undefined && sight) {
-      const { x, y } = patches[inspected][0];
-      highlight.position.set(x, y - 12);
+    const marker = inspected === undefined ? undefined : sites.fruit.get(inspected);
+    const sight =
+      inspected === undefined
+        ? undefined
+        : stock
+          ? stock.get(inspected)
+          : frame.world.patches[inspected];
+    highlight.visible = !!marker && !!sight;
+    if (patchNote.hidden === highlight.visible) patchNote.hidden = !highlight.visible;
+    if (marker && inspected !== undefined && sight) {
+      highlight.position.set(marker.x, marker.y - 12);
       const text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
       if (patchNote.textContent !== text) patchNote.textContent = text;
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
-      const { body, pose, tag, from, ember, boat, ship } = walkers[p.id];
-      const { x, y } = positions[p.id];
+      const { body, pose, tag, from, ember, boat, ship, leader } = walkers[p.id];
+      const point = position(p.id, progress);
+      const x = near(point.x);
+      const y = point.y;
+      const px = scene.x + x * s;
+      const py = scene.y + y * s;
+      const pad = Math.max(48, tile * 2 * s);
+      const visible =
+        px >= -pad && py >= -pad && px <= app.screen.width + pad && py <= app.screen.height + pad;
       const moving = from.x !== p.at.x || from.y !== p.at.y;
+      const arriving = moving && progress < 1;
+      const show = visible && (leader || arriving);
+      if (tag.hidden === show) tag.hidden = !show;
+      if (show && !walkers[p.id].labelled) {
+        const group = homes.here(p);
+        const shared = group.length > 1;
+        const crew = atSea(p);
+        const afloat = p.voyage && p.voyage.ashore == null;
+        if (shared && leader) {
+          tag.dataset.count = String(group.length);
+          tag.setAttribute("aria-haspopup", "dialog");
+        } else {
+          delete tag.dataset.count;
+          tag.removeAttribute("aria-haspopup");
+        }
+        tag.children[0].textContent = p.name;
+        tag.children[0].setAttribute("data-action", p.goal.action);
+        const aboard = crew ? "Aboard a ship · " : afloat ? "Aboard a boat · " : "";
+        tag.setAttribute(
+          "aria-label",
+          shared
+            ? `${group.length} people here, including ${p.name}. See activities`
+            : `${p.name} · ${aboard}${p.goal.action}`,
+        );
+        tag.setAttribute("aria-pressed", String(p.id === selected));
+
+        walkers[p.id].labelled = true;
+      }
+      body.renderable = show;
+      if (ember) ember.renderable = show;
+      if (!visible && !p.voyage && !ship?.body.visible) continue;
       if (atSea(p)) {
         if (ship?.body.visible) {
           ship.body.position.set(x, y);
@@ -743,6 +669,7 @@ export async function openMap(
           continue;
         }
       }
+      if (!show) continue;
       const small = dependent(frame.world, p);
       const baby =
         small &&

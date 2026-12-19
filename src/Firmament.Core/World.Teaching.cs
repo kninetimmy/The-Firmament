@@ -17,18 +17,23 @@ public sealed partial class World
     private Person?[] PairForLessons()
     {
         var partners = new Person?[people.Length];
+        List<int> nearby = [];
         bool Free(Person p) => partners[p.Id] == null && HasSpareHour(p) &&
             ChildOf(p.Id, tick) is not { Hunger: >= Hungry };
 
         foreach (var teacher in people)
         {
             if (teacher.Lesson == null || !Free(teacher) || !BuiltRoof(teacher, teacher.At, tick)) continue;
-            var learner = people.FirstOrDefault(p => p.Lesson == null && CanLearn(p, tick) &&
-                (!Dependent(p, tick) || CarerId(p) == teacher.Id) &&
-                p.At.Distance(teacher.At, Wraps) <= 1 && Free(p));
-            if (learner == null) continue;
-            partners[teacher.Id] = learner;
-            partners[learner.Id] = teacher;
+            FindPeopleWithinStep(teacher.At, nearby);
+            foreach (int id in nearby)
+            {
+                var learner = people[id];
+                if (learner.Lesson != null || !CanLearn(learner, tick) ||
+                    Dependent(learner, tick) && CarerId(learner) != teacher.Id || !Free(learner)) continue;
+                partners[teacher.Id] = learner;
+                partners[learner.Id] = teacher;
+                break;
+            }
         }
         return partners;
     }

@@ -37,14 +37,14 @@ public sealed partial class WorldStore
 
     public (World World, ClockMode Mode) Load() => Verify(null);
 
-    internal void UpgradeCopy(string destination)
+    internal void UpgradeCopy(string destination, bool weekly = false)
     {
         if (File.Exists(destination)) throw new IOException("The upgrade destination already exists.");
         string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         using (File.Open(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         try
         {
-            using (var copy = new WorldStore(temporary, create: false)) Verify(copy);
+            using (var copy = new WorldStore(temporary, create: false) { weekly = weekly }) Verify(copy);
             using (var check = new WorldStore(temporary, create: false)) check.Load();
             // Never publish a partial copy or replace a save created during verification.
             foreach (string suffix in new[] { "-journal", "-wal", "-shm" })
@@ -63,23 +63,28 @@ public sealed partial class WorldStore
     {
         using var command = db.CreateCommand();
         command.CommandText = "PRAGMA user_version";
-        format = command.ExecuteScalar() switch
+        var version = command.ExecuteScalar();
+        weekly = version is 3L;
+        format = version switch
         {
             1L => Json,
-            2L => Facts,
-            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1 or 2.")
+            2L or 3L => Facts,
+            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1, 2 or 3.")
         };
-        if (copy != null && format != Json)
-            throw new InvalidDataException("Only format 1 worlds need an upgrade.");
+        if (copy != null && (weekly || format == Facts && !copy.weekly))
+            throw new InvalidDataException("Use --weekly-checkpoints to upgrade a format 2 world. Format 3 needs no upgrade.");
         command.CommandText = "PRAGMA quick_check";
         if (command.ExecuteScalar() is not "ok")
             throw new InvalidDataException("SQLite integrity check failed.");
 
-        command.CommandText = "SELECT world_id, state, event_count, input_id, id FROM checkpoint";
+        command.CommandText = weekly
+            ? "SELECT world_id, state, event_count, input_id, id, hour FROM checkpoint JOIN weekly_state USING (id)"
+            : "SELECT world_id, state, event_count, input_id, id FROM checkpoint";
         string identity;
         byte[] state;
         long cursor;
         long count;
+        long through;
         using (var reader = command.ExecuteReader())
         {
             if (!reader.Read() || reader.GetInt64(4) != 1 || !Guid.TryParseExact(reader.GetString(0), "D", out _))
@@ -88,10 +93,14 @@ public sealed partial class WorldStore
             state = (byte[])reader[1];
             count = reader.GetInt64(2);
             cursor = reader.GetInt64(3);
+            through = weekly ? reader.GetInt64(5) : 0;
             if (reader.Read() || count < 0 || cursor < 1)
                 throw new InvalidDataException("Invalid checkpoint metadata.");
         }
         var header = JsonSerializer.Deserialize<Header>(state) ?? throw new InvalidDataException("Empty checkpoint.");
+        if (!weekly) through = header.Tick;
+        if (through < header.Tick || through >= int.MaxValue || through / Week != header.Tick / Week)
+            throw new InvalidDataException("Checkpoint does not cover the committed week.");
         var level = RuleSets.Parse(header.Rules);
         if (header.Tick is < 0 or int.MaxValue || header.Seed < 0 || header.Patches is not [not null, ..] ||
             level.HasAges != (header.NewAges != null))
@@ -112,7 +121,7 @@ public sealed partial class WorldStore
             {
                 long tick = reader.GetInt64(1);
                 long value = reader.GetInt64(2);
-                if (reader.GetInt64(0) != ++lastId || tick < lastHour || tick > header.Tick ||
+                if (reader.GetInt64(0) != ++lastId || tick < lastHour || tick > through ||
                     ages.Any(a => tick > a.RequestedAt && tick < a.FoundedAt) ||
                     (lastId == 1 && tick != 0) || value is < 0 or > 2)
                     throw new InvalidDataException($"Invalid clock input {lastId}.");
@@ -135,6 +144,7 @@ public sealed partial class WorldStore
         int previous = -1;
         int recorded = 0;
         int transition = 0;
+        bool verified = false;
         command.CommandText = "SELECT hour, events FROM history ORDER BY hour";
         using (var reader = command.ExecuteReader())
         {
@@ -159,26 +169,32 @@ public sealed partial class WorldStore
                 else if (previous >= 0) world.Advance();
 
                 var (tick, events) = world.ReadJournal();
-                if (reader.GetInt64(0) != tick || tick > header.Tick)
+                if (reader.GetInt64(0) != tick || tick > through)
                     throw new InvalidDataException($"Unexpected history at hour {tick}.");
                 var batch = events.Skip(recorded);
                 if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
+                if (tick == header.Tick)
+                {
+                    if (!Matches(state, Checkpoint(world.Observe())))
+                        throw new InvalidDataException("Checkpoint disagrees with replay.");
+                    verified = true;
+                }
                 copy?.Execute(transaction!, "INSERT INTO history VALUES ($hour, $events)",
                     ("$hour", tick), ("$events", JsonSerializer.SerializeToUtf8Bytes(batch, Facts)));
                 previous = tick;
                 recorded = events.Count;
             }
         }
-        if (transition != ages.Length || archive?.Read() == true || previous != header.Tick || recorded != count)
+        if (!verified || transition != ages.Length || archive?.Read() == true || previous != through || recorded != count)
             throw new InvalidDataException("Incomplete or inconsistent history at the checkpoint.");
-        var final = world.Observe();
-        if (!Matches(state, Checkpoint(final)))
-            throw new InvalidDataException("Checkpoint disagrees with replay.");
-        copy?.Execute(transaction!, """
-            INSERT INTO checkpoint VALUES (1, $world, $state, $count, $cursor)
-            """, ("$world", identity), ("$state", copy.Checkpoint(final)), ("$count", count), ("$cursor", cursor));
+        copy?.InsertCheckpoint(transaction!, identity, previous, count, cursor, copy.Checkpoint(world.Observe()));
         transaction?.Commit();
+        if (weekly)
+        {
+            var final = world.Observe();
+            extinct = final.ExtinctAt == null ? null : final;
+        }
         hour = previous;
         eventCount = recorded;
         return (world, mode);

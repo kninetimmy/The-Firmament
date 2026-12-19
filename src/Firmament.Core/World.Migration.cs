@@ -60,7 +60,7 @@ public sealed partial class World
 
     private Person ChooseBase(Person person, int patch, string work)
     {
-        var (stay, why) = AssessBase(person, person.Memory.Single(s => s.PatchId == patch));
+        var (stay, why) = AssessBase(person, KnownFruit(person, patch));
         return stay ? AdoptBase(person, patch, $"{work} {why}") :
             SetGoal(person, Act.Camped, $"{work} One stop only. {why}", campSite: person.At);
     }
@@ -77,7 +77,7 @@ public sealed partial class World
     private Incident? ReconsiderCamp(Person person, CampBase camp)
     {
         var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
-        var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
+        var food = KnownFruit(person, camp.PatchId);
         bool empty = food.Portions == 0 && (food.Tick == tick || rules.HasSharedCamps);
         bool ruined = sight?.Ruins == true;
         if (rules.HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
@@ -98,7 +98,7 @@ public sealed partial class World
     private Person ReturnToCamp(Person person, CampBase camp)
     {
         var site = camp.Site;
-        var food = person.Memory.Single(s => s.PatchId == camp.PatchId);
+        var food = KnownFruit(person, camp.PatchId);
         bool waiting = WaitingForOrchard(camp);
         bool forRoof = rules.HasSharedCamps && food.Portions == 0 && !waiting;
         if (person.At != site)

@@ -312,6 +312,7 @@ export type World = {
     orchard?: { growerId: number; seedPatchId: number; sownAt: number; ripeAt: number };
   }[];
   people: Person[];
+  rememberedSites?: Cell[][];
   camps?: Camp[];
   fellings?: { site: Cell; tick: number; personId: number }[];
   shelters?: ShelterPlot[];

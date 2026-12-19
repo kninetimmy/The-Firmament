@@ -4,6 +4,7 @@ import {
   type Corner,
   dependent,
   element,
+  type Person,
   shelterLesson,
   type ShelterPlot,
   type World,
@@ -174,15 +175,27 @@ function inspectTimber(world: World, id: number) {
   }
 }
 
+export function representative(group: Person[], selected: number) {
+  return group.find((p) => p.id === selected)?.id ?? group[0].id;
+}
+
 export function doorways(world: World) {
   const seats = new Map<number, { offset: number; scale: number }>();
-  const roofs: ShelterPlot["site"][] = [];
+  const roofs = new Set<string>();
+  const occupants = new Map<string, Person[]>();
+  const key = ({ x, y }: Person["at"]) => `${x},${y}`;
+  for (const p of world.people) {
+    if (!alive(p)) continue;
+    const id = key(p.at);
+    const group = occupants.get(id);
+    if (group) group.push(p);
+    else occupants.set(id, [p]);
+  }
   function seat(bed: ShelterPlot) {
     if (!bed.covered) return;
-    roofs.push(bed.site);
-    const inside = world.people.filter(
-      (p) => alive(p) && p.at.x === bed.site.x && p.at.y === bed.site.y,
-    );
+    const id = key(bed.site);
+    roofs.add(id);
+    const inside = occupants.get(id) ?? [];
     inside.forEach((p, i) => {
       const offset = inside.length === 1 ? 0 : (i / (inside.length - 1) - 0.5) * 9;
       const scale = dependent(world, p) ? 0.46 : inside.length === 1 ? 0.7 : 0.55;
@@ -192,7 +205,11 @@ export function doorways(world: World) {
   world.shelters?.forEach(seat);
   for (const camp of world.camps ?? [])
     if (camp.shelter && world.tick - camp.lastUsed < camp.decayHours) seat(camp.shelter);
-  return { seats, roofs };
+  return {
+    seats,
+    here: (person: Person) => occupants.get(key(person.at)) ?? [],
+    behind: ({ x, y }: Person["at"]) => roofs.has(`${x},${y + 1}`),
+  };
 }
 
 export function inspectBed(world: World, id: number) {

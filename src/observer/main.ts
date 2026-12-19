@@ -3,6 +3,7 @@ import { portrait } from "./forager";
 import { foodWalkTarget } from "./fruit";
 import { describeChoice, openJournal } from "./history";
 import { showLifeStory } from "./life-story";
+import { read } from "./live";
 import { openMap } from "./map";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
@@ -339,20 +340,10 @@ function saved(name: string, tick: number) {
   element("day").textContent = `Day ${1 + Math.floor(tick / 24)}`;
 }
 
-type LiveFrame = Frame & { tag: string | null };
-
-async function read(previous?: LiveFrame): Promise<LiveFrame> {
-  const reply = await fetch("/api/world?recent=true&compact=true", {
-    cache: "no-store",
-    headers: previous?.tag ? { "If-None-Match": previous.tag } : {},
-  });
-  if (reply.status === 304 && previous?.tag) return previous;
-  if (!reply.ok) throw new Error(`World unavailable (${reply.status})`);
-  return { ...(await reply.json()), tag: reply.headers.get("ETag") };
-}
-
 async function start() {
-  let live = await read();
+  const requested = new URLSearchParams(location.search).get("person");
+  const initial = requested && /^(0|[1-9]\d{0,8})$/.test(requested) ? Number(requested) : undefined;
+  let live = await read(initial);
   if (live.world.coastalFounders) {
     const place = "Coastal village";
     element("place-name").textContent = place;
@@ -361,9 +352,8 @@ async function start() {
     view.ariaLabel = view.ariaLabel?.replace("Alder Vale", place) ?? place;
   }
   let past: Frame | undefined;
-  const requested = new URLSearchParams(location.search).get("person");
-  const subject = live.world.people.find((p) => String(p.id) === requested);
-  let selected = subject?.id ?? live.world.newAges?.at(-1)?.firstId ?? 0;
+  let selected = live.focus;
+  let wanted = selected;
   const begin = element("begin-age") as HTMLButtonElement;
   const clock = element("clock") as HTMLButtonElement;
   const speed = element("speed") as HTMLSelectElement;
@@ -379,6 +369,12 @@ async function start() {
     if (!inspector.hidden) inspect(past ?? live, selected);
   }
   function select(id: number) {
+    wanted = id;
+    if (!past && live.focus !== id) {
+      report(`Reading ${live.world.people[id].name}'s journal…`);
+      if (!clock.disabled || live.failure) void refresh();
+      return;
+    }
     const frame = past ?? live;
     selected = id;
     show(true);
@@ -387,11 +383,14 @@ async function start() {
     inspect(frame, selected);
   }
   show(!window.matchMedia("(max-width: 700px)").matches);
-  const { update, follow, locate, stop } = await openMap(live, select, (camp) =>
-    journal.settlements((past ?? live).world, camp),
+  const { update, follow, locate, stop } = await openMap(
+    live,
+    select,
+    (camp) => journal.settlements((past ?? live).world, camp),
+    (group) => journal.find((past ?? live).world, group),
   );
 
-  if (subject) follow(true);
+  if (initial === selected) follow(true);
   else if (selected) locate(live.world.people[selected].home);
 
   function render() {
@@ -467,8 +466,12 @@ async function start() {
     (world, site) => {
       if (world.seed !== live.world.seed || world.rules !== live.world.rules)
         throw new Error("The world changed. Refresh the viewer.");
+      // A related person's history can arrive before their live details.
+      if (selected !== wanted) show(true);
+      selected = wanted;
       if (!world.people[selected])
         selected = world.people.find((p) => p.goal.since === world.extinctAt)?.id ?? 0;
+      wanted = selected;
       past = { ...live, world, paused: true };
       inspector.scrollTop = 0;
       if (site) locate(site);
@@ -480,10 +483,16 @@ async function start() {
   );
   back.onclick = () => {
     const founded = live.world.newAges?.at(-1);
+    wanted = selected;
     if (past && founded && past.world.tick < founded.foundedAt) {
-      selected = founded.firstId;
-      locate(live.world.people[selected].at);
+      wanted = founded.firstId;
+      locate(live.world.people[wanted].at);
     }
+    if (live.focus !== wanted) {
+      void refresh(undefined, true);
+      return;
+    }
+    selected = wanted;
     past = undefined;
     render();
   };
@@ -515,7 +524,7 @@ async function start() {
   clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
   function cycle(step: number) {
     const count = (past ?? live).world.people.length;
-    select((selected + count + step) % count);
+    select(((past ? selected : wanted) + count + step) % count);
   }
   element("next").onclick = () => cycle(1);
   element("prev").onclick = () => cycle(-1);
@@ -536,7 +545,7 @@ async function start() {
   }
   let pending = poll();
   let generation = 0;
-  async function refresh(command?: "pause" | "pace" | "suspend" | "begin") {
+  async function refresh(command?: "pause" | "pace" | "suspend" | "begin", returning = false) {
     if (command && past) return;
     const editingPace = command === "pace" && document.activeElement === speed;
     const request = ++generation;
@@ -565,8 +574,15 @@ async function start() {
           return;
         }
       }
-      const next = await read(live);
+      let next = await read(wanted, live);
       if (request !== generation) return;
+      const founding = next.world.newAges?.at(-1);
+      const founded = founding && founding.foundedAt > live.world.tick && (!past || returning);
+      if (founded) wanted = founding.firstId;
+      if (next.focus !== wanted && next.world.people[wanted]) {
+        next = await read(wanted, next);
+        if (request !== generation) return;
+      }
       if (
         next.saveName !== live.saveName ||
         next.world.rules !== live.world.rules ||
@@ -576,23 +592,31 @@ async function start() {
         location.reload();
         return;
       }
+      if (returning) past = undefined;
       if (
+        returning ||
+        next.focus !== live.focus ||
         next.tag !== live.tag ||
         next.world.tick !== live.world.tick ||
         next.paused !== live.paused ||
         next.secondsPerDay !== live.secondsPerDay ||
         next.failure !== live.failure
       ) {
-        const founding = next.world.newAges?.at(-1);
-        if (!past && founding && founding.foundedAt > live.world.tick) {
+        if (founded) {
           element("age-error").textContent = "";
-          selected = founding.firstId;
-          locate(next.world.people[selected].home);
+          locate(next.world.people[next.focus].home);
           inspector.scrollTop = 0;
         }
         live = next;
         if (past) returnLabel();
-        else render();
+        else {
+          if (!returning && !founded && selected !== live.focus) {
+            show(true);
+            inspector.scrollTop = 0;
+          }
+          selected = wanted = live.focus;
+          render();
+        }
       }
       report(next.failure ?? "");
     } catch (err) {

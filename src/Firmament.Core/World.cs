@@ -337,15 +337,37 @@ public sealed partial class World
         }
     }
 
-    private Person Remember(Person person, Patch patch)
+    // Memories stay in discovery ID order, including when an older patch is first seen late.
+    private static int SightIndex(Sighting[] memory, int id)
+    {
+        int low = 0, high = memory.Length;
+        while (low < high)
+        {
+            int mid = (low + high) / 2;
+            if (memory[mid].PatchId < id) low = mid + 1;
+            else high = mid;
+        }
+        return low;
+    }
+
+    private static Sighting KnownFruit(Person person, int id)
+    {
+        int index = SightIndex(person.Memory, id);
+        return index < person.Memory.Length && person.Memory[index].PatchId == id
+            ? person.Memory[index] : throw new InvalidOperationException($"Missing sighting of patch {id} for {person.Name}.");
+    }
+
+    private Person Remember(Person person, Patch patch) => RememberSight(person, patch, out _);
+
+    private Person RememberSight(Person person, Patch patch, out Sighting? old)
     {
         var sight = new Sighting(patch.Id, patch.Portions, tick);
         // A long journey can leave hundreds of ordered sightings. Replace
         // just the one sighting, retaining the previous snapshot's array.
         var known = person.Memory;
-        int index = 0;
-        while (index < known.Length && known[index].PatchId < patch.Id) index++;
+        int index = SightIndex(known, patch.Id);
         bool replace = index < known.Length && known[index].PatchId == patch.Id;
+        old = replace ? known[index] : null;
         var updated = new Sighting[known.Length + (replace ? 0 : 1)];
         known.AsSpan(0, index).CopyTo(updated);
         updated[index] = sight;

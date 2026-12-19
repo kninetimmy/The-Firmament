@@ -28,7 +28,7 @@ export function openCampRecords(current: () => World, locate: (site: Cell) => vo
   }
 
   function update() {
-    const { camps = [], people, tick } = current();
+    const { camps = [], people, tick, rememberedSites } = current();
     const hidden = camps.length === 0;
     if (details.hidden !== hidden) details.hidden = hidden;
     if (!details.open) return;
@@ -41,7 +41,8 @@ export function openCampRecords(current: () => World, locate: (site: Cell) => vo
     const memories = new Map<string, string>();
     for (const person of people) {
       if (person.base) addName(bases, person.base.site, person.name);
-      for (const { site } of person.sites ?? []) addName(memories, site, person.name);
+      const sites = rememberedSites?.[person.id] ?? person.sites?.map((s) => s.site) ?? [];
+      for (const site of sites) addName(memories, site, person.name);
     }
     camps.forEach((camp, i) => {
       const { site, lastUsed, uses, well, builderId, founded } = camp;

@@ -15,6 +15,8 @@ const { groupNearby } = await import("../src/observer/groups.ts");
 const { coastalView, routePoints, travelCourse } = await import("../src/observer/map.ts");
 const { walker } = await import("../src/observer/forager.ts");
 const { tile } = await import("../src/observer/art.ts");
+const { doorways, representative } = await import("../src/observer/shelters.ts");
+const { visibleCells } = await import("../src/observer/sites.ts");
 hooks.deregister();
 
 test("Walkers can share artwork while facing and moving independently", (t) => {
@@ -191,4 +193,38 @@ test("Pinching zooms around the moving midpoint and either finger can keep panni
   view.onpointermove(touch(4, 93));
   view.onpointerup(touch(4, 93));
   assert.deepEqual(moves, ["tap"]);
+});
+
+test("a crowded doorway has one selectable group, including every living occupant in ID order", () => {
+  const at = { x: 8, y: -4 };
+  const people = Array.from({ length: 7 }, (_, id) => ({
+    id, at: id === 6 ? { x: 9, y: -4 } : at, goal: { code: id === 2 ? "Died" : "AtCamp" },
+  }));
+  const homes = doorways({ people, shelters: [{ covered: true, site: at }] });
+  const group = homes.here(people[3]);
+  assert.deepEqual(group.map((p) => p.id), [0, 1, 3, 4, 5]);
+  assert.equal(homes.here(people[6]).length, 1);
+  assert.equal(homes.behind({ x: 8, y: -5 }), true);
+  assert.equal(homes.behind(at), false);
+  assert.equal(homes.seats.size, 5);
+  assert.equal(representative(group, 4), 4);
+  assert.equal(representative(group, 6), 0);
+});
+
+test("camera bounds include both sides of the seam without bringing in the far shore", () => {
+  const camera = visibleCells(240, 120, 1, -32767 * tile, 0, true);
+  assert.ok(camera.contains({ x: 32767, y: 0 }));
+  assert.ok(camera.contains({ x: -32768, y: 0 }));
+  assert.ok(!camera.contains({ x: 4, y: 0 }));
+  assert.ok(!camera.contains({ x: 32767, y: -30 }));
+  assert.ok(!visibleCells(240, 120, 1, -32767 * tile, 0, false).contains({ x: -32768, y: 0 }));
+});
+
+test("regional counts keep the first matching anchor across bin edges and the date line", () => {
+  const people = [0, 140, 79, 32761, -32767, -32766].map((x, id) => ({
+    name: String(id), id, at: {x, y: id === 5 ? 72 : 0}, goal: {code:"Rested"},
+  }));
+  const groups = groupNearby({people, wraps:true}, 2, 1, false);
+  assert.deepEqual(groups.map(g => g.names), [["0", "2"], ["1"], ["3", "4"], ["5"]]);
+  assert.equal(groups[0].selected, true);
 });

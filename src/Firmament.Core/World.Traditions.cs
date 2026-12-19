@@ -15,7 +15,7 @@ public sealed partial class World
             if (child.Custom != null || !Dependent(child, tick) || !CanLearn(child, tick) || !Free(child)) continue;
             var teacher = people[CarerId(child)];
             if (teacher.Base?.Site != child.At || teacher.At != child.At || !Free(teacher)) continue;
-            var camp = camps.Single(c => c.Site == child.At);
+            var camp = RequiredCamp(child.At);
             if (!camp.Shelter!.Covered || camp.IsRuin(tick)) continue;
 
             // A keeper knows the local vote. Other caregivers can only pass

@@ -1,0 +1,98 @@
+using System.Text.Json;
+using Firmament.Core;
+using Firmament.Host;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class MapFeedTests
+{
+    [Fact]
+    public void OnlySelectedDetailsAndNewsTravelWithTheRoster()
+    {
+        var state = ValleyClock.Recent(new World(2326, rules: RuleSet.Pottery).Observe());
+        state.People[1] = state.People[1] with { Trail = [new(3, 4)], KnownWells = [new(1, 2)] };
+        var feed = new MapFeed();
+        var first = feed.Read(state, "a", null, 0);
+        var next = feed.Read(state, "a", "a", 1);
+        Assert.Empty(first.People.Added[1].Memory);
+        Assert.True(first.People.Added[1].KnownWells.IsDefault);
+        Assert.Empty(next.People.Added);
+        Assert.Empty(next.People.Edits);
+        Assert.Empty(next.Moves);
+        Assert.Empty(next.Patches.Added);
+        Assert.Empty(next.Patches.Edits);
+        Assert.Same(state.People[1], next.Detail);
+        Assert.Equal(state.Events.Where((e, i) => e.PersonId == 1 || i == state.Events.Count - 1), next.World.Events);
+        var json = JsonSerializer.SerializeToElement(next, MapFeed.Options);
+        Assert.False(json.GetProperty("world").TryGetProperty("people", out _));
+        Assert.False(json.GetProperty("world").TryGetProperty("patches", out _));
+        Assert.Equal(1, json.GetProperty("detail").GetProperty("trailLength").GetInt32());
+        Assert.Single(json.GetProperty("detail").GetProperty("knownWells").EnumerateArray());
+        Assert.Single(state.People[1].Trail!);
+    }
+
+    [Fact]
+    public void MovementIsSmallAndAChangedProfileReplacesTheWholeRow()
+    {
+        var feed = new MapFeed();
+        var start = new World().Observe();
+        feed.Read(start, "a", null, null);
+        var people = start.People.ToArray();
+        people[0] = people[0] with { Hunger = 55, At = new(4, 5) };
+        people[1] = people[1] with { Thirst = 14, ParentId = 0, Sites = [new(new(2, 3), 1, false)] };
+        var next = feed.Read(start with { People = people, Tick = 1 }, "b", "a", 1);
+        Assert.Equal("a", next.From);
+        Assert.Equal(55, Assert.Single(next.Moves).Hunger);
+        Assert.Equal(14, Assert.Single(next.People.Edits).Value.Thirst);
+        Assert.Equal(new Cell(2, 3), Assert.Single(next.RememberedSites.Edits[1]));
+        Assert.Equal(1, Assert.Single(next.Detail.Sites!).Tick);
+        Assert.Null(next.Camps);
+        Assert.Null(next.Shelters);
+    }
+
+    [Fact]
+    public void SkippedHoursBirthsAndTwoReadersReconstructTheSameMap()
+    {
+        var world = new World(1427, rules: RuleSet.CampFamilies);
+        for (int i = 0; i < 580; i++) world.Advance();
+        var feed = new MapFeed();
+        var first = feed.Read(ValleyClock.Recent(world.Observe()), "a", null, 0);
+        world.Advance();
+        feed.Read(ValleyClock.Recent(world.Observe()), "b", "a", 1);
+        for (int i = 0; i < 30; i++) world.Advance();
+        var state = ValleyClock.Recent(world.Observe());
+        var update = feed.Read(state, "c", "a", 0);
+        Assert.Equal("a", update.From);
+        Assert.NotEmpty(update.People.Added);
+        var fresh = feed.Read(state, "c", "different host", 0);
+        Assert.Null(fresh.From);
+        var people = Apply(first.People, update.People);
+        foreach (var move in update.Moves)
+            people[move.Id] = people[move.Id] with
+            {
+                At = move.At ?? people[move.Id].At,
+                Hunger = move.Hunger,
+                Thirst = move.Thirst,
+                Fatigue = move.Fatigue,
+                Goal = move.Goal ?? people[move.Id].Goal
+            };
+        EqualRows(fresh.People.Added, people);
+        EqualRows(fresh.RememberedSites.Added, Apply(first.RememberedSites, update.RememberedSites));
+        EqualRows(state.Patches, Apply(first.Patches, update.Patches));
+        EqualRows(state.Camps!, Apply(first.Camps!, update.Camps!));
+        EqualRows(state.Shelters!, Apply(first.Shelters!, update.Shelters!));
+        EqualRows(state.Fellings!, Apply(first.Fellings!, update.Fellings!));
+        Assert.Equal("b", feed.Read(state, "c", "b", 1).From);
+    }
+
+    private static T[] Apply<T>(MapRows<T> initial, MapRows<T> delta)
+    {
+        T[] rows = [.. initial.Added, .. delta.Added];
+        foreach (var (index, value) in delta.Edits) rows[index] = value;
+        return rows;
+    }
+
+    private static void EqualRows<T>(T[] expected, T[] actual) =>
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(actual));
+}

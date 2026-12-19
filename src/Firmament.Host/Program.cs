@@ -13,8 +13,8 @@ try
     {
         if (options.UpgradeCopy != null)
         {
-            store.UpgradeCopy(options.UpgradePath());
-            Console.WriteLine($"Verified format 2 copy: {options.UpgradeCopy}.");
+            store.UpgradeCopy(options.UpgradePath(), options.Weekly);
+            Console.WriteLine($"Verified format {(options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
         (world, mode) = store.Load();
@@ -27,7 +27,7 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
-        store?.Initialize(world.Observe(), mode);
+        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly);
     }
 
     if ((options.Ticks ?? options.WatchFrom) is int count)
@@ -86,6 +86,33 @@ static async Task Run(Launch options, ValleyClock clock)
             return Results.Ok(rows);
         });
     }
+
+    var map = new MapFeed();
+    app.MapGet("/api/map", (HttpContext context, string? from, int? person) =>
+    {
+        Snapshot view;
+        string revision;
+        bool paused;
+        int tickMs, secondsPerDay;
+        string? failure;
+        lock (gate)
+        {
+            revision = clock.RecentTag;
+            var tag = $"{revision[..^1]}-map-{person}\"";
+            context.Response.Headers.ETag = tag;
+            context.Response.Headers.CacheControl = "no-store";
+            if (context.Request.Headers.IfNoneMatch == tag)
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+            view = clock.Recent();
+            failure = clock.Failure;
+            paused = clock.Mode != ClockMode.Running || failure != null;
+            tickMs = clock.TickMs;
+            secondsPerDay = clock.SecondsPerDay;
+        }
+        var update = map.Read(view, revision, from, person);
+        return Results.Json(new { paused, tickMs, secondsPerDay, saveName = options.Name, failure, update },
+            MapFeed.Options);
+    });
 
     app.MapGet("/api/world", (HttpContext context, bool recent = false, bool compact = false) =>
     {
