@@ -1267,6 +1267,22 @@ This separate study starts an ordinary `--households` world on `1422` with 30 fo
 
 The reported heap includes managed runtime data still in use after collection, measured before reopening. File size is measured after closing SQLite. Reopening includes validation and replay. These measurements describe one process and one particular history; resident count alone cannot predict them.
 
+#### Measure verified recovery
+
+Run from the repository root after building the observer. Use the 48-hour control first. For a longer history, substitute the name of a **closed development save** for `alder`. Keep enough memory and disk space free for another host and a full copy.
+
+```powershell
+$output = Join-Path ([IO.Path]::GetTempPath()) ("recovery-study-" + [guid]::NewGuid().ToString("N"))
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- recovery
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- recovery alder
+```
+
+Each trial creates a disposable world or copies the named file under a fresh name. The runner requires exclusive read access and rejects SQLite sidecars. Only the disposable file goes to the host. The runner removes its copy on exit.
+
+The timer starts at process launch and stops after the client receives and parses a full, paused `/api/map` response for that copy. It excludes fixture preparation and browser drawing. Peak resident bytes cover the host through that response. A failed audit or two minutes without a startup message fails the trial.
+
+Read the phase durations alongside the two cumulative timers. Advancing hours measures `World.Advance`; matching batches includes reading the replayed journal, serializing each new batch and comparing it with the stored incidents. Both are part of replay. Other work includes creating founders, stepping through database rows and checking age transitions. Record the CPU model, installed memory, runtime limits and competing workloads when comparing builds.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
