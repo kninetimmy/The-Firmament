@@ -5,19 +5,29 @@ using System.Text.Json;
 using Firmament.Core;
 using Firmament.Host;
 
-// Both passes start in a fresh process. Only the parent can choose a source
+// Each pass starts in a fresh process. Only the parent can choose a source
 // world; the workers see a closed disposable copy and a trial-local key ring.
 const string prefix = "firmament-recovery-study-";
-if (args is ["--worker", "audit" or "cache" or "control"])
+if (args is ["--worker", "prepare" or "audit" or "reference" or "cache" or "control", var count] &&
+    int.TryParse(count, out int appended) && appended >= 0)
 {
     var trial = new DirectoryInfo(Environment.CurrentDirectory);
     if (trial.Parent?.FullName != Path.TrimEndingDirectorySeparator(Path.GetTempPath()) ||
         !trial.Name.StartsWith(prefix, StringComparison.Ordinal) || trial.LinkTarget != null)
         throw new IOException("Expected a private recovery study directory.");
-    RunWorker(args[1]);
+    RunWorker(args[1], appended);
+    if (args[1] == "control") Trial.CheckFailures();
     return;
 }
-if (args.Length > 1) throw new ArgumentException("Expected an optional closed world name.");
+int hours = 0;
+bool extend = args is ["--advance", ..];
+if (extend)
+{
+    if (args.Length < 2 || !int.TryParse(args[1], out hours) || hours < 0)
+        throw new ArgumentException("Expected --advance followed by a non-negative number of hours.");
+    args = args[2..];
+}
+if (args.Length > 1) throw new ArgumentException("Expected [--advance HOURS] [closed-world-name].");
 
 var directory = Directory.CreateTempSubdirectory(prefix);
 try
@@ -46,8 +56,9 @@ try
     var assembly = Assembly.GetExecutingAssembly();
     Console.WriteLine($"{assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}; " +
         $"{new FileInfo(path).Length} SQLite B");
-    var audit = Run("audit");
-    var cached = Run(args.Length == 0 ? "control" : "cache");
+    if (extend) Run("prepare");
+    var audit = Run(extend ? "reference" : "audit");
+    var cached = Run(!extend && args.Length == 0 ? "control" : "cache");
     if (audit != cached) throw new InvalidDataException("Cache changed the world, clock, journal or next day.");
     Console.WriteLine("Matched state, clock and ordered incidents on open and through the next 24 hours.");
 
@@ -55,7 +66,7 @@ try
     {
         var start = new ProcessStartInfo("dotnet")
         {
-            ArgumentList = { assembly.Location, "--worker", mode },
+            ArgumentList = { assembly.Location, "--worker", mode, hours.ToString() },
             WorkingDirectory = directory.FullName,
             UseShellExecute = false,
             RedirectStandardOutput = true
@@ -68,13 +79,14 @@ try
             if (line.StartsWith("Map:", StringComparison.Ordinal))
             {
                 timer.Stop();
-                var label = mode == "audit" ? "Audit" : "Cache";
+                var label = mode is "cache" or "control" ? "Cache" : "Audit";
                 Console.WriteLine($"{label} to decoded map: {timer.Elapsed.TotalMilliseconds:F1} ms. {line}");
             }
             else if (line.StartsWith("Evidence:", StringComparison.Ordinal)) result = line;
             else Console.WriteLine(line);
         }
         process.WaitForExit();
+        if (mode == "prepare" && process.ExitCode == 0) return "";
         if (process.ExitCode != 0 || result == null || timer.IsRunning)
             throw new InvalidDataException($"Incomplete {mode} trial (worker exit {process.ExitCode}).");
         return result;
@@ -85,11 +97,28 @@ finally
     directory.Delete(recursive: true);
 }
 
-static void RunWorker(string mode)
+static void RunWorker(string mode, int hours)
 {
-    var source = mode == "audit" ? Trial.SaveHash() : null;
-    var (world, clockMode, hit) = Trial.Open(mode != "audit");
-    if (hit != (mode != "audit")) throw new InvalidDataException("Expected an authenticated cache hit.");
+    using var store = new WorldStore(Trial.Database, create: false);
+    bool cached = mode is "cache" or "control";
+    var (world, clockMode, replayed) = Trial.Open(store, cached);
+    if (cached && replayed != hours)
+        throw new InvalidDataException($"Expected {hours} replayed hours, got {replayed?.ToString() ?? "full audit"}.");
+    if (mode == "prepare")
+    {
+        var initial = world.Observe();
+        if ((long)initial.Tick + hours + 24 >= int.MaxValue) throw new ArgumentOutOfRangeException(nameof(hours));
+        WriteCache(initial);
+        store.Record(ClockMode.Running);
+        for (int i = 0; i < hours; i++)
+        {
+            world.Advance();
+            store.Save(world.Observe());
+        }
+        store.Record(ClockMode.Suspended);
+        Console.WriteLine($"Extended hour {initial.Tick} by {hours} saved hours and two clock inputs.");
+        return;
+    }
     var clock = new ValleyClock(world, null, clockMode);
     var state = clock.Published;
     var update = new MapFeed().Read(clock.Recent(), clock.RecentTag, null, null);
@@ -100,13 +129,16 @@ static void RunWorker(string mode)
     using var process = Process.GetCurrentProcess();
     Console.WriteLine($"Map: {state.Seed} {state.Rules} hour {state.Tick}, {state.Events.Count} incidents, " +
         $"{process.PeakWorkingSet64} peak resident B");
-    if (source != null)
+    if (cached) Console.WriteLine($"Replayed {replayed} hours; restored clock: {clockMode}.");
+    if (mode == "audit") WriteCache(state);
+
+    void WriteCache(Snapshot snapshot)
     {
         var timer = Stopwatch.StartNew();
-        Trial.Write(source, state, clockMode);
+        Trial.Write(store, snapshot);
         timer.Stop();
         var bytes = new DirectoryInfo(".").EnumerateFiles("*", SearchOption.AllDirectories)
-            .Where(f => f.Name != Trial.Database).Sum(f => f.Length);
+            .Where(f => !f.Name.StartsWith(Trial.Database, StringComparison.Ordinal)).Sum(f => f.Length);
         Console.WriteLine($"Create cache: {timer.Elapsed.TotalMilliseconds:F1} ms, " +
             $"{bytes} extra B including receipt and keys");
     }
@@ -127,5 +159,4 @@ static void RunWorker(string mode)
     }
     sink.FlushFinalBlock();
     Console.WriteLine($"Evidence: {Convert.ToHexString(hash.Hash!)}");
-    if (mode == "control") Trial.CheckFailures();
 }
