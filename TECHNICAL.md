@@ -72,7 +72,7 @@ Set-Location $install
 
 **Pause** holds the hour and leaves the observer available. **Save & exit** commits a deliberate suspension and stops the host. Close the browser tab to release the viewer too. From the published folder, relaunch with `.\Firmament.Host.exe --open alder` and reopen <http://127.0.0.1:5080/>. Add `--paused` to inspect the restored hour before time advances.
 
-During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. After checking the database, checkpoint header and clock inputs, the host replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
+During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. By default the host checks the database, checkpoint header and clock inputs, then replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
 
 | Last state | Manual `--open alder` | Windows `--open alder --boot` |
 |---|---|---|
@@ -83,6 +83,22 @@ During `--open`, the launch terminal shows elapsed time and the current recovery
 The host never invents elapsed hours while offline. A normal shutdown or sudden interruption preserves the last committed hour and clock setting. `--new` refuses an existing name. `--open` never creates a replacement or accepts different simulation settings. Names use 1–48 ASCII letters, digits or hyphens, starting with a letter or digit. `alder` lives at `%LOCALAPPDATA%\The Firmament\Worlds\world-alder.sqlite3`.
 
 To carry a **temporary** valley into a save, pause it and record its exact seed, rules, regrowth setting and hour. For example, `.\Firmament.Host.exe --new trial --seed 1407 --ticks 92 --paused` replays a renewing `valley-3` to hour 92, saves it paused, prints the snapshot and exits. Add `--first-week` for `valley-2` or `--no-regrowth` for the finite control. Compare the snapshot with the original `/api/world` response's `world` before closing the temporary host. This works because these rules have no outside simulation inputs.
+
+#### Opt in to cached recovery
+
+From the published host folder, add `--recovery-cache` each time you open a named world:
+
+```powershell
+.\Firmament.Host.exe --open alder --recovery-cache --paused
+```
+
+The first open audits from founding and writes a local snapshot before serving the map. On later opens, **Verified cache at hour …** reports where replay started and how many hours ran. The host still checks the earlier journal, archived ages and clock inputs against the authenticated record. It reads the latest clock setting from the save. The host refreshes the snapshot on an open at least 168 simulated hours after the cached hour. A pause or suspension alone needs no replay.
+
+- **Full audit:** omit the flag to bypass the cache entirely. `--boot` can use it and still respects a deliberate suspension. `--new` and `--upgrade-copy` cannot use it.
+- **Fallback:** a missing, incompatible or unverifiable cache triggers a full audit. Only a successful recovery can replace the snapshot. A failed cache write reports a warning and the verified world can still open. A failed save audit stops startup.
+- **Storage:** `%LOCALAPPDATA%\The Firmament\Recovery\world-alder` holds a readable snapshot and private authentication keys. Windows protects those keys for the current user. Keep the directory private and local. Never import or share it. Use the [closed SQLite save for backups](#restore-a-separate-backup). The cache is disposable and can exceed the size of the save. A refresh needs space for both the old and new snapshots until replacement succeeds.
+
+See [the recovery study](#test-a-local-recovery-cache) for the verification process, costs and limits.
 
 #### Restore a separate backup
 
@@ -143,7 +159,7 @@ Formats 1 and 2 write a full checkpoint every simulated hour. **Format 3 is opt-
 
 Opening a world detects its format. The copy procedure keeps the original intact and verifies both histories. Older hosts cannot open a format 3 copy. Conversion replays the entire history twice and can take a long time; keep the source and its backup closed during verification. Continue only one copy.
 
-All three formats check every recorded batch from founding. Format 3 checks the full state at its recorded hour, then checks each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
+All three formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Format 3 checks the full state at its recorded hour, then checks each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 
@@ -1285,7 +1301,7 @@ Read the phase durations alongside the two cumulative timers. Advancing hours me
 
 #### Test a local recovery cache
 
-`RecoveryStudy` is a headless experiment. Normal host startup still audits from founding. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for a disposable database and a second copy of the history with the original wording.
+`RecoveryStudy` exercises the host’s recovery code on disposable copies without starting an HTTP server. It leaves automatic cache refresh off so the measurement covers one open. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for a disposable database and a second copy of the history with the original wording.
 
 ```powershell
 dotnet restore tests/RecoveryStudy --locked-mode

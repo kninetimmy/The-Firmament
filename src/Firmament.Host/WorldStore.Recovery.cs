@@ -120,6 +120,7 @@ public sealed partial class WorldStore
         bool verified = false;
         if (start != null)
         {
+            progress?.Begin("Checking previously audited history");
             var prefix = start.Prefix;
             var earlier = start.World.Observe();
             if (prefix.Identity != identity || prefix.Version != (long)version || prefix.Hour != earlier.Tick ||
@@ -167,7 +168,7 @@ public sealed partial class WorldStore
             if (lastId != cursor) throw new InvalidDataException("Incomplete clock journal.");
         }
 
-        progress?.Replay(header.Tick, (int)through);
+        progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         using var archives = db.CreateCommand();
         archives.CommandText = """
