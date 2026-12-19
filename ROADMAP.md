@@ -63,6 +63,17 @@ On 2174 the database check took 0.23 s, reading the checkpoint 0.36 s and compar
 
 A separate weekly save reopened at hour 170 after a clean stop and after an interruption with pending SQLite writes. Both matched the uninterrupted state and 2,369 ordered incidents. The next hour also matched in the weekly replay test. Damaged checkpoints, batches and totals failed verification.
 
+**[Authenticated cache experiment](TECHNICAL.md#test-a-local-recovery-cache) · `8b44de6`.** Can we keep the readable accounts from a successful audit and skip decisions we have already checked? Three paired trials per save used the same hardware and runtime limits as the baseline. Each process encoded and decoded the first map update locally. These timings exclude HTTP and browser drawing. Normal host startup still runs the full audit.
+
+| Seed and committed hour | Full audit | Cached open | Create cache | Extra disk space | Peak memory, audit → cache |
+|---|---:|---:|---:|---:|---:|
+| 1422 · 170, checkpoint 168 | 821 ms | 605 ms | 84 ms | 440 KB | 70.4 → 62.8 MiB |
+| 2174 · 16,365, checkpoint 16,365 | 50.19 s | 7.54 s | 3.93 s | 488 MB | 1.43 → 1.60 GiB |
+
+Medians above. All three cached opens of 2174 took 7.51–7.83 s. Every trial matched the clock, complete state and ordered history on open, then matched state and new incidents after one hour and one day. The same checks passed for a suspended second age on 1427 and a weekly `frontier-70` save on 2573. The original files stayed unchanged.
+
+The 203 MB mature save needed 488 MB of extra storage, and recording a suspension alone invalidated the cache. Test whether a verified checkpoint can survive later clock inputs and replay only the new hours before considering a change to normal startup.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:
