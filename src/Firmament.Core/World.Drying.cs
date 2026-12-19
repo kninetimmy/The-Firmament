@@ -4,7 +4,11 @@ namespace Firmament.Core;
 
 // Stock stays on the shelf. The worker takes a different portion to eat next hour.
 public sealed record DryingJob(int WorkerId, CampPortion Wage, CampPortion Stock,
-    int? ApprenticeId, SkillLesson? Lesson);
+    int? ApprenticeId, SkillLesson? Lesson)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RackBatch? Batch { get; init; }
+}
 
 public partial record Person
 {
@@ -49,15 +53,29 @@ public sealed partial class World
                 continue;
             var pupil = worker.Drying is { Proven: true }
                 ? residents.FirstOrDefault(q => q.Drying == null && Free(q)) : null;
-            var dried = fruit with { Food = fruit.Food with { DriedAt = tick } };
+            CampPortion Dry(CampPortion portion) => portion with { Food = portion.Food with { DriedAt = tick } };
+            var dried = Dry(fruit);
+            RackBatch? batch = null;
+            var rack = camp.Rack;
+            if (rack != null && shelf is [_, { Food.DriedAt: null }, { Food.DriedAt: null } extra])
+            {
+                rack = rack with { Batches = rack.Batches + 1 };
+                batch = new(rack, Dry(extra));
+                if (rack.Batches == RackBatches) rack = null;
+            }
             campWork.Add(index, camp.Shelter);
             camps[index] = camp with
             {
-                Reserve = [.. shelf.Skip(1).Select(s => s == fruit ? dried : s).OrderBy(s => s.Food.SpoilsAt)]
+                Rack = rack,
+                Reserve = [.. shelf.Skip(1).Select(s => s == fruit ? dried : batch?.Extra ?? s).OrderBy(s => s.Food.SpoilsAt)]
             };
-            var job = new DryingJob(worker.Id, wage, dried, pupil?.Id, worker.Drying?.Lesson);
+            var job = new DryingJob(worker.Id, wage, dried, pupil?.Id, worker.Drying?.Lesson) { Batch = batch };
             RecordDrying(worker, pupil, job);
+            if (batch != null && rack == null)
+                Record(worker, Act.LostRack, $"The rack built at hour {batch.Rack.BuiltAt} cracked after its second load.",
+                    null, camp.Site);
         }
+        if (rules.HasDryingRacks) ArrangeRacks(Free);
     }
 
     private void RecordDrying(Person worker, Person? pupil, DryingJob job)
@@ -78,9 +96,13 @@ public sealed partial class World
         string source = job.Lesson is { } lesson
             ? $" {people[lesson.TeacherId].Name} taught me at hour {lesson.Tick}." : "";
         string helper = pupil == null ? "" : $" {pupil.Name} worked beside me.";
+        string extra = job.Batch is { } batch
+            ? $" On {people[batch.Rack.MakerId].Name}'s rack from hour {batch.Rack.BuiltAt}, I also dried " +
+              $"{people[batch.Extra.GathererId].Name}'s fruit from hour {batch.Extra.Food.PackedAt}. " +
+              $"It keeps until hour {batch.Extra.Food.SpoilsAt}." : "";
         Work(worker with { Drying = practice, Wage = wage }, Act.PreservedStock,
             $"Dried the fruit {people[stock.GathererId].Name} picked at hour {stock.Food.PackedAt}. " +
-            $"It will keep until hour {stock.Food.SpoilsAt}. My pay is the portion " +
+            $"It will keep until hour {stock.Food.SpoilsAt}.{extra} My pay is the portion " +
             $"{people[wage.GathererId].Name} left at hour {wage.DepositedAt}.{source}{helper}");
         if (pupil == null) return;
 
