@@ -21,6 +21,27 @@ public sealed partial class WorldStore : IDisposable
     private int hour = -1;
     private int eventCount;
 
+    internal static void ValidateName(string? name)
+    {
+        if (name is not { Length: >= 1 and <= 48 } || !char.IsAsciiLetterOrDigit(name[0]) ||
+            name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
+            throw new ArgumentException("Use a save name of 1–48 letters, digits or hyphens, starting with a letter or digit.");
+    }
+
+    public static string NamedPath(string? name, bool create)
+    {
+        ValidateName(name);
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
+        string root = Path.Combine(local, "The Firmament", "Worlds");
+        if (create) Directory.CreateDirectory(root);
+        string path = Path.Combine(root, $"world-{name!.ToLowerInvariant()}.sqlite3");
+        if (new FileInfo(path).LinkTarget != null)
+            throw new IOException("The world file must not be a symbolic link.");
+        if (!create && !File.Exists(path)) throw new FileNotFoundException($"No saved world at {path}.");
+        return path;
+    }
+
     public WorldStore(string path, bool create)
     {
         if (create) File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None).Dispose();

@@ -72,6 +72,8 @@ Set-Location $install
 
 **Pause** holds the hour and leaves the observer available. **Save & exit** commits a deliberate suspension and stops the host. Close the browser tab to release the viewer too. From the published folder, relaunch with `.\Firmament.Host.exe --open alder` and reopen <http://127.0.0.1:5080/>. Add `--paused` to inspect the restored hour before time advances.
 
+During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. After checking the database, checkpoint header and clock inputs, the host replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
+
 | Last state | Manual `--open alder` | Windows `--open alder --boot` |
 |---|---|---|
 | Running | Continue | Continue |
@@ -1264,6 +1266,22 @@ dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output
 This separate study starts an ordinary `--households` world on `1422` with 30 founders and renewing food. It saves every simulated hour in a disposable SQLite database. The short run checks hours 24 and 48. The full run closes and reopens the database after years 1, 5 and 10. Each recovery must reproduce the clock, state and complete ordered journal. The study removes its own temporary database on exit.
 
 The reported heap includes managed runtime data still in use after collection, measured before reopening. File size is measured after closing SQLite. Reopening includes validation and replay. These measurements describe one process and one particular history; resident count alone cannot predict them.
+
+#### Measure verified recovery
+
+Run from the repository root after building the observer. Use the 48-hour control first. For a longer history, substitute the name of a **closed development save** for `alder`. Keep enough memory and disk space free for another host and a full copy.
+
+```powershell
+$output = Join-Path ([IO.Path]::GetTempPath()) ("recovery-study-" + [guid]::NewGuid().ToString("N"))
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- recovery
+dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- recovery alder
+```
+
+Each trial creates a disposable world or copies the named file under a fresh name. The runner requires exclusive read access and rejects SQLite sidecars. Only the disposable file goes to the host. The runner removes its copy on exit.
+
+The timer starts at process launch and stops after the client receives and parses a full, paused `/api/map` response for that copy. It excludes fixture preparation and browser drawing. Peak resident bytes cover the host through that response. A failed audit or two minutes without a startup message fails the trial.
+
+Read the phase durations alongside the two cumulative timers. Advancing hours measures `World.Advance`; matching batches includes reading the replayed journal, serializing each new batch and comparing it with the stored incidents. Both are part of replay. Other work includes creating founders, stepping through database rows and checking age transitions. Record the CPU model, installed memory, runtime limits and competing workloads when comparing builds.
 
 ### Fruit on the map
 

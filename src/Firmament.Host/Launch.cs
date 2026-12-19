@@ -155,7 +155,7 @@ internal sealed class Launch
         {
             if (!opening || args.Length != (options.Weekly ? 5 : 4) || string.Equals(destination, options.Name, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME [--weekly-checkpoints] with a different name.");
-            ValidateName(destination);
+            WorldStore.ValidateName(destination);
         }
         if (options.Boot && (!opening || options.Paused))
             throw new ArgumentException("--boot requires --open without --paused.");
@@ -165,28 +165,7 @@ internal sealed class Launch
         return options;
     }
 
-    private static void ValidateName(string? name)
-    {
-        if (name is not { Length: >= 1 and <= 48 } || !char.IsAsciiLetterOrDigit(name[0]) ||
-            name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
-            throw new ArgumentException("Use a save name of 1–48 letters, digits or hyphens, starting with a letter or digit.");
-    }
+    public string SavePath() => WorldStore.NamedPath(Name, Create);
 
-    public string SavePath() => SavePath(Name, Create);
-
-    public string UpgradePath() => SavePath(UpgradeCopy, create: true);
-
-    private static string SavePath(string? name, bool create)
-    {
-        ValidateName(name);
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
-        string root = Path.Combine(local, "The Firmament", "Worlds");
-        if (create) Directory.CreateDirectory(root);
-        string path = Path.Combine(root, $"world-{name!.ToLowerInvariant()}.sqlite3");
-        if (new FileInfo(path).LinkTarget != null)
-            throw new IOException("The world file must not be a symbolic link.");
-        if (!create && !File.Exists(path)) throw new FileNotFoundException($"No saved world at {path}.");
-        return path;
-    }
+    public string UpgradePath() => WorldStore.NamedPath(UpgradeCopy, create: true);
 }

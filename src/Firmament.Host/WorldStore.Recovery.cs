@@ -37,6 +37,8 @@ public sealed partial class WorldStore
 
     public (World World, ClockMode Mode) Load() => Verify(null);
 
+    internal (World World, ClockMode Mode) Load(RecoveryProgress progress) => Verify(null, progress);
+
     internal void UpgradeCopy(string destination, bool weekly = false)
     {
         if (File.Exists(destination)) throw new IOException("The upgrade destination already exists.");
@@ -59,8 +61,9 @@ public sealed partial class WorldStore
         }
     }
 
-    private (World World, ClockMode Mode) Verify(WorldStore? copy)
+    private (World World, ClockMode Mode) Verify(WorldStore? copy, RecoveryProgress? progress = null)
     {
+        progress?.Begin("Checking database");
         using var command = db.CreateCommand();
         command.CommandText = "PRAGMA user_version";
         var version = command.ExecuteScalar();
@@ -77,6 +80,7 @@ public sealed partial class WorldStore
         if (command.ExecuteScalar() is not "ok")
             throw new InvalidDataException("SQLite integrity check failed.");
 
+        progress?.Begin("Reading checkpoint");
         command.CommandText = weekly
             ? "SELECT world_id, state, event_count, input_id, id, hour FROM checkpoint JOIN weekly_state USING (id)"
             : "SELECT world_id, state, event_count, input_id, id FROM checkpoint";
@@ -109,6 +113,7 @@ public sealed partial class WorldStore
         if (ages.Any(a => a == null || a.RequestedAt < 0 || a.FoundedAt <= a.RequestedAt || a.FoundedAt > header.Tick))
             throw new InvalidDataException("Invalid founding interval.");
 
+        progress?.Begin("Checking clock inputs");
         using var transaction = copy?.BeginWrite();
         copy?.CreateSchema(transaction!, level.HasAges);
         var mode = ClockMode.Paused;
@@ -133,6 +138,7 @@ public sealed partial class WorldStore
             if (lastId != cursor) throw new InvalidDataException("Incomplete clock journal.");
         }
 
+        progress?.Replay(header.Tick, (int)through);
         var world = new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         using var archives = db.CreateCommand();
         archives.CommandText = """
@@ -166,16 +172,24 @@ public sealed partial class WorldStore
                     if (world.BeginNewAge(transition) is { } reason)
                         throw new InvalidDataException($"Invalid founding at hour {previous}: {reason}");
                 }
-                else if (previous >= 0) world.Advance();
+                else if (previous >= 0)
+                {
+                    progress?.Advancing.Start();
+                    world.Advance();
+                    progress?.Advancing.Stop();
+                }
 
+                progress?.Matching.Start();
                 var (tick, events) = world.ReadJournal();
                 if (reader.GetInt64(0) != tick || tick > through)
                     throw new InvalidDataException($"Unexpected history at hour {tick}.");
                 var batch = events.Skip(recorded);
                 if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
+                progress?.Matching.Stop();
                 if (tick == header.Tick)
                 {
+                    progress?.Begin("Checking checkpoint against replay");
                     if (!Matches(state, Checkpoint(world.Observe())))
                         throw new InvalidDataException("Checkpoint disagrees with replay.");
                     verified = true;
@@ -184,8 +198,12 @@ public sealed partial class WorldStore
                     ("$hour", tick), ("$events", JsonSerializer.SerializeToUtf8Bytes(batch, Facts)));
                 previous = tick;
                 recorded = events.Count;
+                progress?.Checked(tick);
+                if (tick == header.Tick && tick < through)
+                    progress?.Begin("Replaying hours after checkpoint");
             }
         }
+        progress?.Begin("Checking journal totals and archives");
         if (!verified || transition != ages.Length || archive?.Read() == true || previous != through || recorded != count)
             throw new InvalidDataException("Incomplete or inconsistent history at the checkpoint.");
         copy?.InsertCheckpoint(transaction!, identity, previous, count, cursor, copy.Checkpoint(world.Observe()));
@@ -197,6 +215,7 @@ public sealed partial class WorldStore
         }
         hour = previous;
         eventCount = recorded;
+        progress?.Complete(previous);
         return (world, mode);
     }
 
