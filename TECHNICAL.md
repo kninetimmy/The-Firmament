@@ -735,7 +735,9 @@ foreach ($seed in 1667, 1432, 1551) {
 
 The continental census still measures `reach` and `edge` relative to inland Alder Vale. A distant starting coast contributes to both distances before anyone has travelled far.
 
-The observer shares walking artwork between people with the same appearance. Each sprite still has its own pose, direction and position. The host compresses JSON when the browser supports it. For `/api/world?recent=true`, the browser holds the last frame in memory and sends its `ETag` in `If-None-Match`. A matching tag returns `304` without a body. Changing the hour, pace, clock mode, failure state or host invalidates it. A private proxy must forward `Accept-Encoding` and `If-None-Match` for these savings. The full `/api/world` endpoint still returns the entire journal.
+The observer shares walking artwork between people with the same appearance. Each sprite still has its own pose, direction and position. The host compresses JSON when the browser supports it. For `/api/world?recent=true&compact=true`, the browser holds the last frame in memory and sends its `ETag` in `If-None-Match`. A matching tag returns `304` without a body. Changing the hour, pace, clock mode, failure state or host invalidates it. A private proxy must forward `Accept-Encoding` and `If-None-Match` for these savings. The full `/api/world` endpoint still returns the entire journal.
+
+The compact map sends each explorer's `trailLength`. Ordinary recent snapshots, history and saves retain the trail coordinates. The browser builds the camp list when opened and groups names by site in one pass. To compare transfers on the same frame, run `--rack-study --seed 2190 --watch-from 16220` and request `/api/world?recent=true` with and without `&compact=true`. With gzip, the 479-person frame fell from 2,079,624 to 795,076 bytes. In Chrome at a simulated 10 Mbps and 60 ms latency, the median time to fetch and parse the frame fell from 1.65 s to 0.84 s across three paired reads.
 
 ### A resident on the road
 
@@ -866,6 +868,22 @@ Open [Kira Brook's journal](http://127.0.0.1:5687/?person=130). Under **Making d
 `--rack-study` selects `frontier-67`. A free adult resident who knows how a roof works and has hunger below 20 can spend an hour examining an intact rack at their own covered bed. Paid drying and construction take priority. Study occupies the shared frame and costs one extra fatigue point. It uses no wood, food or rack wear. The resident can then brace a spare pole under the usual conditions and teach a helper. The observer keeps the maker and build hour so the source remains traceable even after the rack disappears.
 
 Run `dotnet test -c Release --no-build --filter-class '*DryingRackTests'` for the worked examples, including the replay with Dara's rack removed.
+
+### The pear and the goat
+
+After [building the observer](#run-alder-vale), replay the [first winter on seed 2326](ROADMAP.md#the-pear-and-the-goat):
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet test -c Release --no-build --filter-class '*PotteryTests'
+dotnet run --project src/Firmament.Host -c Release --no-build -- --pottery --seed 2326 --watch-from 671 --port 5687
+```
+
+Open [Rae Pike's journal](http://127.0.0.1:5687/?person=77). On a phone, tap **Field journal**. In **Search full history**, search for `H445` and choose **Sealed food in a pot**. The camp shelf links to the clay, the firing, Una's delivery at H441 and Wren's harvest at H439. Return to H671. Under **Settlements**, find `15091, -7631`, open **Settlement history** and search for `H638`. Follow the vote and the break. In Alba 3's history, H639 records the share she received.
+
+`--pottery` selects `frontier-68`. After paid drying and rack work, a free adult at a covered camp can shape clay from a local freshwater bank. Shaping, firing and sealing each take a work hour. The clay must dry for a full intervening hour. The maker lights shavings by friction and burns a spare pole in a pit. This firing leaves no lasting hearth. A roof due for renewal takes priority.
+
+One vessel holds one fresh spare from the shelf. Its fourteen days run from harvest. The sealed food stays at camp, separate from wages, fodder, seed and travel supplies. When the shelf is empty, a hungry resident can request it. Outside winter, visible fruit within reach takes priority. The usual claim and council rules decide who may open the pot. A refusal leaves it intact. Opening, expiry or loss of cover breaks it. The paired test removes just the empty vessel in memory after H444.
 
 ### The last portion and the vote
 
