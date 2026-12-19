@@ -50,7 +50,7 @@ function fruitDrying(world: World, person: Person): Story | undefined {
     (e) => e.personId === person.id && e.code === "PreservedStock",
   );
   if (work?.dryingJob) {
-    const { workerId, wage, stock, apprenticeId } = work.dryingJob;
+    const { workerId, wage, stock, apprenticeId, batch } = work.dryingJob;
     const source = (label: string, { gathererId, food, tradedAt }: typeof wage) =>
       atHour(
         `${label} ${tradedAt != null ? "traded" : "gathered"} by ${world.people[gathererId].name}`,
@@ -62,6 +62,14 @@ function fruitDrying(world: World, person: Person): Story | undefined {
       source("Wage fruit", wage),
       source("Fruit for drying", stock),
     ];
+    if (batch) {
+      const { makerId, builtAt, pole } = batch.rack;
+      evidence.push(
+        source("Second portion", batch.extra),
+        atHour(`Rack by ${world.people[makerId].name}`, builtAt, makerId),
+        atHour(`Pole from ${world.people[pole.supplierId].name}`, pole.storedAt, pole.supplierId),
+      );
+    }
     const meal = world.events.find(
       (e) =>
         e.personId === workerId &&
@@ -84,7 +92,9 @@ function fruitDrying(world: World, person: Person): Story | undefined {
     }
     notes.push({
       label: "Paid work",
-      detail: `Dried a portion from ${world.patches[stock.food.patchId].name} for camp stock. It spoils at H${stock.food.spoilsAt}. Meal wage from ${world.patches[wage.food.patchId].name}.`,
+      detail: batch
+        ? `Dried two portions for one meal. They keep until H${stock.food.spoilsAt} and H${batch.extra.food.spoilsAt}.`
+        : `Dried a portion from ${world.patches[stock.food.patchId].name} for camp stock. It spoils at H${stock.food.spoilsAt}. Meal wage from ${world.patches[wage.food.patchId].name}.`,
       links: evidence,
     });
   }
@@ -306,6 +316,32 @@ export function lifeStory(world: World, person: Person, living: boolean) {
   }
   const drying = fruitDrying(world, person);
   if (drying) stories.push(drying);
+  if (person.rackMaking) {
+    const { splitAt, lesson, builtAt } = person.rackMaking;
+    const links: Link[] = [];
+    if (splitAt != null) links.push(atHour("Split a pole", splitAt));
+    if (lesson)
+      links.push(
+        atHour(
+          `Learned from ${world.people[lesson.teacherId].name}`,
+          lesson.tick,
+          lesson.teacherId,
+        ),
+      );
+    if (builtAt != null) links.push(atHour("My latest rack", builtAt));
+    stories.push({
+      heading: "Making drying racks",
+      notes: [
+        {
+          detail:
+            builtAt != null
+              ? "Braced a spare pole against the beam to dry two portions at once."
+              : "Knows how to brace a pole. Has yet to build a working rack.",
+          links,
+        },
+      ],
+    });
+  }
   if (!pursuit) return stories;
   const aspiration = purpose[pursuit.aim];
   if (aspiration) {

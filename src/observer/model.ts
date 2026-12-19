@@ -9,6 +9,7 @@ export type RegionLife = {
 export type Ecology = { regionSize: number; columns: number; regions: RegionLife[] };
 export type Corner = "NW" | "NE" | "SE" | "SW";
 type CampPole = { supplierId: number; tree: Cell; storedAt: number };
+type DryingRack = { makerId: number; builtAt: number; pole: CampPole; batches: number };
 export type ShelterPlot = {
   site: Cell;
   forks: Corner[];
@@ -75,6 +76,7 @@ export type Camp = {
   store?: CampPortion;
   reserve?: CampPortion[];
   woodpile?: CampPole[];
+  rack?: DryingRack;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;
@@ -91,6 +93,11 @@ type Skill = {
 export type Person = {
   id: number;
   drying?: Skill;
+  rackMaking?: {
+    splitAt: number | null;
+    builtAt: number | null;
+    lesson: { teacherId: number; tick: number } | null;
+  };
   pursuit?: {
     aim: "Explore" | "Build" | "Provide" | "Teach";
     since: number;
@@ -251,6 +258,7 @@ export type Incident = {
     workerId: number;
     wage: CampPortion;
     stock: CampPortion;
+    batch?: { rack: DryingRack; extra: CampPortion };
     apprenticeId: number | null;
     lesson: SkillLesson | null;
   };

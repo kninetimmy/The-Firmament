@@ -212,6 +212,17 @@ export function inspectSettlement(
       `Spoils at H${food.spoilsAt}`,
     );
   }
+  if (camp.rack) {
+    const { makerId, builtAt, batches, pole } = camp.rack;
+    link(
+      `Drying rack by ${world.people[makerId].name} · H${builtAt}`,
+      () => actions.revisit(builtAt, makerId),
+      `${quantity(batches, "double load")} dried`,
+    );
+    link(`Rack pole from ${world.people[pole.supplierId].name} · H${pole.storedAt}`, () =>
+      actions.revisit(pole.storedAt, pole.supplierId),
+    );
+  }
   for (const pole of camp.woodpile ?? []) {
     link(
       `Pole from ${world.people[pole.supplierId].name} · H${pole.storedAt}`,

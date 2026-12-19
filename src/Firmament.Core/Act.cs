@@ -264,7 +264,11 @@ public enum Act
     NoDryingWork = 261,
     SavedForNeighbor = 262,
     FedNeighbor = 263,
-    ReceivedNeighborShare = 264
+    ReceivedNeighborShare = 264,
+    SplitRackPole = 265,
+    BuiltRack = 266,
+    LearnedRack = 267,
+    LostRack = 268
 }
 
 internal static class ActLabels
@@ -528,6 +532,10 @@ internal static class ActLabels
         Act.SavedForNeighbor => "Saved a third for a neighbor",
         Act.FedNeighbor => "Fed a neighbor’s child",
         Act.ReceivedNeighborShare => "Ate a neighbor’s share",
+        Act.SplitRackPole => "Split a drying rack pole",
+        Act.BuiltRack => "Built a drying rack",
+        Act.LearnedRack => "Learned to brace a drying rack",
+        Act.LostRack => "Lost a drying rack",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

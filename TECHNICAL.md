@@ -825,6 +825,21 @@ dotnet $study --continent frontier-65 --seed 1667 --years 30
 
 The continental census reports surviving founders and cumulative `localSuccessors`: people who turn eighteen while based at a usable camp where both they and their parent were born. The `successors` list gives the family's names, site and hours. A site can stand vacant between generations.
 
+### Two portions on one pole
+
+`--drying-racks` selects `frontier-66`. After [restoring and building the observer](#run-alder-vale), open a temporary replay:
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet run --project src/Firmament.Host -c Release --no-build -- --drying-racks --seed 2201 --watch-from 943
+```
+
+Select **Bela Cove**. In **Fruit drying**, follow the second portion back to Ana Briar's harvest at H937. In **Making drying racks**, compare Bram's lesson at H274 with Bela's own rack at H763. The migration journal records split poles, successful builds, lessons and losses. Try seed `2175` at H461 to see a second attempt.
+
+After travel and paid drying are settled, a free adult resident below 20 hunger can spend an hour on a rack if two fresh portions and a spare pole are under the roof. An inventor needs a shelter lesson and paid drying experience. Someone who helped build a rack can use the method directly. A practiced builder braces the pole. A novice splits it and learns to brace the next one. Each attempt consumes the spare and leaves the roof pole alone. One free adult resident can spend the same hour helping on a successful build and carry that method to another camp.
+
+The ordinary wage and meal priorities still apply. With two fresh portions left after payment, a rack dries both in one hour. Each keeps for fourteen days from its own harvest. A single portion dries by hand. A rack breaks after its second double load or is lost when the camp falls to ruin.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
