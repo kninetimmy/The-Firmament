@@ -8,6 +8,8 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
+**Next investigation:** [Who replaces the broken rack?](#5a--invention-materials-and-production) Follow the next pole on seed `2175` after hour 1341.
+
 ## Tonight
 
 **Build one observable causal loop: a hungry person goes somewhere for a reason.** An understandable five minutes is worth more than a thousand years of unexplained dots.
@@ -1089,10 +1091,13 @@ The 30-person median rose by 0.6 ms. The three new runs ranged from 1.9 to 3.9 m
 
 **Question:** Can one person's solution change how a town makes a living?
 
-- Let builders combine techniques they know using local materials and the space available. Then let someone try a new technique, spend time and materials, fail, improve it and teach it.
-- Follow one production chain from extraction through a workshop to a useful object. Pottery could change how much food survives winter. Metal tools, irrigation, wheels, mills and bridges each need a reason to exist and somebody to maintain them.
-- Let workshops grow into factories where transport, labor and power permit. Extend the same process to electricity, communication and computing. A neighbor can learn a method, misunderstand it or develop a different one.
-- **Exit:** follow a working invention from a practical problem through reproduction by a second maker. Show its effect on another trade and what happens when a supplier or the last practitioner disappears.
+A roof, a spare pole and an hour of somebody's time can change how much fruit survives a journey. Follow the pole back to the tree and the fruit forward to its last use. If the roof and the rack both need replacing, who gets the wood?
+
+**Exit:** follow a working invention from a practical problem through reproduction by a second maker. Show its effect on another trade and what happens when a supplier or the last practitioner disappears. The drying rack is our first case. The longer program below continues across [cities and nations](#6--cities-and-nations) and [science](#7--enlightenment-and-science).
+
+**How to read the sequence.** The numbers identify work we can build and verify. Inhabitants choose their own order through local needs, resources, experiments and contact. A town can learn a method badly, discover an alternative or lose it. People can agree on a border before they can make steel. A valley with good water power might pass over coal entirely. Each example asks what we could observe in a possible history.
+
+[5A · Invention, materials and production](#5a--invention-materials-and-production) · [5B · Transport, energy and industry](#5b--transport-energy-and-industry) · [5C · Communication and advanced technology](#5c--communication-and-advanced-technology) · [Environmental consequences](#environmental-consequences) · [Reaching orbit](#reaching-orbit)
 
 #### Two portions on one pole
 
@@ -1102,6 +1107,137 @@ At H942 Bela took one portion as pay and dried two more. Ana had picked them at 
 
 On `2175`, Ari Briar split a pole at H391. Yara Briar supplied another at H444. Ari braced it at H461 and Yara used it at H534. It cracked after the second double load at H1341. The camp needed another pole; Ari still knew the method.
 
+#### Where the second portion went
+
+**5.1 and 5.2 demonstrated · `95071b5` · `frontier-66`.** Follow every second portion from a double load in the first ten years (through H6720) of the two rack histories. Match the worker's batch to the gatherer, camp and harvest hour. Follow wages and travel rations through consumption, and check the child's receipt after a shared meal. Count each portion once.
+
+| Seed | Eaten at camp | Eaten on a journey | Fed to goats | Sown | Spoiled | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| `2201` | 14 | 3 | 6 | 2 | 1 | 26 |
+| `2175` | 4 | 0 | 6 | 0 | 4 | 14 |
+
+People ate 21 portions. Twenty would already have spoiled if left fresh. Four camp meals came as pay for later work. Children received a third at nine meals. Three portions aged out and two were lost when roofs failed. Restoring the worlds reproduced 950,915 events through H6779 on `2201` and 713,305 through H6720 on `2175`.
+
+A longer shelf life can change **which meal** a person eats. On `2201`, Ana fed the H937 pear to a goat at H1268, five hours before expiry. Remove only the rack after H941 and she feeds it to a goat at H954. In a second comparison, Vale Briar dried Hale Hill's H4082 fruit at H4102 and shared it with Uma 6 at H4369. Remove the rack after H4101 and Uma eats three hours earlier. At H4369 her hunger is 9 in both histories. Counting preserved portions alone cannot tell us how much hunger the rack prevented.
+
+#### 5A · Invention, materials and production
+
+**Next · 5.3 · Who replaces the broken rack?** Start with `2175` at H1341. Follow the next spare pole back to its supplier. Check whether anyone reserves it for the roof, builds another rack or finds a different use for it. Replay from before the delivery with that delivery withheld. Compare the first replacement, the next double load, hand drying and the meals or journeys affected. Record the observation window even if the camp never replaces the rack. If no delivery comes, follow the shortage and explain what the inhabitants actually tried.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.1 | Practical invention | Combine known techniques using local materials and working space. Charge for failed trials, improvements and time spent teaching a second maker. |
+| 5.2 | Usefulness | Follow the output to its final use and compare the same need without the invention. |
+| 5.3 | Repair and replacement | Trace a worn tool, the next shipment and the work delayed when it fails to arrive. |
+| 5.4 | Inheritance, loss and rediscovery | Let the last practitioner leave or die. Can an apprentice, a surviving object or a readable record help someone reproduce the method? |
+| 5.5 | Pottery | Follow clay through shaping, firing and breakage. Does a sound container keep a household fed through winter? |
+| 5.6 | Workshops and skilled occupations | Trace raw material from extraction through a dedicated workplace to a useful object. Who feeds the specialist while they work? |
+| 5.7 | Prospecting, mining and metallurgy | Follow a promising outcrop through extraction, fuel use, smelting and an unsuccessful batch. |
+| 5.8 | Durable tools | Compare quality, wear, repair time and useful work before and after a tool reaches another trade. |
+| 5.9 | Textiles | Follow fiber to clothing, insulation and protective equipment. Which jobs become possible in the cold? |
+| 5.10 | Construction materials | Trace bricks, glass, cement and concrete to buildings, their upkeep and what survives a failure. |
+| 5.11 | Irrigation | Follow a canal from the people who dug it to the farms downstream that gained or lost water. |
+| 5.12 | Crop selection | Track seed kept for planting and the consequences of selective breeding across harvests and poor seasons. |
+| 5.13 | Livestock and animal power | Follow domestication, breeding, feed and the work animals can do hauling loads or driving machinery. |
+| 5.14 | Soil and fertility | Compare continuous harvests, fallow ground, crop rotation and fertilizer as soil is depleted and restored. |
+| 5.15 | Food processing and refrigeration | Account for labor, containers, fuel and spoilage from harvest through storage and transport. |
+| 5.16 | Sanitation, medicine and public health | Follow a household's water, a suspected illness, the evidence for an intervention and who can obtain care. |
+| 5.17 | Disease and resilience | Trace the effects of an epidemic on households, caregivers, trades and recovery as a settlement grows. |
+
+#### 5B · Transport, energy and industry
+
+A port needs inland customers. A furnace needs fuel. A railway needs enough freight to pay the people who keep the track in repair. Follow the return journey too: an empty wagon still needs a driver.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.18 | Wheels, carts and freight | Compare the load, travel time, feed and repairs for the same delivery. |
+| 5.19 | Roads, paving, bridges and tunnels | Trace a route people use often enough to improve. Which journeys stop when a crossing closes? |
+| 5.20 | Ports, shipyards and commercial shipping | Follow cargo through loading, passage, unloading and the wait for a hull to be repaired. |
+| 5.21 | Navigation, surveying and measurement | Compare charts, clocks, units and routes. What happens when two ports disagree about a measure? |
+| 5.22 | Mechanical power | Follow windmills and watermills through calm weather, low water and competing uses of the stream. |
+| 5.23 | Steam and mechanization | Account for fuel, water, machinery and the work a reliable engine can take over. |
+| 5.24 | Railways | Follow passengers and freight through stations, timetables and changes of gauge. What becomes of a town the line bypasses? |
+| 5.25 | Internal combustion and motor vehicles | Trace the fuel, parts and roads needed to keep a vehicle in service. |
+| 5.26 | Aircraft and airports | Follow an air route from the first demand for faster travel through weather delays, maintenance and commercial service. |
+| 5.27 | Jet propulsion and high-speed travel | Compare the time saved with the cost in fuel, materials, skilled labor and facilities. |
+
+**What lies underground.** Give the planet a geology before anybody knows how to read it. Distribute iron, copper, tin and aluminum ores, gold, silver, precious stones, coal, oil, natural gas, uranium-bearing minerals, lithium and other battery materials, rare earths, clay, limestone, sand and salt. Include aquifers and geothermal regions. Keep actual deposits separate from what a prospector suspects, a survey records and a town can extract. A settlement can spend centuries avoiding a foul-smelling pool before anyone finds a use for petroleum.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.28 | Geological surveys | Compare a survey with the deposits beneath it, including a mistaken report and the cost of reaching a seam. |
+| 5.29 | Charcoal, coal and industrial heat | Trace competing demands on a forest or mine and the price of hauling fuel. |
+| 5.30 | Oil, natural gas and refining | Follow a deposit through extraction, processing and delivery to the machines that depend on it. |
+| 5.31 | Electricity and motors | Connect a generator to a useful load. Measure the work delivered and the losses along the way. |
+| 5.32 | Power stations and grids | Trace generation, transmission and distribution to a workshop or home, including the cost of extending service. |
+| 5.33 | Renewable energy | Compare hydroelectric, geothermal, wind and solar power under the local geography, seasons and weather. |
+| 5.34 | Batteries and energy storage | Follow surplus power into storage, losses over time, discharge and eventual replacement. |
+| 5.35 | Nuclear physics and civilian power | Connect scientific evidence, trained operators, safety, long-term waste management and the cost of reliable generation. |
+| 5.36 | Energy shortages and blackouts | Show who loses service, what stops working, which supplies spoil and how service returns. |
+| 5.37 | Depletion and substitution | Trace an exhausted source through repair, reuse, recycling, imports or an experiment with a different material. |
+
+**Who can afford the next load?** The first exchange can happen long before a railway. Follow obligations and prices as trade grows. A town can import enough grain to outgrow its own farmland. A distant export restriction can then change the price of its next meal.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.38 | Currency and accounting | Trace a unit of account, who accepts it and how two ledgers come to disagree. |
+| 5.39 | Supply, demand and prices | Connect a shortage or surplus to the offers people actually make and the trades they refuse. |
+| 5.40 | Credit, debt, banking and investment | Identify who finances a workshop, who expects repayment and who bears a default. |
+| 5.41 | Businesses, ownership and employment | Follow wages, ownership, risk and succession through a change of proprietor. |
+| 5.42 | Factories and mass production | Let a workshop expand where labor, transport, power and customers can sustain it. |
+| 5.43 | Warehouses and distribution | Account for stock, handling delays, losses and the last journey to the customer. |
+| 5.44 | Competition, monopolies and trade agreements | Follow a rival supplier entering a market or the last alternative closing. |
+| 5.45 | Working conditions and organized labor | Show why workers bargain, organize or strike, who keeps paying for food and what changes afterward. |
+| 5.46 | Recession and recovery | Follow canceled orders into lost wages, business failures, retraining and new demand. |
+| 5.47 | International trade and dependency | Trace a town's reliance on another country's resources and the consequences for both when trade changes. |
+
+#### 5C · Communication and advanced technology
+
+Information takes a route. Record who sent it, when it arrived, who could understand it and what they did with it. A peace agreement may reach a capital days before it reaches the frontier.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.48 | Paper, printing and publishing | Trace a method through copies, translation, errors and a reader's attempt to reproduce it. |
+| 5.49 | Messengers and postal services | Follow a letter, its cost, a delay and the decision made before it arrived. |
+| 5.50 | Newspapers and public information | Compare a published account, its sources, its audience and the reach of a correction. |
+| 5.51 | Telegraphs and telephones | Trace a message through the people and lines needed to connect two places. |
+| 5.52 | Radio and broadcasting | Show who can transmit, who can receive and where a warning goes unheard. |
+| 5.53 | Photography, film and television | Follow an image from capture to audience and compare interpretations of the same evidence. |
+| 5.54 | Electronics and semiconductors | Trace material purity, precision manufacturing, component failures and the equipment needed for repair. |
+| 5.55 | Computers and programming | Give someone a calculation worth automating. Compare a result with independent measurements. |
+| 5.56 | Digital communication and networks | Follow data across incompatible protocols, interrupted links and competing accounts of an event. |
+| 5.57 | Automation, robotics and artificial intelligence | Follow a task handed to a machine, the work it displaces, its errors and the people who can maintain it. |
+
+#### Environmental consequences
+
+Begin with the first felled tree. Track what changes in the landscape, what people notice, who benefits and who pays to put it right. Effects can cross borders before news of their cause does.
+
+| Step | Capability | What to follow |
+|---|---|---|
+| 5.58 | Deforestation and habitat loss | Compare extraction with regrowth, animal ranges and the distance to the next useful tree. |
+| 5.59 | Air, soil and water pollution | Follow a source to affected people and land, including communities downstream. |
+| 5.60 | Industrial waste and contamination | Trace disposal, exposure, cleanup costs and damage that outlasts the business. |
+| 5.61 | Human influence on climate | Connect accumulated activity to long-term changes and the observations available to investigators. |
+| 5.62 | Conservation and protected land | Show who gives up access, who enforces a boundary and what recovers. |
+| 5.63 | Environmental research and regulation | Follow competing explanations, public records, a disputed rule and its measured effect. |
+| 5.64 | Sustainable industry and ecological recovery | Compare the resources a trade consumes with what can be repaired, recovered or renewed over generations. |
+
+#### Reaching orbit
+
+Carry [scientific investigation](#7--enlightenment-and-science) into advanced materials, precision manufacturing and weather forecasting. Let a need for better measurements, navigation or communications justify experiments in spaceflight. Follow satellites, global positioning, orbital observatories, planetary exploration, space stations and autonomous research instruments back to their builders, power, computing and maintenance. What can people infer about the universe containing them, and which observation might change their minds?
+
+#### What changes alongside industry
+
+Introduce these pressures wherever people first encounter them. Each can alter the course of several industries or the relationship between two towns.
+
+- **Languages.** Let dialects, languages, writing systems and names diverge. Trace the work of interpreters and the consequences of a mistranslated agreement.
+- **Culture and leisure.** Follow music, instruments, art, sculpture, architecture, literature, sport, games, festivals, fashion, cuisine and tourism. Compare a national holiday with the surviving accounts of the event it commemorates.
+- **Engineering failures.** Trace a bridge collapse, factory or aircraft accident, dam failure, train collision, fire, shipwreck or power outage through emergency response, investigation, liability, insurance, inspections and safety rules.
+- **Standards.** Let incompatible measurements, calendars, clocks, railway gauges, parts, electrical systems, building codes and communication protocols create a reason to negotiate. Two railways can reach the same station and still need someone with a wheelbarrow.
+- **Crime, law and corruption.** Follow theft, property disputes, smuggling, fraud, organized crime and corruption through policing, legal representation, courts, public inquiries and institutional reform.
+- **Demography.** Connect migration, immigration, urbanization, education, literacy, family structures, inequality, birth rates and life expectancy to aging, retirement and social support. A prosperous town can shrink.
+- **Natural hazards.** Let earthquakes, eruptions, tsunamis, hurricanes, floods, droughts, wildfires and long changes in climate shape settlement, construction, belief, migration, emergency services and cooperation across borders.
+
 ### 6 · Cities and nations
 
 **Question:** Why did a suburb grow across the river when there was room beside the market?
@@ -1110,6 +1246,18 @@ On `2175`, Ari Briar split a pole at H391. Yara Briar supplied another at H444. 
 - Let residents pay for water, sanitation, transport, schools, hospitals, libraries and public buildings. Track who benefits, who bears the cost and what happens when maintenance stops. Show congestion, pollution and abandoned buildings on the map.
 - Let towns tax, trade, negotiate borders, form alliances, govern larger territories, fight, split or change governments. Trace a political claim to the people and resources that sustain it.
 - **Exit:** follow a household between home and work, show a town and an outlying neighborhood growing together or drifting apart, and trace a public decision across two settlements. Explain the map from the journeys and decisions that made it.
+
+#### From shared obligations to countries
+
+**Question:** When two towns disagree about a river, who can speak for either bank, and will anybody honor the agreement?
+
+- **Territory and allegiance.** Start as soon as communities share or dispute land, water, routes or obligations. Track who uses a place, who claims it, who can enforce a decision there and where each side thinks the border lies. Let shared interests, geography, culture and history draw villages together. Population alone confers no authority.
+- **Government.** Let city-states, kingdoms, republics and federations form where people can sustain them. Trace taxation and spending to households, public works and promises. Follow legitimacy, succession and disputed authority through unrest, secession, revolution, civil war or peaceful reform. Colonization, independence and the rise and collapse of empires should leave evidence on both sides of a border.
+- **Diplomacy.** Give representatives and embassies a cost, a mandate and time to carry news. Follow access agreements, shared infrastructure, trade, alliances, defensive commitments, sanctions, embargoes, mediation, treaties and international organizations. Who agreed, what did each side believe, and who still honors the terms a generation later?
+- **Peace and war.** A shortage, territorial claim, grievance, broken agreement, ambition, religious or ideological dispute, fear or mistaken report can change a decision. Let people cooperate, bargain, threaten, withdraw or fight according to what they know and can afford. A shared railway or a water agreement may keep the peace. A country can pass its entire history without a major war.
+- **Consequences.** Account for the labor, food, transport and materials diverted into conflict. Follow injuries, deaths, separated families, refugees, abandoned farms, damaged infrastructure, lost trades and scientific knowledge, economic collapse and inherited resentment. Trace a ceasefire through delayed news, return journeys, reconstruction and reconciliation.
+
+**Observer test:** follow a contested resource from each community's account to the decision, the people who carried it out and the households that lived with it. Compare a peaceful settlement with a failed negotiation. Identify the evidence or cost that changed the choice. Leave the outcome open.
 
 ### 7 · Enlightenment and science
 
