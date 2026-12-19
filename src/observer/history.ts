@@ -127,10 +127,10 @@ export function openJournal(
     filter();
   }
 
-  function find(world: World) {
-    show("Find a forager", "Name or activity");
-    stranded.hidden = false;
-    const entries = world.people.map((person) => ({
+  function find(world: World, group?: World["people"]) {
+    show(group ? `${group.length} people here` : "Find a forager", group ? "" : "Name or activity");
+    stranded.hidden = !!group;
+    const entries = (group ?? world.people).map((person) => ({
       title: person.name,
       stranded: person.goal.code === "OutOfLeads",
       detail: alive(person)
@@ -143,6 +143,10 @@ export function openJournal(
       },
     }));
     list(entries, world.tick);
+    if (group) {
+      const { x, y } = group[0].at;
+      count.textContent = `At (${x}, ${y}) · H${world.tick} · Choose whom to follow`;
+    }
   }
 
   async function load<T>(path: string, message: string, display: (value: T) => void) {

@@ -135,6 +135,31 @@ canvas {
   min-width: 46px;
   padding-top: var(--body);
 }
+.tag[data-count]::before {
+  content: attr(data-count);
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 12px;
+  color: #fff9df;
+  background: #18352e;
+  border: 1px solid #f5e9bd;
+  box-shadow: 0 1px 3px #132b2580;
+  font:
+    700 11px "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tag[data-count][aria-pressed="true"]::before {
+  color: #182f26;
+  background: #ffe093;
+  border-color: #704826;
+}
 .tag:hover {
   background: none;
 }
@@ -323,6 +348,40 @@ canvas {
   color: #f4e7cc;
   background: #493e2cf5;
   font-weight: 500;
+}
+.group:not(:hover, :focus-visible) small:nth-of-type(n + 3),
+.group.populated:not(:hover, :focus-visible) small:nth-of-type(n + 2) {
+  display: none;
+}
+.group:hover,
+.group:focus-visible {
+  z-index: 2;
+}
+#markers.distant .tag[data-count]::before {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 2px;
+  font-size: 10px;
+  top: 1px;
+  right: 50%;
+  transform: translateX(50%);
+}
+#markers.distant .tag:not([data-count])::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #ffffdb;
+  border: 1px solid #153934;
+  box-shadow: 0 1px 2px #11271e;
+}
+#markers.distant .tag[aria-pressed="true"]::before {
+  background: #ffe093;
+  outline: 2px solid #543d22;
 }
 .group.selected {
   outline: 2px solid var(--ink);

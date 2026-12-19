@@ -17,13 +17,40 @@ type Group = {
 // Anchor a count to a real site or forager, never to an invented settlement.
 export function groupNearby(world: World, selected: number, pixels: number, distant: boolean) {
   const groups: Group[] = [];
+  // A matching anchor must be in this bin or one of its eight neighbours.
+  // Whole columns around the planet keep the two sides of the seam adjacent.
+  const period = circumference / tile;
+  const wrap = isPlanet(world);
+  const columns = Math.max(1, Math.floor((period * pixels) / 128));
+  const width = wrap ? period / columns : 128 / pixels;
+  const bins = new Map<number, Map<number, number[]>>();
+  const column = (x: number) => (wrap ? ((x % columns) + columns) % columns : x);
   function nearby(at: Cell) {
-    const match = groups.find((g) => {
-      const dx = g.at.x - at.x;
-      const gap = isPlanet(world) ? longitude(dx, circumference / tile) : dx;
-      return Math.abs(gap) * pixels < 128 && Math.abs(g.at.y - at.y) * pixels < 72;
-    });
-    if (match) return match;
+    const x = Math.floor((at.x + period / 2) / width);
+    const y = Math.floor((at.y * pixels) / 72);
+    let first = groups.length;
+    for (let row = y - 1; row <= y + 1; row++) {
+      const cells = bins.get(row);
+      if (!cells) continue;
+      for (let col = x - 1; col <= x + 1; col++) {
+        const candidates = cells.get(column(col));
+        if (!candidates) continue;
+        for (const index of candidates) {
+          if (index >= first) break;
+          const anchor = groups[index].at;
+          const dx = anchor.x - at.x;
+          const gap = wrap ? longitude(dx, period) : dx;
+          if (Math.abs(gap) * pixels < 128 && Math.abs(anchor.y - at.y) * pixels < 72)
+            first = index;
+        }
+      }
+    }
+    if (first < groups.length) return groups[first];
+    const row = bins.get(y) ?? new Map<number, number[]>();
+    bins.set(y, row);
+    const bucket = row.get(column(x)) ?? [];
+    bucket.push(groups.length);
+    row.set(column(x), bucket);
     const group: Group = {
       at,
       names: [],
@@ -68,7 +95,8 @@ export function openGroups(visit: (at: Cell) => void) {
   let lastSelected = -1;
   let lastScale = 0;
   let lastDistant = false;
-  let markers: { at: Cell; button: HTMLButtonElement }[] = [];
+  let groups: Group[] = [];
+  const markers: { group: Group; button: HTMLButtonElement }[] = [];
   return (
     world: World,
     selected: number,
@@ -88,10 +116,20 @@ export function openGroups(visit: (at: Cell) => void) {
       lastSelected = selected;
       lastScale = scale;
       lastDistant = distant;
-      const groups = groupNearby(world, selected, pixels, distant);
-      for (const marker of markers.slice(groups.length)) marker.button.remove();
-      markers = groups.map(({ at, names, selected, inhabited, camps, ruins, wells, ships }, i) => {
-        const button = markers[i]?.button ?? document.createElement("button");
+      groups = groupNearby(world, selected, pixels, distant);
+    }
+    let shown = 0;
+    for (const group of groups) {
+      const { at } = group;
+      let left = Math.round(origin.x + (at.x + 0.5) * pixels);
+      if (isPlanet(world))
+        left = screen.width / 2 + longitude(left - screen.width / 2, circumference * scale);
+      const top = Math.round(origin.y + (at.y + 0.5) * pixels);
+      if (left < 0 || top < 0 || left > screen.width || top > screen.height) continue;
+      const marker = markers[shown];
+      const button = marker?.button ?? document.createElement("button");
+      if (marker?.group !== group) {
+        const { names, selected, inhabited, camps, ruins, wells, ships } = group;
         button.type = "button";
         button.className = selected ? "group selected" : "group";
         const count = names.length;
@@ -116,6 +154,7 @@ export function openGroups(visit: (at: Cell) => void) {
         button.title = [description, names.join(", ")].filter(Boolean).join(" · ");
         button.setAttribute("aria-label", `${description} near ${at.x}, ${at.y}. Zoom in`);
         button.classList.toggle("ruins", !count && !inhabited && !camps && !wells);
+        button.classList.toggle("populated", !!count);
         button.textContent = people;
         for (const line of [vessels, homes, other, water, relics]) {
           if (!line) continue;
@@ -125,16 +164,11 @@ export function openGroups(visit: (at: Cell) => void) {
         }
         button.onclick = () => visit(at);
         if (!button.isConnected) layer.append(button);
-        return { at, button };
-      });
-    }
-    for (const { at, button } of markers) {
-      let left = Math.round(origin.x + (at.x + 0.5) * pixels);
-      if (isPlanet(world))
-        left = screen.width / 2 + longitude(left - screen.width / 2, circumference * scale);
-      const top = Math.round(origin.y + (at.y + 0.5) * pixels);
-      button.hidden = left < 0 || top < 0 || left > screen.width || top > screen.height;
+        markers[shown] = { group, button };
+      }
       button.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`;
+      shown++;
     }
+    while (markers.length > shown) markers.pop()?.button.remove();
   };
 }

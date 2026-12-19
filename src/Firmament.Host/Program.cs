@@ -87,6 +87,33 @@ static async Task Run(Launch options, ValleyClock clock)
         });
     }
 
+    var map = new MapFeed();
+    app.MapGet("/api/map", (HttpContext context, string? from, int? person) =>
+    {
+        Snapshot view;
+        string revision;
+        bool paused;
+        int tickMs, secondsPerDay;
+        string? failure;
+        lock (gate)
+        {
+            revision = clock.RecentTag;
+            var tag = $"{revision[..^1]}-map-{person}\"";
+            context.Response.Headers.ETag = tag;
+            context.Response.Headers.CacheControl = "no-store";
+            if (context.Request.Headers.IfNoneMatch == tag)
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+            view = clock.Recent();
+            failure = clock.Failure;
+            paused = clock.Mode != ClockMode.Running || failure != null;
+            tickMs = clock.TickMs;
+            secondsPerDay = clock.SecondsPerDay;
+        }
+        var update = map.Read(view, revision, from, person);
+        return Results.Json(new { paused, tickMs, secondsPerDay, saveName = options.Name, failure, update },
+            MapFeed.Options);
+    });
+
     app.MapGet("/api/world", (HttpContext context, bool recent = false, bool compact = false) =>
     {
         lock (gate)

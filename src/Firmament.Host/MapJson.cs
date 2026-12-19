@@ -13,7 +13,7 @@ internal static class MapJson
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { SummarizeTrail } }
     };
 
-    private static void SummarizeTrail(JsonTypeInfo info)
+    internal static void SummarizeTrail(JsonTypeInfo info)
     {
         if (info.Type != typeof(Person)) return;
         var trail = info.Properties.Single(p => p.Name == "trail");
