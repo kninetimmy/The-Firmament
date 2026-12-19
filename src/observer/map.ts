@@ -87,7 +87,7 @@ export async function openMap(
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-")
-    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed)
+    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed, meter)
     : null;
   frontier?.setSeason(initial.world.season);
   const land = scene.addChild(sprite(landscape(initial.world)));
