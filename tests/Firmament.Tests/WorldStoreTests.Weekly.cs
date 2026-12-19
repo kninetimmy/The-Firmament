@@ -8,6 +8,34 @@ namespace Firmament.Tests;
 public partial class WorldStoreTests
 {
     [Fact]
+    public void WeeklyReplayKeepsTheReassignedPlotAndItsEarlierHistory()
+    {
+        var world = new World(2573, rules: RuleSet.VacantPlots);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Running, legacy: false, weekly: true);
+            for (int h = 1; h <= 983; h++)
+            {
+                world.Advance();
+                store.Save(world.Observe());
+            }
+        }
+        using var reopened = new WorldStore(FileName, create: false);
+        var (resumed, _) = reopened.Load();
+        var state = resumed.Observe();
+        var child = Assert.Single(state.People, p => p.ParentId == 133 && p.BornAt == 983);
+        Assert.Equal(state.People[130].Home, child.Home);
+        Assert.Equal(4, state.Shelters![child.Id].Branches);
+        Assert.Equal(0, state.Shelters[130].Branches);
+        var past = World.Revisit(state, 982, TestContext.Current.CancellationToken);
+        Assert.Equal(4, past.Shelters![130].Branches);
+        Assert.DoesNotContain(past.People, p => p.Id == child.Id);
+        world.Advance();
+        resumed.Advance();
+        Assert.Equal(world.Observe().Events, resumed.Observe().Events);
+    }
+
+    [Fact]
     public void WeeklyCheckpointsRequireANewName()
     {
         Assert.True(Launch.Parse(["--new", "demo", "--weekly-checkpoints"]).Weekly);

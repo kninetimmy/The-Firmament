@@ -138,6 +138,7 @@ internal sealed class Launch
                         "--rack-study" => RuleSet.RackStudy,
                         "--pottery" => RuleSet.Pottery,
                         "--workshops" => RuleSet.Workshops,
+                        "--vacant-plots" => RuleSet.VacantPlots,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -8,6 +8,20 @@ public sealed partial class World
     // Home stays the anchor for a person's childhood map, family day and lifespan.
     private Cell Residence(Person person) => person.Claim == null ? person.Home : shelters![person.PlotId].Site;
 
+    // A dead person's address can still be someone's home. Frames and unfinished
+    // work stay with their plot, where the existing inheritance rules apply.
+    private bool AbandonedPlot(Cell site)
+    {
+        if (CampIndex(site) >= 0 || patches.Any(p => p.Site == site) ||
+            fires.Any(f => f.OutAt > tick && FireSite(f) == site)) return false;
+        foreach (var p in people)
+        {
+            if (!p.Dead && (p.Home == site || Residence(p) == site || p.Base?.Site == site)) return false;
+            if (p.Home == site && shelters![p.Id] is { Gathered: true } or { Parts.Length: > 0 }) return false;
+        }
+        return true;
+    }
+
     public static bool IsHouseholdEvent(Incident e) =>
         e.Code is Act.Reclaimed or Act.Repaired or Act.PrepareForFamily or Act.ReturnForFamily or
             Act.FamilyHour or Act.NoFamilyPlot or Act.VisitFamily || e.Code == Act.Born && e.CampSite != null;
