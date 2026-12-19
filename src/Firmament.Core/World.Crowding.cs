@@ -145,7 +145,8 @@ public sealed partial class World
         var patch = patches[trek.Food!.PatchId];
         // A pair can take one from a two-portion patch if the camp can
         // supply the second. A solo traveller can rely on the store alone.
-        bool useStore = trek.FromCamp && (trek.Food.StoredAt != null || size == 2 && patch.Portions == 2);
+        bool useStore = trek.FromCamp && (trek.Food.StoredAt != null || size == 2 && patch.Portions == 2 ||
+            rules.HasTravelRations && trek.Food.DriedAt != null);
         var spare = useStore ? TakeSpareRation(trek.From) : null;
         int pick = useStore ? size - 1 : size;
         bool family = trek.Caravan != null && ChildOf(leader.Id, tick) != null;

@@ -68,7 +68,8 @@ public enum RuleSet
     CaregiverTrade = 61,
     Livelihoods = 62,
     NeighborMeals = 63,
-    ReturnMarkets = 64
+    ReturnMarkets = 64,
+    TravelRations = 65
 }
 
 public static class RuleSets
@@ -154,5 +155,6 @@ public static class RuleSets
         public bool HasLivelihoods => level >= RuleSet.Livelihoods;
         public bool HasNeighborMeals => level >= RuleSet.NeighborMeals;
         public bool HasReturnMarkets => level >= RuleSet.ReturnMarkets;
+        public bool HasTravelRations => level >= RuleSet.TravelRations;
     }
 }

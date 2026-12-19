@@ -38,6 +38,43 @@ public class RepeatTradeTests
         Assert.Equal(replacement.Tree, after.Camps![0].Woodpile![1].Tree);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void ATravellerCanTakeDriedFruitAfterTheFirstDayAndLeavesTheOtherPortion(bool farmerAsleep, bool traded)
+    {
+        var world = TwoCamps(RuleSet.TravelRations);
+        var people = Field<Person[]>(world, "people");
+        people[0] = people[0] with { Road = null };
+        people[1] = people[1] with { At = Home, Base = new(Home, 0, 20), Memory = people[0].Memory };
+        if (farmerAsleep)
+            people[1] = people[1] with { Fatigue = 20, Goal = new(Act.SleepUnderRoof, "Asleep at camp.", 400) };
+        var patches = Field<Patch[]>(world, "patches");
+        patches[0] = patches[0] with { Portions = 1 };
+        var camps = Field<List<Camp>>(world, "camps");
+        var fresh = new CampPortion(0, new(0, 398, 398));
+        var dried = new CampPortion(1, new(0, 350, traded ? null : 350) { DriedAt = 352 })
+        {
+            TradedAt = traded ? 370 : null
+        };
+        camps[0] = camps[0] with { Reserve = [fresh, dried], Mandate = new(0, 300, 2, 0) };
+        world.Advance();
+        var state = world.Observe();
+        Assert.Equal(fresh, Assert.Single(state.Camps![0].Reserve!));
+        if (!farmerAsleep)
+        {
+            Assert.Equal(Act.Sowed, state.People[1].Goal.Code);
+            Assert.Equal(Act.NoSurplus, state.People[0].Goal.Code);
+            Assert.Null(state.People[0].Trek);
+            return;
+        }
+        var trip = Assert.IsType<Trek>(state.People[0].Trek);
+        Assert.True(trip.FromCamp);
+        Assert.Equal(dried.Food with { StoredAt = null }, trip.Food);
+        Assert.Equal(686, trip.Food!.SpoilsAt);
+    }
+
     [Fact]
     public void AYearOldPurchaseNoLongerPromptsADeparture()
     {
