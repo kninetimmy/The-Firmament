@@ -110,15 +110,17 @@ public sealed partial class World
 
     private void WatchRoofing((Person Person, int? Claim)[] plans)
     {
+        List<int> nearby = [];
         foreach (var (builder, _) in plans)
         {
             if (builder.Goal.Code is not (Act.LaidRoof or Act.Repaired or Act.Renewed) || builder.Goal.Since != tick) continue;
-            foreach (var before in people)
+            FindPeopleWithinStep(builder.At, nearby);
+            foreach (int id in nearby)
             {
-                var witness = plans[before.Id].Person;
+                var witness = plans[id].Person;
                 if (witness.Dead || !CanLearn(witness, tick) || witness.Lesson != null ||
                     witness.Goal.Code is Act.Resting or Act.Rested or Act.Fed or Act.Gave or Act.Received || UsesCamp(witness.Goal.Code) ||
-                    before.At.Distance(builder.At, Wraps) > 1 || witness.At.Distance(builder.At, Wraps) > 1) continue;
+                    witness.At.Distance(builder.At, Wraps) > 1) continue;
 
                 plans[witness.Id].Person = witness with { Lesson = new(tick, builder.Id) };
                 Record(witness, Act.Learn, Demonstration(builder, builder.At), null);

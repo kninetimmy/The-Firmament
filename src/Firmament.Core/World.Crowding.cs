@@ -95,6 +95,21 @@ public sealed partial class World
         if (rules.HasCaravans) ArrangeCaravans(Ready, ref staying);
         if (rules.HasBranches) ArrangeBranches(Ready, ref staying);
         Span<int> visible = stackalloc int[5];
+        List<int> nearby = [];
+        Person? Companion(Person p)
+        {
+            FindPeopleWithinStep(p.At, nearby);
+            foreach (int id in nearby)
+            {
+                var q = people[id];
+                if (q.Id != p.Id && Ready(q) && ChildOf(q.Id, tick) == null &&
+                    Recall(q, p.Id)?.Refused != true && Recall(p, q.Id)?.Refused != true &&
+                    (q.Pressure != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
+                        q.Pursuit.WillTry(Ambition.Build) || q.Base == null && q.Lesson != null)) return q;
+            }
+            return null;
+        }
+
         foreach (var p in people)
         {
             bool curious = rules.HasExpeditionParties && (p.Detour > 0 || p.Pursuit!.WillTry(Ambition.Explore));
@@ -115,12 +130,7 @@ public sealed partial class World
                 continue;
             }
             var companion = rules.HasExpeditionParties && patch.Portions >= 3 && ChildOf(p.Id, tick) == null
-                ? people.FirstOrDefault(q => q.Id != p.Id && q.At.Distance(p.At, Wraps) <= 1 &&
-                    Ready(q) && ChildOf(q.Id, tick) == null &&
-                    Recall(q, p.Id)?.Refused != true && Recall(p, q.Id)?.Refused != true &&
-                    (q.Pressure != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
-                        q.Pursuit.WillTry(Ambition.Build) || q.Base == null && q.Lesson != null))
-                : null;
+                ? Companion(p) : null;
             if (p.Pressure == null && companion == null) continue;
             var trek = new Trek(tick, p.At, p.Id, companion?.Id, new(patch.Id, tick), heading);
             people[p.Id] = p with { Trek = trek };

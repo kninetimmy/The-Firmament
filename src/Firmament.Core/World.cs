@@ -113,6 +113,7 @@ public sealed partial class World
         if (frontier != null) RevealPatches(frontier);
         if (rules.HasSharedCare) ArrangeCare();
         if (rules.HasFamilies) IndexCareForDecisions();
+        indexedLocations = false;
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = rules.CanTeach ? PairForLessons() : null;
@@ -142,6 +143,7 @@ public sealed partial class World
         indexedCareHour = null;
         if (rules.CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
+        indexedLocations = false;
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -160,6 +162,7 @@ public sealed partial class World
         if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();
         if (rules.HasHomelands) RememberHomelands();
+        indexedCareNextHour = null;
         if (rules.HasFamilies) WelcomeChildren();
         if (rules.HasAspirations) ReflectOnExperience();
         history?.Remember(this);

@@ -11,6 +11,7 @@ public sealed partial class World
             p.TimberFrom == null && p.Ember == null && p.Provision is not { StoredAt: null } &&
             HasSpareHour(p) && ChildOf(p.Id, tick) is not { Hunger: >= Hungry - 1 };
 
+        List<int> nearby = [];
         foreach (var teacher in people)
         {
             if (teacher.Dead || teacher.Pursuit is not { } instructor || Dependent(teacher, tick) || !Free(teacher))
@@ -22,10 +23,12 @@ public sealed partial class World
 
                 // An interested pupil can ask any practiced neighbor. Someone
                 // who wants to teach also offers an unsolicited demonstration.
-                foreach (var pupil in people)
+                FindPeopleWithinStep(teacher.At, nearby);
+                foreach (int id in nearby)
                 {
+                    var pupil = people[id];
                     if (pupil.Id == teacher.Id || pupil.Dead || pupil.Pursuit is not { } learner ||
-                        learner.Experience(craft) != null || pupil.At.Distance(teacher.At, Wraps) > 1 ||
+                        learner.Experience(craft) != null ||
                         !CanLearn(pupil, tick) || Dependent(pupil, tick) && CarerId(pupil) != teacher.Id ||
                         instructor.Aim != Ambition.Teach && learner.Aim != craft && learner.Aim != Ambition.Teach ||
                         !Free(pupil)) continue;

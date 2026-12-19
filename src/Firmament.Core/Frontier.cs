@@ -51,11 +51,23 @@ public sealed class Frontier
         return Valley.Neighbors(at, Wraps).Where(c => Contains(c, Wraps));
     }
 
+    internal int Neighbors(Cell at, Span<Cell> buffer)
+    {
+        if (!Contains(at, Wraps)) throw new ArgumentOutOfRangeException(nameof(at));
+        Valley.FillNeighbors(at, Wraps, buffer);
+        int count = 0;
+        foreach (var cell in buffer[..4])
+            if (Contains(cell, Wraps)) buffer[count++] = cell;
+        return count;
+    }
+
     // A fresh source takes precedence when a river meets the sea.
     internal (Cell Site, char Code)? Shore(Cell at)
     {
         (Cell, char)? salt = null;
-        foreach (var cell in Neighbors(at))
+        Span<Cell> neighbors = stackalloc Cell[4];
+        int count = Neighbors(at, neighbors);
+        foreach (var cell in neighbors[..count])
         {
             char code = Terrain(cell);
             if (Fresh(code)) return (cell, code);

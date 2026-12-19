@@ -20,25 +20,45 @@ public sealed partial class World
 
     private int?[] childByCarer = [];
     private int? indexedCareHour;
+    private int?[] childByCarerNextHour = [];
+    private int? indexedCareNextHour;
 
     private static bool NeedsCare(Person child, int hour) =>
         Dependent(child, hour) && (!child.Dead || child.Goal.Since > hour);
 
     private void IndexCareForDecisions()
     {
-        if (childByCarer.Length != people.Length) childByCarer = new int?[people.Length];
-        else Array.Clear(childByCarer);
+        if (childByCarer.Length != people.Length)
+        {
+            childByCarer = new int?[people.Length];
+            childByCarerNextHour = new int?[people.Length];
+        }
+        else
+        {
+            Array.Clear(childByCarer);
+            Array.Clear(childByCarerNextHour);
+        }
+
+        // Meals may set aside a share for a child who still needs care next
+        // hour. Age at that hour separately; return the current person by ID.
+        int nextHour = tick + 1;
         foreach (var child in people)
+        {
+            if (child.BornAt is not > 0) continue;
             if (NeedsCare(child, tick)) childByCarer[CarerId(child)] ??= child.Id;
+            if (NeedsCare(child, nextHour)) childByCarerNextHour[CarerId(child)] ??= child.Id;
+        }
         indexedCareHour = tick;
+        indexedCareNextHour = nextHour;
     }
 
     private Person? ChildOf(int adult, int hour)
     {
         if (!rules.HasFamilies) return null;
         if (hour == indexedCareHour) return childByCarer[adult] is int id ? people[id] : null;
+        if (hour == indexedCareNextHour) return childByCarerNextHour[adult] is int nextId ? people[nextId] : null;
 
-        // Meal reservations look ahead one hour; restore checks past relationships.
+        // Restore checks past relationships, outside the tick's indexes.
         foreach (var child in people)
             if (NeedsCare(child, hour) && CarerId(child) == adult) return child;
         return null;
