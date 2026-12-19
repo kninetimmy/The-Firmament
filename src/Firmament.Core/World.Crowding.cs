@@ -40,7 +40,7 @@ public sealed partial class World
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
-            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail;
+            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.WaitedForTrade;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 

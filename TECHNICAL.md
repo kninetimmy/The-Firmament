@@ -749,6 +749,40 @@ dotnet run --project src/Firmament.Host --no-build -- --trade-stops --seed 1432 
 
 [Follow Bela Cove](http://127.0.0.1:51982/?person=56). **Trading caravan** shows two steps left. **Remembered road** links to the sighting at hour 407. Resume to see how long a two-step errand takes when there is fruit to dry along the way.
 
+### An hour at the market
+
+`--caregiver-trade` (`frontier-61`) keeps the dated report and the original walking route. A visitor who sees a sleeping adult resident under a sound roof and finds nobody free can rest there once. Hunger and thirst must allow a second attempt, and the first dried portion must keep through the offer. Rest uses the same hour and fatigue recovery as a stop on the trail. The visitor checks again after resting. A spoken refusal ends the visit.
+
+Residents without a dependent get the first chance to answer. A caregiver can answer only at home, with the child present and both able to spare the hour. A promised feeding, an urgent need, a carried ember or reaching the fatigue limit during barter rules out that caregiver. A sale still requires a spare pole, room for the food and a willing resident. The visitor carries the pole home. Local timber expeditions and the rules for taking a child on a journey are unchanged.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --caregiver-trade --seed 2172 --watch-from 696 --port 51985
+```
+
+[Follow Kira Reed](http://127.0.0.1:51985/?person=10) and open **Waited for trade · H692**. The link jumps to the buyer’s account. For an unsuccessful visit, run the same command with `--seed 1432 --watch-from 889` on port `51986` and [follow Bela Cove](http://127.0.0.1:51986/?person=56). **Missed visit · H886** explains what she found. A visitor can see a damaged roof or an empty camp. The observer can separately inspect the resident’s plans and family. A seller’s explicit refusal stays in the two accounts of the offer.
+
+### Compare trade and care
+
+Build the separate headless census from the repository root. These commands reproduce the [recorded comparisons](ROADMAP.md#an-hour-before-the-offer) without opening a save.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+foreach ($years in 3, 10) {
+    $seeds = @(1432, 1551, 1667, 2172)
+    if ($years -eq 10) { $seeds += 1421..1430 }
+    foreach ($seed in $seeds) {
+        foreach ($rules in 'frontier-60', 'frontier-61') {
+            dotnet run --project tests/TimberStudy -c Release --no-build -- --trade-care $rules --seed $seed --years $years
+        }
+    }
+}
+```
+
+`--trade-care` accepts `frontier-60` or later and 1–500 years. Each line describes one run. A trade departure is the first packing hour. A missed visit ends without a bargain; an explicit refusal counts once on the buyer’s side. A sale and a return carrying the pole are separate events. `repeatTrips` counts further returns with a pole between the same ordered pair of camps. Local timber barter is excluded.
+
+At the end of each hour the census counts living dependents under twelve and how many have hunger at least 40. Divide the sum of `hungryDependentHours` by the sum of `dependentHours` across the selected runs to obtain the fraction of time hungry. `feedings` counts hours adults spent feeding children. A child who starves contributes a death, with no further living hours. The same seed can produce different households once decisions diverge.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

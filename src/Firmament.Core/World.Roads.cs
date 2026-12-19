@@ -12,7 +12,14 @@ public sealed record Road(int MapperId, int MappedAt, ImmutableList<Cell> Course
 
 public sealed record TradeStop(int Index, int SeenAt);
 
-public sealed record TradeJourney(int Index, bool Returning = false);
+public sealed record TradeJourney(int Index, bool Returning = false)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? WaitedAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MissedAt { get; init; }
+}
 
 public partial record Person
 {
@@ -101,9 +108,24 @@ public sealed partial class World
                 trade.Index != (buyer.Road!.Stop?.Index ?? 0) ||
                 trek.Food != null || buyer.Hunger + 1 >= Hungry || buyer.Fatigue >= Tired ||
                 buyer.Thirst >= Thirsty - 5) continue;
-            var seller = people.FirstOrDefault(q => q.At == buyer.At && q.Base?.Site == buyer.At &&
+            bool Available(Person q) => q.At == buyer.At && q.Base?.Site == buyer.At &&
                 q.Goal.Since != tick && partners[q.Id] == null && HasSpareHour(q) && Adult(q, tick) &&
-                q.Provision == null && q.TimberFrom == null && ChildOf(q.Id, tick) == null);
+                q.Provision == null && q.TimberFrom == null;
+            var seller = people.FirstOrDefault(q => Available(q) && ChildOf(q.Id, tick) == null);
+            if (rules.HasCaregiverTrade && seller == null)
+            {
+                // Barter and the passage of the hour each cost one fatigue, even on refusal.
+                seller = people.FirstOrDefault(q => Available(q) && q.Ember == null && q.Fatigue + 2 < Tired &&
+                    ChildOf(q.Id, tick) is { } child && child.At == q.At && HasSpareHour(child));
+                if (seller == null && trade.WaitedAt == null && CanWaitForTrade(buyer, trip))
+                {
+                    var waiting = trip with { Trade = trade with { WaitedAt = tick } };
+                    people[buyer.Id] = SetGoal(buyer with { Trek = trek with { Caravan = waiting } },
+                        Act.WaitedForTrade, "Someone is asleep under this roof. I'll rest an hour and ask once more.",
+                        campSite: buyer.At);
+                    continue;
+                }
+            }
             var homeward = trip with { Trade = trade with { Returning = true } };
             if (seller != null && !trip.Stores.IsEmpty && trip.Stores[0].SpoilsAt > tick + 1 &&
                 TryTrade(buyer, seller, CampIndex(buyer.At),
@@ -118,10 +140,37 @@ public sealed partial class World
                 }
                 people[buyer.Id] = after with { Expedition = null, Trek = trek with { Caravan = homeward } };
             }
+            else if (rules.HasCaregiverTrade)
+            {
+                var missed = trip with { Trade = trade with { Returning = true, MissedAt = tick } };
+                people[buyer.Id] = SetGoal(buyer with { Trek = trek with { Caravan = missed } },
+                    Act.MissedTrade, MissedVisit(buyer, trip, seller), campSite: buyer.At);
+            }
             else
                 people[buyer.Id] = SetGoal(buyer with { Trek = trek with { Caravan = homeward } },
                     Act.MissedTrade, "No bargain here today. I'll take my stores home.");
         }
+    }
+
+    private bool CanWaitForTrade(Person buyer, Caravan trip) =>
+        !trip.Stores.IsEmpty && trip.Stores[0].SpoilsAt > tick + 2L && buyer.Hunger + 2 < Hungry &&
+        buyer.Thirst + HourlyThirst(frontier!.Terrain(buyer.At)) < Thirsty - 5 &&
+        UnderSharedRoof(buyer.At) && people.Any(q => !q.Dead && q.At == buyer.At && q.Base?.Site == buyer.At &&
+            Adult(q, tick) && q.Goal.Code is Act.SleepUnderRoof or Act.Sleep or Act.Resting);
+
+    // A visitor can see the camp, but cannot read a resident's plans or family obligations.
+    private string MissedVisit(Person buyer, Caravan trip, Person? seller)
+    {
+        var site = buyer.At;
+        string reason = trip.Stores.IsEmpty ? "I have no dried fruit left to offer."
+            : trip.Stores[0].SpoilsAt <= tick + 1L ? "My fruit won't keep long enough to trade."
+            : !UnderSharedRoof(site) ? "There is no usable roof here."
+            : !people.Any(q => !q.Dead && q.At == site && q.Base?.Site == site && Adult(q, tick))
+                ? "I found no adult resident here."
+            : seller == null ? "Nobody here was free to trade this hour."
+            : RequiredCamp(site).Woodpile == null ? "I saw no poles under the roof."
+            : "The woodpile was already in use.";
+        return $"At ({site.X}, {site.Y}): {reason} I'll head home.";
     }
 
     private Person FollowTradeRoute(Person p, Trek trek, Caravan trip)

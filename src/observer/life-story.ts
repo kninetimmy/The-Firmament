@@ -124,6 +124,8 @@ export function lifeStory(world: World, person: Person, living: boolean) {
         `To ${coordinates(road.course[end])}`,
         `${count(Math.abs(trade.index - end), "step")} left`,
       );
+      if (trade.waitedAt != null) links.push(atHour("Waited for trade", trade.waitedAt, person.id));
+      if (trade.missedAt != null) links.push(atHour("Missed visit", trade.missedAt, person.id));
     } else {
       details.push(`Now ${coordinates(person.at)}`, count(course.length - 1, "step"));
     }

@@ -166,14 +166,16 @@ test("Trade follows the road in reverse, and links the original mapper and later
   const world = { people: [teacher, { name: "Uma" }, person] };
   const [out, map] = lifeStory(world, person, true);
   assert.match(out.notes[0].detail, /From \(3, -3\).*To \(3, -2\).*1 step left/);
+  assert.deepEqual(out.notes[0].links, [{ label: "Departure · H20", hour: 20, person: 2 }]);
   assert.match(map.notes[0].detail, /\(3, -2\) to \(3, -3\)/);
   assert.match(map.notes[0].links[0].label, /Mapped by Uma/);
   assert.match(map.notes[0].links[1].label, /Taught by Ari/);
   assert.deepEqual(map.notes[0].links.map((l) => [l.person, l.hour]), [[1, 8], [0, 16]]);
   caravan.trade = { index: 0, returning: true };
-  const [back] = lifeStory(world, { ...person, at: bank }, true);
+  const [back] = lifeStory(world, { ...person, at: bank, goal: { code: "MissedTrade" } }, true);
   assert.equal(back.heading, "Returning from trade");
   assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
+  assert.deepEqual(back.notes[0].links, out.notes[0].links);
 });
 
 test("A trade stop shortens both legs and links back to the mapper's sighting", () => {
@@ -192,6 +194,33 @@ test("A trade stop shortens both legs and links back to the mapper's sighting", 
   trade.returning = true;
   const [back] = lifeStory(world, { ...person, at: bank }, true);
   assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
+});
+
+test("A trade caravan revisits its buyer's recorded wait and missed visit", () => {
+  const road = { course: [bank, water], mapperId: 0, mappedAt: 8, stop: { index: 0, seenAt: 6 } };
+  const caravan = { stores: [], drinks: 1, trade: { index: 0, returning: false, waitedAt: 21 } };
+  const trek = { from: water, since: 20, leaderId: 1, caravan };
+  const person = { id: 1, at: bank, trek, road };
+  const world = { people: [teacher, person] };
+  const departure = { label: "Departure · H20", hour: 20, person: 1 };
+  const wait = { label: "Waited for trade · H21", hour: 21, person: 1 };
+
+  const [out] = lifeStory(world, person, true);
+  assert.equal(out.heading, "Trading caravan");
+  assert.deepEqual(out.notes[0].links, [departure, wait]);
+
+  caravan.trade = { ...caravan.trade, returning: true };
+  const [refused] = lifeStory(world, { ...person, goal: { code: "NoDeal" } }, true);
+  assert.deepEqual(refused.notes[0].links, [departure, wait]);
+
+  caravan.trade = { ...caravan.trade, missedAt: 22 };
+  const [back] = lifeStory(world, person, true);
+  assert.equal(back.heading, "Returning from trade");
+  assert.deepEqual(back.notes[0].links, [
+    departure,
+    wait,
+    { label: "Missed visit · H22", hour: 22, person: 1 },
+  ]);
 });
 
 test("Both crew accounts distinguish preparing, sailing, landing and returning", () => {
