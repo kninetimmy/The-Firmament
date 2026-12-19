@@ -759,6 +759,8 @@ Residents without a dependent get the first chance to answer. A caregiver can an
 dotnet run --project src/Firmament.Host --no-build -- --caregiver-trade --seed 2172 --watch-from 696 --port 51985
 ```
 
+[Follow Kira Reed](http://127.0.0.1:51985/?person=10) and open **Waited for trade · H692**. The link jumps to the buyer’s account. For an unsuccessful visit, run the same command with `--seed 1432 --watch-from 889` on port `51986` and [follow Bela Cove](http://127.0.0.1:51986/?person=56). **Missed visit · H886** explains what she found. A visitor can see a damaged roof or an empty camp. The observer can separately inspect the resident’s plans and family. A seller’s explicit refusal stays in the two accounts of the offer.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

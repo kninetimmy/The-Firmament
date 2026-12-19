@@ -114,7 +114,7 @@ export type Person = {
       seekingBed: boolean;
       orchard: number | null;
       coastAt: number | null;
-      trade?: { index: number; returning: boolean };
+      trade?: { index: number; returning: boolean; waitedAt?: number; missedAt?: number };
     };
     exploration?: { home: Cell; trailAtDeparture: number; turnedAt: number | null };
     waterFrom?: Cell;
