@@ -16,7 +16,9 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--branches`) start with thirty foragers. [Follow three settlements back to the first roof](TECHNICAL.md#founding-journeys). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
+The latest local rules (`--travel-rations`) start with a coastal village. [Follow Cora Reed's first paid job](TECHNICAL.md#work-for-a-meal). Ana put two portions on the shelf. Cora dried one and ate the other. Her teacher was away from camp.
+
+For thirty foragers, choose `--branches` and [follow three settlements back to the first roof](TECHNICAL.md#founding-journeys). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
 
 ![New tributaries enter the lake near five inhabited camps in Alder Vale](docs/waterways-240.png)
 

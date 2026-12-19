@@ -29,7 +29,7 @@ dotnet format --verify-no-changes --no-restore
 npm --prefix src/observer run format
 npm --prefix src/observer run lint
 npm --prefix src/observer run typecheck
-node --test tests/fruit.test.mjs tests/settlements.test.mjs tests/regions.test.mjs tests/vegetation.test.mjs tests/observer-life.test.mjs tests/observer-expansion.test.mjs
+node --test tests/*.test.mjs
 dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ticks 21
 ```
 
@@ -783,6 +783,48 @@ foreach ($years in 3, 10) {
 
 At the end of each hour the census counts living dependents under twelve and how many have hunger at least 40. Divide the sum of `hungryDependentHours` by the sum of `dependentHours` across the selected runs to obtain the fraction of time hungry. `feedings` counts hours adults spent feeding children. A child who starves contributes a death, with no further living hours. The same seed can produce different households once decisions diverge.
 
+### Work for a meal
+
+`--livelihoods` selects `frontier-62`. `--neighbor-meals` adds a way to feed a child who has lost a caregiver (`frontier-63`). `--return-markets` adds a buyer's memory of a successful purchase (`frontier-64`). `--travel-rations` includes all three and lets migrating households pack fruit preserved at camp (`frontier-65`). Use a disposable world. The default and the rules attached to earlier saves stay the same.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --travel-rations --seed 1551 --watch-from 461
+```
+
+Select Cora Reed. Under **Fruit drying**, follow her lesson at H348, Yara Reed's earlier work at H326 and Cora's job at H460. Follow the two portions back to Ana. Cora eats at H461. For the failed history, add `--no-regrowth`.
+
+For a wage shared with a child, start `--return-markets --seed 1551 --watch-from 348`. Oren Brook learns from Bram Ash at H316, works at H346, eats at H347 and feeds Dev at H348. To see a neighbor help a child, start `--neighbor-meals --seed 1429 --watch-from 736` and follow Indra back to H731.
+
+**The agreement.** A resident who has practiced provisioning enough to teach it can dry fruit for the camp. A drying lesson also qualifies a resident to try. After travel and other appointments are settled, an independent resident with hunger 20–38 can spend an hour working under a covered roof. Residents near the hunger threshold and their hungry dependents take priority. The worker takes the earliest-expiring portion as pay only if somebody else supplied it and it will last through the next hour. A different, fresh portion must remain to dry. The camp can use the work space once that hour.
+
+Drying uses the caravan rule: the fruit keeps for fourteen days **from harvest**. The shelf is sorted again by expiry. The worker eats the wage during the next hour and can set aside a third for a dependent. The incident keeps both portions, their suppliers, and the teacher and pupil when present. A practiced preserver can take one free resident as an apprentice. Both spend the hour. A pupil needs one paid job of their own to teach; a self-taught preserver needs two. A worker reaching hunger 40 at the camp with fewer than two portions records the shortage and makes an ordinary meal decision.
+
+**Neighbor meals.** A resident who wins an ordinary camp portion can set aside one third for a hungry child within one step whose caregiver has died. The resident's own dependent has first claim. The portion must last through the next hour. Each child can receive one promise per hour. Death and adoption are checked before delivery. A successful handoff spends the giver's hour and identifies both people. It leaves the child's caregiver record alone.
+
+**Return markets.** A buyer remembers the hour of their last purchase on that road. For one year that visit can justify a return after the original report expires. A pupil inherits the map and the original sighting. Starting with `frontier-62`, a dependent can learn a road only from their caregiver so that both stay in place for the lesson. The buyer still needs time, supplies and space for timber. A seller may be absent, out of stock or unwilling to part with the last pole.
+
+**Travel rations.** A traveler checks how long a portion will last outside the shelter. Fresh fruit loses the roof's protection. Dried fruit keeps its original harvest date and fourteen-day limit. Packing happens after meals and farm work. If a farmer sows the only spare portion, the traveler stays home.
+
+After building `tests/TimberStudy` as above, run these checks without opening a save:
+
+```powershell
+$study = 'tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll'
+foreach ($seed in 1422, 1551, 1667, 2172) {
+    dotnet $study --livelihoods frontier-65 --seed $seed --years 2
+}
+foreach ($seed in (1421..1430) + @(1432, 1551, 1667, 2172)) {
+    dotnet $study --trade-care frontier-65 --seed $seed --years 10
+}
+foreach ($seed in 1422, 1426) {
+    dotnet $study --continent frontier-58 --seed $seed --years 151
+}
+dotnet $study --continent frontier-65 --seed 1667 --years 30
+```
+
+`--livelihoods` counts paid jobs and actual meals separately. `successors` counts distinct pupils who later did paid work. `handoff` is the first such job with the teacher away or dead. `learnedOnly` identifies a pupil who qualified through the lesson before becoming a practiced provisioner. `shortfalls` counts observed shortages at mealtime. The trade census also reports `storedAtHome` when the buyer puts the imported pole in the original camp's woodpile and `neighborMeals` when the child eats. `feedings` counts ordinary caregiver handoffs.
+
+The continental census reports surviving founders and cumulative `localSuccessors`: people who turn eighteen while based at a usable camp where both they and their parent were born. The `successors` list gives the family's names, site and hours. A site can stand vacant between generations.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
@@ -1062,6 +1104,8 @@ dotnet run -c Release --file tests/MeasureLocalSight.cs -- scaled 5
 The sighting benchmark discards two warm-ups. `recent` advances a real `frontier-41` history for 2,400 hours. `scaled` adds distant sites and repeated groups to exercise lookups under load. It is a synthetic performance fixture. Compare the printed snapshot digests before comparing time and allocated bytes.
 
 ### Measure population scale
+
+For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.
 
 Run the three sizes in sequence. The comparison uses Release builds with tiered compilation disabled so the runtime uses optimized code from the first measured hour. The last argument is the number of timed runs.
 
