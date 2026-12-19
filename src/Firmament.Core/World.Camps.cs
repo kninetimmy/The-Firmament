@@ -147,17 +147,24 @@ public sealed partial class World
         IndexCamps();
 
         List<int> candidates = [];
+        Dictionary<Cell, CampSight> prior = [];
+        Span<Cell> neighbors = stackalloc Cell[4];
         foreach (var p in people)
         {
             if (p.Dead) continue;
             candidates.Clear();
+            prior.Clear();
             if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add(here);
-            foreach (var neighbor in Valley.Neighbors(p.At, Wraps))
+            Valley.FillNeighbors(p.At, Wraps, neighbors);
+            foreach (var neighbor in neighbors)
                 if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add(adjacent);
             foreach (var sight in p.Sites ?? [])
+            {
+                prior.Add(sight.Site, sight);
                 if (RememberCamp(p, sight) && p.At.Distance(sight.Site, Wraps) > 1 &&
                     campIndexes.TryGetValue(sight.Site, out int remembered))
                     candidates.Add(remembered);
+            }
 
             // Both the sightings and the journal use camp founding order.
             candidates.Sort();
@@ -166,7 +173,7 @@ public sealed partial class World
             foreach (int index in candidates)
             {
                 var camp = camps[index];
-                var old = p.Sites?.FirstOrDefault(s => s.Site == camp.Site);
+                var old = prior.GetValueOrDefault(camp.Site);
                 if (p.At.Distance(camp.Site, Wraps) <= 1)
                 {
                     if (camp.Well != null && (wells.IsDefault || !wells.Contains(camp.Site)))

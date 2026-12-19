@@ -138,7 +138,7 @@ public sealed partial class World
     private Person Arrive(Frontier land, Person before, Person after)
     {
         if (before.At == after.At) return after;
-        if (!Valley.Familiar(after.Home, after.At) && after.Trail?.Contains(after.At) != true)
+        if (!Valley.Familiar(after.Home, after.At) && !Valley.OnTrail(after, after.At))
         {
             if (after.Trek?.Exploration is { } trip && (after.Trail?.Length ?? 0) == trip.TrailAtDeparture)
                 Record(after, Act.BeyondTrail,

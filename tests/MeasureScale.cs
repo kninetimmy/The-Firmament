@@ -8,17 +8,18 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
 
-bool dense = args is [_, _, "--dense"];
+bool pottery = args is [_, _, "--dense", "--pottery"];
+bool dense = pottery || args is [_, _, "--dense"];
 if (args.Length != 2 && !dense ||
-    !int.TryParse(args[0], out int size) || size is not (30 or 1000 or 5000) || dense && size == 30 ||
+    !int.TryParse(args[0], out int size) || size is not (30 or 1000 or 1800 or 5000) || dense && size == 30 ||
     !int.TryParse(args[1], out int repeats) || repeats < 1)
-    throw new ArgumentException("Usage: MeasureScale (30|1000|5000) REPEATS [--dense for 1000 or 5000]");
+    throw new ArgumentException("Usage: MeasureScale (30|1000|1800|5000) REPEATS [--dense [--pottery]]");
 
 const int hours = 24;
 string? expected = null;
 for (int repeat = -1; repeat < repeats; repeat++)
 {
-    var world = new World(1422, rules: RuleSet.Boats);
+    var world = pottery ? new World(2326, rules: RuleSet.Pottery) : new World(1422, rules: RuleSet.Boats);
     if (size > 30) AddResidents(world, size, dense);
     var startState = world.Observe();
     Check(startState, size, 0);
@@ -75,7 +76,8 @@ static void AddResidents(World world, int size, bool dense)
         .CreateDelegate<Func<Cell, int, bool, bool, bool, Patch?>>(land);
     var aspire = typeof(World).GetMethod("GiveAspiration", flags)!.CreateDelegate<Func<Person, Person>>(world);
     var founders = world.Observe();
-    if (founders.People.Length != 30) throw new InvalidDataException("Expected 30 founders.");
+    if (founders.People.Length != (founders.CoastalFounders ?? 30) || founders.People.Length >= size)
+        throw new InvalidDataException("Unexpected founding population.");
     var people = founders.People.ToList();
     var shelters = founders.Shelters!.ToList();
 

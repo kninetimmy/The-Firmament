@@ -37,8 +37,7 @@ public sealed partial class World
         foreach (int id in VisiblePatches(person.At, stackalloc int[5]))
         {
             var patch = patches[id];
-            var old = person.Memory.FirstOrDefault(m => m.PatchId == patch.Id);
-            person = Remember(person, patch);
+            person = RememberSight(person, patch, out var old);
             bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
             if (old?.Portions != patch.Portions || revisited)
             {

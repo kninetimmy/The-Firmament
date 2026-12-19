@@ -38,11 +38,13 @@ public sealed partial class World
 
     private void Convene(Person?[] partners)
     {
+        List<int> nearby = [];
         for (int index = 0; index < camps.Count; index++)
         {
             var camp = camps[index];
             if (camp.Mandate != null || MealStock(camp) is not { } stock) continue;
-            var voters = people.Where(p => p.At == camp.Site && p.Base?.Site == camp.Site &&
+            FindPeopleWithinStep(camp.Site, nearby);
+            var voters = nearby.Select(id => people[id]).Where(p => p.At == camp.Site && p.Base?.Site == camp.Site &&
                 Adult(p, tick) && HasSpareHour(p) && partners[p.Id] == null &&
                 p.TimberFrom == null && p.Ember == null && ChildOf(p.Id, tick) is not { Hunger: >= Hungry }).ToArray();
             if (voters.Length < 2) continue;

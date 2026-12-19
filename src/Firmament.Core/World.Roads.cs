@@ -64,6 +64,7 @@ public sealed partial class World
     // trail and reveals terrain, water and the current stock along it.
     private void ShareRoads(Person?[] partners)
     {
+        List<int> nearby = [];
         bool Free(Person p) => partners[p.Id] == null && p.Goal.Since != tick && HasSpareHour(p) &&
             p.TimberFrom == null && p.Provision == null && p.Ember == null;
 
@@ -72,7 +73,8 @@ public sealed partial class World
             if (teacher.Road is not { } road || teacher.At != road.Course[^1] || !Free(teacher) ||
                 !Adult(teacher, tick) || teacher.Base?.Site != teacher.At) continue;
             // A child who stops for a lesson while their carer walks on misses a step of the trail.
-            var pupil = people.FirstOrDefault(q => q.Road == null && q.At == teacher.At && Free(q) &&
+            FindPeopleWithinStep(teacher.At, nearby);
+            var pupil = nearby.Select(id => people[id]).FirstOrDefault(q => q.Road == null && q.At == teacher.At && Free(q) &&
                 (!rules.HasLivelihoods || !Dependent(q, tick) || CarerId(q) == teacher.Id) &&
                 CanLearn(q, tick) && (q.ParentId == teacher.Id || q.Base?.Site == teacher.At ||
                     q.Pursuit!.Aim == Ambition.Explore));
