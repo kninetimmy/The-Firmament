@@ -52,6 +52,17 @@ Start the benchmark suite with a small control and a disposable copy of a mature
 
 Investigate how to trust a [checkpoint and its journal](TECHNICAL.md#durable-time-and-the-right-to-get-things-wrong) without replaying the whole civilization on every open. Prove that a clean stop and an interruption both restore the same state, ordered history and next decisions as an uninterrupted run. Test damaged checkpoints and journal entries on copies. Preserve the original, reject unverifiable state and retain a full audit from founding. Never count an early loading screen as a successful open.
 
+**[Recovery baseline](TECHNICAL.md#measure-verified-recovery) · `0f617c9`.** Median of three fresh Release hosts per save on Windows x64, Ryzen 7 5700X3D, 64 GiB RAM, .NET 10.0.16. The benchmark used `DOTNET_PROCESSOR_COUNT=2`, `DOTNET_GCHeapHardLimit=180000000` (hexadecimal, 6 GiB) and `DOTNET_GCConserveMemory=5`. A separate census was running and the large preview stayed loaded. Both saves had a checkpoint at the last committed hour.
+
+| Seed and rules | Hour | Living | Ordered incidents | Time to first verified map | Peak resident memory |
+|---|---:|---:|---:|---:|---:|
+| 1422 · `frontier-48` | 48 | 30 | 659 | 1.14 s | 96.4 MiB |
+| 2174 · `frontier-65` | 16,365 | 510 | 2,928,145 | 49.27 s | 1.47 GiB |
+
+On 2174 the database check took 0.23 s, reading the checkpoint 0.36 s and comparing it with replay 0.18 s. Replay took 47.90 s, including 45.68 s advancing hours and 1.42 s matching incident batches. The map request and decoding took 0.28 s. Peak memory ranged from 1.45 to 1.98 GiB. The source file stayed byte-identical. To reach ten seconds, investigate how to verify earlier history without running every decision again.
+
+A separate weekly save reopened at hour 170 after a clean stop and after an interruption with pending SQLite writes. Both matched the uninterrupted state and 2,369 ordered incidents. The next hour also matched in the weekly replay test. Damaged checkpoints, batches and totals failed verification.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:
