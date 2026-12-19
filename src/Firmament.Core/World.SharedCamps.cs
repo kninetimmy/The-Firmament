@@ -34,6 +34,9 @@ public sealed partial class World
             var camp = camps[i];
             if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
             if (camp.Woodpile != null) LoseWoodpile(camp);
+            if (camp.Workshop is { } workshop)
+                Record(people[workshop.BuilderId], Act.LostWorkshop,
+                    $"The camp fell to ruin. Lost the pottery workshop opened at hour {workshop.BuiltAt}.", null, camp.Site);
             if (camp.Rack is { } rack)
                 Record(people[rack.MakerId], Act.LostRack,
                     $"The camp fell to ruin. Lost the drying rack built at hour {rack.BuiltAt}.", null, camp.Site);
@@ -41,13 +44,15 @@ public sealed partial class World
                 Record(people[tally.Vote.KeeperId], Act.LostTally,
                     $"The camp at ({camp.Site.X}, {camp.Site.Y}) fell to ruin. The tally marked at hour {tally.MarkedAt} was lost.",
                     null, camp.Site);
-            if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null || camp.Tally != null || camp.Rack != null)
+            if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null || camp.Tally != null ||
+                camp.Rack != null || camp.Workshop != null)
                 camps[i] = camp with
                 {
                     Shelter = bed with { Gathered = false, Parts = [] },
                     Woodpile = null,
                     Tally = null,
-                    Rack = null
+                    Rack = null,
+                    Workshop = null
                 };
         }
     }

@@ -273,7 +273,10 @@ public enum Act
     ShapedPot = 270,
     FiredPot = 271,
     SealedPot = 272,
-    BrokePot = 273
+    BrokePot = 273,
+    OpenedWorkshop = 274,
+    DugClay = 275,
+    LostWorkshop = 276
 }
 
 internal static class ActLabels
@@ -546,6 +549,9 @@ internal static class ActLabels
         Act.FiredPot => "Fired a clay pot",
         Act.SealedPot => "Sealed food in a pot",
         Act.BrokePot => "Broke a pot",
+        Act.OpenedWorkshop => "Opened a pottery workshop",
+        Act.DugClay => "Brought clay to the workshop",
+        Act.LostWorkshop => "Lost a pottery workshop",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
