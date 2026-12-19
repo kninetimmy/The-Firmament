@@ -108,7 +108,7 @@ Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.
 
 #### Recovery contract
 
-New worlds use **save format 2**. Each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.
+New worlds default to **save format 2**. Each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.
 
 **Format 1 stays readable and writable.** Its original wording must still match replay. To upgrade, close the world, keep a [separate backup](#restore-a-separate-backup), and choose an unused name. From the published host folder:
 
@@ -119,7 +119,19 @@ New worlds use **save format 2**. Each incident, goal and remembered encounter h
 
 The first command verifies the source from founding, writes a temporary copy, reopens it for verification and publishes the new file only on success. It preserves the world ID, rules, clock inputs and age archives. The source remains in format 1. Older builds can continue to read the original; they cannot open format 2. Keep one active copy so the histories do not diverge.
 
-Both formats replace the current checkpoint in the same SQLite transaction that appends the hour's incidents. [New ages](#begin-a-new-age) also preserve the checkpoint from just before each founding request. The ordered clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved. The browser requests the latest six incidents per person; `/api/world` still returns the entire history for verification.
+Formats 1 and 2 write a full checkpoint every simulated hour. **Format 3 is opt-in.** It commits the hour, incident count and ordered events together each hour. It writes the full state at creation, on every multiple of 168 hours, and when founding a new age. A verified copy starts with a full checkpoint at the conversion hour. A checkpoint can still cause a visible pause in a large world.
+
+```powershell
+# Use an unused name for a disposable trial.
+.\Firmament.Host.exe --new weekly-trial --pottery --seed 2326 --weekly-checkpoints --paused
+# For an existing format 1 or 2 world: close it, back it up, then use a different unused name.
+.\Firmament.Host.exe --open alder --upgrade-copy alder-weekly --weekly-checkpoints
+.\Firmament.Host.exe --open alder-weekly --paused
+```
+
+Opening a world detects its format. The copy procedure keeps the original intact and verifies both histories. Older hosts cannot open a format 3 copy. Conversion replays the entire history twice and can take a long time; keep the source and its backup closed during verification. Continue only one copy.
+
+All three formats check every recorded batch from founding. Format 3 checks the full state at its recorded hour, then checks each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 
@@ -735,7 +747,9 @@ foreach ($seed in 1667, 1432, 1551) {
 
 The continental census still measures `reach` and `edge` relative to inland Alder Vale. A distant starting coast contributes to both distances before anyone has travelled far.
 
-The observer shares walking artwork between people with the same appearance. Each sprite still has its own pose, direction and position. The host compresses JSON when the browser supports it. For `/api/world?recent=true&compact=true`, the browser holds the last frame in memory and sends its `ETag` in `If-None-Match`. A matching tag returns `304` without a body. Changing the hour, pace, clock mode, failure state or host invalidates it. A private proxy must forward `Accept-Encoding` and `If-None-Match` for these savings. The full `/api/world` endpoint still returns the entire journal.
+The browser requests `/api/map?person=ID`. Its first response includes the map tables, the selected account with up to six incidents, and the latest news. Each subsequent request includes `from` set to the URL-encoded `update.revision`. The host keeps two recent table revisions. A known revision gets changed rows and additions, including movement and needs. A missing or expired revision gets complete tables (`update.from` is `null`). Choosing someone else retrieves that person's current account, including their own sightings and routes.
+
+The browser sends the last `ETag` in `If-None-Match` for the same selection. A matching tag returns `304` without a body. Changing the hour, pace, clock mode, failure state, selection or host invalidates it. A private proxy must forward query strings, `Accept-Encoding` and `If-None-Match`. `/api/world` retains the whole journal. `/api/world?recent=true&compact=true` remains available for comparisons.
 
 The compact map sends each explorer's `trailLength`. Ordinary recent snapshots, history and saves retain the trail coordinates. The browser builds the camp list when opened and groups names by site in one pass. To compare transfers on the same frame, run `--rack-study --seed 2190 --watch-from 16220` and request `/api/world?recent=true` with and without `&compact=true`. With gzip, the 479-person frame fell from 2,079,624 to 795,076 bytes. In Chrome at a simulated 10 Mbps and 60 ms latency, the median time to fetch and parse the frame fell from 1.65 s to 0.84 s across three paired reads.
 
@@ -1194,6 +1208,15 @@ dotnet run -c Release --file tests/MeasureScale.cs -- 5000 3 --dense
 
 The benchmark fills neighboring plots up to four steps inland from each bank. Each new resident starts with a walk to water. The script counts distinct pairs of homes sharing an edge and requires at least two neighbors per resident on average. These worlds are for measuring a crowded day. They cannot be reopened as ordinary saves.
 
+For the pottery rules and the coastal founders on seed `2326`, use:
+
+```powershell
+dotnet run -c Release --file tests/MeasureScale.cs -- 1800 3 --dense --pottery
+dotnet run -c Release --file tests/MeasureScale.cs -- 5000 3 --dense --pottery
+```
+
+These are first-day tests. A settlement of 1,876 people on day 2,502 had accumulated over 2.8 million trail steps, 44,084 fruit patches and 12,974 camp records. Measure those costs separately. For a long, disposable replay, use `--pottery --seed 2326 --watch-from 60042`. Allow substantial memory and time. Follow person `787` and compare the first map download with subsequent hours. Measure simulation, snapshot creation, storage and the browser separately. Include a full checkpoint in any weekly save comparison.
+
 ### Measure save growth
 
 ```powershell
@@ -1226,11 +1249,13 @@ Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and 
 | Key | View | What to look for |
 |---|---|---|
 | `W` | World | The whole frontier. Darker squares have more pine forest or woodland among 64 samples. Double-click the map to visit a region, or select the population marker. |
-| `R` | Region | Numbers count nearby people. Home camps, other camps and ruins appear separately. The outlined group includes the selected person. Select a marker to zoom closer. |
+| `R` | Region | Numbers count nearby people. Hover or focus a badge to expand the breakdown of home camps, other camps, wells and ruins. The outlined group includes the selected person. Select a marker to zoom closer. |
 | `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
 | `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
 
-At Town or Person scale, tap a fruit tree or hover over it to see [one stock count](docs/town-stock.png) in place of the terrain note. Tap clear ground or pan to dismiss it. On phones the map opens with the field journal folded away. Use the book icon or select a person to open it.
+At Town or Person scale, a numbered badge counts everyone sharing that square. Tap it to see their names, activities and needs at the displayed hour. Choose a name to open their journal and follow them. When space is tight, a pale dot marks one person. Gold marks the selection.
+
+Tap a fruit tree or hover over it to see [one stock count](docs/town-stock.png) in place of the terrain note. Tap clear ground or pan to dismiss it. On phones the map opens with the field journal folded away. Use the book icon or select a person to open it.
 
 The wheel zooms around the pointer when the camera is free. **Home** fits Alder Vale. The small valley fixtures offer Town and Person. Regional counts group nearby markers on screen, so a larger display can show more groups. People and sites come from the hour on display, including when revisiting history.
 
@@ -1352,7 +1377,7 @@ dotnet run --project src/Firmament.Host --no-build -- --open journal
 
 The host keeps an in-memory checkpoint every 336 hours (half a year). At 128 checkpoints it doubles the spacing and keeps the checkpoints on that interval. Published hours and checkpoints share immutable incident history. Later hours can append incidents without changing earlier views. A visit starts from a private copy of the nearest preceding checkpoint or from founding. A food comparison starts early enough to observe the previous walk. Older hours can take longer as checkpoints spread out.
 
-Opening either save format replays from founding and rebuilds these shortcuts. This verifies the history before any shortcut can serve an earlier hour. Reopening costs more as the world grows. Measure that cost at the [desktop performance gate](ROADMAP.md#desktop-release-gate) before trusting any persisted shortcut, since a checksum kept in the same database cannot independently establish that the simulated history is correct.
+Opening any save format replays from founding and rebuilds these shortcuts. This verifies the history before any shortcut can serve an earlier hour. Reopening costs more as the world grows. Measure that cost at the [desktop performance gate](ROADMAP.md#desktop-release-gate) before trusting any persisted shortcut, since a checksum kept in the same database cannot independently establish that the simulated history is correct.
 
 ```powershell
 dotnet test --no-build --filter-class '*HistoryTests'
