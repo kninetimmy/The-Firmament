@@ -108,7 +108,8 @@ public sealed partial class World
         {
             var founder = world.people[i];
             var p = saved.People[i];
-            if (p is null || p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
+            if (p is null || p.Drying != null || p.Wage != null || p.Road != null ||
+                p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
                 p.Farming != null || p.Mount != null || p.LocalWeather != WeatherKind.Clear ||
                 p.Pursuit != null || p.Pressure != null || p.Trek != null || p.LastTrekAt != null ||
                 p.Boat != null || p.Voyage != null || p.Seamanship != 0 || p.Directions?.CheckedAt != null ||
@@ -179,7 +180,9 @@ public sealed partial class World
         }
         foreach (var e in saved.Events)
         {
-            if (e is null || e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
+            if (e is null || e.DryingJob != null || e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork ||
+                e.Code is Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare ||
+                e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
                 string.IsNullOrWhiteSpace(e.Kind) || e.Kind.Length > 100 ||

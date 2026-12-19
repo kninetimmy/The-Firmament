@@ -24,7 +24,13 @@ export type ShelterPlot = {
     pole?: CampPole;
   }[];
 };
-type Provision = { patchId: number; packedAt: number; spoilsAt: number; driedAt?: number };
+type Provision = {
+  patchId: number;
+  packedAt: number;
+  storedAt: number | null;
+  spoilsAt: number;
+  driedAt?: number;
+};
 type CampPortion = {
   gathererId: number;
   tradedAt?: number;
@@ -76,13 +82,15 @@ export type Camp = {
   uses: number;
   decayHours: number;
 };
+type SkillLesson = { teacherId: number; tick: number; practicedAt: number };
 type Skill = {
   practice: number;
   practicedAt: number | null;
-  lesson?: { teacherId: number; tick: number; practicedAt: number } | null;
+  lesson?: SkillLesson | null;
 };
 export type Person = {
   id: number;
+  drying?: Skill;
   pursuit?: {
     aim: "Explore" | "Build" | "Provide" | "Teach";
     since: number;
@@ -100,6 +108,7 @@ export type Person = {
     mappedAt: number;
     course: Cell[];
     stop?: { index: number; seenAt: number };
+    boughtAt?: number;
     teacherId: number | null;
     learnedAt: number | null;
   };
@@ -238,6 +247,13 @@ export type Incident = {
   detail: string;
   patchId: number | null;
   mealChoice?: MealChoice;
+  dryingJob?: {
+    workerId: number;
+    wage: CampPortion;
+    stock: CampPortion;
+    apprenticeId: number | null;
+    lesson: SkillLesson | null;
+  };
 };
 export type World = {
   rules: string;

@@ -25,6 +25,81 @@ const atHour = (label: string, hour: number, person?: number): Link => ({
   person,
 });
 
+function fruitDrying(world: World, person: Person): Story | undefined {
+  if (!person.drying) return;
+  const { lesson, practice, practicedAt } = person.drying;
+  const links: Link[] = [];
+  if (lesson) {
+    const { name } = world.people[lesson.teacherId];
+    links.push(
+      atHour(`Lesson from ${name}`, lesson.tick),
+      atHour(`${name}’s independent drying`, lesson.practicedAt, lesson.teacherId),
+    );
+  }
+  if (practicedAt != null) links.push(atHour("My independent drying", practicedAt));
+  const notes: Note[] = [
+    {
+      label: "Practice",
+      detail: practice
+        ? `${count(practice, "independent drying job")} recorded.`
+        : "Learned to dry fruit; hasn’t done the work alone yet.",
+      links,
+    },
+  ];
+  const work = world.events.findLast(
+    (e) => e.personId === person.id && e.code === "PreservedStock",
+  );
+  if (work?.dryingJob) {
+    const { workerId, wage, stock, apprenticeId } = work.dryingJob;
+    const source = (label: string, { gathererId, food, tradedAt }: typeof wage) =>
+      atHour(
+        `${label} ${tradedAt != null ? "traded" : "gathered"} by ${world.people[gathererId].name}`,
+        tradedAt ?? food.packedAt,
+        gathererId,
+      );
+    const evidence = [
+      atHour("Paid drying job", work.tick),
+      source("Wage fruit", wage),
+      source("Fruit for drying", stock),
+    ];
+    const meal = world.events.find(
+      (e) =>
+        e.personId === workerId &&
+        e.tick === work.tick + 1 &&
+        e.patchId === wage.food.patchId &&
+        (e.code === "CampMeal" || e.code === "CampShare"),
+    );
+    if (meal)
+      evidence.push(
+        atHour(meal.code === "CampShare" ? "Ate wage and set some aside" : "Ate wage", meal.tick),
+      );
+    if (apprenticeId != null) {
+      const apprentice = world.people[apprenticeId];
+      evidence.push(atHour(`Lesson with ${apprentice.name}`, work.tick, apprenticeId));
+      const independentWork = apprentice.drying?.practicedAt;
+      if (independentWork != null && independentWork > work.tick)
+        evidence.push(
+          atHour(`${apprentice.name}’s independent drying`, independentWork, apprenticeId),
+        );
+    }
+    notes.push({
+      label: "Paid work",
+      detail: `Dried a portion from ${world.patches[stock.food.patchId].name} for camp stock. It spoils at H${stock.food.spoilsAt}. Meal wage from ${world.patches[wage.food.patchId].name}.`,
+      links: evidence,
+    });
+  }
+  const shortage = world.events.findLast(
+    (e) => e.personId === person.id && e.code === "NoDryingWork",
+  );
+  if (shortage)
+    notes.push({
+      label: "No drying work",
+      detail: shortage.detail,
+      links: [atHour("Looked for a meal without drying fruit", shortage.tick)],
+    });
+  return { heading: "Fruit drying", notes };
+}
+
 export function lifeStory(world: World, person: Person, living: boolean) {
   const stories: Story[] = [];
   const { pressure, trek, voyage, boat, pursuit, crossing, road, knownWells } = person;
@@ -192,6 +267,7 @@ export function lifeStory(world: World, person: Person, living: boolean) {
       links.push(
         atHour(`Resident seen at ${coordinates(course[stop.index])}`, stop.seenAt, mapperId),
       );
+    if (road.boughtAt != null) links.push(atHour("Last purchase here", road.boughtAt, person.id));
     stories.push({
       heading: "Remembered road",
       tone: "trail",
@@ -228,6 +304,8 @@ export function lifeStory(world: World, person: Person, living: boolean) {
       ],
     });
   }
+  const drying = fruitDrying(world, person);
+  if (drying) stories.push(drying);
   if (!pursuit) return stories;
   const aspiration = purpose[pursuit.aim];
   if (aspiration) {

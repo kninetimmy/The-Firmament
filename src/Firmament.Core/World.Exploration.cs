@@ -20,7 +20,9 @@ public sealed partial class World
         else
         {
             if (patchSites.TryGetValue(at, out int here)) ids[count++] = here;
-            foreach (var cell in Valley.Neighbors(at, Wraps))
+            Span<Cell> neighbors = stackalloc Cell[4];
+            Valley.FillNeighbors(at, Wraps, neighbors);
+            foreach (var cell in neighbors)
                 if (patchSites.TryGetValue(cell, out int id)) ids[count++] = id;
             ids[..count].Sort();
         }
@@ -44,12 +46,15 @@ public sealed partial class World
         // across overlapping views for one hour; Perceive still reads current stock.
         (lastSurvey, surveyed) = (surveyed, lastSurvey);
         surveyed.Clear();
+        Span<Cell> nearby = stackalloc Cell[5];
         foreach (var person in people)
         {
             if (person.Dead) continue;
             if (person.At.X is > 0 and < Valley.Width - 1 && person.At.Y is > 0 and < Valley.Height - 1)
                 continue;
-            foreach (var site in land.Neighbors(person.At).Append(person.At))
+            int count = land.Neighbors(person.At, nearby);
+            nearby[count] = person.At;
+            foreach (var site in nearby[..(count + 1)])
             {
                 if (Frontier.InVale(site) || !surveyed.Add(site) || lastSurvey.Contains(site) ||
                     patchSites.ContainsKey(site)) continue;

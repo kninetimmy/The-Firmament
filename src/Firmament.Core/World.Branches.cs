@@ -84,8 +84,12 @@ public sealed partial class World
     }
 
     // Carrying fruit removes the roof's protection. Do not reset its harvest hour.
-    private CampPortion? SpareRation(Camp camp) =>
-        camp.Reserve is { Length: >= 2 } stock && (long)stock[^1].Food.PackedAt + 24 > tick + 2L ? stock[^1] : null;
+    private CampPortion? SpareRation(Camp camp)
+    {
+        if (camp.Reserve is not { Length: >= 2 } stock) return null;
+        if (!rules.HasTravelRations) return (long)stock[^1].Food.PackedAt + 24 > tick + 2L ? stock[^1] : null;
+        return stock.LastOrDefault(s => (s.Food with { StoredAt = null }).SpoilsAt > tick + 2L);
+    }
 
     // Called after meals and earlier claims. Leave at least one portion under the roof.
     private CampPortion? TakeSpareRation(Cell site)
@@ -93,7 +97,9 @@ public sealed partial class World
         int index = camps.FindIndex(c => c.Site == site);
         var camp = camps[index];
         if (SpareRation(camp) is not { } spare) return null;
-        camps[index] = camp.Use(tick) with { Reserve = camp.Reserve![..^1] };
+        var stock = camp.Reserve!;
+        int taken = Array.LastIndexOf(stock, spare);
+        camps[index] = camp.Use(tick) with { Reserve = [.. stock[..taken], .. stock[(taken + 1)..]] };
         return spare;
     }
 

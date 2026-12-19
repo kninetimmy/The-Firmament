@@ -2,11 +2,11 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), and [caregiver trade](#an-hour-before-the-offer). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), [caregiver trade](#an-hour-before-the-offer), [paid work and apprenticeship](#a-wage-and-an-apprentice), [neighbor meals](#a-third-for-a-neighbor), and [return visits to market](#a-return-to-market). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
-**Current milestone:** [Societal advancement](#4--societal-advancement). The build order puts technology, cities and experimental science before the first detectable effects of the Aether. Different communities can make discoveries in different orders, pass them on or lose them.
+**Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
 ## Tonight
 
@@ -1027,6 +1027,63 @@ Under the previous rules Kira turned back empty-handed. In separate replays, cha
 Both rules produced a sale on `1422`. Kira’s was the only additional sale and the only caregiver sale. No route brought home a second pole. One of the earlier departures was still underway at the three-year count.
 
 The extra ten seeds recorded 33 dependent starvation deaths under each rule. The difference at ten years came from `2172`: Gale 5 survived in the new history, while Jem 6 and Clove 5 each lost a parent and later starved. Uma survived both histories. The comparison establishes one successful errand. It leaves the causes of those later deaths, the overall effect on care and the prospects for regular trade open.
+
+#### A wage and an apprentice
+
+**[Work for a meal](TECHNICAL.md#work-for-a-meal) · `frontier-62` through `frontier-65`.** At `(5640, -1250)` on `1551` under `--travel-rations`, Cora Reed put two portions on the shelf, at H340 and H345. Yara Reed had dried fruit before, at H326. At H348 she showed Cora how to dry the second portion and earned the first. Both spent the hour. Yara ate at H349.
+
+At H460 Yara was away. Ana Reed supplied fruit picked at H444 and H445. Cora dried the second portion, extending its life to H781, and ate the first at H461. Her hunger fell from 22 to zero. The journal links the two portions, the job and the lesson. On `1422` Esme Hill earned a meal at H418 on the strength of Jori Hill's lesson at H358. She had no independent practice in provisioning.
+
+**When the work disappears.** On `1551` under `--livelihoods`, Bram Pike earned a meal at H116. At H157 the shelf could no longer pay him. He competed for the last pear and lost. He got a portion at H160 and fed Brin at H161. In a more severe comparison, run the same `--travel-rations` village with regrowth off. Ana, Cora and Yara ran out of food within reach. They died at H178, H196 and H213. The H348 lesson never took place.
+
+**Four villages, two years each.** Regrowth on, no interventions or new ages. A successor is a pupil who later earns a meal doing the work. The worker can still farm, travel and raise children.
+
+| Seed | Paid jobs | Workers | Lessons | Successors |
+|---|---:|---:|---:|---:|
+| 1422 | 239 | 94 | 18 | 14 |
+| 1551 | 443 | 127 | 33 | 21 |
+| 1667 | 151 | 44 | 7 | 5 |
+| 2172 | 331 | 83 | 15 | 10 |
+
+All 1,164 wages were eaten the following hour. Of 73 apprentices, 50 later did paid work. These are agreements paid in food from a shared store. The study leaves open how far households can support full-time occupations, transferable debts or a common currency.
+
+#### A third for a neighbor
+
+On `2172` under rules 60 and 61, three children lost their caregivers to hunger. Gale 5, Jem 6 and Clove 5 spent a combined 495 hours without care. Nobody met the conditions for adoption within one step. An adult was in reach throughout Jem's 194 hours alone. In 187 of them, at least one otherwise available adult already cared for a child.
+
+`--neighbor-meals` (`frontier-63`) lets a resident who has won a camp meal offer a third without taking on a second dependent. On `1429`, Oren Reed set aside a third at H730. At H731 Indra's hunger fell from 74 to 54. Oren still cared for Eira. Tavi Pike took Indra in at H736. Reopening at the reservation reproduced the handoff. Tavi also adopted Indra under the preceding rules. This case establishes a meal between caregivers; it cannot establish a life saved.
+
+#### A return to market
+
+On `1422` under `frontier-61`, Bram Pike filled his woodpile at H495. By the time repairs freed space he had a child to care for. On `2172`, Kira's camp fell to ruin at H706 while she was away. She arrived at H863 with a pole and eventually supplied her original home. The census now separates a return carrying timber from a deposit at the original camp.
+
+Under `--return-markets` (`frontier-64`), a purchase gives its buyer a dated reason to return when the woodpile has room again. In the controlled two-camp replay, roof repairs created demand and the seller replaced the spare. The buyer purchased at H411 and H773 and stocked the poles at H420 and H782. With an empty woodpile the buyer still made the walk and found no poles at H773.
+
+Under `--travel-rations`, a household leaving camp can pack a dried portion more than a day after harvest. In the two-camp test the traveler takes a portion picked at H350 and dried at H352. It still expires at H686. If the farmer is awake and plants the seeds first, one portion remains and the traveler stays.
+
+**A lesson that cost a step.** During development on `1667`, Fennel 5 stopped for a road lesson at H11489 while Jori Cove kept walking. Fennel caught up the next hour without recording the intervening cell. The missing step broke the walk home at independence, H11930. Starting with `frontier-62`, the caregiver must be the one teaching a dependent the road. Both spend that hour together. The corrected `frontier-65` run completed 30 years with 355 living people, 270 births and 176 inhabited camps.
+
+**Ten years on the same 14 seeds as the trade and care census**, now under `frontier-65`: 16 departures, 11 missed visits, four refusals and one pole stored at home. No route repeated. No child received a neighbor meal in this sample. Dependents were hungry for 18,339 of 13,021,345 hours and 29 died of hunger. The rules change several decisions at once. The comparison cannot attribute the difference to a single rule. Regular long-distance markets remain unverified.
+
+#### Phase 4 exit evidence
+
+**Builds.** Population updates `489dc2f`, live journal `291b535`, livelihoods `c9d56f2`, neighbor meals `a13e25b`, return markets `be4510c`, travel rations `3bfa585`, census `584bf02`, road lessons `a3ec225`. [Replay the jobs and run the studies](TECHNICAL.md#work-for-a-meal).
+
+**Verification.** The Release build, 482 .NET tests and 39 observer tests passed. Nine earlier headless snapshots matched the prior build, including their journals. The live observer at H461 linked Cora to the H348 lesson and both portions. Revisiting H348 showed zero independent jobs for Cora. The paused world was identical on return.
+
+**Generations.** On `1422` under `frontier-58`, Iris 4 had Gale 5 at `(-305, 262)` at H75264. Gale had Fen 7 there at H88945. Fen turned eighteen at H101041 as the camp's sole resident. There had been a 1,436-hour vacancy before Gale returned. By year 151 there were 93 living residents, none of the original 30 founders, across 34 camps. Six people reached adulthood based at a camp where both they and their parent were born. On `1426`, 23 births and 53 deaths left nobody alive. Neither run started a new age.
+
+**Scale.** Seed `1422`, `frontier-46`, one headless day, median of three Release runs after warm-up with tiered compilation off and `DOTNET_PROCESSOR_COUNT=2`. The two larger villages are synthetic. In [the paired measurements](TECHNICAL.md#measure-population-scale) of `a4a04b6` and `3bfa585`, the complete snapshots and ordered journals matched at all three sizes.
+
+| Population | Before | After | Incidents |
+|---|---:|---:|---:|
+| 30 founders | 3.0 ms | 3.6 ms | 380 |
+| 1,000 dense | 111.7 ms | 85.8 ms | 10,105 |
+| 5,000 dense | 762.7 ms | 526.3 ms | 49,387 |
+
+The 30-person median rose by 0.6 ms. The three new runs ranged from 1.9 to 3.9 ms. At 5,000 people, allocations on the simulation thread fell from 324 to 268 MB. In the separate growing census, seed `1422` reached 2,997 living people at year 350. Of 1,181 inhabited camps, 30 had remained occupied for twenty consecutive years. That study uses `frontier-58` and discards each hour's journal after counting. The cost of a 5,000-person city with a complete save over generations remains unknown.
+
+**Live journal.** On `1551`, `frontier-61`, H2041–2208, the observer prepared 168 updates in 31.30 ms total, down from 9,939.25 ms. Each update contains up to six recent incidents per person. At the end there were 438 living people and 539,714 incidents. Every ordered history and the serialized snapshots matched. This measures only the assembly of recent entries. The first view still reads the journal; simulation, saving, rendering and network time are separate.
 
 ### 5 · Technology and industry
 

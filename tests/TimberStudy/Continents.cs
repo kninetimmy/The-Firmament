@@ -15,6 +15,8 @@ public sealed partial class World
         var occupied = new HashSet<Cell>();
         var coast = new HashSet<Cell>();
         var ports = new HashSet<Cell>();
+        Dictionary<int, Cell> birthCamps = [];
+        var successors = new List<object>();
         int reach = 0, founders = people.Length, portBirths = 0;
         int N(Act kind) => counts.GetValueOrDefault(kind);
         // This disposable census has no replay checkpoints. Prime the two
@@ -30,7 +32,11 @@ public sealed partial class World
                 Advance();
                 foreach (var e in events)
                 {
-                    if (e.Code == Act.Born && e.CampSite is { } birth && ports.Contains(birth)) portBirths++;
+                    if (e.Code == Act.Born && e.CampSite is { } birth)
+                    {
+                        birthCamps.Add(e.PersonId, birth);
+                        if (ports.Contains(birth)) portBirths++;
+                    }
                     if (e.Code is not (Act.Starved or Act.FeltCrowded or Act.Adopt or Act.DugWell or Act.DryWell or
                         Act.PlantedOrchard or Act.OrchardFruited or Act.TookRoad or Act.AbandonedRoad or
                         Act.MappedRoad or Act.LearnedRoad or Act.ExchangedGoods or Act.ReturnedFromTrade or
@@ -52,6 +58,24 @@ public sealed partial class World
                 foreach (var p in people)
                 {
                     if (p.Dead) continue;
+                    // A return after a vacancy counts as succession, not continuous occupancy.
+                    if (tick - p.BornAt == 18 * Year && p.Base is { } home &&
+                        birthCamps.TryGetValue(p.Id, out var site) && site == home.Site &&
+                        p.ParentId is int parent && birthCamps.TryGetValue(parent, out var birthplace) &&
+                        birthplace == site && !RequiredCamp(site).IsRuin(tick))
+                    {
+                        var elder = people[parent];
+                        successors.Add(new
+                        {
+                            tick,
+                            site,
+                            grandparent = people[elder.ParentId!.Value].Name,
+                            parent = elder.Name,
+                            parentBorn = elder.BornAt,
+                            child = p.Name,
+                            born = p.BornAt
+                        });
+                    }
                     int distance = Edge(p.At);
                     if (distance > reach && !Frontier.Water(frontier!.Terrain(p.At))) reach = distance;
                 }
@@ -74,6 +98,8 @@ public sealed partial class World
             {
                 year,
                 living,
+                livingFounders = people.Take(founders).Count(p => !p.Dead),
+                localSuccessors = successors.Count,
                 births = people.Length - founders,
                 hunger = N(Act.Starved),
                 camps = sites.Length,
@@ -96,6 +122,6 @@ public sealed partial class World
                 portBirths
             });
         }
-        return new { seed, rules = rules.Label(), founders, census, counts, first };
+        return new { seed, rules = rules.Label(), founders, census, counts, first, successors };
     }
 }

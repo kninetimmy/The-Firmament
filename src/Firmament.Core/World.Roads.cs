@@ -8,6 +8,10 @@ public sealed record Road(int MapperId, int MappedAt, ImmutableList<Cell> Course
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TradeStop? Stop { get; init; }
+
+    // A purchase belongs to the traveller. A lesson carries only the mapper's report.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BoughtAt { get; init; }
 }
 
 public sealed record TradeStop(int Index, int SeenAt);
@@ -67,7 +71,9 @@ public sealed partial class World
         {
             if (teacher.Road is not { } road || teacher.At != road.Course[^1] || !Free(teacher) ||
                 !Adult(teacher, tick) || teacher.Base?.Site != teacher.At) continue;
+            // A child who stops for a lesson while their carer walks on misses a step of the trail.
             var pupil = people.FirstOrDefault(q => q.Road == null && q.At == teacher.At && Free(q) &&
+                (!rules.HasLivelihoods || !Dependent(q, tick) || CarerId(q) == teacher.Id) &&
                 CanLearn(q, tick) && (q.ParentId == teacher.Id || q.Base?.Site == teacher.At ||
                     q.Pursuit!.Aim == Ambition.Explore));
             if (pupil == null) continue;
@@ -75,7 +81,7 @@ public sealed partial class World
                 $"mapped by {people[road.MapperId].Name} at hour {road.MappedAt}.{StopReport(road)}";
             people[teacher.Id] = SetGoal(teacher, Act.TaughtRoad, $"Showed {pupil.Name} the route: {path}",
                 campSite: teacher.At);
-            var lesson = road with { TeacherId = teacher.Id, LearnedAt = tick };
+            var lesson = road with { TeacherId = teacher.Id, LearnedAt = tick, BoughtAt = null };
             people[pupil.Id] = SetGoal(pupil with { Road = lesson }, Act.LearnedRoad,
                 $"{teacher.Name} showed me the route: {path} I don't know who still lives there.", campSite: teacher.At);
         }
@@ -90,9 +96,9 @@ public sealed partial class World
         if (home.Woodpile is { Length: >= WoodpileCapacity }) return null;
         if (rules.HasTradeStops)
         {
-            // Teaching never refreshes a sighting. Only arrival reveals today's stock.
-            if (road.Stop is not { } stop || tick - stop.SeenAt >= Frontier.HoursPerYear ||
-                road.Course[stop.Index] == p.At) return null;
+            if (road.Stop is not { } stop || road.Course[stop.Index] == p.At) return null;
+            int lastVisit = rules.HasReturnMarkets && road.BoughtAt is int bought ? bought : stop.SeenAt;
+            if (tick - lastVisit >= Frontier.HoursPerYear) return null;
         }
         else if (Frontier.InVale(road.Course[0]) || home.Origin?.From != road.Course[0]) return null;
         return new(road.Course.Count - 1);
@@ -134,6 +140,8 @@ public sealed partial class World
                 var after = people[buyer.Id];
                 if (after.Goal.Code == Act.Bought)
                 {
+                    if (rules.HasReturnMarkets)
+                        after = after with { Road = buyer.Road! with { BoughtAt = tick } };
                     homeward = homeward with { Stores = trip.Stores.RemoveAt(0) };
                     Record(after, Act.ExchangedGoods, $"Walked the route mapped at hour {buyer.Road!.MappedAt}. " +
                         $"{seller.Name} took my dried fruit in exchange for a pole.", trip.Stores[0].PatchId, buyer.At);

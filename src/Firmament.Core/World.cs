@@ -113,6 +113,7 @@ public sealed partial class World
         if (frontier != null) RevealPatches(frontier);
         if (rules.HasSharedCare) ArrangeCare();
         if (rules.HasFamilies) IndexCareForDecisions();
+        indexedLocations = false;
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = rules.CanTeach ? PairForLessons() : null;
@@ -129,8 +130,10 @@ public sealed partial class World
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
+        if (rules.HasLivelihoods) ArrangeDrying(partners!);
         List<(int Id, int Patch)> packers = [];
         List<int> requests = [];
+        List<int>? wages = null;
         var plans = new (Person Person, int? Claim)[people.Length];
         foreach (var p in people)
         {
@@ -138,10 +141,12 @@ public sealed partial class World
             // planned step but cannot eat a portion the adult hasn't won yet.
             var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
             plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
+            if (p.Wage != null && p.Goal.Since < tick) (wages ??= []).Add(p.Id);
         }
         indexedCareHour = null;
         if (rules.CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
+        indexedLocations = false;
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
@@ -154,12 +159,20 @@ public sealed partial class World
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
             Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
         if (rules.HasCouncils) CloseOffices();
+        // Both wage and reserve meals see the child's hunger after this hour's update.
+        if (wages != null)
+            foreach (int id in wages)
+            {
+                var worker = people[id];
+                people[id] = EatPortion(worker with { Wage = null }, RequiredCamp(worker.At), worker.Wage!);
+            }
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
         if (rules.HasMigrationPressure) FinishTrekHour();
         if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();
         if (rules.HasHomelands) RememberHomelands();
+        indexedCareNextHour = null;
         if (rules.HasFamilies) WelcomeChildren();
         if (rules.HasAspirations) ReflectOnExperience();
         history?.Remember(this);

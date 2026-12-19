@@ -110,6 +110,9 @@ public record Incident(int Tick, int PersonId, Act Code, string Detail, int? Pat
     public Exchange? Exchange { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DryingJob? DryingJob { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MealChoice? MealChoice { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -299,20 +302,38 @@ internal static class Valley
     internal static bool Familiar(Cell home, Cell cell) =>
         Frontier.InVale(home) && cell.Y is >= 2 and <= 14 && (home.X < 13 ? cell.X is >= 4 and <= 19 : cell.X is >= 14 and <= 24);
 
-    internal static Cell[] Neighbors(Cell cell, bool wraps = false) =>
-    [
-        new(wraps ? Frontier.Longitude(cell.X + 1) : cell.X + 1, cell.Y), new(cell.X, cell.Y + 1),
-        new(wraps ? Frontier.Longitude(cell.X - 1) : cell.X - 1, cell.Y), new(cell.X, cell.Y - 1)
-    ];
+    internal static Cell[] Neighbors(Cell cell, bool wraps = false)
+    {
+        var result = new Cell[4];
+        FillNeighbors(cell, wraps, result);
+        return result;
+    }
+
+    internal static void FillNeighbors(Cell cell, bool wraps, Span<Cell> neighbors)
+    {
+        neighbors[0] = new(wraps ? Frontier.Longitude(cell.X + 1) : cell.X + 1, cell.Y);
+        neighbors[1] = new(cell.X, cell.Y + 1);
+        neighbors[2] = new(wraps ? Frontier.Longitude(cell.X - 1) : cell.X - 1, cell.Y);
+        neighbors[3] = new(cell.X, cell.Y - 1);
+    }
 
     public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier,
         List<Cell>? course = null, ImmutableArray<Cell> wells = default) =>
         Walk(terrain, person, frontier?.Wraps == true, here =>
             !wells.IsDefault && wells.Contains(here) ||
-            Neighbors(here, frontier?.Wraps == true).Any(cell =>
-                Familiar(person.Home, cell) && terrain[cell.Y][cell.X] == '~') ||
+            ByFamiliarRiver(terrain, person.Home, here, frontier?.Wraps == true) ||
             (person.Trail?.Contains(here) == true && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
             course: course, wells: wells);
+
+    private static bool ByFamiliarRiver(string[] terrain, Cell home, Cell here, bool wraps)
+    {
+        if (!Frontier.InVale(home)) return false;
+        Span<Cell> neighbors = stackalloc Cell[4];
+        FillNeighbors(here, wraps, neighbors);
+        foreach (var cell in neighbors)
+            if (Familiar(home, cell) && terrain[cell.Y][cell.X] == '~') return true;
+        return false;
+    }
 
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps) =>
@@ -349,6 +370,7 @@ internal static class Valley
         var visited = new HashSet<Cell> { person.At };
         Dictionary<Cell, Cell>? previous = course == null ? null : [];
         frontier.Enqueue((person.At, person.At, 0));
+        Span<Cell> neighbors = stackalloc Cell[4];
         while (frontier.TryDequeue(out var path))
         {
             var (step, here, distance) = path;
@@ -362,7 +384,8 @@ internal static class Valley
                 return (step, distance);
             }
 
-            foreach (var next in Neighbors(here, wraps))
+            FillNeighbors(here, wraps, neighbors);
+            foreach (var next in neighbors)
             {
                 // A well seen from the trail permits the last step, not a map beyond it.
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||

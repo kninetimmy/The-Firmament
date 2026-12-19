@@ -65,7 +65,11 @@ public enum RuleSet
     OceanPassages = 58,
     CoastalFounders = 59,
     TradeStops = 60,
-    CaregiverTrade = 61
+    CaregiverTrade = 61,
+    Livelihoods = 62,
+    NeighborMeals = 63,
+    ReturnMarkets = 64,
+    TravelRations = 65
 }
 
 public static class RuleSets
@@ -148,5 +152,9 @@ public static class RuleSets
         public bool HasCoastalFounders => level >= RuleSet.CoastalFounders;
         public bool HasTradeStops => level >= RuleSet.TradeStops;
         public bool HasCaregiverTrade => level >= RuleSet.CaregiverTrade;
+        public bool HasLivelihoods => level >= RuleSet.Livelihoods;
+        public bool HasNeighborMeals => level >= RuleSet.NeighborMeals;
+        public bool HasReturnMarkets => level >= RuleSet.ReturnMarkets;
+        public bool HasTravelRations => level >= RuleSet.TravelRations;
     }
 }

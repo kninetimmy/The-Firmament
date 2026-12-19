@@ -258,7 +258,13 @@ public enum Act
     FilledCasks = 255,
     SharedCatch = 256,
     FurledSail = 257,
-    WaitedForTrade = 258
+    WaitedForTrade = 258,
+    PreservedStock = 259,
+    LearnedDrying = 260,
+    NoDryingWork = 261,
+    SavedForNeighbor = 262,
+    FedNeighbor = 263,
+    ReceivedNeighborShare = 264
 }
 
 internal static class ActLabels
@@ -516,6 +522,12 @@ internal static class ActLabels
         Act.SharedCatch => "Shared a catch at sea",
         Act.FurledSail => "Furled the sail",
         Act.WaitedForTrade => "Waited for trade",
+        Act.PreservedStock => "Dried fruit for a meal",
+        Act.LearnedDrying => "Apprenticed to a fruit preserver",
+        Act.NoDryingWork => "No surplus for a wage",
+        Act.SavedForNeighbor => "Saved a third for a neighbor",
+        Act.FedNeighbor => "Fed a neighbor’s child",
+        Act.ReceivedNeighborShare => "Ate a neighbor’s share",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -13,7 +13,8 @@ public record CampPortion(int GathererId, Provision Food)
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
-        kind is Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused;
+        kind is Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
+            Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare;
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.
@@ -77,6 +78,8 @@ public sealed partial class World
         if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
             p = RememberEncounter(p, contributor, Act.ProvidedMeal);
         var (hunger, share, reserved) = DivideStoredMeal(p);
+        if (rules.HasNeighborMeals && !share && SaveForNeighbor(p, camp, portion) is { } meal)
+            return meal;
         return SetGoal(p with { Hunger = hunger }, share ? Act.CampShare : Act.CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
             portion.Food.PatchId, camp.Site);

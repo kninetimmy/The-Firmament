@@ -17,6 +17,7 @@ internal sealed class PlanetMap
     private readonly byte[] lakes = new byte[Rows * Columns];
     private readonly byte[] east = new byte[Rows * Columns];
     private readonly byte[] south = new byte[Rows * Columns];
+    private readonly long[] terrainCache = new long[8192];
 
     public PlanetMap(Frontier land, bool waterways)
     {
@@ -164,6 +165,20 @@ internal sealed class PlanetMap
         (p.X is >= 0 and <= 40 && p.Y is >= -20 and <= 40 || channels.At(p, step) != null);
 
     public char Terrain(Cell p)
+    {
+        // Terrain is immutable. Pack the coordinates and terrain into one
+        // atomic entry so concurrent readers can only cause cache misses.
+        long key = ((long)p.X << 32) | ((long)(ushort)p.Y << 16);
+        int slot = unchecked(p.X * 73856093 ^ p.Y * 19349663) & (terrainCache.Length - 1);
+        long entry = Volatile.Read(ref terrainCache[slot]);
+        if (entry != 0 && (entry & ~0xffffL) == key) return (char)entry;
+
+        char terrain = SampleTerrain(p);
+        Volatile.Write(ref terrainCache[slot], key | terrain);
+        return terrain;
+    }
+
+    private char SampleTerrain(Cell p)
     {
         // The vale's existing river runs from a spring into the central lake.
         // Keep the landing points fixed while bending distant grid lines.
