@@ -85,6 +85,12 @@ Medians of three paired headless trials under the same limits. Each copy recorde
 
 A clock change alone required zero simulated hours. On `frontier-70`, a cache from hour 166 matched full audits before, at and after checkpoint 168. The study still reads the entire old journal. Normal host startup and the save formats are unchanged.
 
+**[Opt-in host recovery](TECHNICAL.md#opt-in-to-cached-recovery) · `04977f5`.** On a closed copy of 2174, the first `--recovery-cache` open audited 16,365 hours and built a 413 MB snapshot in 56.68 s total. After four more saved hours, three fresh hosts reached a decoded `/api/map` response in 8.61, 8.57 and 8.71 s. Median peak resident memory was 1.67 GiB. A separate full audit at hour 16,369 took 51.69 s. These times include HTTP on loopback and exclude browser drawing. Hardware and runtime limits matched the baseline.
+
+All three hosts replayed exactly four hours. The map contents and person 0’s journal matched the full audit, with 510 living residents and 2,929,490 incidents recorded. The original file stayed byte-identical. On a separate weekly control, recovery matched headless replay after an abrupt stop with pending SQLite writes. A lost key or damaged cache caused a full audit. A damaged journal stopped startup without changing the save.
+
+The cache is optional. Default opens still audit from founding. A cache refresh adds work to the first opt-in open after another 168 simulated hours. The ten-second result covers this four-hour replay on 2174; larger worlds and longer intervals still need measurements.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:
