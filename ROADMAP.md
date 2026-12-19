@@ -72,7 +72,18 @@ A separate weekly save reopened at hour 170 after a clean stop and after an inte
 
 Medians above. All three cached opens of 2174 took 7.51–7.83 s. Every trial matched the clock, complete state and ordered history on open, then matched state and new incidents after one hour and one day. The same checks passed for a suspended second age on 1427 and a weekly `frontier-70` save on 2573. The original files stayed unchanged.
 
-The 203 MB mature save needed 488 MB of extra storage, and recording a suspension alone invalidated the cache. Test whether a verified checkpoint can survive later clock inputs and replay only the new hours before considering a change to normal startup.
+The first cache needed 488 MB beyond the 203 MB mature save, and even a suspension invalidated it.
+
+**[Reopen after later saves](TECHNICAL.md#test-a-local-recovery-cache) · `a31df9e`.** The experiment now verifies earlier records, reads the current clock and replays just the hours added since the audit. Standard incident labels come from their numeric action codes. Custom labels and full accounts remain in the cache.
+
+| Seed | Cached → committed hour | Hours replayed | Full audit | Cached open | Create cache | Extra disk |
+|---|---|---:|---:|---:|---:|---:|
+| 1422 | 170 → 338 | 168 | 912 ms | 1,012 ms | 95 ms | 375 KB |
+| 2174 | 16,365 → 16,389 | 24 | 48.94 s | 9.17 s | 3.61 s | 413 MB |
+
+Medians of three paired headless trials under the same limits. Each copy recorded two new clock inputs. The small world crossed a weekly checkpoint and was quicker to audit from founding. On 2174 cached opens took 9.07–9.25 s. Median peak memory rose from 1.40 to 1.68 GiB. Decoding the snapshot took 5.03 s; checking saved history and replaying new hours took 2.53 s. All 2,934,599 incidents, the suspended clock and the following day matched. The original save stayed byte-identical.
+
+A clock change alone required zero simulated hours. On `frontier-70`, a cache from hour 166 matched full audits before, at and after checkpoint 168. The study still reads the entire old journal. Normal host startup and the save formats are unchanged.
 
 ### A benchmark for every new capability
 
