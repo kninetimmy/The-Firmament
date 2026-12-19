@@ -13,6 +13,9 @@ public sealed partial class WorldStore : IDisposable
     // Derived observer fields such as the season are reconstructed from the rules and hour.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict) { IgnoreReadOnlyProperties = true };
     private JsonSerializerOptions format = Facts;
+    private const int Week = 7 * 24;
+    private bool weekly;
+    private Snapshot? extinct;
     private readonly SqliteConnection db;
     private bool journalReady;
     private int hour = -1;
@@ -67,12 +70,22 @@ public sealed partial class WorldStore : IDisposable
 
     private void CreateSchema(SqliteTransaction transaction, bool ages)
     {
-        Execute(transaction, format == Facts ? "PRAGMA user_version = 2" : "PRAGMA user_version = 1");
-        Execute(transaction, """
+        Execute(transaction, weekly ? "PRAGMA user_version = 3" :
+            format == Facts ? "PRAGMA user_version = 2" : "PRAGMA user_version = 1");
+        // Keep the large blob on separate pages so advancing the clock never rewrites it.
+        Execute(transaction, weekly ? """
+            CREATE TABLE checkpoint (
+                id INTEGER PRIMARY KEY CHECK (id = 1), world_id TEXT NOT NULL,
+                hour INTEGER NOT NULL, event_count INTEGER NOT NULL, input_id INTEGER NOT NULL
+            ) STRICT;
+            CREATE TABLE weekly_state (id INTEGER PRIMARY KEY CHECK (id = 1), state BLOB NOT NULL) STRICT;
+            """ : """
             CREATE TABLE checkpoint (
                 id INTEGER PRIMARY KEY CHECK (id = 1), world_id TEXT NOT NULL,
                 state BLOB NOT NULL, event_count INTEGER NOT NULL, input_id INTEGER NOT NULL
             ) STRICT;
+            """);
+        Execute(transaction, """
             CREATE TABLE history (hour INTEGER PRIMARY KEY, events BLOB NOT NULL) STRICT;
             CREATE TABLE inputs (id INTEGER PRIMARY KEY, hour INTEGER NOT NULL, mode INTEGER NOT NULL) STRICT;
             """);
@@ -87,17 +100,25 @@ public sealed partial class WorldStore : IDisposable
 
     public void Initialize(Snapshot start, ClockMode mode) => Initialize(start, mode, legacy: false);
 
-    internal void Initialize(Snapshot start, ClockMode mode, bool legacy)
+    internal void Initialize(Snapshot start, ClockMode mode, bool legacy, bool weekly = false)
     {
         if (start.Tick != 0) throw new ArgumentException("A new world must start at hour zero.");
+        if (legacy && weekly) throw new ArgumentException("Weekly checkpoints require numeric actions.");
+        this.weekly = weekly;
         format = legacy ? Json : Facts;
         using var transaction = BeginWrite();
         CreateSchema(transaction, start.Level.HasAges);
-        Execute(transaction, """
-            INSERT INTO inputs VALUES (1, 0, $mode);
-            INSERT INTO checkpoint VALUES (1, $world, X'', 0, 1);
-            """, ("$mode", (int)mode), ("$world", Guid.NewGuid().ToString("D")));
+        Execute(transaction, "INSERT INTO inputs VALUES (1, 0, $mode)", ("$mode", (int)mode));
+        InsertCheckpoint(transaction, Guid.NewGuid().ToString("D"), 0, 0, 1, []);
         Commit(transaction, start);
+    }
+
+    private void InsertCheckpoint(SqliteTransaction transaction, string identity, int tick, long count, long cursor, byte[] state)
+    {
+        Execute(transaction, "INSERT INTO checkpoint VALUES (1, $world, $value, $count, $cursor)",
+            ("$world", identity), ("$value", weekly ? tick : state), ("$count", count), ("$cursor", cursor));
+        if (weekly)
+            Execute(transaction, "INSERT INTO weekly_state VALUES (1, $state)", ("$state", state));
     }
 
     private byte[] Checkpoint(Snapshot state) =>
@@ -113,7 +134,8 @@ public sealed partial class WorldStore : IDisposable
     {
         if (next.Events.Count < eventCount)
             throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
-        if (next.Tick != hour + 1)
+        bool founding = next.Tick != hour + 1;
+        if (founding)
         {
             if (!next.Level.HasAges || next.NewAges?.LastOrDefault() is not { } age ||
                 age.RequestedAt != hour || age.FoundedAt != next.Tick || next.Tick <= hour)
@@ -121,20 +143,30 @@ public sealed partial class WorldStore : IDisposable
 
             // Retain the previous checkpoint and both journal cursors in the same
             // transaction as the founding. History through the old hour stays put.
-            if (Execute(transaction, """
+            if (weekly && extinct?.Tick != hour)
+                throw new InvalidOperationException("Missing the last extinct hour before founding.");
+            if (Execute(transaction, weekly ? """
+                INSERT INTO age_checkpoints
+                SELECT $hour, $founded, $before, event_count, input_id FROM checkpoint WHERE id = 1;
+                """ : """
                 INSERT INTO age_checkpoints
                 SELECT $hour, $founded, state, event_count, input_id FROM checkpoint WHERE id = 1;
-                """, ("$hour", hour), ("$founded", next.Tick)) != 1)
+                """, ("$hour", hour), ("$founded", next.Tick), ("$before", weekly ? Checkpoint(extinct!) : Array.Empty<byte>())) != 1)
                 throw new IOException("Could not archive the extinct age.");
         }
-        byte[] state = Checkpoint(next);
         byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events.Skip(eventCount), format);
-        int written = Execute(transaction, """
-            INSERT INTO history VALUES ($hour, $events);
-            UPDATE checkpoint SET state = $state, event_count = $count WHERE id = 1;
-            """, ("$hour", next.Tick), ("$events", batch), ("$state", state), ("$count", next.Events.Count));
+        int written = Execute(transaction, "INSERT INTO history VALUES ($hour, $events)",
+            ("$hour", next.Tick), ("$events", batch));
+        written += Execute(transaction, weekly
+            ? "UPDATE checkpoint SET hour = $value, event_count = $count WHERE id = 1"
+            : "UPDATE checkpoint SET state = $value, event_count = $count WHERE id = 1",
+            ("$value", weekly ? next.Tick : Checkpoint(next)), ("$count", next.Events.Count));
         if (written != 2) throw new IOException("Could not commit both history and checkpoint.");
+        if (weekly && (founding || next.Tick % Week == 0) &&
+            Execute(transaction, "UPDATE weekly_state SET state = $state WHERE id = 1", ("$state", Checkpoint(next))) != 1)
+            throw new IOException("Could not commit the weekly checkpoint.");
         transaction.Commit();
+        extinct = weekly && next.ExtinctAt != null ? next : null;
         hour = next.Tick;
         eventCount = next.Events.Count;
     }

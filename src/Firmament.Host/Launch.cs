@@ -13,6 +13,7 @@ internal sealed class Launch
     public RuleSet Rules { get; private set; } = RuleSet.Valley;
     public string? Name { get; private set; }
     public string? UpgradeCopy { get; private set; }
+    public bool Weekly { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
 
@@ -33,6 +34,9 @@ internal sealed class Launch
             {
                 case "--paused":
                     options.Paused = true;
+                    break;
+                case "--weekly-checkpoints" when !options.Weekly:
+                    options.Weekly = true;
                     break;
                 case "--no-regrowth":
                     options.Regrowth = false;
@@ -134,7 +138,7 @@ internal sealed class Launch
                         "--rack-study" => RuleSet.RackStudy,
                         "--pottery" => RuleSet.Pottery,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
-                            "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                            "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
@@ -143,10 +147,12 @@ internal sealed class Launch
         if (options.WatchFrom != null && (options.Name != null || options.Ticks != null))
             throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
+        if (options.Weekly && !options.Create && options.UpgradeCopy == null)
+            throw new ArgumentException("--weekly-checkpoints requires --new or --upgrade-copy with a fresh name.");
         if (options.UpgradeCopy is { } destination)
         {
-            if (!opening || args.Length != 4 || string.Equals(destination, options.Name, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME with a different name and no other options.");
+            if (!opening || args.Length != (options.Weekly ? 5 : 4) || string.Equals(destination, options.Name, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME [--weekly-checkpoints] with a different name.");
             ValidateName(destination);
         }
         if (options.Boot && (!opening || options.Paused))
