@@ -317,7 +317,7 @@ export function lifeStory(world: World, person: Person, living: boolean) {
   const drying = fruitDrying(world, person);
   if (drying) stories.push(drying);
   if (person.rackMaking) {
-    const { splitAt, lesson, builtAt } = person.rackMaking;
+    const { splitAt, lesson, study, builtAt } = person.rackMaking;
     const links: Link[] = [];
     if (splitAt != null) links.push(atHour("Split a pole", splitAt));
     if (lesson)
@@ -327,6 +327,11 @@ export function lifeStory(world: World, person: Person, living: boolean) {
           lesson.tick,
           lesson.teacherId,
         ),
+      );
+    if (study)
+      links.push(
+        atHour("Studied the rack’s brace", study.tick),
+        atHour(`Rack by ${world.people[study.makerId].name}`, study.builtAt, study.makerId),
       );
     if (builtAt != null) links.push(atHour("My latest rack", builtAt));
     stories.push({

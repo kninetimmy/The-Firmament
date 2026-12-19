@@ -155,6 +155,7 @@ function inspect({ world }: Frame, id: number) {
     "SplitRackPole",
     "BuiltRack",
     "LearnedRack",
+    "StudiedRack",
     "LostRack",
     "SavedForNeighbor",
     "FedNeighbor",
