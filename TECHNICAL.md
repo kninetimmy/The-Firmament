@@ -1283,6 +1283,24 @@ The timer starts at process launch and stops after the client receives and parse
 
 Read the phase durations alongside the two cumulative timers. Advancing hours measures `World.Advance`; matching batches includes reading the replayed journal, serializing each new batch and comparing it with the stored incidents. Both are part of replay. Other work includes creating founders, stepping through database rows and checking age transitions. Record the CPU model, installed memory, runtime limits and competing workloads when comparing builds.
 
+#### Test a local recovery cache
+
+`RecoveryStudy` is a headless experiment. The normal host still audits from founding. From the repository root, run the generated weekly control first. In the last command, replace `alder` with the name of a closed development save. Allow space for a disposable database and a second copy of the history with the original wording.
+
+```powershell
+dotnet restore tests/RecoveryStudy --locked-mode
+dotnet run -c Release --no-restore --project tests/RecoveryStudy
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- alder
+```
+
+Two fresh processes use the same disposable save. The first audits it, checks that its bytes stayed unchanged and records the entire snapshot, readable incidents and clock mode. ASP.NET Core Data Protection authenticates a receipt with SHA-256 fingerprints of the database and cached image. The receipt is specific to those builds of the core, host and study. The second process checks the receipt and both files before decoding the image. It uses the same resume routine as an in-memory historical visit.
+
+The study trusts its private temporary directory and key ring. Windows protects the keys for the current user. The snapshot itself is readable. The trial removes its directory on exit. No cache or key travels with a save. A new clock input alone invalidates the cache. The generated control checks that damaged cache files and a stale receipt fall back to full replay, and that a damaged journal still fails.
+
+- **Time:** launch to encoding and decoding the first map update. Includes loading and validation. Excludes HTTP, browser drawing, cache creation and the comparison. Cache creation time and extra disk bytes are reported separately.
+- **Correctness:** compare SHA-256 digests of the serialized clock, state and entire ordered journal at open, plus the state and new incidents after one hour and one day. Any disagreement fails the trial. A fallback also fails the measured cache run.
+- **Limits:** the cache covers an unchanged, closed database. It has no way to reuse an older hour after the save advances. Earlier historical visits may need to replay from founding because the study restores only one snapshot.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.

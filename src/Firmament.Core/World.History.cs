@@ -44,7 +44,12 @@ public sealed partial class World
                     return;
             }
 
-            // Fork the verified checkpoint, never the caller-supplied journal.
+            Resume(replay, saved);
+        }
+
+        // Only for a fresh world with the same founders and an already verified snapshot.
+        internal static void Resume(World replay, Snapshot saved)
+        {
             replay.events = saved.Events.ToImmutableList().ToBuilder();
 
             replay.tick = saved.Tick;
