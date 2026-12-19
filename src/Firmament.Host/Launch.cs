@@ -128,6 +128,7 @@ internal sealed class Launch
                         "--caregiver-trade" => RuleSet.CaregiverTrade,
                         "--livelihoods" => RuleSet.Livelihoods,
                         "--neighbor-meals" => RuleSet.NeighborMeals,
+                        "--return-markets" => RuleSet.ReturnMarkets,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

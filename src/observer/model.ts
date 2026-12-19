@@ -108,6 +108,7 @@ export type Person = {
     mappedAt: number;
     course: Cell[];
     stop?: { index: number; seenAt: number };
+    boughtAt?: number;
     teacherId: number | null;
     learnedAt: number | null;
   };

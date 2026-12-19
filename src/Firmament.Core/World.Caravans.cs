@@ -58,6 +58,8 @@ public sealed partial class World
                 p.Pressure is { } shortage ? $"There wasn't enough to go around at hour {shortage.Since}." :
                 crowded ? $"I couldn't find room for a child at hour {p.NoPlotAt}." :
                 "I want to know what lies beyond the last watering place.";
+            if (merchant != null && rules.HasReturnMarkets && p.Road?.BoughtAt is int bought)
+                reason += $" I bought a pole there at hour {bought}. We have room for another.";
             if (child != null) reason += $" {child.Name} will travel with me. The horse can carry our meals.";
             var caravan = new Caravan(reason, [p.At], []) { Trade = merchant };
             people[p.Id] = p with

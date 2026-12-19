@@ -73,6 +73,7 @@ public class RuleSetTests
     [InlineData(RuleSet.CaregiverTrade, "frontier-61", "--caregiver-trade")]
     [InlineData(RuleSet.Livelihoods, "frontier-62", "--livelihoods")]
     [InlineData(RuleSet.NeighborMeals, "frontier-63", "--neighbor-meals")]
+    [InlineData(RuleSet.ReturnMarkets, "frontier-64", "--return-markets")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -150,6 +151,7 @@ public class RuleSetTests
         Assert.Equal(version >= 61, level.HasCaregiverTrade);
         Assert.Equal(version >= 62, level.HasLivelihoods);
         Assert.Equal(version >= 63, level.HasNeighborMeals);
+        Assert.Equal(version >= 64, level.HasReturnMarkets);
     }
 
     [Fact]
@@ -181,7 +183,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-64")]
+    [InlineData("frontier-65")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]

@@ -196,6 +196,12 @@ test("A trade stop shortens both legs and links back to the mapper's sighting", 
   assert.match(back.notes[0].detail, /From \(3, -2\).*To \(3, -3\).*1 step left/);
 });
 
+test("A buyer can revisit their purchase separately from the original sighting", () => {
+  const road = { course: [bank, water], mapperId: 0, mappedAt: 8, stop: { index: 0, seenAt: 6 }, boughtAt: 25 };
+  const [memory] = lifeStory({ people: [{ name: "Jem" }] }, { id: 1, road }, true);
+  assert.deepEqual(memory.notes[0].links.map(({ hour, person }) => [hour, person]), [[8, 0], [6, 0], [25, 1]]);
+});
+
 test("A trade caravan revisits its buyer's recorded wait and missed visit", () => {
   const road = { course: [bank, water], mapperId: 0, mappedAt: 8, stop: { index: 0, seenAt: 6 } };
   const caravan = { stores: [], drinks: 1, trade: { index: 0, returning: false, waitedAt: 21 } };

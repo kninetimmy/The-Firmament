@@ -267,6 +267,7 @@ export function lifeStory(world: World, person: Person, living: boolean) {
       links.push(
         atHour(`Resident seen at ${coordinates(course[stop.index])}`, stop.seenAt, mapperId),
       );
+    if (road.boughtAt != null) links.push(atHour("Last purchase here", road.boughtAt, person.id));
     stories.push({
       heading: "Remembered road",
       tone: "trail",
