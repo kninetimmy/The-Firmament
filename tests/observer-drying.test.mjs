@@ -85,3 +85,29 @@ test("An apprentice links back to the teacher's earlier work and forward to inde
     person: 1,
   });
 });
+
+test("A double load traces the other portion, maker and timber separately from the wage", () => {
+  const rack = { makerId: 1, builtAt: 11, pole: { supplierId: 3, storedAt: 9 }, batches: 1 };
+  const extra = { gathererId: 2, food: { patchId: 0, packedAt: 17, driedAt: 20, spoilsAt: 353 } };
+  const event = { ...work, dryingJob: { ...work.dryingJob, apprenticeId: null, batch: { rack, extra } } };
+  const [story] = lifeStory({ ...world, events: [event] }, worker, true);
+  const paid = story.notes.find((note) => note.label === "Paid work");
+  assert.match(paid.detail, /two portions for one meal.*H352 and H353/);
+  assert.deepEqual(paid.links.slice(-3), [
+    { label: "Second portion gathered by Rae · H17", hour: 17, person: 2 },
+    { label: "Rack by Uma · H11", hour: 11, person: 1 },
+    { label: "Pole from Ivo · H9", hour: 9, person: 3 },
+  ]);
+});
+
+test("Rack makers keep their own lesson or failed attempt after the original camp is gone", () => {
+  const story = (rackMaking) => lifeStory({ ...world, events: [] },
+    { id: 2, name: "Rae", rackMaking }, true)[0];
+  const student = story({ splitAt: null, lesson: { teacherId: 0, tick: 12 }, builtAt: 30 });
+  assert.equal(student.heading, "Making drying racks");
+  assert.deepEqual(student.notes[0].links.map(({ hour, person }) => [hour, person]),
+    [[12, 0], [30, undefined]]);
+  const trial = story({ splitAt: 11, lesson: null, builtAt: null });
+  assert.match(trial.notes[0].detail, /yet to build/);
+  assert.deepEqual(trial.notes[0].links.map(({ hour }) => hour), [11]);
+});

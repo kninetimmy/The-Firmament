@@ -333,8 +333,17 @@ export function inspectBed(world: World, id: number) {
         link.type = "button";
         link.dataset.hour = String(pole.storedAt);
         link.dataset.relative = String(pole.supplierId);
-        const use = i === 0 ? "Roof reserve" : "Spare for neighbors";
+        const use = i === 0 ? "Roof reserve" : "Spare pole";
         link.textContent = `${use} · ${world.people[pole.supplierId].name} · H${pole.storedAt}`;
+        pile.append(link);
+      }
+      if (camp.rack) {
+        const { makerId, builtAt } = camp.rack;
+        const link = document.createElement("button");
+        link.type = "button";
+        link.dataset.hour = String(builtAt);
+        link.dataset.relative = String(makerId);
+        link.textContent = `Drying rack · ${world.people[makerId].name} · H${builtAt}`;
         pile.append(link);
       }
     }
