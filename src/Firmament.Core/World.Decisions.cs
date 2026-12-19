@@ -69,6 +69,8 @@ public sealed partial class World
     {
         if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)
             return () => (person with { At = invitations.GetValueOrDefault(person.Id, person.At) }, null);
+        if (person.Goal.Code == Act.WaitedForTrade && person.Goal.Since == tick)
+            return () => (RestOnRoad(person), null);
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
             Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade &&
             person.Goal.Since == tick)

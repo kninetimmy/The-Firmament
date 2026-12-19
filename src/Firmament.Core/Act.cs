@@ -257,7 +257,8 @@ public enum Act
     FittedCasks = 254,
     FilledCasks = 255,
     SharedCatch = 256,
-    FurledSail = 257
+    FurledSail = 257,
+    WaitedForTrade = 258
 }
 
 internal static class ActLabels
@@ -514,6 +515,7 @@ internal static class ActLabels
         Act.FilledCasks => "Filled water casks",
         Act.SharedCatch => "Shared a catch at sea",
         Act.FurledSail => "Furled the sail",
+        Act.WaitedForTrade => "Waited for trade",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

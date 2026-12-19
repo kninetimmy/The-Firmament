@@ -83,6 +83,8 @@ public sealed partial class World
         return frontier!.Sample(p.Id, tick / 24, 96) % 4;
     }
 
+    private static Person RestOnRoad(Person p) => p with { Fatigue = Math.Max(0, p.Fatigue - 13) };
+
     private (Person Person, int? Claim) TravelOverland(Person p, Trek trek, Caravan trip,
         List<(int Id, int Patch)> packers)
     {
@@ -150,7 +152,7 @@ public sealed partial class World
                 Act.UsedSkin, $"Drank from a skin. {trip.Drinks - 1} drinks left."), null);
         if (p.Thirst >= 90) return (Stop("I'll retrace my steps to water."), null);
         if (p.Fatigue >= Tired || p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane)
-            return (SetGoal(Carry(trip) with { Fatigue = Math.Max(0, p.Fatigue - 13) }, Act.MadeWaystation,
+            return (SetGoal(RestOnRoad(Carry(trip)), Act.MadeWaystation,
                 $"Stopped to rest on the trail at ({p.At.X}, {p.At.Y})."), null);
 
         var fruit = FruitInReach(p);
