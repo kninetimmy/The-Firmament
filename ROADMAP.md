@@ -8,7 +8,9 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next investigation:** [Prospecting, mining and metallurgy](#5a--invention-materials-and-production). What does a failed smelt cost the camp?
+**Next engineering work:** [Performance as the world grows](#performance-as-the-world-grows). Start by measuring and shortening the time to reopen a mature world. Keep measuring as each new capability ships.
+
+**Next simulation feature:** [Prospecting, mining and metallurgy](#5a--invention-materials-and-production). What does a failed smelt cost the camp?
 
 ## Tonight
 
@@ -39,6 +41,46 @@ All four simulation tests passed. In Chrome, selection, follow, pan, zoom and pa
 **Tonight is successful when:** pointing at a moving person and asking “Why is she going there?” produces a true, comprehensible answer, and watching does not change it. If time runs short, finish and verify the headless choice before expanding the interface.
 
 **Deliberately later:** long-lived saves, polished art, government, model calls, sensor integration, an iPhone build, platform architecture and robotics. Don't make the first person's dinner depend on any of them.
+
+## Performance as the world grows
+
+**Slow the clock before simplifying a person.** Someone beyond the edge of the map still notices a missing meal, remembers who promised it and can act on that memory. A distant town can be drawn as one dot. Its residents still make their own decisions. Population, distance, device speed and observer attention must never reduce anyone's capabilities.
+
+### First delivery: reopen a mature world
+
+Start the benchmark suite with a small control and a disposable copy of a mature save. Record the build, hardware, seed, rules, last committed hour, population, journal length and checkpoint age. Measure time to the first usable, verified view, peak memory and time spent in each recovery phase. Show the current phase, elapsed time and verified progress against the total. Estimate time remaining only when there is enough evidence.
+
+Investigate how to trust a [checkpoint and its journal](TECHNICAL.md#durable-time-and-the-right-to-get-things-wrong) without replaying the whole civilization on every open. Prove that a clean stop and an interruption both restore the same state, ordered history and next decisions as an uninterrupted run. Test damaged checkpoints and journal entries on copies. Preserve the original, reject unverifiable state and retain a full audit from founding. Never count an early loading screen as a successful open.
+
+### A benchmark for every new capability
+
+Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:
+
+- **People and places:** compare sparse and crowded settlements, travel between regions and growing populations. Keep synthetic load tests separate from naturally developed worlds.
+- **Time and history:** compare young and old worlds with similar living populations. Include deaths, abandoned sites, remembered routes and a growing journal. Measure the cost of one more year.
+- **New capabilities:** measure both idle and busy cases. For metallurgy, vary the number of working furnaces and ore deliveries at a similar population. Track whether another idle settlement slows every resident's hour.
+- **Observation:** compare a closed viewer, one viewer and multiple viewers at different zoom levels. Measure host work, transfer size, client processing and drawing separately.
+
+For each new capability, identify what wakes it up, whose decisions it affects and what must survive a restart. Aim to make work grow with the people, places and events involved. Record the cost of doubling the workload alongside the feature's milestone evidence. Investigate unexpected growth before building more features on the same mechanism.
+
+For each optimization, hold the starting state, rules and recorded inputs fixed. Compare causal state and ordered events with the reference build, including after reopening and with different observers. A different decision about the last pear fails the comparison. For intentional rule changes, keep the earlier replay and add a case for the new behavior.
+
+### Order of investigation
+
+| Order | Work | Evidence to look for |
+|---|---|---|
+| 1 | Verified recovery and progress | Separate the cost of opening the checkpoint from reading older history and replaying recent hours. |
+| 2 | Memory and historical archives | Keep active memories available to decisions. Retrieve older records by person, place and date. Measure resident memory and storage growth independently. |
+| 3 | Snapshots and saving | Reuse unchanged data. Measure ordinary hours and checkpoint stalls separately, preserving hourly durability and visible write failures. |
+| 4 | Decisions and local searches | Profile individual and shared decisions. Test whether adding distant residents increases the cost of finding a nearby teacher or a meal. |
+| 5 | Predictable events | Schedule growth, decay and other known deadlines where equivalent. Prove that an earlier storm, fire or interruption still changes the right hour. |
+| 6 | Observer and network | Send the detail each view needs. Bound caches and queued updates. A slow tablet must never hold up a decision or lose journal history. |
+| 7 | Deterministic parallel work | Test independent work across cores only where profiling justifies it. Vary worker count and preserve the winner and order of contested actions. |
+| 8 | Endurance | Run unattended through many generations, reopen, investigate an old event and continue. Track missed deadlines, memory growth and recovery over time. |
+
+**Use targets to choose the next experiment.** Start with the founding group and 1,000, 5,000 and 10,000 people. Explore 25,000 and 100,000 or more as evidence permits. Publish the supported range with its hardware, world age and active features. Keep workload sizes configurable and use the same rules at every size.
+
+Initial goals to test: a verified open under 10 seconds, 24 saved simulation hours per second including checkpoints, checkpoint interruptions under 100 ms, and 60 frames per second on desktop and iPad. Investigate memory below 4 GB at 5,000 residents and 16 GB at 25,000. Work toward a 1,000-year unattended run with the history still inspectable. These are proposals; record results and revise them as the civilization grows.
 
 ## How to move through the plan
 
@@ -1181,7 +1223,7 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
-**Next · 5.7 · Prospecting, mining and metallurgy.** Follow a promising outcrop through extraction, fuel use, smelting and an unsuccessful batch.
+**Next simulation feature · 5.7 · Prospecting, mining and metallurgy.** Follow a promising outcrop through extraction, fuel use, smelting and an unsuccessful batch.
 
 | Step | Capability | What to follow |
 |---|---|---|
@@ -1381,7 +1423,7 @@ Treat these as proposed acceptance targets, not performance claims. Establish a 
 - [ ] **Presentation:** move through all four zoom levels, follow an individual, inspect a historical record, switch knowledge perspectives and return to a quiet full-screen world. Explain a trip without opening debug logs.
 - [ ] **Physical link:** pass the six-inch experiment with a fixture and the actual phone. Show recorded Aether input and document live-feed verification separately. Play a disconnected session with honest source status.
 - [ ] **Scientific agency:** demonstrate refusal, failed prediction, an unanswered prayer, one interpretable Library fragment, an expedition proposal and an unanswered signal. No prescribed religion, office-chair theory or mandatory first contact.
-- [ ] **Performance:** measure the founding group and a 1,000-person scenario, then investigate 5,000. Report simulation speed, stalls, memory, save growth and recovery time. Publish a supported range rather than assuming it.
+- [ ] **Performance:** repeat the [scaling benchmarks](#performance-as-the-world-grows) on the release build. Report simulation speed, stalls, memory, save growth, recovery and viewer responsiveness. Publish the measured range and verify equivalent histories.
 - [ ] **Usability:** reproduce build, checks, launch and restore on a clean Windows checkout from the documented commands. Verify an offline launch after installation without a key, model or phone.
 
 Only after these checks should we designate **Genesis World 001**. Give it a stable identity, a rules version, a verified backup and a separate home from benchmark fixtures. Keep a documented way back before every format migration.
