@@ -72,10 +72,11 @@ public sealed partial class World
         if (person.Goal.Code == Act.WaitedForTrade && person.Goal.Since == tick)
             return () => (RestOnRoad(person), null);
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
-            Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade &&
+            Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
+        if (person.Wage != null) return () => (person, null);
         if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
             return () => (person with { At = Residence(person) }, null);
         if (person.Goal.Code is Act.TakeIn or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
@@ -111,7 +112,17 @@ public sealed partial class World
             return () => (SeekWater(person, thirstCost), null);
         }
         if (person.Hunger >= Hungry || ChildOf(person.Id, tick) is { Hunger: >= Hungry })
-            return ChooseMeal(person, requests);
+        {
+            var meal = ChooseMeal(person, requests);
+            if (person.Hunger != Hungry || person.Drying is not { Practice: > 0 } || person.Base?.Site != person.At ||
+                RequiredCamp(person.At).Reserve is { Length: >= 2 }) return meal;
+            return () =>
+            {
+                Record(person, Act.NoDryingWork,
+                    "There aren't two portions under this roof. I'll have to find a meal without drying fruit.", null, person.At);
+                return meal();
+            };
+        }
         if (partner != null) return () => (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return () => (BringFood(person, load), null);
         if (person.Ember is { } ember) return () => (BringEmber(person, ember), null);

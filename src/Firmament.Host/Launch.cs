@@ -126,6 +126,7 @@ internal sealed class Launch
                         "--coastal-founders" => RuleSet.CoastalFounders,
                         "--trade-stops" => RuleSet.TradeStops,
                         "--caregiver-trade" => RuleSet.CaregiverTrade,
+                        "--livelihoods" => RuleSet.Livelihoods,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

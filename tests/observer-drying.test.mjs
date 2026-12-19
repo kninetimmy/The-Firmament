@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { lifeStory } from "../src/observer/life-story.ts";
+
+const worker = { id: 0, name: "Ari", drying: { practice: 3, practicedAt: 20 } };
+const pupil = {
+  id: 1,
+  name: "Uma",
+  drying: { practice: 0, practicedAt: null, lesson: { teacherId: 0, tick: 20, practicedAt: 17 } },
+};
+const wage = {
+  gathererId: 2,
+  food: { patchId: 0, packedAt: 12, storedAt: null, spoilsAt: 36 },
+  tradedAt: 14,
+};
+const stock = {
+  gathererId: 3,
+  food: { patchId: 1, packedAt: 16, storedAt: 16, driedAt: 20, spoilsAt: 352 },
+};
+const work = {
+  tick: 20,
+  personId: 0,
+  code: "PreservedStock",
+  patchId: 1,
+  dryingJob: { workerId: 0, wage, stock, apprenticeId: 1, lesson: null },
+};
+const world = {
+  people: [worker, pupil, { id: 2, name: "Rae" }, { id: 3, name: "Ivo" }],
+  patches: [{ name: "Bank pears" }, { name: "Hill currants" }],
+  events: [work],
+};
+
+test("Paid drying links the two portions to their suppliers and the pupil to the lesson", () => {
+  const [story] = lifeStory(world, worker, true);
+  assert.equal(story.heading, "Fruit drying");
+  const paid = story.notes.find((note) => note.label === "Paid work");
+  assert.match(paid.detail, /Hill currants for camp stock.*H352.*Meal wage from Bank pears/);
+  assert.deepEqual(paid.links, [
+    { label: "Paid drying job · H20", hour: 20, person: undefined },
+    { label: "Wage fruit traded by Rae · H14", hour: 14, person: 2 },
+    { label: "Fruit for drying gathered by Ivo · H16", hour: 16, person: 3 },
+    { label: "Lesson with Uma · H20", hour: 20, person: 1 },
+  ]);
+});
+
+test("Only the worker's next-hour camp meal is linked as the wage meal", () => {
+  const meal = { tick: 21, personId: 0, patchId: 0 };
+  const unrelated = { ...meal, personId: 2, code: "CampMeal" };
+  const missed = {
+    tick: 30,
+    personId: 0,
+    code: "NoDryingWork",
+    detail: "There aren’t two portions under this roof.",
+  };
+  const notes = (...events) =>
+    lifeStory({ ...world, events: [work, unrelated, ...events] }, worker, true)[0].notes;
+  const wages = (...events) =>
+    notes(...events)[1].links.filter(({ label }) => label.startsWith("Ate wage"));
+  assert.deepEqual(wages({ ...meal, tick: 22, code: "CampMeal" }), []);
+  assert.deepEqual(wages({ ...meal, patchId: 1, code: "CampMeal" }), []);
+  assert.deepEqual(wages({ ...meal, code: "CampMeal" }).map(({ hour }) => hour), [21]);
+  assert.equal(wages({ ...meal, code: "CampShare" })[0].label, "Ate wage and set some aside · H21");
+  const shortage = notes(missed).at(-1);
+  assert.equal(shortage.detail, missed.detail);
+  assert.equal(shortage.links[0].hour, 30);
+});
+
+test("An apprentice links back to the teacher's earlier work and forward to independent work", () => {
+  const [learner] = lifeStory({ ...world, events: [] }, pupil, true);
+  assert.match(learner.notes[0].detail, /hasn’t done the work alone/);
+  assert.deepEqual(
+    learner.notes[0].links.map(({ hour, person }) => [hour, person]),
+    [[20, undefined], [17, 0]],
+  );
+
+  const independent = { ...pupil, drying: { ...pupil.drying, practice: 1, practicedAt: 30 } };
+  const after = { ...world, people: [worker, independent, ...world.people.slice(2)] };
+  const [graduated] = lifeStory(after, independent, true);
+  assert.match(graduated.notes[0].detail, /1 independent drying job recorded/);
+  assert.equal(graduated.notes[0].links.at(-1).hour, 30);
+  const [teacher] = lifeStory(after, worker, true);
+  assert.deepEqual(teacher.notes[1].links.at(-1), {
+    label: "Uma’s independent drying · H30",
+    hour: 30,
+    person: 1,
+  });
+});

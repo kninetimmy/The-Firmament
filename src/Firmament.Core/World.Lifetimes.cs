@@ -58,6 +58,8 @@ public sealed partial class World
                 Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
             if (p.Trek?.Food is { } food)
                 Record(p, Act.LostRation, $"Lost the portion {p.Name} packed at hour {food.PackedAt}.", food.PatchId);
+            if (p.Wage is { } wage)
+                Record(p, Act.LostRation, $"Lost the meal {p.Name} earned drying fruit.", wage.Food.PatchId, p.At);
             if (p.Voyage?.Cargo is { } cargo) LoseCargo(p, cargo, "The sailor died.");
             if (p.Voyage != null)
                 Record(p, Act.BoatLost, $"{p.Name} died before returning to the launch.", null);
@@ -70,6 +72,7 @@ public sealed partial class World
                 TimberFrom = null,
                 Mount = null,
                 Provision = null,
+                Wage = null,
                 Ember = null,
                 Expedition = null,
                 Trek = null,
