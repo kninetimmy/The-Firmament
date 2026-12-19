@@ -76,6 +76,7 @@ public class RuleSetTests
     [InlineData(RuleSet.ReturnMarkets, "frontier-64", "--return-markets")]
     [InlineData(RuleSet.TravelRations, "frontier-65", "--travel-rations")]
     [InlineData(RuleSet.DryingRacks, "frontier-66", "--drying-racks")]
+    [InlineData(RuleSet.RackStudy, "frontier-67", "--rack-study")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -156,6 +157,17 @@ public class RuleSetTests
         Assert.Equal(version >= 64, level.HasReturnMarkets);
         Assert.Equal(version >= 65, level.HasTravelRations);
         Assert.Equal(version >= 66, level.HasDryingRacks);
+        Assert.Equal(version >= 67, level.HasRackStudy);
+    }
+
+    [Fact]
+    public void RackActionsKeepTheirSaveIds()
+    {
+        Assert.Equal(265, (int)Act.SplitRackPole);
+        Assert.Equal(266, (int)Act.BuiltRack);
+        Assert.Equal(267, (int)Act.LearnedRack);
+        Assert.Equal(268, (int)Act.LostRack);
+        Assert.Equal(269, (int)Act.StudiedRack);
     }
 
     [Fact]
@@ -187,7 +199,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-67")]
+    [InlineData("frontier-68")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -240,7 +252,8 @@ public class RuleSetTests
     [InlineData(RuleSet.Livelihoods, 2885, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.ReturnMarkets, 2885, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.TravelRations, 5223, 88, true, "1667", "Kit", "Jori Pike")]
-    [InlineData(null, 2808, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(RuleSet.DryingRacks, 2808, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(null, 2810, 88, true, "1667", "Kit", "Jori Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {

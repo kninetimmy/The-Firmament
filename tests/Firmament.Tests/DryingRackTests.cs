@@ -12,6 +12,9 @@ public class DryingRackTests
         return world.Observe();
     }
 
+    private static List<Camp> Camps(World world) =>
+        (List<Camp>)typeof(World).GetField("camps", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+
     [Fact]
     public void BelaCarriesTheMethodToAnotherCampAndTeachesAna()
     {
@@ -42,8 +45,7 @@ public class DryingRackTests
 
         // Replay the same decision with only the roof reserve left.
         var shortOfWood = World.Restore(before);
-        var camps = (List<Camp>)typeof(World).GetField("camps", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(shortOfWood)!;
+        var camps = Camps(shortOfWood);
         int index = camps.FindIndex(c => c.Site == site);
         camps[index] = camps[index] with { Woodpile = [stock[0]] };
         var missed = At(shortOfWood, 763);
@@ -113,6 +115,91 @@ public class DryingRackTests
         Assert.Contains(events, e => e.Tick == 534 && e.PersonId != ari && e.DryingJob?.Batch?.Rack.MakerId == ari);
         Assert.Contains(events, e => e.Tick == 1341 && e.DryingJob?.Batch?.Rack.Batches == 2);
         Assert.Contains(events, e => e.Tick == 1341 && e.Code == Act.LostRack);
+    }
+
+    [Fact]
+    public void KiraStudiesTheBraceAloneAndTeachesLioAtAnotherCamp()
+    {
+        const int dara = 124, kira = 130, lio = 131;
+        var world = new World(2190, rules: RuleSet.RackStudy);
+        var before = At(world, 282);
+        var student = before.People[kira];
+        var site = student.At;
+        Assert.Equal(student, Assert.Single(before.People, p => p.At == site));
+        Assert.Null(student.RackMaking);
+        var original = before.Camps!.Single(c => c.Site == site);
+        Assert.Equal(dara, original.Rack!.MakerId);
+        Assert.Equal(186, original.Rack.BuiltAt);
+
+        var after = At(world, 283);
+        var study = new RackStudy(dara, 186, 283);
+        var learned = after.People[kira];
+        Assert.Equal(Act.StudiedRack, learned.Goal.Code);
+        Assert.Equal(student.Fatigue + 2, learned.Fatigue);
+        Assert.Equal(new RackMaking { Study = study }, learned.RackMaking);
+        var used = after.Camps!.Single(c => c.Site == site);
+        Assert.Equal(original.Rack, used.Rack);
+        Assert.Equal(original.Woodpile, used.Woodpile);
+        Assert.Equal(original.Reserve, used.Reserve);
+        var entry = Assert.Single(after.Events, e => e.PersonId == kira && e.Code == Act.StudiedRack);
+        Assert.Equal(site, entry.CampSite);
+        Assert.True(World.IsSettlementEvent(entry));
+
+        var made = At(world, 687);
+        var copy = made.Camps!.Single(c => c.Site == made.People[kira].At);
+        Assert.NotEqual(site, copy.Site);
+        Assert.Equal(kira, copy.Rack!.MakerId);
+        Assert.Equal(new RackMaking(BuiltAt: 687) { Study = study }, made.People[kira].RackMaking);
+        Assert.Equal(new RackLesson(kira, 687), made.People[lio].RackMaking!.Lesson);
+        var job = Assert.Single(At(world, 963).Events, e => e.Tick == 963 &&
+            e.CampSite == copy.Site && e.Code == Act.PreservedStock);
+        Assert.NotEqual(kira, job.PersonId);
+        Assert.Equal(copy.Rack with { Batches = 1 }, job.DryingJob!.Batch!.Rack);
+    }
+
+    [Fact]
+    public void WithoutTheRackKiraMustWaitForADemonstration()
+    {
+        const int kira = 130;
+        var before = At(new World(2190, rules: RuleSet.RackStudy), 282);
+        var without = World.Restore(before);
+        var camps = Camps(without);
+        var site = before.People[kira].At;
+        int index = camps.FindIndex(c => c.Site == site);
+        Assert.NotNull(camps[index].Rack);
+        camps[index] = camps[index] with { Rack = null };
+
+        var earlier = At(new World(2190, rules: RuleSet.DryingRacks), 283);
+        Assert.NotNull(earlier.Camps!.Single(c => c.Site == site).Rack);
+        foreach (var state in new[] { earlier, At(without, 283) })
+        {
+            Assert.Null(state.People[kira].RackMaking);
+            Assert.Equal(Act.StockedCamp, state.People[kira].Goal.Code);
+        }
+        Assert.Equal(new RackMaking(Lesson: new(124, 332)), At(without, 332).People[kira].RackMaking);
+    }
+
+    [Fact]
+    public void ASecondRoadLessonStillCostsTheHourIvoCouldSpendStudying()
+    {
+        const int ivo = 153;
+        var world = new World(2173, rules: RuleSet.RackStudy);
+        var before = At(world, 77);
+        var teacher = before.People[ivo];
+        var site = teacher.At;
+        Assert.NotNull(before.Camps!.Single(c => c.Site == site).Rack);
+
+        // Give Ivo one route to explain to the two residents beside the rack.
+        var people = (Person[])typeof(World).GetField("people", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(world)!;
+        people[ivo] = teacher with { Road = new(ivo, 60, [site with { X = site.X - 1 }, site]) };
+        var after = At(world, 79);
+        foreach (int hour in new[] { 78, 79 })
+        {
+            Assert.Single(after.People, p => p.Road?.TeacherId == ivo && p.Road.LearnedAt == hour);
+            Assert.Contains(after.Events, e => e.Tick == hour && e.PersonId == ivo && e.Code == Act.TaughtRoad);
+        }
+        Assert.Null(after.People[ivo].RackMaking);
     }
 
     [Fact]

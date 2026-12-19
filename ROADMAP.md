@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next investigation:** [Who replaces the broken rack?](#5a--invention-materials-and-production) Follow the next pole on seed `2175` after hour 1341.
+**Next investigation:** [Pottery](#5a--invention-materials-and-production). What would it cost a household to keep food in a fired pot through winter?
 
 ## Tonight
 
@@ -1120,9 +1120,34 @@ People ate 21 portions. Twenty would already have spoiled if left fresh. Four ca
 
 A longer shelf life can change **which meal** a person eats. On `2201`, Ana fed the H937 pear to a goat at H1268, five hours before expiry. Remove only the rack after H941 and she feeds it to a goat at H954. In a second comparison, Vale Briar dried Hale Hill's H4082 fruit at H4102 and shared it with Uma 6 at H4369. Remove the rack after H4101 and Uma eats three hours earlier. At H4369 her hunger is 9 in both histories. Counting preserved portions alone cannot tell us how much hunger the rack prevented.
 
+#### Both poles went to the roof
+
+**5.3 · [Replay the missing delivery](TECHNICAL.md#the-missing-roof-pole) · `9b33bb8` · `frontier-66`.** When Ari's rack cracked at H1341 on `2175`, the woodpile at `(29198, 627)` was full. Yara had cut two stems at H674 and H777 and stocked them at H692 and H794. The last double load left two dried portions. Only one fresh pear arrived before Ari renewed the roof at H1356. By the time there were two fresh portions to dry, the remaining pole was reserved for the roof. Yara used it at H2004.
+
+Both residents cared for children, which kept them from setting out for spares while the roof held. When it failed at H2676 they went looking for wood. Yara cut a regrown stem at `(29192, 628)` at H3546. The first new pole went straight onto the bare frame at H3559.
+
+| At this camp through H6720 | Yara delivers | Pole lost just before unloading |
+|---|---:|---:|
+| First roof restored | Yara H3560 | Ari H3771 |
+| First hand drying after H3558 | Ari H3722 | Yara H3810 |
+| First departure seeking a home after H3558 | Yara H3573 | Ari H3784 |
+| Camp meals including wages, H3559–6720 | 46 | 27 |
+| Hand-dried batches, H1342–6720 | 18 | 17 |
+| Replacement racks / double loads, H1342–6720 | 0 / 0 | 0 / 0 |
+
+At H3608 Ari ate a stored pear. Without the delivery, Ari was still looking for food at 40 hunger, picked a pear at H3612 and shared it with Fen 2. In both histories people ate three of the portions dried by hand after H3558. The meal counts include the consequences of shelter, travel and stocking. They cannot tell us how much hunger a replacement rack would have prevented.
+
+#### The brace Kira copied
+
+**5.4 · [Watch Kira](TECHNICAL.md#the-brace-kira-copied) · `ce8a2f3` and `0915feb` · `frontier-67`.** On `2190`, Dara Brook built a rack at H186. Kira Brook was alone at the bed at H283. She spent the hour tracing the brace instead of picking a pear. At a different camp at H687, she used a pole Mara Hill had delivered at H371 and showed Lio Brook how to brace it. Ena Hill dried two portions on Kira's rack at H963. The original camp fell to ruin at H1283. Kira's copy broke after its second double load at H1488.
+
+Remove only Dara's rack after H282 and Kira picks the pear. She learns directly from Dara at H332 when they build another rack together. Kira has built none of her own by H1488 in that history. The surviving object let her learn during the maker's absence. Dara returned, so this case leaves permanent loss of the craft open.
+
+The browser links returned to Kira's study, her build and Dara's original. Back at H1488, the world and all 226,352 events matched the headless run.
+
 #### 5A · Invention, materials and production
 
-**Next · 5.3 · Who replaces the broken rack?** Start with `2175` at H1341. Follow the next spare pole back to its supplier. Check whether anyone reserves it for the roof, builds another rack or finds a different use for it. Replay from before the delivery with that delivery withheld. Compare the first replacement, the next double load, hand drying and the meals or journeys affected. Record the observation window even if the camp never replaces the rack. If no delivery comes, follow the shortage and explain what the inhabitants actually tried.
+**Next · 5.5 · Pottery.** Follow one vessel from local clay through shaping, firing and use. Account for fuel and time, show a failed batch or breakage, and compare what the household eats through winter with and without a sound pot.
 
 | Step | Capability | What to follow |
 |---|---|---|

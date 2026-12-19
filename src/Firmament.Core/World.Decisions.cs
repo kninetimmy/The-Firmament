@@ -73,7 +73,7 @@ public sealed partial class World
             return () => (RestOnRoad(person), null);
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
             Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
-            Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack &&
+            Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);

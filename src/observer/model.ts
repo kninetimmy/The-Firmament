@@ -97,6 +97,7 @@ export type Person = {
     splitAt: number | null;
     builtAt: number | null;
     lesson: { teacherId: number; tick: number } | null;
+    study?: { makerId: number; builtAt: number; tick: number };
   };
   pursuit?: {
     aim: "Explore" | "Build" | "Provide" | "Teach";

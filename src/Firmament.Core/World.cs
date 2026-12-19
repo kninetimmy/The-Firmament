@@ -355,10 +355,11 @@ public sealed partial class World
 
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null)
     {
-        // A second meal at the same tree is a new outcome. Camping needs
-        // the actual hour of that meal, even when the goal didn't change.
+        // Camping needs the actual hour of a meal. Likewise, a second road
+        // lesson or invitation must still reserve this hour before rack study.
         if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
+            !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
                 Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
             !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))

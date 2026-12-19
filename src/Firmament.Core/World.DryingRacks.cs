@@ -3,7 +3,12 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 public sealed record RackLesson(int TeacherId, int Tick);
-public sealed record RackMaking(int? SplitAt = null, int? BuiltAt = null, RackLesson? Lesson = null);
+public sealed record RackStudy(int MakerId, int BuiltAt, int Tick);
+public sealed record RackMaking(int? SplitAt = null, int? BuiltAt = null, RackLesson? Lesson = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RackStudy? Study { get; init; }
+}
 public sealed record DryingRack(int MakerId, int BuiltAt, CampPole Pole, int Batches = 0);
 public sealed record RackBatch(DryingRack Rack, CampPortion Extra);
 
@@ -24,7 +29,7 @@ public sealed partial class World
     private const int RackBatches = 2;
 
     private static bool IsRackEvent(Act code) =>
-        code is Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.LostRack;
+        code is Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or Act.LostRack;
 
     // Paid work has first claim on the space. Only someone at the shelf can see
     // the surplus. A pupil can carry the method away, never the camp's rack.
@@ -56,6 +61,7 @@ public sealed partial class World
                 q.At == camp.Site && q.RackMaking == null && Adult(q, tick) && free(q));
             string method = craft?.Lesson is { } lesson
                 ? $"{people[lesson.TeacherId].Name} showed me at hour {lesson.Tick}."
+                : craft?.Study is { } study ? $"I copied the brace I studied at hour {study.Tick}."
                 : craft?.SplitAt is int split ? $"I split the first pole at hour {split}." : "I used what I know about framing.";
             string helper = pupil == null ? "" : $" {pupil.Name} helped me brace it.";
             camps[index] = camps[index] with { Rack = new(maker.Id, tick, pole) };
@@ -69,6 +75,27 @@ public sealed partial class World
                     Fatigue = pupil.Fatigue + 1
                 }, Act.LearnedRack, $"{maker.Name} showed me how to brace a drying rack. I can build one myself.",
                     campSite: camp.Site);
+        }
+    }
+
+    // A resident who understands the beam can follow the brace without a teacher.
+    // Drying or building on this frame has already claimed the hour.
+    private void StudyRacks(Func<Person, bool> free)
+    {
+        foreach (var student in people)
+        {
+            if (student.RackMaking != null || student.Lesson == null ||
+                student.Hunger >= Hungry / 2 || !free(student)) continue;
+            int index = LocalWorkCamp(student);
+            if (index < 0 || camps[index].Rack is not { } rack) continue;
+
+            campWork.Add(index, camps[index].Shelter!);
+            people[student.Id] = SetGoal(student with
+            {
+                RackMaking = new() { Study = new(rack.MakerId, rack.BuiltAt, tick) },
+                Fatigue = student.Fatigue + 1
+            }, Act.StudiedRack, "Spent an hour tracing the rack pole to the beam. I can copy the brace.",
+                campSite: student.At);
         }
     }
 }

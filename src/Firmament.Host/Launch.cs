@@ -131,6 +131,7 @@ internal sealed class Launch
                         "--return-markets" => RuleSet.ReturnMarkets,
                         "--travel-rations" => RuleSet.TravelRations,
                         "--drying-racks" => RuleSet.DryingRacks,
+                        "--rack-study" => RuleSet.RackStudy,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
                             "[--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -111,3 +111,26 @@ test("Rack makers keep their own lesson or failed attempt after the original cam
   assert.match(trial.notes[0].detail, /yet to build/);
   assert.deepEqual(trial.notes[0].links.map(({ hour }) => hour), [11]);
 });
+
+test("Rack study links to the original maker after the camp is gone", () => {
+  const study = { makerId: 0, builtAt: 11, tick: 18 };
+  const story = (builtAt) => {
+    const rackMaking = { splitAt: null, lesson: null, study, builtAt };
+    return lifeStory({ ...world, events: [] }, { ...world.people[2], rackMaking }, true)[0];
+  };
+  const source = [
+    { label: "Studied the rack’s brace · H18", hour: 18, person: undefined },
+    { label: "Rack by Ari · H11", hour: 11, person: 0 },
+  ];
+  const learner = story(null);
+  assert.equal(learner.heading, "Making drying racks");
+  assert.match(learner.notes[0].detail, /yet to build/);
+  assert.doesNotMatch(learner.notes[0].detail, /lesson|taught|learned from/i);
+  assert.deepEqual(learner.notes[0].links, source);
+  const maker = story(30);
+  assert.doesNotMatch(maker.notes[0].detail, /yet to build|lesson|taught|learned from/i);
+  assert.deepEqual(maker.notes[0].links, [
+    ...source,
+    { label: "My latest rack · H30", hour: 30, person: undefined },
+  ]);
+});

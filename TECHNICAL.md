@@ -840,6 +840,33 @@ After travel and paid drying are settled, a free adult resident below 20 hunger 
 
 The ordinary wage and meal priorities still apply. With two fresh portions left after payment, a rack dries both in one hour. Each keeps for fourteen days from its own harvest. A single portion dries by hand. A rack breaks after its second double load or is lost when the camp falls to ruin.
 
+### The missing roof pole
+
+Run the [paired comparison](ROADMAP.md#both-poles-went-to-the-roof) from the repository root:
+
+```powershell
+dotnet run -c Release --file tests/MeasureRackSupply.cs
+```
+
+The study follows Ari's camp on `2175` under `frontier-66` from the H1341 break through H6720. It restores a second world at H3558, checks Yara's location and the tree she cut, then clears only the pole she is carrying. The felling and return journey stand. Yara can choose another action at H3559 and all later deliveries are possible. Both worlds stay in memory. The altered history cannot be reopened as an ordinary save.
+
+The uninterrupted run and a restored control agreed on 713,305 events. Two runs with the same omission agreed on 709,368. The roof came back 211 hours later without Yara's delivery. Neither camp history produced another spare.
+
+### The brace Kira copied
+
+After [building the observer](#run-alder-vale), start a temporary world paused just after the second rack breaks:
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet run --project src/Firmament.Host -c Release --no-build -- --rack-study --seed 2190 --watch-from 1488 --port 5687
+```
+
+Open [Kira Brook's journal](http://127.0.0.1:5687/?person=130). Under **Making drying racks**, visit **Studied the rack’s brace** at H283, then return to H1488. Try **My latest rack** at H687 and **Rack by Dara Brook** at H186. The last link selects Dara. The [two histories](ROADMAP.md#the-brace-kira-copied) differ by one rack at H282.
+
+`--rack-study` selects `frontier-67`. A free adult resident who knows how a roof works and has hunger below 20 can spend an hour examining an intact rack at their own covered bed. Paid drying and construction take priority. Study occupies the shared frame and costs one extra fatigue point. It uses no wood, food or rack wear. The resident can then brace a spare pole under the usual conditions and teach a helper. The observer keeps the maker and build hour so the source remains traceable even after the rack disappears.
+
+Run `dotnet test -c Release --no-build --filter-class '*DryingRackTests'` for the worked examples, including the replay with Dara's rack removed.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

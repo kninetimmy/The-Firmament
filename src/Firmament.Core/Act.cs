@@ -268,7 +268,8 @@ public enum Act
     SplitRackPole = 265,
     BuiltRack = 266,
     LearnedRack = 267,
-    LostRack = 268
+    LostRack = 268,
+    StudiedRack = 269
 }
 
 internal static class ActLabels
@@ -536,6 +537,7 @@ internal static class ActLabels
         Act.BuiltRack => "Built a drying rack",
         Act.LearnedRack => "Learned to brace a drying rack",
         Act.LostRack => "Lost a drying rack",
+        Act.StudiedRack => "Studied a drying rack’s bracing",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
