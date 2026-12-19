@@ -70,7 +70,8 @@ public enum RuleSet
     NeighborMeals = 63,
     ReturnMarkets = 64,
     TravelRations = 65,
-    DryingRacks = 66
+    DryingRacks = 66,
+    RackStudy = 67
 }
 
 public static class RuleSets
@@ -158,5 +159,6 @@ public static class RuleSets
         public bool HasReturnMarkets => level >= RuleSet.ReturnMarkets;
         public bool HasTravelRations => level >= RuleSet.TravelRations;
         public bool HasDryingRacks => level >= RuleSet.DryingRacks;
+        public bool HasRackStudy => level >= RuleSet.RackStudy;
     }
 }

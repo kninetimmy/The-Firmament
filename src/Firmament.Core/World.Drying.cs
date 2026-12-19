@@ -76,6 +76,7 @@ public sealed partial class World
                     null, camp.Site);
         }
         if (rules.HasDryingRacks) ArrangeRacks(Free);
+        if (rules.HasRackStudy) StudyRacks(Free);
     }
 
     private void RecordDrying(Person worker, Person? pupil, DryingJob job)
