@@ -21,10 +21,47 @@ function quantity(count: number, unit: string) {
 
 export function potteryShelf(
   world: World,
-  pot: NonNullable<Camp["pot"]>,
+  { workshop, pot }: Camp,
   link: (label: string, hour: number, personId: number, detail?: string) => void,
 ) {
+  if (workshop) {
+    const { builderId, builtAt, practiceAt, load } = workshop;
+    const builder = world.people[builderId].name;
+    link(
+      `Pottery workshop · ${builder} · H${builtAt}`,
+      builtAt,
+      builderId,
+      load ? "One load of clay ready" : "No clay on the bench",
+    );
+    link(`${builder}’s earlier firing · H${practiceAt}`, practiceAt, builderId);
+    if (load)
+      link(
+        `Clay brought by ${world.people[load.diggerId].name} · H${load.dugAt}`,
+        load.dugAt,
+        load.diggerId,
+        `Bank at ${address(load.bank)}`,
+      );
+  }
+  if (!pot) return;
   const { makerId, clay, shapedAt, firedAt, fuel, sealedAt, portion, spoilsAt } = pot;
+  if (pot.job) {
+    const { diggerId, dugAt, wage } = pot.job;
+    const hour = wage.tradedAt ?? wage.food.packedAt;
+    link(
+      `Clay for this pot · ${world.people[diggerId].name} · H${dugAt}`,
+      dugAt,
+      diggerId,
+      `Bank at ${address(clay)}`,
+    );
+    link(
+      `Potter’s wage · ${world.people[wage.gathererId].name} · H${hour}`,
+      hour,
+      wage.gathererId,
+      `One portion from ${world.patches[wage.food.patchId].name}`,
+    );
+    if (world.tick > shapedAt)
+      link(`Follow ${world.people[makerId].name}’s wage · H${shapedAt + 1}`, shapedAt + 1, makerId);
+  }
   link(
     `Clay vessel · Shaped by ${world.people[makerId].name} · H${shapedAt}`,
     shapedAt,
@@ -248,10 +285,9 @@ export function inspectSettlement(
       `Spoils at H${food.spoilsAt}`,
     );
   }
-  if (camp.pot)
-    potteryShelf(world, camp.pot, (label, hour, id, detail) =>
-      link(label, () => actions.revisit(hour, id), detail),
-    );
+  potteryShelf(world, camp, (label, hour, id, detail) =>
+    link(label, () => actions.revisit(hour, id), detail),
+  );
   if (camp.rack) {
     const { makerId, builtAt, batches, pole } = camp.rack;
     link(
