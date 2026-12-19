@@ -8,6 +8,7 @@ import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
 import { mapGestures } from "./gestures";
 import { openGroups } from "./groups";
+import type { Monitor } from "./metrics";
 import {
   alive,
   type Camp,
@@ -20,6 +21,7 @@ import {
   type Person,
   type World,
 } from "./model";
+import { motionDuration, motionOrigin } from "./motion";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
 
@@ -73,6 +75,7 @@ export async function openMap(
   select: (id: number) => void,
   inspectCamp: (camp: Camp) => void,
   inspectGroup: (group: Person[]) => void,
+  meter?: Monitor,
 ) {
   const root = element("map");
   const labels = element("markers");
@@ -85,7 +88,7 @@ export async function openMap(
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-")
-    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed)
+    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed, meter)
     : null;
   frontier?.setSeason(initial.world.season);
   const land = scene.addChild(sprite(landscape(initial.world)));
@@ -101,7 +104,9 @@ export async function openMap(
   const home = coast?.focus ?? { x: width / 2, y: height / 2 };
   let focus = { ...home };
   const town = frontier ? 0.75 : 1;
-  let movedAt = 0;
+  let movedAt = performance.now();
+  let duration = 0;
+  const progressAt = (now: number) => (duration ? Math.min(1, (now - movedAt) / duration) : 1);
   const base = () =>
     Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
   const homeZoom = () => (coast ? coast.scale(app.screen.width, app.screen.height) / base() : town);
@@ -269,26 +274,19 @@ export async function openMap(
     selected = id;
     for (const p of next.world.people.slice(walkers.length)) walkers.push(addWalker(p));
     if (next.world.tick !== frame.world.tick) {
-      movedAt = performance.now();
+      const now = performance.now();
+      const progress = progressAt(now);
+      duration = motionDuration(frame, next, now - movedAt);
+      movedAt = now;
       for (const p of next.world.people) {
         const person = walkers[p.id];
-        const prior = frame.world.people[p.id];
-        person.from =
-          next.world.tick === frame.world.tick + 1 &&
-          !(prior?.crossing && atSea(prior) && !atSea(p)) &&
-          !(prior?.voyage && !p.voyage) &&
-          prior?.voyage?.ashore == null &&
-          p.voyage?.ashore == null
-            ? (prior?.at ?? p.at)
-            : p.at;
-        if (planet) {
-          const dx = longitude(person.from.x - p.at.x, circumference / tile);
-          person.from = { x: p.at.x + dx, y: person.from.y };
-        }
+        person.from = duration
+          ? motionOrigin(frame.world.people[p.id], p, person.from, progress, planet)
+          : p.at;
         person.face(person.from, p.at);
       }
     }
-    if (next.paused || next.tickMs !== frame.tickMs) movedAt = -Infinity;
+    if (next.paused || next.tickMs !== frame.tickMs) duration = 0;
     frame = next;
     showRoute(travelCourse(frame.world.people[selected]));
     outdoors.update(frame.world, selected);
@@ -523,7 +521,9 @@ export async function openMap(
 
   app.ticker.maxFPS = 30;
   app.ticker.add(() => {
-    const progress = Math.min(1, (performance.now() - movedAt) / (frame.tickMs * 0.8));
+    const now = performance.now();
+    meter?.frame(now);
+    const progress = progressAt(now);
     const s = scale();
     if (following) focus = position(selected, progress);
     const offset = (size: number, extent: number, coordinate: number) => {

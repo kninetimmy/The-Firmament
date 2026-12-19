@@ -1,3 +1,4 @@
+import type { Monitor } from "./metrics";
 import type { Cell, Frame, Person, World } from "./model";
 
 type Rows<T> = { added: T[]; edits: Record<number, T> };
@@ -58,17 +59,40 @@ export function receive(update: Update, previous?: View): View {
 
 type LiveFrame = Frame & View & { tag: string | null };
 
-export async function read(person?: number, previous?: LiveFrame): Promise<LiveFrame> {
+export async function read(
+  person?: number,
+  previous?: LiveFrame,
+  meter?: Monitor,
+): Promise<LiveFrame> {
   const params = new URLSearchParams();
   if (person !== undefined) params.set("person", String(person));
   if (previous) params.set("from", previous.revision);
   const tag = previous?.focus === person ? previous?.tag : null;
+  const start = meter ? performance.now() : 0;
   const reply = await fetch(`/api/map?${params}`, {
     cache: "no-store",
     headers: tag ? { "If-None-Match": tag } : {},
   });
-  if (reply.status === 304 && previous && tag) return previous;
+  if (reply.status === 304 && previous && tag) {
+    meter?.unchanged(start);
+    return previous;
+  }
   if (!reply.ok) throw new Error(`World unavailable (${reply.status})`);
-  const { update, ...clock } = await reply.json();
-  return { ...clock, ...receive(update, previous), tag: reply.headers.get("ETag") };
+  const headers = meter ? performance.now() : 0;
+  const text = meter ? await reply.text() : undefined;
+  const body = meter ? performance.now() : 0;
+  const { update, ...clock } = text === undefined ? await reply.json() : JSON.parse(text);
+  const parsed = meter ? performance.now() : 0;
+  const view = receive(update, previous);
+  meter?.map(reply.url, {
+    start,
+    headers,
+    body,
+    parsed,
+    merged: performance.now(),
+    full: update.from === null,
+    hours: view.world.tick - (previous?.world.tick ?? view.world.tick),
+    characters: text?.length ?? 0,
+  });
+  return { ...clock, ...view, tag: reply.headers.get("ETag") };
 }

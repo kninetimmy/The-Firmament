@@ -5,6 +5,7 @@ import { describeChoice, openJournal } from "./history";
 import { showLifeStory } from "./life-story";
 import { read } from "./live";
 import { openMap } from "./map";
+import { monitor } from "./metrics";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
 
@@ -344,9 +345,12 @@ function saved(name: string, tick: number) {
 }
 
 async function start() {
-  const requested = new URLSearchParams(location.search).get("person");
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("person");
+  const meter = params.get("perf") === "1" ? monitor(element("performance")) : undefined;
+  element("performance").hidden = !meter;
   const initial = requested && /^(0|[1-9]\d{0,8})$/.test(requested) ? Number(requested) : undefined;
-  let live = await read(initial);
+  let live = await read(initial, undefined, meter);
   if (live.world.coastalFounders) {
     const place = "Coastal village";
     element("place-name").textContent = place;
@@ -391,12 +395,14 @@ async function start() {
     select,
     (camp) => journal.settlements((past ?? live).world, camp),
     (group) => journal.find((past ?? live).world, group),
+    meter,
   );
 
   if (initial === selected) follow(true);
   else if (selected) locate(live.world.people[selected].home);
 
   function render() {
+    const start = meter ? performance.now() : 0;
     const next = past ?? live;
     const { world, paused } = next;
     element("settlements").hidden = !world.camps?.length;
@@ -456,6 +462,7 @@ async function start() {
     element("latest").textContent = `${world.people[last.personId].name} · ${news}`;
     update(next, selected);
     if (!inspector.hidden) inspect(next, selected);
+    meter?.applied(start);
   }
 
   function returnLabel() {
@@ -577,13 +584,13 @@ async function start() {
           return;
         }
       }
-      let next = await read(wanted, live);
+      let next = await read(wanted, live, meter);
       if (request !== generation) return;
       const founding = next.world.newAges?.at(-1);
       const founded = founding && founding.foundedAt > live.world.tick && (!past || returning);
       if (founded) wanted = founding.firstId;
       if (next.focus !== wanted && next.world.people[wanted]) {
-        next = await read(wanted, next);
+        next = await read(wanted, next, meter);
         if (request !== generation) return;
       }
       if (

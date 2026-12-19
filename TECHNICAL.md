@@ -49,6 +49,16 @@ Try the [seasonal fixture](#a-year-in-alder-vale). Follow Pia at hour 167, choos
 
 `POST /api/pace/{secondsPerDay}` accepts `60`, `10` or `1` with `X-Observer: clock`. `GET /api/world` reports `secondsPerDay` and the rounded `tickMs` interval outside `world`. The host advances one hour per tick, saving each hour in a named world. A busy host can run slower. At high speeds the map can skip intermediate frames; the journal retains every incident.
 
+#### Measure the live map
+
+Open [the observer with timings](http://127.0.0.1:5080/?perf=1) or append `&perf=1` to a link that already selects a person. Remove the parameter to hide the panel. Measurements stay in the tab. For a useful comparison, zoom in while paused, return to the same view, then follow someone at Historical speed.
+
+- **FPS** counts map drawing callbacks, capped at 30 per second. **Longest gap** covers the latest half-second sample. **Terrain** counts outstanding region requests and tiles reused since opening the map.
+- **Full** or **Delta** identifies the latest map payload, its size and the simulated hours between arrivals. KiB is the encoded body size when the browser reports it. The fallback counts thousands of decoded characters. An unchanged poll keeps the previous payload timings visible.
+- **Headers** includes waiting for the host and the connection. **Body** includes receiving and decoding text. **JSON**, **merge** and **View** time parsing, assembling the map and updating the interface. GPU rendering happens separately. These measurements alone cannot isolate network latency.
+
+During zoom, the previous terrain stays underneath the incoming tiles. The tab retains up to 24 additional tiles for return visits. Moving figures ease between observed positions for gaps up to 12 simulated hours and four real seconds. These positions are visual estimates. Pause or revisit an hour to see its recorded state.
+
 ### Save and resume
 
 After the build above, publish once to a stable folder outside the checkout. Stop the temporary host first or use a different `--port`. These are still test worlds.

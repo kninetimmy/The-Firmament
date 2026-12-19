@@ -76,6 +76,26 @@ canvas {
   z-index: 2;
   max-width: calc(100% - 24px);
 }
+#performance {
+  position: absolute;
+  z-index: 2;
+  top: 96px;
+  right: 12px;
+  padding: 9px 12px;
+  border: 1px solid #efda9d6b;
+  border-radius: 8px;
+  background: #132e29f5;
+  color: var(--paper);
+  font:
+    12px / 1.5 ui-monospace,
+    monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+#performance::first-line {
+  color: var(--gold);
+  font-weight: bold;
+}
 #survey-key {
   position: absolute;
   left: 22px;

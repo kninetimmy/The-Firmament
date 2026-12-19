@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { receive } from "../src/observer/live.ts";
+import { read, receive } from "../src/observer/live.ts";
+import { monitor } from "../src/observer/metrics.ts";
 
 const rows = (...added) => ({ added, edits: {} });
 const start = {
@@ -36,4 +37,28 @@ test("reject an unrelated delta, accept a replacement host's complete frame", ()
   assert.throws(() => receive({ ...start, from: "other" }, old), /map/i);
   assert.throws(() => receive({ ...start, from: "one", moves: [{ id: 22 }] }, old), /map/i);
   assert.equal(receive(start, old).world.people.length, 2);
+});
+
+test("the optional meter reports complete and incremental maps without changing the live view", async (t) => {
+  const panel = { textContent: "" };
+  const meter = monitor(panel);
+  const replies = [
+    new Response(JSON.stringify({ update: start }), { headers: { ETag: "one" } }),
+    new Response(JSON.stringify({
+      update: { ...start, from: "one", revision: "two", world: { tick: 6 }, people: rows(), patches: rows() },
+    }), { headers: { ETag: "two" } }),
+    new Response(null, { status: 304 }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const first = await read(0, undefined, meter);
+  meter.frame(performance.now() + 1000);
+  assert.match(panel.textContent, /Full/);
+  const next = await read(0, first, meter);
+  assert.equal(next.world.tick, 6);
+  assert.equal(next.world.people.length, 2);
+  assert.equal(await read(0, next, meter), next);
+  meter.frame(performance.now() + 2000);
+  assert.match(panel.textContent, /Delta/);
+  assert.match(panel.textContent, /\+5 h/);
+  assert.match(panel.textContent, /unchanged/);
 });

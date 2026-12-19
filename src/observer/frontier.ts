@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { block, sapling, surface, tile, timberTree } from "./art";
+import type { Monitor } from "./metrics";
 import { type Cell, element, type World } from "./model";
 import { grain, growingSeason, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
@@ -225,13 +226,23 @@ type Region = {
   failed?: boolean;
 };
 
-export function openFrontier(scene: Container, planet: boolean, timber: boolean, seed = 0) {
+export function openFrontier(
+  scene: Container,
+  planet: boolean,
+  timber: boolean,
+  seed = 0,
+  meter?: Monitor,
+) {
   const layer = scene.addChild(new Container());
   const standing = timber ? timberTree(false) : undefined;
   const period = planet ? circumference / tile : 0;
   let season = growingSeason(undefined);
   let trees = [0, 1, 2].map((kind) => sapling(kind, season));
   const regions = new Map<string, Region>();
+  const backdrop = new Map<string, Region>();
+  const recent = new Map<string, Region>();
+  let currentStep = 0;
+  let reused = 0;
   const repaint = new Set<Region>();
   const note = element("terrain-note");
   const surveyKey = element("survey-key");
@@ -281,6 +292,37 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean,
     return result;
   }
 
+  function retire(key: string, entry: Region) {
+    repaint.delete(entry);
+    if (!entry.sprite) {
+      entry.request.abort();
+      return;
+    }
+    entry.sprite.removeFromParent();
+    recent.set(key, entry);
+    // A detailed 384 × 384 canvas costs 576 KiB before the GPU copy.
+    if (recent.size <= 24) return;
+    for (const [oldest, tile] of recent) {
+      recent.delete(oldest);
+      tile.sprite?.destroy({ texture: true, textureSource: true });
+      break;
+    }
+  }
+
+  function settle() {
+    if (!backdrop.size && !meter) return;
+    let pending = 0;
+    let failed = false;
+    for (const entry of regions.values()) {
+      if (entry.failed) failed = true;
+      else if (!entry.sprite) pending++;
+    }
+    meter?.terrain(pending, reused);
+    if (pending || failed) return;
+    for (const [key, entry] of backdrop) retire(key, entry);
+    backdrop.clear();
+  }
+
   async function load(key: string, x: number, y: number, step: number, span: number) {
     const entry: Region = { request: new AbortController() };
     regions.set(key, entry);
@@ -310,6 +352,8 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean,
       if (entry.request.signal.aborted) return;
       entry.failed = true;
       console.error(error);
+    } finally {
+      if (!entry.request.signal.aborted) settle();
     }
   }
 
@@ -329,6 +373,9 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean,
     if (previous !== bounds) {
       previous = bounds;
       surveyKey.hidden = step < 32;
+      // Keep one painted scale underneath incoming tiles, even through a fast pinch.
+      const retain = step !== currentStep && !backdrop.size;
+      currentStep = step;
       const visible = new Set<string>();
       for (let y = Math.max(-limit, row(0)); y <= Math.min(limit - 1, row(height)); y++) {
         const first = wrap ? column(0) : Math.max(-stop, column(0));
@@ -336,16 +383,27 @@ export function openFrontier(scene: Container, planet: boolean, timber: boolean,
         for (let x = first; x <= last; x++) {
           const key = keyAt(x, y);
           visible.add(key);
-          if (!regions.has(key)) void load(key, x, y, step, span);
+          if (regions.has(key)) continue;
+          const cached = backdrop.get(key) ?? recent.get(key);
+          if (cached?.sprite) {
+            backdrop.delete(key);
+            recent.delete(key);
+            regions.set(key, cached);
+            layer.addChild(cached.sprite);
+            if (cached.detail && cached.painted !== season) repaint.add(cached);
+            reused++;
+          } else void load(key, x, y, step, span);
         }
       }
       for (const [key, entry] of regions) {
         if (visible.has(key)) continue;
-        entry.request.abort();
-        entry.sprite?.destroy({ texture: true, textureSource: true });
-        repaint.delete(entry);
+        if (retain && entry.sprite) {
+          repaint.delete(entry);
+          backdrop.set(key, entry);
+        } else retire(key, entry);
         regions.delete(key);
       }
+      settle();
     }
     // Reuse fetched rows and retire the previous texture. Spread seasonal
     // repaints across render frames rather than stopping a pan on one frame.

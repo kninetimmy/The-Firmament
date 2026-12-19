@@ -15,9 +15,75 @@ const { groupNearby } = await import("../src/observer/groups.ts");
 const { coastalView, routePoints, travelCourse } = await import("../src/observer/map.ts");
 const { walker } = await import("../src/observer/forager.ts");
 const { tile } = await import("../src/observer/art.ts");
+const { openFrontier } = await import("../src/observer/frontier.ts");
+const { motionDuration, motionOrigin } = await import("../src/observer/motion.ts");
 const { doorways, representative } = await import("../src/observer/shelters.ts");
 const { visibleCells } = await import("../src/observer/sites.ts");
 hooks.deregister();
+
+test("zoom keeps the prior terrain until every replacement arrives and reuses recent tiles", async (t) => {
+  class Canvas {
+    style = {};
+    getContext() {
+      return { canvas: this, fillRect() {}, clearRect() {}, setTransform() {} };
+    }
+  }
+  globalThis.HTMLCanvasElement = Canvas;
+  globalThis.document = {
+    createElement: () => new Canvas(),
+    getElementById: () => ({ append() {} }),
+  };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.HTMLCanvasElement;
+  });
+  const requests = [];
+  t.mock.method(globalThis, "fetch", (url, { signal }) => {
+    const { promise, resolve } = Promise.withResolvers();
+    requests.push({ url, signal, resolve });
+    return promise;
+  });
+  async function deliver(i) {
+    requests[i].resolve({ ok: true, json: async () => Array(128).fill("g".repeat(128)) });
+    await new Promise(setImmediate);
+  }
+  const scene = { x: 0, y: 0, addChild(layer) { this.layer = layer; return layer; } };
+  const terrain = openFrontier(scene, false, false);
+  const zoom = (across) => terrain(400, 200, 400 / (tile * across), false);
+  const layer = scene.layer;
+  zoom(600);
+  await deliver(0);
+  const original = layer.children[0];
+  assert.ok(original);
+  zoom(300);
+  assert.equal(requests.length, 3);
+  assert.ok(layer.children.includes(original));
+  await deliver(1);
+  assert.ok(layer.children.includes(original));
+  await deliver(2);
+  assert.equal(layer.children.length, 2);
+  assert.ok(!layer.children.includes(original));
+  zoom(600);
+  assert.equal(requests.length, 3);
+  assert.equal(layer.children[0], original);
+  zoom(3000);
+  zoom(600);
+  assert.ok(requests[3].signal.aborted);
+  await deliver(3);
+  assert.equal(layer.children.length, 1);
+  assert.equal(layer.children[0], original);
+  // At this scale the frontier spans columns -16 to 15.
+  for (let i = -13; i <= 13; i++) {
+    if (i === 0) continue;
+    const before = requests.length;
+    scene.x = -((i * 1024 + 1) * 400) / 600;
+    zoom(600);
+    assert.equal(requests.length, before + 1);
+    await deliver(requests.length - 1);
+  }
+  assert.ok(original.destroyed, "old textures must be released after a long pan");
+  assert.equal(layer.children.length, 1);
+});
 
 test("Walkers can share artwork while facing and moving independently", (t) => {
   class Canvas {
@@ -47,6 +113,31 @@ test("Walkers can share artwork while facing and moving independently", (t) => {
 const launch = { x: 32767, y: -3 };
 const water = { x: -32768, y: -3 };
 const crossing = { since: 4, launch, leaderId: 1, mateId: 0, landedAt: null, returning: false };
+
+test("a five-hour Historical update eases over the arrival interval, but history and pauses snap", () => {
+  const before = { world: { tick: 100 }, tickMs: 42, paused: false };
+  const after = { ...before, world: { tick: 105 } };
+  assert.equal(motionDuration(before, after, 950), 760);
+  assert.equal(motionDuration(after, before, 950), 0);
+  assert.equal(motionDuration(before, { ...after, paused: true }, 950), 0);
+  assert.equal(motionDuration({ ...before, paused: true }, after, 950), 0);
+  assert.equal(motionDuration(before, { ...after, tickMs: 417 }, 950), 0);
+  assert.equal(motionDuration(before, { ...after, world: { tick: 130 } }, 950), 0);
+  assert.equal(motionDuration(before, { ...after, world: { tick: 105, newAges: [{}] } }, 950), 0);
+  assert.equal(motionDuration(before, after, 12000), 0);
+});
+
+test("early arrivals continue from the displayed position; ships wrap and land without sliding inland", () => {
+  const start = { x: 1, y: 1 };
+  const previous = { at: { x: 3, y: 1 } };
+  const next = { at: { x: 4, y: 1 } };
+  assert.deepEqual(motionOrigin(previous, next, start, 0.75, false), { x: 2.5, y: 1 });
+  assert.equal(motionOrigin(undefined, next, start, 1, false), next.at);
+  const ship = { at: { x: 32766, y: -3 }, crossing };
+  assert.deepEqual(motionOrigin(ship, { at: water, crossing }, ship.at, 1, true), { x: -32770, y: -3 });
+  assert.equal(motionOrigin(ship, next, ship.at, 1, true), next.at);
+  assert.equal(motionOrigin({ at: start, voyage: { since: 2 } }, next, start, 1, true), next.at);
+});
 
 test("The coastal overview fits the original homes on both phone and desktop", () => {
   const people = Array.from({ length: 250 }, (_, id) => {
