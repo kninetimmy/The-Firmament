@@ -13,8 +13,34 @@ const hooks = registerHooks({
 const { atSea, crewAtSea, ship } = await import("../src/observer/boat.ts");
 const { groupNearby } = await import("../src/observer/groups.ts");
 const { coastalView, routePoints, travelCourse } = await import("../src/observer/map.ts");
+const { walker } = await import("../src/observer/forager.ts");
 const { tile } = await import("../src/observer/art.ts");
 hooks.deregister();
+
+test("Walkers can share artwork while facing and moving independently", (t) => {
+  class Canvas {
+    getContext() {
+      return { canvas: this, setTransform() {}, fillRect() {}, clearRect() {}, translate() {} };
+    }
+  }
+  globalThis.HTMLCanvasElement = Canvas;
+  globalThis.document = { createElement: () => new Canvas() };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.HTMLCanvasElement;
+  });
+  const first = walker(0);
+  const second = walker(32);
+  const standing = first.body.texture;
+  assert.notEqual(standing.source, walker(4).body.texture.source);
+  assert.equal(standing, second.body.texture);
+  first.face({ x: 1, y: 0 }, { x: 0, y: 0 });
+  first.pose(0.5, 2);
+  assert.notEqual(first.body.texture, standing);
+  assert.equal(first.body.scale.x, -2);
+  assert.equal(second.body.texture, standing);
+  assert.equal(second.body.scale.x, 1);
+});
 
 const launch = { x: 32767, y: -3 };
 const water = { x: -32768, y: -3 };

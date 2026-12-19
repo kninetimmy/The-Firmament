@@ -324,10 +324,16 @@ function saved(name: string, tick: number) {
   element("day").textContent = `Day ${1 + Math.floor(tick / 24)}`;
 }
 
-async function read(): Promise<Frame> {
-  const reply = await fetch("/api/world?recent=true", { cache: "no-store" });
+type LiveFrame = Frame & { tag: string | null };
+
+async function read(previous?: LiveFrame): Promise<LiveFrame> {
+  const reply = await fetch("/api/world?recent=true", {
+    cache: "no-store",
+    headers: previous?.tag ? { "If-None-Match": previous.tag } : {},
+  });
+  if (reply.status === 304 && previous?.tag) return previous;
   if (!reply.ok) throw new Error(`World unavailable (${reply.status})`);
-  return reply.json();
+  return { ...(await reply.json()), tag: reply.headers.get("ETag") };
 }
 
 async function start() {
@@ -540,7 +546,7 @@ async function start() {
           return;
         }
       }
-      const next = await read();
+      const next = await read(live);
       if (request !== generation) return;
       if (
         next.saveName !== live.saveName ||
@@ -552,6 +558,7 @@ async function start() {
         return;
       }
       if (
+        next.tag !== live.tag ||
         next.world.tick !== live.world.tick ||
         next.paused !== live.paused ||
         next.secondsPerDay !== live.secondsPerDay ||

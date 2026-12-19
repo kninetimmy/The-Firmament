@@ -997,6 +997,10 @@ On `1667`, the council at `(-26822, 1086)` voted to share the last portion at ho
 
 **Stress check.** The survey placed villages on seeds 0–511 and 2,147,483,647. Three separate Release runs advanced 672 hours each with regrowth, recorded history and a snapshot every hour. On this machine the 100-, 203- and 250-founder runs averaged 4.8, 7.1 and 7.4 ms per hour, with peak working sets of 121, 145 and 163 MiB. Those timings exclude initial generation, disk writes and rendering. At year one on `1551`, the recent observer snapshot alone was about 1.76 MB of JSON. The phone-sized browser check covered zoom, Follow and returning to the original homes.
 
+**Crowded maps.** On `1551` at H672, the observer showed 392 living people. On this PC, three cold starts in Chrome at 390 × 844 pixels took a median of 1.86 seconds to enable the clock. Sharing the 32 distinct walking sheets and reusing fruit artwork brought that to 1.06 seconds with compressed updates. Each run spread and pinched twice between Region and Person. The median of the longest touch dispatches fell from 100 to 54 ms. Typical dispatches remained around 10 ms. These measurements use phone emulation on a desktop.
+
+The same 1,761,105-byte update took 366,383 bytes with gzip and 439,481 with Brotli. An unchanged hour and clock now need only a reply with no body. Both the decoded update and the full journal matched the earlier build byte for byte.
+
 #### Two steps to market
 
 **[A resident on the road](TECHNICAL.md#a-resident-on-the-road) · `frontier-60`.** On `1432` Rae Briar saw a resident at hour 147. She drew her map at H166 and taught it to Rae Reed at H171. Rae Reed taught it again the next hour. Both pupils still date the sighting to H147.

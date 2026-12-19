@@ -7,6 +7,24 @@ namespace Firmament.Tests;
 
 public class PaceTests
 {
+    [Fact]
+    public void RecentViewChangesWithTheClockEvenAtTheSameHour()
+    {
+        var clock = new ValleyClock(new World(), null, ClockMode.Paused);
+        var paused = clock.RecentTag;
+        clock.Advance();
+        Assert.Equal(paused, clock.RecentTag);
+        Assert.NotEqual(paused, new ValleyClock(new World(), null, ClockMode.Paused).RecentTag);
+        Assert.True(clock.TrySetPace(10));
+        var faster = clock.RecentTag;
+        Assert.NotEqual(paused, faster);
+        clock.Set(ClockMode.Running);
+        var running = clock.RecentTag;
+        Assert.NotEqual(faster, running);
+        clock.Advance();
+        Assert.NotEqual(running, clock.RecentTag);
+    }
+
     [Theory]
     [InlineData(60, 10)]
     [InlineData(10, 1)]

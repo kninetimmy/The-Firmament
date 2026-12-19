@@ -12,6 +12,10 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public string? Failure { get; private set; }
     private Snapshot? recent;
 
+    // A replacement host can serve a different world at the same address and hour.
+    private readonly Guid session = Guid.NewGuid();
+    internal string RecentTag => $"W/\"{session:N}-{Published.Tick}-{Mode}-{SecondsPerDay}-{Failure != null}\"";
+
     // Pace belongs to the running host. Each timer signal still buys exactly one hour.
     public int SecondsPerDay { get; private set; } = 60;
     public int TickMs => (int)Math.Round(SecondsPerDay * 1000d / 24);
