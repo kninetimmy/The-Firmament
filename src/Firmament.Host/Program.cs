@@ -17,7 +17,7 @@ try
             Console.WriteLine($"Verified format {(options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
-        (world, mode) = store.Load();
+        (world, mode) = store.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
         if (options.Boot && mode == ClockMode.Suspended)
         {
             Console.WriteLine("World deliberately suspended. Use --open without --boot to relaunch.");
@@ -256,6 +256,13 @@ static async Task Run(Launch options, ValleyClock clock)
         if (options.Paused) clock.Set(ClockMode.Paused);
         else if (clock.Mode == ClockMode.Suspended) clock.Set(ClockMode.Running);
         timer.Period = clock.TimerPeriod;
+        if (options.Name != null && !options.Create && clock.Failure == null)
+        {
+            var state = clock.Published;
+            int living = state.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
+            Console.Error.WriteLine($"Observer ready: seed {state.Seed}, {state.Rules}, hour {state.Tick}, " +
+                $"{living} living, {state.Events.Count} incidents.");
+        }
     }
     using var stop = app.Lifetime.ApplicationStopping.Register(() =>
     {

@@ -72,6 +72,8 @@ Set-Location $install
 
 **Pause** holds the hour and leaves the observer available. **Save & exit** commits a deliberate suspension and stops the host. Close the browser tab to release the viewer too. From the published folder, relaunch with `.\Firmament.Host.exe --open alder` and reopen <http://127.0.0.1:5080/>. Add `--paused` to inspect the restored hour before time advances.
 
+During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. After checking the database, checkpoint header and clock inputs, the host replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
+
 | Last state | Manual `--open alder` | Windows `--open alder --boot` |
 |---|---|---|
 | Running | Continue | Continue |
