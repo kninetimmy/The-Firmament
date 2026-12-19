@@ -8,6 +8,7 @@ import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
 import { mapGestures } from "./gestures";
 import { openGroups } from "./groups";
+import type { Monitor } from "./metrics";
 import {
   alive,
   type Camp,
@@ -73,6 +74,7 @@ export async function openMap(
   select: (id: number) => void,
   inspectCamp: (camp: Camp) => void,
   inspectGroup: (group: Person[]) => void,
+  meter?: Monitor,
 ) {
   const root = element("map");
   const labels = element("markers");
@@ -523,7 +525,9 @@ export async function openMap(
 
   app.ticker.maxFPS = 30;
   app.ticker.add(() => {
-    const progress = Math.min(1, (performance.now() - movedAt) / (frame.tickMs * 0.8));
+    const now = performance.now();
+    meter?.frame(now);
+    const progress = Math.min(1, (now - movedAt) / (frame.tickMs * 0.8));
     const s = scale();
     if (following) focus = position(selected, progress);
     const offset = (size: number, extent: number, coordinate: number) => {
