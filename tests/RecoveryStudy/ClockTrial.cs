@@ -64,7 +64,8 @@ internal static class ClockTrial
 
         int boundary = last - last % Hours;
         double mean = samples.Average();
-        Console.WriteLine($"{final.Seed} {final.Rules}, hours {first + 1}–{last}, {final.People.Count(p => !p.Dead)} living, " +
+        int living = final.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
+        Console.WriteLine($"{final.Seed} {final.Rules}, hours {first + 1}–{last}, {living} living, " +
             $"{final.Events.Count} incidents, {allocated} B allocated on clock thread");
         double p95 = samples.Order().ElementAt((int)Math.Ceiling(Hours * 0.95) - 1);
         Console.WriteLine($"Mean {mean:F3} ms/hour (target {1000d / 24:F3}), p95 {p95:F3} ms, " +
