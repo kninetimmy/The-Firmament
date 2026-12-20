@@ -1,3 +1,4 @@
+import { copperStory } from "./copper";
 import { portrait } from "./forager";
 import { foodWalkTarget } from "./fruit";
 import { describeChoice, openJournal } from "./history";
@@ -168,6 +169,15 @@ function inspect({ world }: Frame, id: number) {
     "FiredPot",
     "SealedPot",
     "BrokePot",
+    "ExaminedRock",
+    "DugRock",
+    "SpentOutcrop",
+    "DeliveredRock",
+    "LostRock",
+    "SmeltedCopper",
+    "FailedSmelt",
+    "TaughtSmelting",
+    "LearnedSmelting",
     "SavedForNeighbor",
     "FedNeighbor",
     "ReceivedNeighborShare",
@@ -215,7 +225,7 @@ function inspect({ world }: Frame, id: number) {
     `${!living ? "Last entry" : outcome ? "Outcome" : young ? "Care" : "Decision"} · H${goal.since}`;
   element("action").textContent = goal.action;
   element("reason").textContent = goal.reason;
-  showLifeStory(element("life-story"), world, person, living);
+  showLifeStory(element("life-story"), world, person, living, copperStory(world, person));
   element("food-memory").hidden = foodWalkTarget(goal) === undefined;
   const choice = world.events.findLast(
     (e) => e.personId === id && e.tick === world.tick && e.mealChoice,

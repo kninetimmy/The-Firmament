@@ -80,6 +80,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Pottery, "frontier-68", "--pottery")]
     [InlineData(RuleSet.Workshops, "frontier-69", "--workshops")]
     [InlineData(RuleSet.VacantPlots, "frontier-70", "--vacant-plots")]
+    [InlineData(RuleSet.Copper, "frontier-71", "--copper")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -164,6 +165,7 @@ public class RuleSetTests
         Assert.Equal(version >= 68, level.HasPottery);
         Assert.Equal(version >= 69, level.HasWorkshops);
         Assert.Equal(version >= 70, level.HasVacantPlots);
+        Assert.Equal(version >= 71, level.HasCopper);
     }
 
     [Fact]
@@ -186,6 +188,24 @@ public class RuleSetTests
         Assert.Equal(274, (int)Act.OpenedWorkshop);
         Assert.Equal(275, (int)Act.DugClay);
         Assert.Equal(276, (int)Act.LostWorkshop);
+    }
+
+    [Fact]
+    public void CopperActionsFollowThePublishedWorkshopIds()
+    {
+        Act[] codes =
+        [
+            Act.ExaminedRock, Act.SeekingRock, Act.DugRock, Act.SpentOutcrop, Act.HaulingRock,
+            Act.DeliveredRock, Act.LostRock, Act.SmeltedCopper, Act.FailedSmelt, Act.TaughtSmelting, Act.LearnedSmelting
+        ];
+        Assert.Equal(Enumerable.Range(277, 11), codes.Select(code => (int)code));
+        var old = new World().Observe();
+        foreach (var code in codes)
+        {
+            var incident = new Incident(0, 0, code, "Tried a green stone.");
+            Assert.True(World.IsSettlementEvent(incident));
+            Assert.Throws<InvalidDataException>(() => World.Restore(old with { Events = [.. old.Events, incident] }));
+        }
     }
 
     [Fact]
@@ -243,7 +263,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-71")]
+    [InlineData("frontier-72")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -300,7 +320,8 @@ public class RuleSetTests
     [InlineData(RuleSet.RackStudy, 2810, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.Pottery, 3856, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.Workshops, 3874, 88, true, "1667", "Kit", "Jori Pike")]
-    [InlineData(null, 3874, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(RuleSet.VacantPlots, 3874, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(null, 3089, 88, true, "1667", "Kit", "Jori Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {

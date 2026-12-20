@@ -34,6 +34,10 @@ public sealed partial class World
             var camp = camps[i];
             if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
             if (camp.Woodpile != null) LoseWoodpile(camp);
+            if (!camp.Ore.IsDefaultOrEmpty)
+                foreach (var load in camp.Ore)
+                    Record(people[load.DiggerId], Act.LostRock,
+                        $"Lost the load delivered at hour {load.DeliveredAt} when the workshop fell to ruin.", null, camp.Site);
             if (camp.Workshop is { } workshop)
                 Record(people[workshop.BuilderId], Act.LostWorkshop,
                     $"The camp fell to ruin. Lost the pottery workshop opened at hour {workshop.BuiltAt}.", null, camp.Site);
@@ -52,7 +56,8 @@ public sealed partial class World
                     Woodpile = null,
                     Tally = null,
                     Rack = null,
-                    Workshop = null
+                    Workshop = null,
+                    Ore = default
                 };
         }
     }

@@ -12,6 +12,7 @@ const hooks = registerHooks({
 const { openJournal } = await import("../src/observer/history.ts");
 const { inspectSettlement } = await import("../src/observer/settlements.ts");
 const { inspectBed } = await import("../src/observer/shelters.ts");
+const { copperStory } = await import("../src/observer/copper.ts");
 hooks.deregister();
 
 function element() {
@@ -196,3 +197,36 @@ test("Settlement history names every pottery step and revisits the break at the 
   assert.deepEqual(selected, [2]);
   assert.deepEqual(revisits, [[later, site]]);
 });
+
+for (const bead of [true, false]) {
+  test(`The ${bead ? "bead" : "failed smelt"} links to the load, charcoal and teacher`, (t) => {
+    documentFor(t);
+    const load = {
+      diggerId: 1, sight: { site: { x: 4, y: -2 }, seenAt: 2, spentAt: null },
+      dugAt: 6, deliveredAt: 8, camp: site,
+    };
+    const cut = { site: { x: 0, y: -1 }, tick: 11, personId: 2 };
+    const lesson = { teacherId: 1, beadAt: 9, tick: 10 };
+    const batch = {
+      makerId: 0, tick: 14, load, cut, bead, lesson,
+      fuel: { supplierId: 2, tree: cut.site, storedAt: 13 }, practiceAt: null,
+    };
+    const worker = { ...world.people[0], smelting: { lesson, firstBeadAt: bead ? 14 : null } };
+    const state = { ...world, events: [{ personId: 0, tick: 14, smelt: batch }] };
+    const root = element();
+    const visits = [];
+    inspectSettlement(root, state, { ...camp, lastSmelt: batch, beads: bead ? 1 : 0 }, {
+      revisit: (...args) => visits.push(args),
+    });
+    row(root, `${bead ? "Copper bead" : "No metal"} · Pia · H14`).onclick();
+    assert.deepEqual(visits, [[14, 0]]);
+    const pit = copperStory(state, worker);
+    assert.equal(pit.heading, "At the firing pit");
+    const links = pit.notes.flatMap(n => n.links);
+    const evidence = links.filter(l => l.person != null).map(l => [l.hour, l.person]);
+    assert.deepEqual(evidence, [[9, 1], [2, 1], [6, 1], [8, 1], [11, 2], [13, 2]]);
+    assert.equal(links.some(l => l.label.startsWith("My first bead")), bead);
+    assert.match(links.find(l => l.hour === 11).label, /Uma cut the tree at \(0, -1\)/);
+    assert.match(links.find(l => l.hour === 2).label, /Ari saw the streak at \(4, -2\)/);
+  });
+}

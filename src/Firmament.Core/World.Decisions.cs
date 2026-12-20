@@ -73,7 +73,8 @@ public sealed partial class World
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
             Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
             Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
-            Act.OpenedWorkshop or Act.DugClay or Act.ShapedPot or Act.FiredPot or Act.SealedPot &&
+            Act.OpenedWorkshop or Act.DugClay or Act.ShapedPot or Act.FiredPot or Act.SealedPot or
+            Act.SmeltedCopper or Act.FailedSmelt or Act.TaughtSmelting or Act.LearnedSmelting &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
@@ -128,12 +129,14 @@ public sealed partial class World
         if (partner != null) return () => (TakeLesson(person, partner), null);
         if (person.Provision is { StoredAt: null } load) return () => (BringFood(person, load), null);
         if (person.Ember is { } ember) return () => (BringEmber(person, ember), null);
+        if (person.Rock is { } rock) return () => (BringRock(person, rock), null);
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return join;
         if (rules.HasHomesteads && SettleAfterMeal(person) is { } settle) return settle;
         if (rules.HasFamilyDays && PlanFamilyDay(person, thirstCost) is { } family) return family;
         if (rules.HasBranches && CheckSupplies(person) is { } visit) return visit;
         if (fires.Count > 0 && ChooseFireWork(person) is { } tending) return tending;
+        if (rules.HasCopper && Prospect(person) is { } prospect) return prospect;
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
         if (rules.HasBoats && BoatDecision(person) is { } boat) return boat;
         if (rules.HasAspirations && PursueAim(person) is { } aim) return aim;

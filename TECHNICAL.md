@@ -949,6 +949,24 @@ Open [Tavi Cove's journal](http://127.0.0.1:5689/?person=49). On a phone, tap **
 
 After drying and rack work, a free potter at home with hunger 20–38 can start work if the camp has no pot, a spare pole and at least two portions on the shelf. A roof due for renewal or a resident or dependent due a meal takes priority. At each step the potter checks that someone else has contributed a portion that will keep through the next hour and that fresh fruit will remain. Shaping takes the clay and the earliest expiring eligible wage. The worker eats it the following hour while the pot dries. Firing and sealing still depend on the fuel and fruit available at the time.
 
+### The bead and the unfired pot
+
+`--copper` selects `frontier-71` for a new world. An existing save keeps its own rules. After [building the observer](#run-alder-vale), start a disposable, paused replay:
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet test -c Release --no-build --filter-class '*CopperTests'
+dotnet run --project src/Firmament.Host -c Release --no-build -- --copper --seed 2326 --watch-from 1344 --port 5691
+```
+
+Open [Mara’s field journal](http://127.0.0.1:5691/?person=42). Under **At the firing pit**, follow **No metal** back to the streak at H1172, the dig at H1338, the delivery at H1343 or the tree cut at H1274. In [Dina’s journal](http://127.0.0.1:5691/?person=118), choose **My first bead** at H1254. Her lesson links to Cora’s first bead at H973. The camp shelf links to its latest firing. For an earlier one, search the maker’s full history for `smelted` or `no metal`.
+
+**Local evidence.** Seed and cell determine the green streak, one to four loads and whether the rock yields a bead. A free adult with a camp can examine a streak underfoot within four steps of home, or one beside the workshop. Each person remembers one site. They can walk back from the workshop along a known route of at most four steps. Digging takes an hour, walking home costs one hour per step, and delivery takes another hour. Two workers can recall the same streak; the second may spend an hour discovering there is nothing left. A new age inherits the workings.
+
+**Workshop time.** A successful pottery firing or a personal smelting lesson qualifies a maker. After drying, rack work and pottery, the pit can take one load and the spare pole for charcoal. A meal due or a roof due for renewal takes priority. Success leaves a bead, failure leaves no metal. Either costs the same hour and materials. A maker who has produced a bead can spend another hour with a free adult resident at the pit. Both give up the hour. The pupil needs a separate load and fuel to produce a bead.
+
+**Matched pit activity.** The [scale study](#measure-population-scale) has a `copper` case. Run it from the repository root with `dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- copper 5`. For the [recorded comparison](ROADMAP.md#the-bead-and-the-unfired-pot), set `DOTNET_PROCESSOR_COUNT=2` and `DOTNET_TieredCompilation=0` for the process. Each case replays to H1342. For these synthetic timings only, both workshop roofs have the same maintenance date so repairs cannot take the second pole. Vary the loads ready for delivery: take Mara’s away, leave hers alone, or stage an additional load for Quin. The runner checks the delivery and firing counts, distinct pits and complete final snapshot against each case’s warm-up. These fixtures measure 24 simulation hours without persistence or rendering.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

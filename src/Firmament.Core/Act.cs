@@ -276,7 +276,18 @@ public enum Act
     BrokePot = 273,
     OpenedWorkshop = 274,
     DugClay = 275,
-    LostWorkshop = 276
+    LostWorkshop = 276,
+    ExaminedRock = 277,
+    SeekingRock = 278,
+    DugRock = 279,
+    SpentOutcrop = 280,
+    HaulingRock = 281,
+    DeliveredRock = 282,
+    LostRock = 283,
+    SmeltedCopper = 284,
+    FailedSmelt = 285,
+    TaughtSmelting = 286,
+    LearnedSmelting = 287
 }
 
 internal static class ActLabels
@@ -552,6 +563,17 @@ internal static class ActLabels
         Act.OpenedWorkshop => "Opened a pottery workshop",
         Act.DugClay => "Brought clay to the workshop",
         Act.LostWorkshop => "Lost a pottery workshop",
+        Act.ExaminedRock => "Examined a green streak",
+        Act.SeekingRock => "Returning to the outcrop",
+        Act.DugRock => "Dug a load of rock",
+        Act.SpentOutcrop => "Found the outcrop exhausted",
+        Act.HaulingRock => "Carrying rock to the pit",
+        Act.DeliveredRock => "Brought rock to the workshop",
+        Act.LostRock => "Lost a load of rock",
+        Act.SmeltedCopper => "Smelted a copper bead",
+        Act.FailedSmelt => "Found no metal in the ashes",
+        Act.TaughtSmelting => "Showed a neighbor how to smelt",
+        Act.LearnedSmelting => "Learned to smelt",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

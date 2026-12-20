@@ -66,6 +66,8 @@ public sealed partial class World
     public static World Restore(Snapshot saved)
     {
         var level = saved.Level;
+        if (level.HasCopper != (saved.Excavations != null))
+            throw new InvalidDataException("Outcrop records do not match the rules.");
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||
             saved.Patches[0] is null)
             throw new InvalidDataException("Invalid valley seed, hour or patch list.");
@@ -127,6 +129,7 @@ public sealed partial class World
             var founder = world.people[i];
             var p = saved.People[i];
             if (p is null || p.Drying != null || p.Wage != null || p.RackMaking != null || p.LastPotFiredAt != null ||
+                p.Streak != null || p.Rock != null || p.Smelting != null ||
                 p.Road != null || p.Claim != null || p.Expedition != null || p.Encounters != null || p.Custom != null ||
                 p.Farming != null || p.Mount != null || p.LocalWeather != WeatherKind.Clear ||
                 p.Pursuit != null || p.Pressure != null || p.Trek != null || p.LastTrekAt != null ||
@@ -200,7 +203,7 @@ public sealed partial class World
         {
             if (e is null || e.DryingJob != null || e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork ||
                 e.Code is Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare || IsRackEvent(e.Code) ||
-                e.Pot != null || IsPotEvent(e.Code) ||
+                e.Pot != null || IsPotEvent(e.Code) || e.Smelt != null || IsCopperEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||

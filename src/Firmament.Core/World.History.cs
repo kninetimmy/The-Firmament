@@ -58,6 +58,9 @@ public sealed partial class World
             else replay.events = saved.Events.ToImmutableList().ToBuilder();
 
             replay.tick = saved.Tick;
+            if (saved.Excavations != null)
+                foreach (var cut in saved.Excavations)
+                    replay.workings.Add(cut.Site, (cut.Taken, replay.RichRock(cut.Site)));
             replay.people = saved.People.Select(CopyPerson).ToArray();
             replay.patches = [.. saved.Patches];
             if (saved.Ecology != null) replay.biosphere!.Resume(saved.Ecology);

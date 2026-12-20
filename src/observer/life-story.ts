@@ -13,13 +13,13 @@ const crafts = {
   teaching: "Passing on skills",
 } as const;
 const skills = Object.keys(crafts) as (keyof typeof crafts)[];
-type Link = { label: string; hour?: number; person?: number; history?: string };
-type Note = { label?: string; detail?: string; links: Link[] };
-type Story = { heading: string; tone?: "water" | "trail"; notes: Note[] };
+export type Link = { label: string; hour?: number; person?: number; history?: string };
+export type Note = { label?: string; detail?: string; links: Link[] };
+export type Story = { heading: string; tone?: "water" | "trail"; notes: Note[] };
 
-const coordinates = ({ x, y }: Cell) => `(${x}, ${y})`;
+export const coordinates = ({ x, y }: Cell) => `(${x}, ${y})`;
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-const atHour = (label: string, hour: number, person?: number): Link => ({
+export const atHour = (label: string, hour: number, person?: number): Link => ({
   label: `${label} · H${hour}`,
   hour,
   person,
@@ -403,8 +403,15 @@ export function lifeStory(world: World, person: Person, living: boolean) {
 }
 
 let previous = "";
-export function showLifeStory(root: HTMLElement, world: World, person: Person, living: boolean) {
+export function showLifeStory(
+  root: HTMLElement,
+  world: World,
+  person: Person,
+  living: boolean,
+  extra?: Story,
+) {
   const stories = lifeStory(world, person, living);
+  if (extra) stories.push(extra);
   const current = JSON.stringify(stories);
   if (current === previous) return;
   previous = current;

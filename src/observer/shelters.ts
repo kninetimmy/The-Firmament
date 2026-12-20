@@ -321,7 +321,11 @@ export function inspectBed(world: World, id: number) {
     const store = element("camp-store");
     const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
     store.hidden =
-      !camp.workshop && !camp.pot && !stock.length && !(world.reserveCapacity && covered);
+      !camp.workshop &&
+      !camp.pot &&
+      !camp.lastSmelt &&
+      !stock.length &&
+      !(world.reserveCapacity && covered);
     store.replaceChildren();
     if (world.reserveCapacity) {
       const count = document.createElement("strong");
