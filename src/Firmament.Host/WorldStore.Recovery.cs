@@ -12,8 +12,26 @@ public sealed partial class WorldStore
     private static readonly JsonSerializerOptions Facts = new(JsonSerializerDefaults.Strict)
     {
         IgnoreReadOnlyProperties = true,
+        Converters = { new CellWriter() },
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { ProjectActions } }
     };
+
+    private sealed class CellWriter : JsonConverter<Cell>
+    {
+        private static readonly JsonEncodedText X = JsonEncodedText.Encode(nameof(Cell.X));
+        private static readonly JsonEncodedText Y = JsonEncodedText.Encode(nameof(Cell.Y));
+
+        public override Cell Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            throw new NotSupportedException("The save projection only writes cells.");
+
+        public override void Write(Utf8JsonWriter writer, Cell value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber(X, value.X);
+            writer.WriteNumber(Y, value.Y);
+            writer.WriteEndObject();
+        }
+    }
 
     private static void ProjectActions(JsonTypeInfo type)
     {
