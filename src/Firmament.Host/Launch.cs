@@ -16,6 +16,7 @@ internal sealed class Launch
     public bool Weekly { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
+    public bool RecoveryCache { get; private set; }
 
     public static Launch Parse(string[] args)
     {
@@ -49,6 +50,9 @@ internal sealed class Launch
                     break;
                 case "--boot":
                     options.Boot = true;
+                    break;
+                case "--recovery-cache" when !options.RecoveryCache:
+                    options.RecoveryCache = true;
                     break;
                 case "--watch-from" when options.WatchFrom == null && i + 1 < args.Length &&
                     int.TryParse(args[i + 1], out int hour) && hour >= 0:
@@ -139,13 +143,15 @@ internal sealed class Launch
                         "--pottery" => RuleSet.Pottery,
                         "--workshops" => RuleSet.Workshops,
                         "--vacant-plots" => RuleSet.VacantPlots,
-                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot | --upgrade-copy NEWNAME]] " +
+                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
         }
         bool opening = options.Name != null && !options.Create;
+        if (options.RecoveryCache && (!opening || options.UpgradeCopy != null))
+            throw new ArgumentException("--recovery-cache requires --open without --upgrade-copy.");
         if (options.WatchFrom != null && (options.Name != null || options.Ticks != null))
             throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");

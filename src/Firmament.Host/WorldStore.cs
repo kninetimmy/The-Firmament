@@ -13,7 +13,7 @@ public sealed partial class WorldStore : IDisposable
     // Derived observer fields such as the season are reconstructed from the rules and hour.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Strict) { IgnoreReadOnlyProperties = true };
     private JsonSerializerOptions format = Facts;
-    private const int Week = 7 * 24;
+    internal const int Week = 7 * 24;
     private bool weekly;
     private Snapshot? extinct;
     private readonly SqliteConnection db;
@@ -28,12 +28,17 @@ public sealed partial class WorldStore : IDisposable
             throw new ArgumentException("Use a save name of 1–48 letters, digits or hyphens, starting with a letter or digit.");
     }
 
+    internal static string DataDirectory()
+    {
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
+        return Path.Combine(local, "The Firmament");
+    }
+
     public static string NamedPath(string? name, bool create)
     {
         ValidateName(name);
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!Path.IsPathFullyQualified(local)) throw new IOException("Local application data is unavailable.");
-        string root = Path.Combine(local, "The Firmament", "Worlds");
+        string root = Path.Combine(DataDirectory(), "Worlds");
         if (create) Directory.CreateDirectory(root);
         string path = Path.Combine(root, $"world-{name!.ToLowerInvariant()}.sqlite3");
         if (new FileInfo(path).LinkTarget != null)

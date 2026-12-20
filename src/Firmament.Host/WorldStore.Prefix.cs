@@ -5,7 +5,7 @@ namespace Firmament.Host;
 
 public sealed partial class WorldStore
 {
-    // The recovery study authenticates this record together with its snapshot.
+    // RecoveryCache authenticates this record together with its snapshot.
     // Both scans run under the same exclusive SQLite lock as their respective loads.
     internal sealed record JournalPrefix(string Identity, long Version, int Hour, long InputId,
         string History, string Checkpoint);
@@ -30,7 +30,8 @@ public sealed partial class WorldStore
             HistoryHash(hour, cursor, audited.Level.HasAges), CheckpointHash((byte[])reader[2]));
     }
 
-    internal (World World, ClockMode Mode) LoadAfter(ReplayStart start) => Verify(null, start: start);
+    internal (World World, ClockMode Mode) LoadAfter(ReplayStart start, RecoveryProgress? progress = null) =>
+        Verify(null, progress, start);
 
     private static string CheckpointHash(byte[] state) => Convert.ToHexString(SHA256.HashData(state));
 

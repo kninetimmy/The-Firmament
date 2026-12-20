@@ -25,10 +25,13 @@ internal sealed class RecoveryProgress(TextWriter output, TimeProvider time)
         Report(elapsed, duration);
     }
 
-    public void Replay(int checkpoint, int committed)
+    public void Replay(int checkpoint, int committed, int? cached = null)
     {
         total = committed;
-        Begin($"Replaying history to checkpoint {checkpoint} ({committed - checkpoint} hours behind)");
+        if (cached < committed) verified = cached;
+        Begin(cached == null
+            ? $"Replaying history to checkpoint {checkpoint} ({committed - checkpoint} hours behind)"
+            : $"Replaying saved hours after cached hour {cached}");
     }
 
     public void Checked(int tick)

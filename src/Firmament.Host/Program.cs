@@ -17,7 +17,10 @@ try
             Console.WriteLine($"Verified format {(options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
-        (world, mode) = store.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
+        if (options.RecoveryCache)
+            (world, mode, _) = RecoveryCache.ForWorld(options.Name!).Open(store, Console.Error);
+        else
+            (world, mode) = store.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
         if (options.Boot && mode == ClockMode.Suspended)
         {
             Console.WriteLine("World deliberately suspended. Use --open without --boot to relaunch.");

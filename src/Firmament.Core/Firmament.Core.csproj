@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <InternalsVisibleTo Include="RecoveryStudy" />
+    <InternalsVisibleTo Include="Firmament.Host" />
   </ItemGroup>
 </Project>
