@@ -17,6 +17,7 @@ const { walker } = await import("../src/observer/forager.ts");
 const { tile } = await import("../src/observer/art.ts");
 const { openFrontier } = await import("../src/observer/frontier.ts");
 const { motionDuration, motionOrigin } = await import("../src/observer/motion.ts");
+const { openNameTags } = await import("../src/observer/name-tags.ts");
 const { doorways, representative } = await import("../src/observer/shelters.ts");
 const { visibleCells, visibleHomes } = await import("../src/observer/sites.ts");
 hooks.deregister();
@@ -302,6 +303,65 @@ test("Pinching zooms around the moving midpoint and either finger can keep panni
   view.onpointermove(touch(4, 93));
   view.onpointerup(touch(4, 93));
   assert.deepEqual(moves, ["tap"]);
+});
+
+test("panning keeps visible buttons stable and recycles only departed people's tags", (t) => {
+  const attached = [];
+  const layer = {
+    get firstChild() { return attached[0] ?? null; },
+    insertBefore(button, next) {
+      assert.ok(!attached.includes(button), "moving a visible button would lose keyboard focus");
+      attached.splice(next ? attached.indexOf(next) : attached.length, 0, button);
+    },
+  };
+  globalThis.document = {
+    createElement: () => ({
+      children: [], dataset: {}, attributes: {},
+      append(child) { this.children.push(child); },
+      setAttribute(key, value) { this.attributes[key] = value; },
+      removeAttribute(key) { delete this.attributes[key]; },
+      get nextSibling() { return attached[attached.indexOf(this) + 1] ?? null; },
+      remove() { attached.splice(attached.indexOf(this), 1); },
+    }),
+  };
+  t.after(() => { delete globalThis.document; });
+  const picked = [];
+  const tags = openNameTags(layer, (id) => picked.push(id));
+  const person = (id, name) => ({ id, name, goal: { action: "Eating" } });
+  const ana = person(1, "Ana");
+  const kit = person(2, "Kit");
+  const dev = person(3, "Dev");
+  const focused = tags.show(kit, 1, true, 3);
+  const shared = tags.show(dev, 4, true, 3);
+  tags.finish();
+  assert.equal(shared.dataset.count, "4");
+  assert.equal(shared.attributes["aria-haspopup"], "dialog");
+  assert.equal(shared.attributes["aria-pressed"], "true");
+  shared.onclick();
+
+  tags.show(kit, 1, true, 3);
+  tags.finish();
+  assert.deepEqual(attached, [focused]);
+  const solo = tags.show(ana, 1, true, 3);
+  tags.show(kit, 1, true, 3);
+  tags.finish();
+  assert.equal(solo, shared);
+  assert.deepEqual(attached, [solo, focused]);
+  assert.equal(solo.dataset.count, undefined);
+  assert.equal(solo.attributes["aria-haspopup"], undefined);
+  assert.equal(solo.attributes["aria-label"], "Ana · Eating");
+  assert.equal(solo.attributes["aria-pressed"], "false");
+  solo.onclick();
+  assert.deepEqual(picked, [3, 1]);
+
+  tags.invalidate();
+  tags.show(kit, 2, true, 2);
+  tags.finish();
+  assert.deepEqual(attached, [focused]);
+  assert.equal(focused.dataset.count, "2");
+  assert.equal(focused.attributes["aria-pressed"], "true");
+  tags.finish(); // World and Region show only group markers.
+  assert.deepEqual(attached, []);
 });
 
 test("a crowded doorway has one selectable group, including every living occupant in ID order", () => {
