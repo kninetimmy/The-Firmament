@@ -115,6 +115,28 @@ For each optimization, hold the starting state, rules and recorded inputs fixed.
 
 Initial goals to test: a verified open under 10 seconds, 24 saved simulation hours per second including checkpoints, checkpoint interruptions under 100 ms, and 60 frames per second on desktop and iPad. Investigate memory below 4 GB at 5,000 residents and 16 GB at 25,000. Work toward a 1,000-year unattended run with the history still inspectable. These are proposals; record results and revise them as the civilization grows.
 
+### A saved week in a mature settlement
+
+**`8576214` → `7116db2`.** The simulation reuses a route to water while the trail and known sources stay the same. It lists former residents whose plots still have a beam once per round of home claims, then checks occupancy at each person's turn. The save writer emits coordinates directly. The observer changes were outside this timing.
+
+| Median of three Release runs per build | Before | After |
+|---|---:|---:|
+| Mean per saved hour including the checkpoint | 75.53 ms | 67.17 ms |
+| Mean for the other 167 hours | 63.17 ms | 57.96 ms |
+| Hour 60,144, including the weekly checkpoint | 2.26 s | 1.61 s |
+
+The local fixture on seed `2326` (`frontier-68`) started at hour 60,042 with 1,876 living residents. It retained recent incidents and earlier river withdrawals. After two warm-up hours, it timed 168 hours through 60,212 on the recovery baseline machine with two logical processors and tiered compilation disabled. The preview and census stayed loaded. The four reference snapshots matched, including all 162,851 new incidents. The checkpoint and all 170 saved batches matched byte for byte across builds. Historical speed still needs 41.67 ms per saved hour.
+
+**Full journal, checkpoint every hour.** The [saved clock study](TECHNICAL.md#measure-the-saved-clock) used closed copies of `2174` (`frontier-65`) from hour 16,365. One run per build averaged 260.70 → 209.62 ms per hour over hours 16,368–16,535. The clock thread allocated 5.01 → 3.46 GB over the week. Both builds reopened from founding with 513 living and 2,973,943 incidents. The complete snapshot digests matched across builds and the source stayed byte-identical.
+
+The [scale study](TECHNICAL.md#measure-population-scale) matched all ten final snapshot digests across builds, including the synthetic 10,000-person day and the coastal village's first pot.
+
+### What stays in memory
+
+The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.
+
+The incident text is a large uncertainty. Applying a short replay's estimate of 146 bytes of distinct strings per incident to the earlier count brings the estimate to 18 GiB. The live heap was never sampled. Replay snapshots share journal structure and copy personal trails, sightings and other state. Measure those separately before changing retention. Any proposed archive must reproduce old wording, order and decisions when the observer returns.
+
 ## How to move through the plan
 
 For each milestone, choose one new thing the inhabitants can do. Give it a physical or social cost. Show the observer why it happened. Construct a case where it fails. Verify both paths without waiting for a lucky live event. Extend the permanent save contract once persistence exists.
@@ -1256,7 +1278,18 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
-**Next simulation feature · 5.7 · Prospecting, mining and metallurgy.** Follow a promising outcrop through extraction, fuel use, smelting and an unsuccessful batch.
+**Planned · 5.7 · Prospecting, mining and metallurgy.** Is the green in that stone worth the camp's last spare pole?
+
+1. **Notice the stain.** Seed and location fix the size and grade of an outcrop. A passerby can spend an hour examining a green streak. They remember where they saw it. The copper content and remaining loads stay hidden.
+2. **Bring it home.** Return to the outcrop, spend an hour breaking rock loose and carry one load home on foot. Two people can remember the same outcrop. Only one can take the last load.
+3. **Try the workshop pit.** For a first small batch, model one hour of a practiced potter's time and one spare pole for charcoal. Meals and roof repairs come first. If a rack or pot took the spare, the rock waits.
+4. **Show a neighbor.** A successful maker and a pupil each give up an hour at the pit. Can the pupil repeat the smelt alone with a fresh load?
+
+**What to prove.** In paired tests change only the grade beneath the stain. Choices must agree until firing. One batch leaves a copper bead at camp. The other costs the same rock, wood and time for no metal. From either result, follow the field journal back to the sighting, dig, delivery and tree cut for fuel by person, place and hour. In a separate comparison, leave the spare pole for the potter. Does the next pot get fired any sooner?
+
+**Replay.** Use a new cumulative rule. Reopen mid-haul and after teaching. Match the full state and ordered events to uninterrupted headless replay, including depletion, loads, memories and lessons. Preserve the `frontier-70` replay and check [the potter's wage](#the-potters-wage) under the new rules without a find.
+
+**Cost.** [Time 24 hours](TECHNICAL.md#measure-population-scale) with zero, one and two busy pits. Match seed, rules, starting hour, people and camps. Count deliveries and smelts. Report median run time, 95th percentile tick time and bytes allocated.
 
 | Step | Capability | What to follow |
 |---|---|---|

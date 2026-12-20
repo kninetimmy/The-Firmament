@@ -1219,28 +1219,26 @@ The sighting benchmark discards two warm-ups. `recent` advances a real `frontier
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.
 
-Run the three sizes in sequence. The comparison uses Release builds with tiered compilation disabled so the runtime uses optimized code from the first measured hour. The last argument is the number of timed runs.
+Run the scale cases serially in one Release process. In a fresh PowerShell session, disable tiered compilation so the runtime uses optimized code from the first measured hour:
 
 ```powershell
-$previous = $env:DOTNET_TieredCompilation
-try {
-    $env:DOTNET_TieredCompilation = '0'
-    foreach ($size in 30, 1000, 5000) {
-        dotnet run -c Release --file tests/MeasureScale.cs -- $size 3
-        if ($LASTEXITCODE) { throw "Scale check failed at $size people." }
-    }
-} finally {
-    $env:DOTNET_TieredCompilation = $previous
-}
+$env:DOTNET_TieredCompilation = '0'
+dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 ```
 
-Each run starts a fresh `frontier-46` world on seed `1422` with renewing food. The 30-person case uses ordinary founders. For the larger cases the benchmark adds adults aged 20–39 to the same world, each with a distinct plot beside fresh water, knowledge of that one cell and no food memories or dependents. These are synthetic, dispersed populations. They exercise ordinary individual decisions and many searches for a child when none is present. They do not reproduce the traffic, kinship or history of an established city.
+`smoke` times each case once. For a longer comparison replace `smoke` with `matrix 3` for three timed runs per case. Neither mode opens a save.
 
-The timer covers 24 calls to `World.Advance`. A full warm-up supplies a reference SHA-256 digest of the final snapshot, including the ordered journal. Each timed run must match it. Compare the digests across builds before comparing speed. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
+- **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke compares 160 people on dispersed and crowded banks. The matrix compares 1,000 and 5,000 at both densities, then 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`). These larger populations are synthetic first-day loads.
+- **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
-For the crowded comparison, add `--dense` after the repeat count for 1,000 and 5,000. Keep the same seed and `frontier-46` rules to compare the simulation cost across builds. For example:
+Each case gets its own warm-up. Every repeat must match its SHA-256 digest of the complete final snapshot, including the journal in emission order. Across builds use the same `MeasureScale.cs`, machine, runtime and settings. Match rows by seed, rules, layout, hour range and population; check the digests before comparing the median of the 24-tick totals. The study counts adjacent pairs of homes at the start and reports population and total events at the end.
+
+The timer covers 24 calls to `World.Advance`. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
+
+To run a single case, supply `30`, `1000`, `1800` or `5000` and a positive repeat count. Beyond the founders, each added adult starts aged 20–39 with a distinct plot, no food memories and no dependents. Dispersed residents know just their own cell beside fresh water. Add `--dense` for crowded banks at any of the larger sizes:
 
 ```powershell
+dotnet run -c Release --file tests/MeasureScale.cs -- 1000 3
 dotnet run -c Release --file tests/MeasureScale.cs -- 5000 3 --dense
 ```
 
@@ -1266,6 +1264,20 @@ dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output
 This separate study starts an ordinary `--households` world on `1422` with 30 founders and renewing food. It saves every simulated hour in a disposable SQLite database. The short run checks hours 24 and 48. The full run closes and reopens the database after years 1, 5 and 10. Each recovery must reproduce the clock, state and complete ordered journal. The study removes its own temporary database on exit.
 
 The reported heap includes managed runtime data still in use after collection, measured before reopening. File size is measured after closing SQLite. Reopening includes validation and replay. These measurements describe one process and one particular history; resident count alone cannot predict them.
+
+#### Measure the saved clock
+
+Use the generated weekly control first. For a mature comparison, substitute a **closed development save** for `alder`. The runner copies it under exclusive read access and advances only its disposable copy. Leave enough space for another database and a full replay.
+
+```powershell
+dotnet restore tests/RecoveryStudy --locked-mode
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --clock
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --clock alder
+```
+
+After two warm-up hours, the runner times 168 consecutive hours of decisions, observation, durable writes and recent journal updates. It runs without timer waits, networking or drawing. Compare the mean with Historical speed (41.67 ms/hour). Check the slowest hour separately. A weekly save crosses one checkpoint boundary; earlier formats write the full state every hour. Allocations cover the clock thread during the timed week.
+
+Outside the timer, the runner compares the recent journal with a fresh scan and reopens the copy from founding. The clock must still be running and the complete snapshot, including ordered incidents, must reproduce the printed SHA-256 digest. Match digests for the same starting save across builds before comparing timings.
 
 #### Measure verified recovery
 

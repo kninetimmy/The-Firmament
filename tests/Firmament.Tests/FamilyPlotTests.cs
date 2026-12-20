@@ -70,6 +70,32 @@ public class FamilyPlotTests
         (ShelterPlot[])typeof(World).GetField("shelters", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
 
     [Theory]
+    [InlineData(1429, 14)]
+    [InlineData(1430, 15)]
+    public void OnlyTheFirstEligibleSiblingCanClaimTheSameBeam(int seed, int first)
+    {
+        var world = new World(seed, rules: RuleSet.Inheritance);
+        var people = Residents(world);
+        var beds = Beds(world);
+        // Both become independent this hour. The seed rotates who considers the plot first.
+        int hour = world.Observe().CareHours!.Value + 1;
+        typeof(World).GetField("tick", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(world, hour - 1);
+        people[0] = people[0] with { Goal = new(Act.Died, "Died before the claim", hour - 1) };
+        beds[0] = beds[0] with
+        {
+            Forks = [Corner.NW, Corner.NE],
+            Parts = [new(PartKind.Beam, Corner.NW, Corner.NE, 0, hour - 2)]
+        };
+        foreach (int id in new[] { 14, 15 })
+            people[id] = people[id] with { ParentId = 0, BornAt = 1, At = beds[0].Site, Hunger = 0, Thirst = 0, Fatigue = 0 };
+
+        world.Advance();
+        var state = world.Observe();
+        Assert.Equal(first, Assert.Single(state.People, p => p.Claim?.PlotId == 0).Id);
+        Assert.Equal(first, Assert.Single(state.Events, e => e.Code == Act.Reclaimed).PersonId);
+    }
+
+    [Theory]
     [InlineData("post")]
     [InlineData("gathered")]
     [InlineData("resident")]

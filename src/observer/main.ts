@@ -1,13 +1,15 @@
-import { food } from "./art";
 import { portrait } from "./forager";
 import { foodWalkTarget } from "./fruit";
 import { describeChoice, openJournal } from "./history";
 import { showLifeStory } from "./life-story";
 import { read } from "./live";
 import { openMap } from "./map";
+import { openMemoryList } from "./memory-list";
 import { monitor } from "./metrics";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
 import { inspectBed } from "./shelters";
+
+const showMemory = openMemoryList();
 
 function text(tag: string, content: string) {
   const item = document.createElement(tag);
@@ -283,16 +285,7 @@ function inspect({ world }: Frame, id: number) {
       `to (${to.x}, ${to.y}). Is there food that way?`;
   }
 
-  const memories = person.memory.map((m) => {
-    const patch = world.patches[m.patchId];
-    const icon = food(patch, m.portions > 0);
-    icon.style.width = "29px";
-    const quantity = m.portions ? `${m.portions} left` : "Empty";
-    const row = document.createElement("li");
-    row.append(icon, text("b", patch.name), text("span", quantity), text("time", `H${m.tick}`));
-    return row;
-  });
-  element("memory").replaceChildren(...memories);
+  showMemory(person.memory, world.patches);
 
   const sites = (person.sites ?? []).map(({ site, tick, ruins, roofed }) => {
     const row = document.createElement("li");
