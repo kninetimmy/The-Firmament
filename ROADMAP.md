@@ -1262,7 +1262,18 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
-**Next simulation feature · 5.7 · Prospecting, mining and metallurgy.** Follow a promising outcrop through extraction, fuel use, smelting and an unsuccessful batch.
+**Planned · 5.7 · Prospecting, mining and metallurgy.** Is the green in that stone worth the camp's last spare pole?
+
+1. **Notice the stain.** Seed and location fix the size and grade of an outcrop. A passerby can spend an hour examining a green streak. They remember where they saw it. The copper content and remaining loads stay hidden.
+2. **Bring it home.** Return to the outcrop, spend an hour breaking rock loose and carry one load home on foot. Two people can remember the same outcrop. Only one can take the last load.
+3. **Try the workshop pit.** For a first small batch, model one hour of a practiced potter's time and one spare pole for charcoal. Meals and roof repairs come first. If a rack or pot took the spare, the rock waits.
+4. **Show a neighbor.** A successful maker and a pupil each give up an hour at the pit. Can the pupil repeat the smelt alone with a fresh load?
+
+**What to prove.** In paired tests change only the grade beneath the stain. Choices must agree until firing. One batch leaves a copper bead at camp. The other costs the same rock, wood and time for no metal. From either result, follow the field journal back to the sighting, dig, delivery and tree cut for fuel by person, place and hour. In a separate comparison, leave the spare pole for the potter. Does the next pot get fired any sooner?
+
+**Replay.** Use a new cumulative rule. Reopen mid-haul and after teaching. Match the full state and ordered events to uninterrupted headless replay, including depletion, loads, memories and lessons. Preserve the `frontier-70` replay and check [the potter's wage](#the-potters-wage) under the new rules without a find.
+
+**Cost.** [Time 24 hours](TECHNICAL.md#measure-population-scale) with zero, one and two busy pits. Match seed, rules, starting hour, people and camps. Count deliveries and smelts. Report median run time, 95th percentile tick time and bytes allocated.
 
 | Step | Capability | What to follow |
 |---|---|---|
