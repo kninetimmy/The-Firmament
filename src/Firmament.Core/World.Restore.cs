@@ -15,6 +15,14 @@ public sealed partial class World
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0,
             published.Level, restoring ? new ReplayIndex() : null);
         if (!restoring) published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour);
+        var journal = published.Events as PagedJournal;
+        IIncidentPage MatchPage(Incident[] batch)
+        {
+            var page = journal!.Pages[replay.journalPages.Count];
+            if (!page.Read().SequenceEqual(batch))
+                throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
+            return page;
+        }
         void Reach(int target)
         {
             while (replay.tick < target)
@@ -24,8 +32,12 @@ public sealed partial class World
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
                 if (inspection is { } check && replay.tick == check.Hour) check.Read(replay.people);
-                if (replay.events.Count > published.Events.Count)
+                if (replay.EventCount > published.Events.Count)
                     throw new InvalidDataException("Incomplete recorded history.");
+                // A cached open may have no early shortcuts. Share each verified
+                // page instead of retaining another copy from founding.
+                if (journal != null && replay.events.Count >= 2 * PagedJournal.PageSize)
+                    replay.ArchiveJournal(MatchPage);
             }
         }
         foreach (var age in (published.NewAges ?? []).Skip(replay.newAges.Count))
@@ -39,8 +51,14 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid founding at hour {age.FoundedAt}.");
         }
         Reach(hour);
-        if (!published.Events.TakeWhile(e => e != null && e.Tick <= hour).SequenceEqual(replay.events) ||
-            hour == published.Tick && published.Events.Count != replay.events.Count)
+        // A shortcut shares its immutable pages with the publication. Compare
+        // the entire history if the caller supplied a different prefix.
+        bool shared = journal != null &&
+            journal.Pages.Take(replay.journalPages.Count).SequenceEqual(replay.journalPages);
+        int skip = shared ? replay.journalPages.Count * PagedJournal.PageSize : 0;
+        if (!PagedJournal.Since(published.Events, skip).TakeWhile(e => e != null && e.Tick <= hour)
+                .SequenceEqual(shared ? replay.events : replay.Journal()) ||
+            hour == published.Tick && published.Events.Count != replay.EventCount)
             throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
         return replay;
     }

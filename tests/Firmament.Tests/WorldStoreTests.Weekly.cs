@@ -108,6 +108,36 @@ public partial class WorldStoreTests
     }
 
     [Fact]
+    public void RefusedWeeklyCheckpointRollsBackItsHourAndEvents()
+    {
+        var world = new World();
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Running, legacy: false, weekly: true);
+            for (int hour = 1; hour < WorldStore.Week; hour++)
+            {
+                world.Advance();
+                store.Save(world.Observe());
+            }
+        }
+        Edit("""
+            CREATE TRIGGER fail_week BEFORE UPDATE ON weekly_state
+            BEGIN SELECT RAISE(ABORT, 'week refused'); END;
+            """);
+        using (var store = new WorldStore(FileName, create: false))
+        {
+            var (resumed, mode) = store.Load();
+            var clock = new ValleyClock(resumed, store, mode);
+            clock.Advance();
+            Assert.Contains("week refused", clock.Failure);
+            Assert.Equal(WorldStore.Week - 1, clock.Published.Tick);
+        }
+        Assert.Equal(0L, SnapshotHour());
+        using var check = new WorldStore(FileName, create: false);
+        Assert.Equal(world.Observe().Events, check.Load().World.Observe().Events);
+    }
+
+    [Fact]
     public void FailedWeeklyWriteLeavesBothJournalAndClockAtTheLastPublishedHour()
     {
         var world = new World();

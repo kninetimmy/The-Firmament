@@ -106,7 +106,7 @@ public sealed partial class World
     private Dictionary<Cell, int> LastBoatTake(Act act)
     {
         var stock = new Dictionary<Cell, int>();
-        foreach (var e in events)
+        foreach (var e in Journal())
             if ((e.Code == act || act == Act.TriedSkill && e.Code == Act.FittedCasks) &&
                 e.RiverStep is Cell site) stock[site] = e.Tick;
         return stock;

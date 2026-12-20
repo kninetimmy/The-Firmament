@@ -6,7 +6,8 @@ using Microsoft.Data.Sqlite;
 try
 {
     var options = Launch.Parse(args);
-    using var store = options.Name == null ? null : new WorldStore(options.SavePath(), options.Create);
+    using var archive = options.Name == null ? null : new IncidentArchive();
+    using var store = options.Name == null ? null : new WorldStore(options.SavePath(), options.Create) { Archive = archive };
     var mode = options.Paused ? ClockMode.Paused : ClockMode.Running;
     World world;
     if (store != null && !options.Create)
@@ -38,11 +39,13 @@ try
         for (int i = 0; i < count; i++)
         {
             world.Advance();
-            store?.Save(world.Observe());
+            store?.Save(world);
         }
         if (options.Ticks != null)
         {
-            Console.WriteLine(JsonSerializer.Serialize(world.Observe(), JsonSerializerOptions.Web));
+            using var output = Console.OpenStandardOutput();
+            JsonSerializer.Serialize(output, world.Observe(), JsonSerializerOptions.Web);
+            Console.WriteLine();
             return 0;
         }
     }
@@ -153,7 +156,9 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         var state = Published();
         if (id < 0 || id >= state.People.Length) return Results.NotFound();
-        return Results.Ok(new { state.Tick, events = state.Events.Where(e => e.PersonId == id) });
+        var events = state.Events is PagedJournal journal
+            ? journal.ForPerson(id) : state.Events.Where(e => e.PersonId == id);
+        return Results.Ok(new { state.Tick, events });
     });
 
     app.MapGet("/api/people/{id:int}/food-memory/{hour:int}", (int id, int hour, CancellationToken cancellation) =>

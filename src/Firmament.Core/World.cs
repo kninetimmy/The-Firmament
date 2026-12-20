@@ -58,10 +58,10 @@ public sealed partial class World
     public Snapshot Observe() => Capture(history);
 
     // Recovery checks every batch without copying people, camps and terrain every hour.
-    public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, events.ToImmutable());
+    public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, Journal());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
-        [.. patches], people.Select(CopyPerson).ToArray(), events.ToImmutable())
+        [.. patches], people.Select(CopyPerson).ToArray(), Journal())
     {
         History = index,
         Ecology = biosphere?.Capture(),
