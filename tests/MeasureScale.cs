@@ -8,55 +8,100 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
 
-bool pottery = args is [_, _, "--dense", "--pottery"];
-bool dense = pottery || args is [_, _, "--dense"];
-if (args.Length != 2 && !dense ||
-    !int.TryParse(args[0], out int size) || size is not (30 or 1000 or 1800 or 5000) || dense && size == 30 ||
-    !int.TryParse(args[1], out int repeats) || repeats < 1)
-    throw new ArgumentException("Usage: MeasureScale (30|1000|1800|5000) REPEATS [--dense [--pottery]]");
-
 const int hours = 24;
-string? expected = null;
-for (int repeat = -1; repeat < repeats; repeat++)
+const int coastalFounders = 127;
+const string usage = "Usage: MeasureScale smoke | matrix REPEATS | (30|1000|1800|5000) REPEATS [--dense [--pottery]]";
+bool smoke = args is ["smoke"];
+bool matrix = args is ["matrix", _];
+int repeats = 1;
+if (!smoke && (args.Length < 2 || !int.TryParse(args[1], out repeats) || repeats < 1))
+    throw new ArgumentException(usage);
+
+if (smoke || matrix)
 {
-    var world = pottery ? new World(2326, rules: RuleSet.Pottery) : new World(1422, rules: RuleSet.Boats);
-    if (size > 30) AddResidents(world, size, dense);
-    var startState = world.Observe();
-    Check(startState, size, 0);
-    int adjacent = AdjacentHomes(startState);
-    if (dense && adjacent < size)
-        throw new InvalidDataException("Expected at least two neighboring homes per resident on average.");
-
-    var steps = new double[hours];
-    GC.Collect(2, GCCollectionMode.Forced, blocking: true);
-    long start = GC.GetAllocatedBytesForCurrentThread();
-    for (int hour = 0; hour < hours; hour++)
+    Measure(30);
+    int[] sizes = smoke ? [160] : [1000, 5000];
+    foreach (int size in sizes)
     {
-        long timestamp = Stopwatch.GetTimestamp();
-        world.Advance();
-        steps[hour] = Stopwatch.GetElapsedTime(timestamp).TotalMilliseconds;
+        Measure(size);
+        Measure(size, dense: true);
     }
-    long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
-
-    // The warm-up also supplies the reference snapshot, including the journal in emission order.
-    var state = world.Observe();
-    Check(state, size, hours);
-    string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
-    if (repeat < 0)
+    if (matrix)
     {
-        expected = digest;
-        continue;
+        Measure(10000, dense: true);
+        Measure(1800, dense: true, pottery: true);
+        Measure(5000, dense: true, pottery: true);
     }
-    if (digest != expected)
-        throw new InvalidDataException($"Repeat {repeat + 1} disagrees with warm-up: {digest} vs {expected}.");
 
-    Array.Sort(steps);
-    double median = (steps[(hours - 1) / 2] + steps[hours / 2]) / 2;
-    double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
-    double elapsed = steps.Sum();
-    Console.WriteLine($"{state.Seed} {state.Rules} {size} living, {adjacent} adjacent pairs, run {repeat + 1}: {hours} ticks in {elapsed:F1} ms, " +
-        $"median {median:F3} ms, p95 {p95:F3} ms, {hours / 24d * 1000 / elapsed:F3} days/s, " +
-        $"{allocated} B, {state.Patches.Length} patches, {state.Events.Count} events, SHA256 {digest}");
+    // The same unmodified coastal village before and during Tavi's first pot.
+    Measure(coastalFounders, pottery: true);
+    Measure(coastalFounders, pottery: true, from: 78);
+}
+else
+{
+    bool pottery = args is [_, _, "--dense", "--pottery"];
+    bool dense = pottery || args is [_, _, "--dense"];
+    if (args.Length != 2 && !dense ||
+        !int.TryParse(args[0], out int size) || size is not (30 or 1000 or 1800 or 5000) || dense && size == 30)
+        throw new ArgumentException(usage);
+    Measure(size, dense, pottery);
+}
+
+void Measure(int size, bool dense = false, bool pottery = false, int from = 0)
+{
+    bool synthetic = size > (pottery ? coastalFounders : 30);
+    string layout = !synthetic ? "natural" : dense ? "synthetic dense" : "synthetic dispersed";
+    string? expected = null;
+    for (int repeat = -1; repeat < repeats; repeat++)
+    {
+        var world = pottery ? new World(2326, rules: RuleSet.Pottery) : new World(1422, rules: RuleSet.Boats);
+        if (synthetic) AddResidents(world, size, dense);
+        for (int hour = 0; hour < from; hour++) world.Advance();
+        var startState = world.Observe();
+        Check(startState, size, from);
+        int adjacent = AdjacentHomes(startState);
+        if (dense && adjacent < size)
+            throw new InvalidDataException("Expected at least two neighboring homes per resident on average.");
+
+        var steps = new double[hours];
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        for (int hour = 0; hour < hours; hour++)
+        {
+            long timestamp = Stopwatch.GetTimestamp();
+            world.Advance();
+            steps[hour] = Stopwatch.GetElapsedTime(timestamp).TotalMilliseconds;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+
+        // The warm-up also supplies the reference snapshot, including the journal in emission order.
+        var state = world.Observe();
+        Check(state, size, from + hours);
+        string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
+        if (repeat < 0)
+        {
+            expected = digest;
+            continue;
+        }
+        if (digest != expected)
+            throw new InvalidDataException($"Repeat {repeat + 1} disagrees with warm-up: {digest} vs {expected}.");
+
+        Array.Sort(steps);
+        double median = (steps[(hours - 1) / 2] + steps[hours / 2]) / 2;
+        double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
+        double elapsed = steps.Sum();
+        if (smoke || matrix)
+        {
+            int sealedPots = pottery ? state.Events.Count(e => e.Tick > from && e.Code == Act.SealedPot) : 0;
+            if (pottery && !synthetic && sealedPots != (from == 0 ? 0 : 1))
+                throw new InvalidDataException($"Unexpected pottery activity after hour {from}: {sealedPots} pots sealed.");
+            string work = pottery ? $"pots sealed {sealedPots}, " : "";
+            Console.Write($"{layout} H{from + 1}-{from + hours}, {work}");
+        }
+        Console.WriteLine($"{state.Seed} {state.Rules} {state.People.Length} living, {adjacent} adjacent pairs, run {repeat + 1}: {hours} ticks in {elapsed:F1} ms, " +
+            $"median {median:F3} ms, p95 {p95:F3} ms, {hours / 24d * 1000 / elapsed:F3} days/s, " +
+            $"{allocated} B, {state.Patches.Length} patches, {state.Events.Count} events, SHA256 {digest}");
+    }
 }
 
 static int AdjacentHomes(Snapshot state)
@@ -135,6 +180,8 @@ static IEnumerable<Cell> Banks(Frontier land)
 
 static void Check(Snapshot state, int size, int hour)
 {
+    // The coastal village can welcome children after the first day.
+    if (hour > hours) size += state.Events.Count(e => e.Code == Act.Born);
     if (state.Tick != hour || state.People.Length != size || state.Shelters?.Length != size ||
         state.People.Select(p => p.Home).Distinct().Count() != size)
         throw new InvalidDataException($"Expected {size} people with distinct homes and plots at hour {hour}.");
@@ -152,7 +199,7 @@ static void Check(Snapshot state, int size, int hour)
     foreach (var e in state.Events)
     {
         if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size ||
-            e.Code is Act.Died or Act.Starved or Act.Born)
+            e.Code is Act.Died or Act.Starved || e.Code == Act.Born && e.Tick <= hours)
             throw new InvalidDataException($"Unexpected {e.Code} for person {e.PersonId} at hour {e.Tick}.");
         previous = e.Tick;
     }
