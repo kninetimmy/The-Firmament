@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -87,7 +88,7 @@ internal sealed class RecoveryCache(string directory)
         try
         {
             progress.Begin("Checking recovery cache");
-            var start = Read(progress);
+            var start = Read(progress, store.Archive);
             result = store.LoadAfter(start, progress);
             replayed = start.Advances;
             replace = result.World.ReadJournal().Tick - start.Prefix.Hour >= WorldStore.Week;
@@ -130,7 +131,7 @@ internal sealed class RecoveryCache(string directory)
                 file.Position = HeaderSize;
                 using var hash = SHA256.Create();
                 using (var sink = new CryptoStream(file, hash, CryptoStreamMode.Write, leaveOpen: true))
-                    JsonSerializer.Serialize(sink, state, CacheJson);
+                    WriteSnapshot(sink, state);
                 var fingerprints = new Fingerprints(store.CapturePrefix(state), Convert.ToHexString(hash.Hash!));
                 byte[] receipt = protector.Protect(JsonSerializer.SerializeToUtf8Bytes(fingerprints));
                 if (receipt.Length > HeaderSize - sizeof(int))
@@ -150,7 +151,50 @@ internal sealed class RecoveryCache(string directory)
         }
     }
 
-    private WorldStore.ReplayStart Read(RecoveryProgress progress)
+    // A single JSON array forces the decoder to hold the entire journal before
+    // returning the snapshot. Frame each page inside the authenticated payload.
+    private static void WriteSnapshot(Stream sink, Snapshot state)
+    {
+        using var writer = new BinaryWriter(sink, System.Text.Encoding.UTF8, leaveOpen: true);
+        foreach (var batch in state.Events.Chunk(PagedJournal.PageSize))
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(batch, CacheJson);
+            writer.Write(bytes.Length);
+            writer.Write(bytes);
+        }
+        writer.Write(0);
+        JsonSerializer.Serialize(sink, state with { Events = [] }, CacheJson);
+    }
+
+    private static Snapshot ReadSnapshot(BinaryReader reader, IncidentArchive? archive)
+    {
+        var pages = ImmutableList.CreateBuilder<IIncidentPage>();
+        var tail = ImmutableList.CreateBuilder<Incident>();
+        var stream = reader.BaseStream;
+        while (true)
+        {
+            int size = reader.ReadInt32();
+            if (size == 0) break;
+            if (size < 0 || size >= stream.Length - stream.Position)
+                throw new InvalidDataException("Invalid cached journal page length.");
+            var bytes = new byte[size];
+            stream.ReadExactly(bytes);
+            var batch = JsonSerializer.Deserialize<Incident[]>(bytes, CacheJson);
+            if (batch == null || batch.Length is 0 or > PagedJournal.PageSize)
+                throw new InvalidDataException("Invalid cached journal page.");
+            if (archive != null && tail.Count == 0 && batch.Length == PagedJournal.PageSize)
+                pages.Add(archive.Store(bytes, batch));
+            else tail.AddRange(batch);
+        }
+        var state = JsonSerializer.Deserialize<Snapshot>(stream, CacheJson)
+            ?? throw new InvalidDataException("Missing cached state.");
+        return state with
+        {
+            Events = pages.Count == 0 ? tail.ToImmutable() : new PagedJournal(pages.ToImmutable(), tail.ToImmutable())
+        };
+    }
+
+    private WorldStore.ReplayStart Read(RecoveryProgress progress, IncidentArchive? archive)
     {
         CheckPaths();
         using var file = File.Open(PathName, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -167,7 +211,7 @@ internal sealed class RecoveryCache(string directory)
             throw new InvalidDataException("The cached snapshot changed.");
         progress.Begin("Decoding cached history");
         file.Position = HeaderSize;
-        var state = JsonSerializer.Deserialize<Snapshot>(file, CacheJson) ?? throw new InvalidDataException("Missing cached state.");
+        var state = ReadSnapshot(reader, archive);
         progress.Begin("Restoring cached world");
         var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
         World.ReplayIndex.Resume(world, state);

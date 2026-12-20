@@ -84,6 +84,12 @@ The host never invents elapsed hours while offline. A normal shutdown or sudden 
 
 To carry a **temporary** valley into a save, pause it and record its exact seed, rules, regrowth setting and hour. For example, `.\Firmament.Host.exe --new trial --seed 1407 --ticks 92 --paused` replays a renewing `valley-3` to hour 92, saves it paused, prints the snapshot and exits. Add `--first-week` for `valley-2` or `--no-regrowth` for the finite control. Compare the snapshot with the original `/api/world` response's `world` before closing the temporary host. This works because these rules have no outside simulation inputs.
 
+#### Temporary disk space during play
+
+For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in the system temporary directory. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
+
+The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave enough free space for both files. If a write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+
 #### Opt in to cached recovery
 
 From the published host folder, add `--recovery-cache` each time you open a named world:

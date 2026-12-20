@@ -59,6 +59,15 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
         for (int next = state.Events.Count - 1, previous = earlier.Count - 1;
             (next >= tailStart || previous >= 0) && remaining > 0;)
         {
+            // On the first map after recovery, a long-dead person may need a
+            // very old page. Skip whole pages that cannot add to anyone's trail.
+            if (next >= tailStart && state.Events is PagedJournal journal &&
+                next < journal.Archived && (next + 1) % PagedJournal.PageSize == 0 &&
+                journal.Pages[next / PagedJournal.PageSize].People.All(id => counts[id] >= 6))
+            {
+                next -= PagedJournal.PageSize;
+                continue;
+            }
             var e = next >= tailStart ? state.Events[next--] : earlier[previous--];
             int seen = ++counts[e.PersonId];
             if (seen <= 6) trail.Add(e);
@@ -91,8 +100,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
 
     private void Publish()
     {
-        var next = world.Observe();
-        if (Write(() => store?.Save(next))) Published = next;
+        Write(() => Published = store?.Save(world) ?? world.Observe());
     }
 
     public void Set(ClockMode next)
@@ -108,7 +116,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
             commit();
             return true;
         }
-        catch (Exception ex) when (ex is SqliteException or IOException)
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
         {
             Failure = $"Save failed after hour {Published.Tick}. Clock stopped. {ex.Message}";
             Console.Error.WriteLine(Failure);

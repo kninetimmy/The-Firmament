@@ -50,7 +50,12 @@ public sealed partial class World
         // Only for a fresh world with the same founders and an already verified snapshot.
         internal static void Resume(World replay, Snapshot saved)
         {
-            replay.events = saved.Events.ToImmutableList().ToBuilder();
+            if (saved.Events is PagedJournal journal)
+            {
+                replay.journalPages = journal.Pages;
+                replay.events = journal.Tail.ToBuilder();
+            }
+            else replay.events = saved.Events.ToImmutableList().ToBuilder();
 
             replay.tick = saved.Tick;
             replay.people = saved.People.Select(CopyPerson).ToArray();

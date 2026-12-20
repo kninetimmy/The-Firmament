@@ -20,6 +20,7 @@ public sealed partial class WorldStore : IDisposable
     private bool journalReady;
     private int hour = -1;
     private int eventCount;
+    internal IncidentArchive? Archive { get; init; }
 
     internal static void ValidateName(string? name)
     {
@@ -169,6 +170,14 @@ public sealed partial class WorldStore : IDisposable
     private byte[] Checkpoint(Snapshot state) =>
         JsonSerializer.SerializeToUtf8Bytes(state with { Events = [] }, format);
 
+    internal Snapshot Save(World world)
+    {
+        Archive?.Trim(world);
+        var next = world.Observe();
+        Save(next);
+        return next;
+    }
+
     public void Save(Snapshot next)
     {
         using var transaction = BeginWrite();
@@ -199,7 +208,7 @@ public sealed partial class WorldStore : IDisposable
                 """, ("$hour", hour), ("$founded", next.Tick), ("$before", weekly ? Checkpoint(extinct!) : Array.Empty<byte>())) != 1)
                 throw new IOException("Could not archive the extinct age.");
         }
-        byte[] batch = JsonSerializer.SerializeToUtf8Bytes(next.Events.Skip(eventCount), format);
+        byte[] batch = JsonSerializer.SerializeToUtf8Bytes(PagedJournal.Since(next.Events, eventCount), format);
         int written = Execute(transaction, "INSERT INTO history VALUES ($hour, $events)",
             ("$hour", next.Tick), ("$events", batch));
         written += Execute(transaction, weekly

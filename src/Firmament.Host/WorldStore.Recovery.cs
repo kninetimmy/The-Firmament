@@ -65,7 +65,7 @@ public sealed partial class WorldStore
         try
         {
             using (var copy = new WorldStore(temporary, create: false) { weekly = weekly }) Verify(copy);
-            using (var check = new WorldStore(temporary, create: false)) check.Load();
+            using (var check = new WorldStore(temporary, create: false) { Archive = Archive }) check.Load();
             // Never publish a partial copy or replace a save created during verification.
             foreach (string suffix in new[] { "-journal", "-wal", "-shm" })
                 if (File.Exists(destination + suffix) || File.Exists(temporary + suffix))
@@ -228,10 +228,11 @@ public sealed partial class WorldStore
                 }
 
                 progress?.Matching.Start();
+                Archive?.Trim(world);
                 var (tick, events) = world.ReadJournal();
                 if (reader.GetInt64(0) != tick || tick > through)
                     throw new InvalidDataException($"Unexpected history at hour {tick}.");
-                var batch = events.Skip(recorded);
+                var batch = PagedJournal.Since(events, recorded);
                 if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
                 progress?.Matching.Stop();
