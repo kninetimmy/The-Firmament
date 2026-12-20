@@ -20,14 +20,16 @@ if (args is ["--worker", "prepare" or "audit" or "reference" or "cache" or "cont
     return;
 }
 int hours = 0;
+bool measureClock = args is ["--clock", ..];
 bool extend = args is ["--advance", ..];
+if (measureClock) args = args[1..];
 if (extend)
 {
     if (args.Length < 2 || !int.TryParse(args[1], out hours) || hours < 0)
         throw new ArgumentException("Expected --advance followed by a non-negative number of hours.");
     args = args[2..];
 }
-if (args.Length > 1) throw new ArgumentException("Expected [--advance HOURS] [closed-world-name].");
+if (args.Length > 1) throw new ArgumentException("Expected [--advance HOURS | --clock] [closed-world-name].");
 
 var directory = Directory.CreateTempSubdirectory(prefix);
 try
@@ -56,6 +58,11 @@ try
     var assembly = Assembly.GetExecutingAssembly();
     Console.WriteLine($"{assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}; " +
         $"{new FileInfo(path).Length} SQLite B");
+    if (measureClock)
+    {
+        ClockTrial.Run(path);
+        return;
+    }
     if (extend) Run("prepare");
     var audit = Run(extend ? "reference" : "audit");
     var cached = Run(!extend && args.Length == 0 ? "control" : "cache");

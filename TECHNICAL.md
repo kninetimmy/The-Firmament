@@ -1267,6 +1267,20 @@ This separate study starts an ordinary `--households` world on `1422` with 30 fo
 
 The reported heap includes managed runtime data still in use after collection, measured before reopening. File size is measured after closing SQLite. Reopening includes validation and replay. These measurements describe one process and one particular history; resident count alone cannot predict them.
 
+#### Measure the saved clock
+
+Use the generated weekly control first. For a mature comparison, substitute a **closed development save** for `alder`. The runner copies it under exclusive read access and advances only its disposable copy. Leave enough space for another database and a full replay.
+
+```powershell
+dotnet restore tests/RecoveryStudy --locked-mode
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --clock
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --clock alder
+```
+
+After two warm-up hours, the runner times 168 consecutive hours of decisions, observation, durable writes and recent journal updates. It runs without timer waits, networking or drawing. Compare the mean with Historical speed (41.67 ms/hour). Check the slowest hour separately. A weekly save crosses one checkpoint boundary; earlier formats write the full state every hour. Allocations cover the clock thread during the timed week.
+
+Outside the timer, the runner compares the recent journal with a fresh scan and reopens the copy from founding. The clock must still be running and the complete snapshot, including ordered incidents, must reproduce the printed SHA-256 digest. Match digests for the same starting save across builds before comparing timings.
+
 #### Measure verified recovery
 
 Run from the repository root after building the observer. Use the 48-hour control first. For a longer history, substitute the name of a **closed development save** for `alder`. Keep enough memory and disk space free for another host and a full copy.
