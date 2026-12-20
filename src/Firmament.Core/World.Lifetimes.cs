@@ -61,6 +61,8 @@ public sealed partial class World
             if (p.Wage is { } wage)
                 Record(p, Act.LostRation, $"Lost the meal {p.Name} earned drying fruit.", wage.Food.PatchId, p.At);
             if (p.Voyage?.Cargo is { } cargo) LoseCargo(p, cargo, "The sailor died.");
+            if (p.Rock is { } rock)
+                Record(p, Act.LostRock, $"The rock dug at hour {rock.DugAt} fell beside {p.Name}.", null, rock.Camp);
             if (p.Voyage != null)
                 Record(p, Act.BoatLost, $"{p.Name} died before returning to the launch.", null);
             // Keep identity, work, memories and the lesson chain for the observer.
@@ -70,6 +72,7 @@ public sealed partial class World
                 Lead = null,
                 Sites = null,
                 TimberFrom = null,
+                Rock = null,
                 Mount = null,
                 Provision = null,
                 Wage = null,

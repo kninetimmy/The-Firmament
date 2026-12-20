@@ -64,6 +64,7 @@ public sealed partial class World
         [.. patches], people.Select(CopyPerson).ToArray(), Journal())
     {
         History = index,
+        Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
         Camps = rules.HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
@@ -382,6 +383,7 @@ public sealed partial class World
         if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
+            action != Act.TaughtSmelting &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
                 Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
             !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))

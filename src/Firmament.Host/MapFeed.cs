@@ -25,7 +25,7 @@ internal sealed class MapFeed
     {
         if (info.Type != typeof(Snapshot)) return;
         foreach (var property in info.Properties)
-            if (property.Name is "people" or "patches" or "camps" or "shelters" or "fellings")
+            if (property.Name is "people" or "patches" or "camps" or "shelters" or "fellings" or "excavations")
                 property.ShouldSerialize = (_, _) => false;
     }
 

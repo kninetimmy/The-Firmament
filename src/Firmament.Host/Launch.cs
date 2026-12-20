@@ -143,6 +143,7 @@ internal sealed class Launch
                         "--pottery" => RuleSet.Pottery,
                         "--workshops" => RuleSet.Workshops,
                         "--vacant-plots" => RuleSet.VacantPlots,
+                        "--copper" => RuleSet.Copper,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

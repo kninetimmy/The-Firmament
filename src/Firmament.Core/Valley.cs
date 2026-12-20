@@ -101,7 +101,7 @@ public partial record Person(int Id, string Name, Cell Home, Cell At, int Hunger
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CampBase? Base { get; init; }
 }
-public record Incident(int Tick, int PersonId, Act Code, string Detail, int? PatchId = null)
+public partial record Incident(int Tick, int PersonId, Act Code, string Detail, int? PatchId = null)
 {
     public Act Code { get; } = Code;
     public string Kind { get; init; } = Code.Label();
@@ -133,7 +133,7 @@ public record Incident(int Tick, int PersonId, Act Code, string Detail, int? Pat
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? FireId { get; init; }
 }
-public record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
+public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, IReadOnlyList<Incident> Events)
 {
     [JsonIgnore]
