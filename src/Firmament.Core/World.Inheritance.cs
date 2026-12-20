@@ -31,6 +31,7 @@ public sealed partial class World
         // Rotate simultaneous claims. A move reserves the original plot before
         // the next person looks, even if both were standing beside the same beam.
         int first = (int)(((long)seed + tick) % people.Length);
+        Person[]? formerResidents = null;
         for (int i = 0; i < people.Length; i++)
         {
             var p = people[(first + i) % people.Length];
@@ -39,7 +40,10 @@ public sealed partial class World
                 p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
                 ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
 
-            var previous = VacantBed(p);
+            // The beams stay put during this round. Occupancy can change after every claim.
+            formerResidents ??= people.Where(former => former.Dead &&
+                shelters[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam)).ToArray();
+            var previous = VacantBed(p, formerResidents);
             if (previous == null) continue;
             var bed = shelters[previous.PlotId];
             string remains = bed.Covered ? "a roof" : "a supported beam";
@@ -50,16 +54,15 @@ public sealed partial class World
         }
     }
 
-    private Person? VacantBed(Person p)
+    private Person? VacantBed(Person p, Person[] formerResidents)
     {
         Person? best = null;
-        foreach (var former in people)
+        foreach (var former in formerResidents)
         {
-            if (!former.Dead) continue;
             var bed = shelters![former.PlotId];
-            if (p.At.Distance(bed.Site, Wraps) > 1 || !bed.Parts.Any(part => part.Kind == PartKind.Beam) ||
+            if (p.At.Distance(bed.Site, Wraps) > 1 ||
                 !bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
-                camps.Any(c => c.Site == bed.Site) ||
+                CampIndex(bed.Site) >= 0 ||
                 people.Any(other => other.PlotId == former.PlotId &&
                     (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
             if (former.Id == p.ParentId || former.Id == p.Caregiver?.PersonId) return former;
