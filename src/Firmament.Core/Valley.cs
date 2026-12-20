@@ -321,12 +321,38 @@ internal static class Valley
     }
 
     public static (Cell Step, int Distance)? ToWater(string[] terrain, Person person, Frontier? frontier,
-        List<Cell>? course = null, ImmutableArray<Cell> wells = default) =>
-        Walk(terrain, person, frontier?.Wraps == true, here =>
+        List<Cell>? course = null, ImmutableArray<Cell> wells = default)
+    {
+        bool wraps = frontier?.Wraps == true;
+        bool Arrived(Cell here) =>
             !wells.IsDefault && wells.Contains(here) ||
-            ByFamiliarRiver(terrain, person.Home, here, frontier?.Wraps == true) ||
-            (OnTrail(person, here) && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code)),
-            course: course, wells: wells);
+            ByFamiliarRiver(terrain, person.Home, here, wraps) ||
+            (OnTrail(person, here) && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code));
+        if (course != null || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home))
+            return Walk(terrain, person, wraps, Arrived, course: course, wells: wells);
+
+        // River journeys omit wells even when the traveller knows of one.
+        if (WaterPaths.TryGetValue(trail, out var route) && route.Frontier == frontier && route.Wells == wells)
+        {
+            int index = route.Steps.IndexOf(person.At);
+            if (index >= 0)
+            {
+                int distance = route.Steps.Count - index - 1;
+                return (distance == 0 ? person.At : route.Steps[index + 1], distance);
+            }
+        }
+        List<Cell> steps = [];
+        var result = Walk(terrain, person, wraps, Arrived, course: steps, wells: wells);
+        if (result != null)
+        {
+            steps.Insert(0, person.At);
+            WaterPaths.AddOrUpdate(trail, new(frontier, wells, steps));
+        }
+        return result;
+    }
+
+    private sealed record WaterPath(Frontier? Frontier, ImmutableArray<Cell> Wells, List<Cell> Steps);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], WaterPath> WaterPaths = new();
 
     private static bool ByFamiliarRiver(string[] terrain, Cell home, Cell here, bool wraps)
     {

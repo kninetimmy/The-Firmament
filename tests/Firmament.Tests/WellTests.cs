@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Reflection;
 using System.Text.Json;
 using Firmament.Core;
@@ -131,6 +132,37 @@ public class WellTests
         Assert.Equal(Act.Drank, people[1].Goal.Code);
         Assert.Contains("well", people[1].Goal.Reason);
         Assert.Equal(0, people[1].Thirst);
+    }
+
+    [Fact]
+    public void WaterStepsMatchTheFullCourseUntilTheTrailOrKnownSourcesChange()
+    {
+        var toWater = typeof(World).Assembly.GetType("Firmament.Core.Valley")!.GetMethod("ToWater")!
+            .CreateDelegate<Func<string[], Person, Frontier?, List<Cell>?, ImmutableArray<Cell>, (Cell Step, int Distance)?>>();
+        var state = new World(1422).Observe();
+        var land = new Frontier(state.Seed);
+        var trail = Enumerable.Range(15, 40).Select(x => new Cell(x, 6)).ToArray();
+        var well = new Cell(55, 6);
+        var walker = state.People[0] with { Home = trail[20], At = trail[20], Trail = trail, KnownWells = [well] };
+
+        // The well one step off the trail wins the east-west tie with the riverbank.
+        var first = toWater(state.Terrain, walker, land, null, walker.KnownWells);
+        List<Cell> course = [];
+        Assert.Equal(first, toWater(state.Terrain, walker, land, course, walker.KnownWells));
+        Assert.Equal(Enumerable.Range(36, 20).Select(x => new Cell(x, 6)), course);
+        var here = walker;
+        for (int i = 0; i < course.Count; i++)
+        {
+            Assert.Equal((course[i], course.Count - i), toWater(state.Terrain, here, land, null, here.KnownWells));
+            here = here with { At = course[i] };
+        }
+        Assert.Equal((well, 0), toWater(state.Terrain, here, land, null, here.KnownWells));
+
+        var closer = new Cell(34, 6);
+        Assert.Equal((closer, 1), toWater(state.Terrain, walker, land, null, [closer]));
+        Assert.Equal((closer, 20), toWater(state.Terrain, walker, land, null, default));
+        Assert.Null(toWater(state.Terrain, walker with { Trail = trail[1..] }, land, null, default));
+        Assert.Null(toWater(state.Terrain, walker, null, null, default));
     }
 
     [Fact]
