@@ -115,6 +115,22 @@ For each optimization, hold the starting state, rules and recorded inputs fixed.
 
 Initial goals to test: a verified open under 10 seconds, 24 saved simulation hours per second including checkpoints, checkpoint interruptions under 100 ms, and 60 frames per second on desktop and iPad. Investigate memory below 4 GB at 5,000 residents and 16 GB at 25,000. Work toward a 1,000-year unattended run with the history still inspectable. These are proposals; record results and revise them as the civilization grows.
 
+### A saved week in a mature settlement
+
+**`8576214` → `7116db2`.** The simulation reuses a route to water while the trail and known sources stay the same. It lists former residents whose plots still have a beam once per round of home claims, then checks occupancy at each person's turn. The save writer emits coordinates directly. The observer changes were outside this timing.
+
+| Median of three Release runs per build | Before | After |
+|---|---:|---:|
+| Mean per saved hour including the checkpoint | 75.53 ms | 67.17 ms |
+| Mean for the other 167 hours | 63.17 ms | 57.96 ms |
+| Hour 60,144, including the weekly checkpoint | 2.26 s | 1.61 s |
+
+The local fixture on seed `2326` (`frontier-68`) started at hour 60,042 with 1,876 living residents. It retained recent incidents and earlier river withdrawals. After two warm-up hours, it timed 168 hours through 60,212 on the recovery baseline machine with two logical processors and tiered compilation disabled. The preview and census stayed loaded. The four reference snapshots matched, including all 162,851 new incidents. The checkpoint and all 170 saved batches matched byte for byte across builds. Historical speed still needs 41.67 ms per saved hour.
+
+**Full journal, checkpoint every hour.** The [saved clock study](TECHNICAL.md#measure-the-saved-clock) used closed copies of `2174` (`frontier-65`) from hour 16,365. One run per build averaged 260.70 → 209.62 ms per hour over hours 16,368–16,535. The clock thread allocated 5.01 → 3.46 GB over the week. Both builds reopened from founding with 513 living and 2,973,943 incidents. The complete snapshot digests matched across builds and the source stayed byte-identical.
+
+The [scale study](TECHNICAL.md#measure-population-scale) matched all ten final snapshot digests across builds, including the synthetic 10,000-person day and the coastal village's first pot.
+
 ### What stays in memory
 
 The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.
