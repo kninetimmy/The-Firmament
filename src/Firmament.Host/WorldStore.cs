@@ -135,16 +135,35 @@ public sealed partial class WorldStore : IDisposable
         using var transaction = BeginWrite();
         CreateSchema(transaction, start.Level.HasAges);
         Execute(transaction, "INSERT INTO inputs VALUES (1, 0, $mode)", ("$mode", (int)mode));
-        InsertCheckpoint(transaction, Guid.NewGuid().ToString("D"), 0, 0, 1, []);
+        InsertCheckpoint(transaction, Guid.NewGuid().ToString("D"), 0, 0, 1, null);
         Commit(transaction, start);
     }
 
-    private void InsertCheckpoint(SqliteTransaction transaction, string identity, int tick, long count, long cursor, byte[] state)
+    private void InsertCheckpoint(SqliteTransaction transaction, string identity, int tick, long count, long cursor, Snapshot? state)
     {
         Execute(transaction, "INSERT INTO checkpoint VALUES (1, $world, $value, $count, $cursor)",
-            ("$world", identity), ("$value", weekly ? tick : state), ("$count", count), ("$cursor", cursor));
+            ("$world", identity), ("$value", weekly ? tick : state == null ? Array.Empty<byte>() : Checkpoint(state)),
+            ("$count", count), ("$cursor", cursor));
         if (weekly)
-            Execute(transaction, "INSERT INTO weekly_state VALUES (1, $state)", ("$state", state));
+        {
+            Execute(transaction, "INSERT INTO weekly_state VALUES (1, zeroblob(0))");
+            if (state != null) WriteWeeklyState(transaction, state);
+        }
+    }
+
+    private void WriteWeeklyState(SqliteTransaction transaction, Snapshot state)
+    {
+        // SQLite needs the final length before opening a writable blob. Stage the
+        // projection once, then fill the reserved bytes inside this hour's transaction.
+        using var staged = TemporaryStorage.Open();
+        JsonSerializer.Serialize(staged, state with { Events = [] }, format);
+        staged.Position = 0;
+        if (Execute(transaction, "UPDATE weekly_state SET state = zeroblob($size) WHERE id = 1",
+            ("$size", staged.Length)) != 1)
+            throw new IOException("Could not reserve the weekly checkpoint.");
+        using var blob = new SqliteBlob(db, "weekly_state", "state", 1, readOnly: false);
+        staged.CopyTo(blob);
+        if (blob.Position != staged.Length) throw new IOException("Incomplete weekly checkpoint.");
     }
 
     private byte[] Checkpoint(Snapshot state) =>
@@ -188,9 +207,7 @@ public sealed partial class WorldStore : IDisposable
             : "UPDATE checkpoint SET state = $value, event_count = $count WHERE id = 1",
             ("$value", weekly ? next.Tick : Checkpoint(next)), ("$count", next.Events.Count));
         if (written != 2) throw new IOException("Could not commit both history and checkpoint.");
-        if (weekly && (founding || next.Tick % Week == 0) &&
-            Execute(transaction, "UPDATE weekly_state SET state = $state WHERE id = 1", ("$state", Checkpoint(next))) != 1)
-            throw new IOException("Could not commit the weekly checkpoint.");
+        if (weekly && (founding || next.Tick % Week == 0)) WriteWeeklyState(transaction, next);
         transaction.Commit();
         extinct = weekly && next.ExtinctAt != null ? next : null;
         hour = next.Tick;

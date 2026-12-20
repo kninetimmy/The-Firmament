@@ -254,7 +254,7 @@ public sealed partial class WorldStore
         progress?.Begin("Checking journal totals and archives");
         if (!verified || transition != ages.Length || archive?.Read() == true || previous != through || recorded != count)
             throw new InvalidDataException("Incomplete or inconsistent history at the checkpoint.");
-        copy?.InsertCheckpoint(transaction!, identity, previous, count, cursor, copy.Checkpoint(world.Observe()));
+        copy?.InsertCheckpoint(transaction!, identity, previous, count, cursor, world.Observe());
         transaction?.Commit();
         if (weekly)
         {

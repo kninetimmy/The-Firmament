@@ -9,6 +9,38 @@ namespace Firmament.Tests;
 
 public partial class WorldStoreTests
 {
+    [Fact]
+    public void WeeklyWriteDoesNotAllocateTheWholeCheckpoint()
+    {
+        var world = new World();
+        Snapshot state;
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Running, legacy: false, weekly: true);
+            for (int i = 1; i < WorldStore.Week; i++)
+            {
+                world.Advance();
+                store.Save(world.Observe());
+            }
+            world.Advance();
+            state = world.Observe();
+            // A long trail exercises a large checkpoint without a long simulation.
+            state.People[0] = state.People[0] with { Trail = new Cell[500_000] };
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            store.Save(state);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+            Assert.True(allocated < 4 * 1024 * 1024, $"Weekly save allocated {allocated} bytes.");
+        }
+
+        var reference = new JsonSerializerOptions(JsonSerializerDefaults.Strict)
+        {
+            IgnoreReadOnlyProperties = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OriginalActionProjection } }
+        };
+        Assert.Equal(JsonSerializer.SerializeToUtf8Bytes(state with { Events = [] }, reference),
+            (byte[])Scalar(FileName, "SELECT state FROM weekly_state"));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
