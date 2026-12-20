@@ -9,6 +9,25 @@ export type RegionLife = {
 export type Ecology = { regionSize: number; columns: number; regions: RegionLife[] };
 export type Corner = "NW" | "NE" | "SE" | "SW";
 type CampPole = { supplierId: number; tree: Cell; storedAt: number };
+type RockSight = { site: Cell; seenAt: number; spentAt: number | null };
+type RockLoad = {
+  diggerId: number;
+  sight: RockSight;
+  dugAt: number;
+  camp: Cell;
+  deliveredAt: number | null;
+};
+type SmeltingLesson = { teacherId: number; beadAt: number; tick: number };
+type Smelt = {
+  makerId: number;
+  tick: number;
+  load: RockLoad;
+  fuel: CampPole;
+  cut: { site: Cell; tick: number; personId: number } | null;
+  practiceAt: number | null;
+  lesson: SmeltingLesson | null;
+  bead: boolean;
+};
 type DryingRack = { makerId: number; builtAt: number; pole: CampPole; batches: number };
 export type ShelterPlot = {
   site: Cell;
@@ -95,6 +114,9 @@ export type Camp = {
     load: { diggerId: number; bank: Cell; dugAt: number } | null;
   };
   pot?: CampPot;
+  ore?: RockLoad[];
+  beads?: number;
+  lastSmelt?: Smelt;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;
@@ -110,6 +132,9 @@ type Skill = {
 };
 export type Person = {
   id: number;
+  streak?: RockSight;
+  rock?: RockLoad;
+  smelting?: { firstBeadAt: number | null; lesson: SmeltingLesson | null };
   drying?: Skill;
   rackMaking?: {
     splitAt: number | null;
@@ -275,6 +300,7 @@ export type Incident = {
   patchId: number | null;
   mealChoice?: MealChoice;
   pot?: CampPot;
+  smelt?: Smelt;
   dryingJob?: {
     workerId: number;
     wage: CampPortion;

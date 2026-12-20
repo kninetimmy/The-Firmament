@@ -21,7 +21,7 @@ function quantity(count: number, unit: string) {
 
 export function potteryShelf(
   world: World,
-  { workshop, pot }: Camp,
+  { workshop, pot, ore, beads, lastSmelt }: Camp,
   link: (label: string, hour: number, personId: number, detail?: string) => void,
 ) {
   if (workshop) {
@@ -41,6 +41,24 @@ export function potteryShelf(
         load.diggerId,
         `Bank at ${address(load.bank)}`,
       );
+  }
+  for (const load of ore ?? []) {
+    if (load.deliveredAt != null)
+      link(
+        `Rock delivered by ${world.people[load.diggerId].name} · H${load.deliveredAt}`,
+        load.deliveredAt,
+        load.diggerId,
+        `Waiting at the pit · Dug at ${address(load.sight.site)}`,
+      );
+  }
+  if (lastSmelt) {
+    const { makerId, tick, bead } = lastSmelt;
+    link(
+      `${bead ? "Copper bead" : "No metal"} · ${world.people[makerId].name} · H${tick}`,
+      tick,
+      makerId,
+      `${quantity(beads ?? 0, "bead")} at camp · Trace the rock and charcoal`,
+    );
   }
   if (!pot) return;
   const { makerId, clay, shapedAt, firedAt, fuel, sealedAt, portion, spoilsAt } = pot;
