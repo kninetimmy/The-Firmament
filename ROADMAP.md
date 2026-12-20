@@ -115,6 +115,12 @@ For each optimization, hold the starting state, rules and recorded inputs fixed.
 
 Initial goals to test: a verified open under 10 seconds, 24 saved simulation hours per second including checkpoints, checkpoint interruptions under 100 ms, and 60 frames per second on desktop and iPad. Investigate memory below 4 GB at 5,000 residents and 16 GB at 25,000. Work toward a 1,000-year unattended run with the history still inspectable. These are proposals; record results and revise them as the civilization grows.
 
+### What stays in memory
+
+The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.
+
+The incident text is a large uncertainty. Applying a short replay's estimate of 146 bytes of distinct strings per incident to the earlier count brings the estimate to 18 GiB. The live heap was never sampled. Replay snapshots share journal structure and copy personal trails, sightings and other state. Measure those separately before changing retention. Any proposed archive must reproduce old wording, order and decisions when the observer returns.
+
 ## How to move through the plan
 
 For each milestone, choose one new thing the inhabitants can do. Give it a physical or social cost. Show the observer why it happened. Construct a case where it fails. Verify both paths without waiting for a lucky live event. Extend the permanent save contract once persistence exists.
