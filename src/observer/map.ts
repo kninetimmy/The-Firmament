@@ -22,6 +22,7 @@ import {
   type World,
 } from "./model";
 import { motionDuration, motionOrigin } from "./motion";
+import { openNameTags } from "./name-tags";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
 
@@ -227,24 +228,17 @@ export async function openMap(
 
   const outdoors = countryside(scene);
   const people = scene.addChild(new Container());
+  const tags = openNameTags(labels, (id) => {
+    const here = homes.here(frame.world.people[id]);
+    if (here.length > 1) inspectGroup(here);
+    else select(id);
+  });
   function addWalker(p: Person) {
     const figure = walker(p.id);
     people.addChild(figure.body);
-    const tag = document.createElement("button");
-    tag.type = "button";
-    tag.className = "tag";
-    tag.append(document.createElement("span"));
-    tag.onclick = () => {
-      const here = homes.here(frame.world.people[p.id]);
-      if (here.length > 1) inspectGroup(here);
-      else select(p.id);
-    };
-    labels.append(tag);
     return {
       ...figure,
-      tag,
       leader: true,
-      labelled: false,
       from: p.at,
       ember: undefined as Sprite | undefined,
       boat: undefined as ReturnType<typeof boat> | undefined,
@@ -305,8 +299,9 @@ export async function openMap(
     });
     showCampRecords();
     showFruit(useMemory);
+    tags.invalidate();
     walkers.forEach((walker, i) => {
-      const { tag, body } = walker;
+      const { body } = walker;
       const p = frame.world.people[i];
       const living = !!p && alive(p);
       const crew = living ? crewAtSea(p, frame.world.people) : undefined;
@@ -334,14 +329,10 @@ export async function openMap(
         walker.ember.zIndex = 2;
       }
       if (walker.ember) walker.ember.visible = body.visible && !!p.ember;
-      if (!living) {
-        tag.hidden = true;
-        return;
-      }
+      if (!living) return;
       const group = homes.here(p);
       const shared = group.length > 1;
       walker.leader = !shared || representative(group, selected) === i;
-      walker.labelled = false;
       body.zIndex = i === selected ? 1 : 0;
     });
   }
@@ -571,6 +562,7 @@ export async function openMap(
     outdoors.position(wide, near);
     sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock);
     if (wide) {
+      tags.finish();
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
       return;
     }
@@ -593,7 +585,7 @@ export async function openMap(
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
-      const { body, pose, tag, from, ember, boat, ship, leader } = walkers[p.id];
+      const { body, pose, from, ember, boat, ship, leader } = walkers[p.id];
       const point = position(p.id, progress);
       const x = near(point.x);
       const y = point.y;
@@ -605,32 +597,7 @@ export async function openMap(
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const arriving = moving && progress < 1;
       const show = visible && (leader || arriving);
-      if (tag.hidden === show) tag.hidden = !show;
-      if (show && !walkers[p.id].labelled) {
-        const group = homes.here(p);
-        const shared = group.length > 1;
-        const crew = atSea(p);
-        const afloat = p.voyage && p.voyage.ashore == null;
-        if (shared && leader) {
-          tag.dataset.count = String(group.length);
-          tag.setAttribute("aria-haspopup", "dialog");
-        } else {
-          delete tag.dataset.count;
-          tag.removeAttribute("aria-haspopup");
-        }
-        tag.children[0].textContent = p.name;
-        tag.children[0].setAttribute("data-action", p.goal.action);
-        const aboard = crew ? "Aboard a ship · " : afloat ? "Aboard a boat · " : "";
-        tag.setAttribute(
-          "aria-label",
-          shared
-            ? `${group.length} people here, including ${p.name}. See activities`
-            : `${p.name} · ${aboard}${p.goal.action}`,
-        );
-        tag.setAttribute("aria-pressed", String(p.id === selected));
-
-        walkers[p.id].labelled = true;
-      }
+      const tag = show ? tags.show(p, homes.here(p).length, leader, selected) : undefined;
       body.renderable = show;
       if (ember) ember.renderable = show;
       if (!visible && !p.voyage && !ship?.body.visible) continue;
@@ -640,8 +607,10 @@ export async function openMap(
           ship.body.scale.set(Math.max(1.2, 22 / (30 * s)));
         }
         if (selected === p.id) ring.position.set(x, y + 1);
-        tag.style.setProperty("--body", `${Math.max(22, 30 * s)}px`);
-        place(tag, x, y - Math.max(11 / s, 15));
+        if (tag) {
+          tag.style.setProperty("--body", `${Math.max(22, 30 * s)}px`);
+          place(tag, x, y - Math.max(11 / s, 15));
+        }
         continue;
       }
       if (p.voyage && boat) {
@@ -664,12 +633,14 @@ export async function openMap(
         boat.wake.visible = p.goal.code === "Paddled" || p.goal.code === "LaunchedBoat";
         if (!mooring) {
           if (selected === p.id) ring.position.set(x, y + 1);
-          tag.style.setProperty("--body", `${Math.max(20, 22 * s)}px`);
-          place(tag, x, y - Math.max(10 / s, 11));
+          if (tag) {
+            tag.style.setProperty("--body", `${Math.max(20, 22 * s)}px`);
+            place(tag, x, y - Math.max(10 / s, 11));
+          }
           continue;
         }
       }
-      if (!show) continue;
+      if (!tag) continue;
       const small = dependent(frame.world, p);
       const baby =
         small &&
@@ -683,6 +654,7 @@ export async function openMap(
       tag.style.setProperty("--body", `${32 * s}px`);
       place(tag, x, y - 21);
     }
+    tags.finish();
   });
   return { update, follow, locate, stop: () => app.stop() };
 }
