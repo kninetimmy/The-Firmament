@@ -153,6 +153,7 @@ internal sealed class Launch
                         "--reclamation" => RuleSet.Reclamation,
                         "--fertility" => RuleSet.Fertility,
                         "--crop-storage" => RuleSet.CropStorage,
+                        "--grower-first" => RuleSet.GrowerFirst,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

@@ -23,6 +23,9 @@ public partial record Incident
 
 public sealed partial class World
 {
+    // One portion for the grower's meal, then two so that one can be kept for seed.
+    private const int MealAndSeed = 3;
+
     private static bool IsSeedEvent(Act action) => action is Act.KeptSeed or Act.Replanted or Act.LostSeed;
 
     private bool CanSelectSeed(Person grower, Camp camp, FieldPlot field)
@@ -32,6 +35,15 @@ public sealed partial class World
         return camp.TwinSeed == null && grower.Farming?.LastSuccessfulSowing == field.SownAt &&
             (field.TwinSeed != null || frontier!.Sample(camp.Site.X, camp.Site.Y, field.SownAt) < 32) &&
             !MealDueAtCamp(grower, camp);
+    }
+
+    // Nobody can tell paired fruit from ordinary fruit until the grower eats from
+    // the row, so residents wait for every row that could still provide seed.
+    private bool GrowerEatsFirst(Camp camp, FieldPlot field)
+    {
+        var grower = people[field.GrowerId];
+        return rules.HasGrowerFirst && camp.TwinSeed == null && !grower.Dead && grower.Base?.Site == camp.Site &&
+            grower.Farming?.LastSuccessfulSowing != field.SownAt && CanPlant(grower);
     }
 
     private Decision SelectSeed(Person grower, int index, Camp camp, FieldPlot field)
