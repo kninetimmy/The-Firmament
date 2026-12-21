@@ -1136,6 +1136,35 @@ Match `census` and `storage` entries by year. `eaten` counts portions eaten dire
 
 For the seed comparison, follow Cora Cove (person 32) at `-30927, -5696`. The test `AnEarlierDepositCanLeaveTooLittleForSeedAfterTheFirstMeal` restores H280 and clears only Cora’s memory of the hour she witnessed spoilage. She keeps the habit of eating from the row first. For the winter comparison, restore H413 in memory and remove only the portion Dara stored at H413 from the reserve at `-30935, -5694`. Leave the labor spent, the rest of the shelf and the row unchanged. Advance both copies to H650 and compare Dara’s meal.
 
+### Cai eats first
+
+`--grower-first` selects `frontier-81`. To follow [Cai’s seed](ROADMAP.md#cai-eats-first), start a temporary world after building the observer and host:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --grower-first --seed 2473 --watch-from 227 --port 5701
+```
+
+Open [Cai Reed’s journal](http://127.0.0.1:5701/?person=27). In **Settlements**, find `30468, -3430`, choose **Settlement history** and search for `off the shelf`. The H134 entry says why the row is waiting. Search for `paired` to follow the seed from H172 to the meals at H209, H211 and H227. For the same hours under the earlier rule, use `--crop-storage`.
+
+- **Waiting.** Residents leave the last three portions off the shelf until the grower has eaten from the row. That covers one meal and the two portions needed to [keep seed](#three-generations-of-seed). With four portions, one can go on the shelf straight away. Anyone can still eat from the row.
+- **When it ends.** Stop waiting once the grower has eaten, dies or moves away, once fewer than three portions remain or once the camp already has selected seed. There is no wait in winter, or in autumn for a grower who has learned not to sow then. A grower who doesn’t get hungry in time can lose the whole row.
+- **Evidence.** The ripening entry names the grower if someone living there knows how to store crops. The rule adds no action code or save field.
+
+For the [paired comparison](ROADMAP.md#cai-eats-first), build `TimberStudy` as in [Paired crop study](#paired-crop-study). The first run uses `frontier-80`, the second `frontier-81`.
+
+```powershell
+$study = 'tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll'
+foreach ($seed in 9001..9020) {
+    $pair = dotnet $study --grower-first --seed $seed --years 40
+    if ($LASTEXITCODE -ne 0 -or $pair.Count -ne 2) { throw "Incomplete pair for $seed" }
+    $pair
+}
+```
+
+The fields and accounting are the same as in [A crop on the shelf](#a-crop-on-the-shelf). The [recorded censuses](docs/grower-first-census.jsonl) hold `frontier-81` for 9001–9010 and both rules for 9011–9020. The `frontier-80` runs for the first ten seeds are in the [earlier file](docs/crop-storage-census.jsonl).
+
+For Cora Cove’s row on `2339`, see the test `CoraKeepsTheSeedThatAnEarlyDepositCostHer`. It restores H280 under `frontier-80` and changes only the rule. For a row that rots while it waits, see `AGrowerWhoNeverEatsFromTheRowCanLoseTheWholeCrop`.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
