@@ -188,6 +188,7 @@ public sealed partial class WorldStore
 
         progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
+        Archive?.Bind(world.History);
         using var archives = db.CreateCommand();
         archives.CommandText = """
             SELECT hour, founded, state, event_count, input_id,
