@@ -382,6 +382,7 @@ public sealed partial class World
         // lesson or invitation must still reserve this hour before rack study.
         if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
+            !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.Reason != reason) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
             action != Act.TaughtSmelting &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or

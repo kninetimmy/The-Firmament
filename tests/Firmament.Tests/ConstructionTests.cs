@@ -118,6 +118,23 @@ public class ConstructionTests
     }
 
     [Fact]
+    public void AChangedSealUpdatesTheRateDuringOneLongSleep()
+    {
+        var world = new World(2326, rules: RuleSet.Construction);
+        Reach(world, 713);
+        var people = (Person[])typeof(World).GetField("people", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(world)!;
+        people[42] = people[42] with { Fatigue = 65 };
+        var warm = Reach(world, 716).People[42];
+        Assert.Equal(17, warm.Fatigue);
+        Assert.Contains("sixteen fatigue", warm.Goal.Reason);
+        var draught = Reach(world, 717).People[42];
+        Assert.Equal(5, draught.Fatigue);
+        Assert.Equal(Act.SleepUnderRoof, draught.Goal.Code);
+        Assert.Contains("twelve fatigue", draught.Goal.Reason);
+    }
+
+    [Fact]
     public void ReplayFromTheCoolingPaneKeepsTheWallWhenTheRoofAndFoodAreLost()
     {
         var world = new World(2326, rules: RuleSet.Construction);
