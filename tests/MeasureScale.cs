@@ -10,14 +10,19 @@ using Firmament.Core;
 
 const int hours = 24;
 const int coastalFounders = 127;
-const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | (30|1000|1800|5000) REPEATS [--dense [--pottery]]";
+const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | blade REPEATS | (30|1000|1800|5000) REPEATS [--dense [--pottery]]";
 bool smoke = args is ["smoke"];
 bool matrix = args is ["matrix", _];
 int repeats = 1;
 if (!smoke && (args.Length < 2 || !int.TryParse(args[1], out repeats) || repeats < 1))
     throw new ArgumentException(usage);
 
-if (args is ["copper", _])
+if (args is ["blade", _])
+{
+    Measure(coastalFounders, from: 1443, blade: false);
+    Measure(coastalFounders, from: 1443, blade: true);
+}
+else if (args is ["copper", _])
 {
     for (int pits = 0; pits <= 2; pits++)
         Measure(coastalFounders, from: 1342, pits: pits);
@@ -52,19 +57,28 @@ else
     Measure(size, dense, pottery);
 }
 
-void Measure(int size, bool dense = false, bool pottery = false, int from = 0, int? pits = null)
+void Measure(int size, bool dense = false, bool pottery = false, int from = 0, int? pits = null, bool? blade = null)
 {
-    bool synthetic = size > (pottery || pits != null ? coastalFounders : 30);
+    bool synthetic = size > (pottery || pits != null || blade != null ? coastalFounders : 30);
     string layout = pits != null ? $"synthetic {pits} pits" :
         !synthetic ? "natural" : dense ? "synthetic dense" : "synthetic dispersed";
     string? expected = null;
     for (int repeat = -1; repeat < repeats; repeat++)
     {
-        var world = pits != null ? new World(2326, rules: RuleSet.Copper) :
+        var world = blade != null ? new World(2326, rules: RuleSet.DurableTools) :
+            pits != null ? new World(2326, rules: RuleSet.Copper) :
             pottery ? new World(2326, rules: RuleSet.Pottery) : new World(1422, rules: RuleSet.Boats);
         if (synthetic) AddResidents(world, size, dense);
         for (int hour = 0; hour < from; hour++) world.Advance();
         if (pits != null) StagePits(world, pits.Value);
+        if (blade == false)
+        {
+            // Same newly sown field. Remove only the loose beads from the bench.
+            var camps = (List<Camp>)typeof(World).GetField("camps", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+            int bench = camps.FindIndex(c => c.Site == new Cell(15086, -7618));
+            if (bench < 0 || camps[bench].Beads != 2) throw new InvalidDataException("Expected two beads.");
+            camps[bench] = camps[bench] with { Beads = 0 };
+        }
         var startState = world.Observe();
         Check(startState, size, from);
         int adjacent = AdjacentHomes(startState);
@@ -98,7 +112,15 @@ void Measure(int size, bool dense = false, bool pottery = false, int from = 0, i
         double median = (steps[(hours - 1) / 2] + steps[hours / 2]) / 2;
         double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
         double elapsed = steps.Sum();
-        if (pits != null)
+        if (blade != null)
+        {
+            var bench = state.Camps!.Single(c => c.Site == new Cell(15086, -7618));
+            if (bench.Field?.Portions != (blade.Value ? 3 : 2) || (bench.Blade?.Uses ?? 0) != (blade.Value ? 1 : 0))
+                throw new InvalidDataException("Unexpected work on the matched field.");
+            Console.Write($"{(blade.Value ? "natural blade" : "synthetic hand tending")} H{from + 1}-{from + hours}, " +
+                $"{bench.Field.Portions} ripe portions, ");
+        }
+        else if (pits != null)
         {
             var work = state.Events.Skip(startState.Events.Count).ToArray();
             int deliveries = work.Count(e => e.Code == Act.DeliveredRock);
@@ -221,9 +243,14 @@ static IEnumerable<Cell> Banks(Frontier land)
 
 static void Check(Snapshot state, int size, int hour)
 {
-    // The matched copper day starts two years after founding. Keep its exact
-    // prior deaths fixed, and require every other fixture to have none.
-    int[] departed = state.Level == RuleSet.Copper ? [2, 32, 35, 37, 39, 44, 51, 56, 142, 150] : [];
+    // The two matched days begin after different recorded deaths.
+    int[] departed = state.Level switch
+    {
+        RuleSet.Copper => [2, 32, 35, 37, 39, 44, 51, 56, 142, 150],
+        RuleSet.DurableTools => [2, 29, 32, 35, 37, 39, 44, 51, 56, 142, 150],
+        _ => []
+    };
+    int start = state.Level == RuleSet.DurableTools ? 1443 : 1342;
     if (state.Level == RuleSet.Copper && (state.People.Length != 223 || state.Camps?.Length != 136))
         throw new InvalidDataException("The matched copper population or camp count changed.");
     // The coastal village can welcome children after the first day.
@@ -246,7 +273,7 @@ static void Check(Snapshot state, int size, int hour)
     foreach (var e in state.Events)
     {
         if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size ||
-            e.Code is Act.Died or Act.Starved && (e.Tick > 1342 || !departed.Contains(e.PersonId)) ||
+            e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)) ||
             e.Code == Act.Born && e.Tick <= hours)
             throw new InvalidDataException($"Unexpected {e.Code} for person {e.PersonId} at hour {e.Tick}.");
         previous = e.Tick;

@@ -971,6 +971,24 @@ Open [Mara’s field journal](http://127.0.0.1:5691/?person=42). Under **At the 
 
 **Matched pit activity.** The [scale study](#measure-population-scale) has a `copper` case. Run it from the repository root with `dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- copper 5`. For the [recorded comparison](ROADMAP.md#the-bead-and-the-unfired-pot), set `DOTNET_PROCESSOR_COUNT=2` and `DOTNET_TieredCompilation=0` for the process. Each case replays to H1342. For these synthetic timings only, both workshop roofs have the same maintenance date so repairs cannot take the second pole. Vary the loads ready for delivery: take Mara’s away, leave hers alone, or stage an additional load for Quin. The runner checks the delivery and firing counts, distinct pits and complete final snapshot against each case’s warm-up. These fixtures measure 24 simulation hours without persistence or rendering.
 
+### The third portion
+
+`--durable-tools` selects `frontier-72`. After [building the observer](#run-alder-vale), try a disposable world:
+
+```powershell
+dotnet build -c Release --no-restore -warnaserror
+dotnet test -c Release --no-build --filter-class '*FieldBladeTests'
+dotnet run --project src/Firmament.Host -c Release --no-build -- --durable-tools --seed 2326 --watch-from 2815 --port 5692
+```
+
+Open [Cora’s field journal](http://127.0.0.1:5692/?person=92). Under **Copper field blade**, follow the harvest to Kira’s work at H2777, the repair at H2313, the maker at H1444 and Dina’s bead at H1254. The camp shelf at `(15086, -7618)` links to the blade, its latest repair and its last use.
+
+**Workshop and field.** Between sowing and the fourth hour, an adult who has smelted copper can spend a free workshop hour hammering one bead from the latest successful firing into a blade. The latest batch must have yielded metal at this workshop. Lessons, ready firings, urgent meals and roof maintenance have priority. A self-taught maker’s edge lasts two rows. A maker who learned smelting from someone else and then made a bead can work an edge that lasts four. When the edge dulls, a successful smelter can spend one hour reshaping it without new copper.
+
+The grower uses one charge during the usual hour of tending. The row can ripen with one additional portion. Hand tending still works when nobody repairs the edge in time. The first frost, loss of cover and spoilage still cost the crop. Repairs do not change earlier harvest records.
+
+**Matched field.** Run `dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- blade 3` with `DOTNET_PROCESSOR_COUNT=2` and `DOTNET_TieredCompilation=0`. One case removes the two loose beads at H1443; the other keeps them. Both time the next 24 hours and check ripe portions, blade use and an identical final snapshot including ordered incidents against each case’s warm-up.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
