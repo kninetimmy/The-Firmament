@@ -71,6 +71,15 @@ public sealed partial class World
             };
         }
 
+        if (rules.HasFertility && camp.Soil is { } soil)
+        {
+            if (soil.Clover != null) return TurnClover(p, index, camp, soil);
+            if (soil.Fertility <= 1 && CanPlant(p))
+            {
+                if (RestoreSoil(p, index, camp, soil) is { } work) return work;
+                if (soil.Fertility == 0) return null;
+            }
+        }
         if (!CanPlant(p)) return null;
         if (rules.HasCropSelection && camp.TwinSeed is { } seed) return Replant(p, index, camp, seed);
         if (camp.Reserve is not { Length: > 1 } stock) return null;
@@ -100,6 +109,15 @@ public sealed partial class World
     {
         bool learned = p.Farming is { Harvests: >= 2 };
         int portions = (learned ? 3 : 2) + (camp.TwinSeed == null ? 0 : 1);
+        if (rules.HasFertility && camp.Soil is { } soil)
+        {
+            camp = camp with { Soil = soil with { BareSince = null } };
+            if (soil.Fertility == 1)
+            {
+                portions--;
+                source += " The soil is thin. Expect one less portion.";
+            }
+        }
         var row = new FieldPlot(p.Id, patchId, tick, tick + CropHours, portions) { TwinSeed = camp.TwinSeed };
         campWork.Add(index, camp.Shelter!);
         camps[index] = camp with { Field = row, TwinSeed = null };
@@ -143,6 +161,8 @@ public sealed partial class World
         List<(int Index, Canal Canal)>? intakes = null;
         for (int i = 0; i < camps.Count; i++)
         {
+            if (rules.HasFertility && camps[i].Field == null && camps[i].Soil is { } soil)
+                RestGround(i, soil);
             if (rules.HasCropSelection && camps[i].TwinSeed is { } seed) SpoilSeed(i, seed);
             var camp = camps[i];
             if (camp.Field is not { } field) continue;
@@ -155,7 +175,10 @@ public sealed partial class World
             else if (tick - field.RipeAt >= CropKeeps)
                 DamageField(i, $"The ripe crop spoiled on the row: {Portions(field.Portions)} lost.", spoiled: true);
             else if (tick == field.RipeAt)
+            {
+                if (rules.HasFertility) camp = DepleteSoil(camp, field);
                 camps[i] = camp with { Field = field with { Portions = field.Yield } };
+            }
             else if (rules.HasIrrigation && tick % 24 == CanalHour && tick < field.RipeAt &&
                 field is { Canal: { Opened: not null } canal, Diversion: null })
                 (intakes ??= []).Add((i, canal));
@@ -171,7 +194,7 @@ public sealed partial class World
         if (field.TwinSeed is { } seed) cause += $" This row grew from paired fruit kept at hour {seed.KeptAt}.";
         var loss = RecordField(grower, camp, field, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
             $"sown at hour {field.SownAt}.");
-        camps[campIndex] = camp with { Field = null, LastSeedLoss = field.TwinSeed == null ? camp.LastSeedLoss : loss };
+        camps[campIndex] = ClearRow(camp) with { LastSeedLoss = field.TwinSeed == null ? camp.LastSeedLoss : loss };
         if (grower.Dead || grower.At != camp.Site) return;
 
         var experience = grower.Farming ?? new(0, null, false);
@@ -200,7 +223,7 @@ public sealed partial class World
         {
             int remaining = field.Portions - 1;
             campWork.Add(index, camp.Shelter!);
-            camps[index] = camp with { Field = remaining == 0 ? null : field with { Portions = remaining } };
+            camps[index] = remaining == 0 ? ClearRow(camp) : camp with { Field = field with { Portions = remaining } };
 
             var (hunger, share, reserved) = DivideStoredMeal(p);
             string why = p.Farming?.PickFirst == true && camp.Reserve != null

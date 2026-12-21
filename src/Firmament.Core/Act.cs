@@ -322,7 +322,13 @@ public enum Act
     EmptyPack = 338,
     FallenFrame = 346,
     ClearedRuin = 347,
-    Dismantled = 348
+    Dismantled = 348,
+    DepletedSoil = 349,
+    FallowRecovery = 350,
+    SpreadManure = 351,
+    SowedClover = 352,
+    TurnedClover = 353,
+    LostClover = 354
 }
 
 internal static class ActLabels
@@ -644,6 +650,12 @@ internal static class ActLabels
         Act.FallenFrame => "Shelter fell to ruin",
         Act.ClearedRuin => "Reclaimed a ruined camp",
         Act.Dismantled => "Dismantled a weathered frame",
+        Act.DepletedSoil => "Crop drew on the soil",
+        Act.FallowRecovery => "Fallow ground recovered",
+        Act.SpreadManure => "Spread goat manure",
+        Act.SowedClover => "Rotated to clover",
+        Act.TurnedClover => "Dug clover into the soil",
+        Act.LostClover => "Lost the clover",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

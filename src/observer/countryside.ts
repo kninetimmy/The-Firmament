@@ -17,7 +17,7 @@ function well() {
   return g.canvas;
 }
 
-function field(stage: "seed" | "green" | "ripe") {
+function field(stage: "seed" | "green" | "ripe" | "clover") {
   const g = surface(24, 16);
   block(g, "#523b31", 1, 4, 22, 11);
   block(g, "#b17e49", 2, 4, 20, 10);
@@ -25,7 +25,11 @@ function field(stage: "seed" | "green" | "ripe") {
     block(g, "#764a36", 3, y, 18, 2);
     for (const x of [4, 9, 14, 19]) {
       if (stage === "seed") block(g, "#edc38a", x, y, 1, 1);
-      else {
+      else if (stage === "clover") {
+        block(g, "#38643f", x - 1, y - 3, 5, 4);
+        block(g, "#91c864", x, y - 4, 2, 3);
+        block(g, "#ffd3e2", x + 1, y - 5, 2, 2);
+      } else {
         block(g, "#324f34", x, y - 4, 1, 5);
         block(g, "#527839", x - 2, y - 2, 4, 2);
         block(g, stage === "ripe" ? "#ffdb73" : "#aecc59", x, y - 5, 2, 3);
@@ -99,6 +103,7 @@ export function countryside(scene: Container) {
   const textures = {
     seed: texture(field("seed")),
     green: texture(field("green")),
+    clover: texture(field("clover")),
     ripe: texture(field("ripe")),
     goat: texture(animal(false)),
     horse: texture(animal(true)),
@@ -154,7 +159,8 @@ export function countryside(scene: Container) {
         mark(camp.site, "well", 0, 1);
         continue;
       }
-      if (camp.field) {
+      if (camp.soil?.clover) mark(camp.site, "clover", -14, 0.9);
+      else if (camp.field) {
         const { portions, tendedAt } = camp.field;
         mark(camp.site, portions ? "ripe" : tendedAt ? "green" : "seed", -14, 0.9);
       }
