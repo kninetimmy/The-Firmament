@@ -136,7 +136,11 @@ void Measure(int size, bool dense = false, bool pottery = false, int from = 0, i
         double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
         double elapsed = steps.Sum();
         if (trial != null)
-            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {trial.Count} {trial.Action}, ");
+        {
+            int plots = state.People.Select(p => p.Home).Distinct().Count();
+            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {trial.Count} {trial.Action}, " +
+                $"{plots} home sites, {state.People.Length - plots} reused, ");
+        }
         else if (blade != null)
         {
             var bench = state.Camps!.Single(c => c.Site == new Cell(15086, -7618));
@@ -282,12 +286,17 @@ static void Check(Snapshot state, int size, int hour, bool custom)
         throw new InvalidDataException("The matched copper population or camp count changed.");
     // The coastal village can welcome children after the first day.
     if (hour > hours) size += state.Events.Count(e => e.Code == Act.Born);
-    if (state.Tick != hour || state.People.Length != size || state.Shelters?.Length != size ||
-        state.People.Select(p => p.Home).Distinct().Count() != size)
-        throw new InvalidDataException($"Expected {size} people with distinct homes and plots at hour {hour}.");
+    if (state.Tick != hour || state.People.Length != size || state.Shelters?.Length != size)
+        throw new InvalidDataException($"Expected {size} people and plots at hour {hour}.");
+    var owners = new Dictionary<Cell, Person>();
     for (int i = 0; i < size; i++)
     {
         var p = state.People[i];
+        if (owners.TryGetValue(p.Home, out var former) &&
+            (!custom || !state.Level.HasVacantPlots || p.BornAt is not > 0 ||
+                former.Goal.Code is not (Act.Died or Act.Starved) || former.Goal.Since > p.BornAt))
+            throw new InvalidDataException($"Overlapping home plots for {former.Id} and {p.Id} at hour {hour}.");
+        owners[p.Home] = p;
         if (p.Id != i || p.Home != state.Shelters[i].Site ||
             (p.Goal.Code is Act.Died or Act.Starved) != departed.Contains(i) ||
             p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100)

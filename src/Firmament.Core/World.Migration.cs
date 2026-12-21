@@ -20,6 +20,7 @@ public sealed partial class World
         var (stay, why) = AssessBase(person, food);
         if (!stay) return null;
         var camp = FindCamp(person.At);
+        if (camp?.Debris != null || camp?.LastClearance?.Tick == tick) return null;
         if (camp is null or { Uses: 0 } && people.Any(p => p.Home == person.At)) return null;
         var bed = camp == null ? frontier!.Bed(person.At) : camp.Shelter!;
         string prospect = "There's a shared roof here.";

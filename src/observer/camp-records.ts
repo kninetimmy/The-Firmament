@@ -67,7 +67,7 @@ export function openCampRecords(current: () => World, locate: (site: Cell) => vo
           : based
             ? "Base"
             : "Camp";
-      text(heading, `${kind} (${site.x}, ${site.y}) · Locate`);
+      text(heading, `${camp.debris ? "Fallen frame" : kind} (${site.x}, ${site.y}) · Locate`);
       text(origin, `First cleared by ${people[builderId].name} at H${founded}`);
       text(
         history,

@@ -187,7 +187,9 @@ public sealed partial class World
                     if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
-                        if (ruins)
+                        if (ruins && camp.Debris != null)
+                            Record(p, Act.FoundRuins, $"A fallen frame lies among the stones at {place}.", null, camp.Site);
+                        else if (ruins)
                             Record(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?", null);
                         else
                             Record(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.", null);

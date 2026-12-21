@@ -1,0 +1,95 @@
+using System.Text.Json.Serialization;
+
+namespace Firmament.Core;
+
+public sealed record FallenTimber(int Tick, int Pieces, ShelterPart? Frame);
+public sealed record Clearance(int PersonId, int Tick, FallenTimber Ruin);
+
+public partial record Camp
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FallenTimber? Debris { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Clearance? LastClearance { get; init; }
+}
+
+public sealed partial class World
+{
+    private static bool IsReclamationEvent(Act code) => code is Act.FallenFrame or Act.ClearedRuin or Act.Dismantled;
+
+    // Leaf coverings rot. The posts, beam and any unused bough can be cut free.
+    private static int Salvage(ShelterPlot bed) =>
+        bed.Parts.Count(part => part.Kind != PartKind.Roof) + (bed.Gathered ? 1 : 0);
+
+    private static string Pieces(int count) => count == 1 ? "one piece" : $"{count} pieces";
+
+    private Camp Collapse(Camp camp, ShelterPlot bed, int hour)
+    {
+        var frame = bed.Parts.LastOrDefault(part => part.Kind != PartKind.Roof);
+        int pieces = Salvage(bed) + (camp.Debris?.Pieces ?? 0);
+        var ruin = new FallenTimber(hour, pieces, frame ?? camp.Debris?.Frame);
+        Record(people[frame?.BuilderId ?? camp.BuilderId], Act.FallenFrame,
+            $"The bed at {BoatPoint(camp.Site)} fell to ruin. The covering cannot be reused. " +
+            $"Timbers trapped under the stones: {pieces}.", null, camp.Site);
+        return camp with { Debris = ruin };
+    }
+
+    private Decision? ReclaimSite(Person p)
+    {
+        if (p.Base != null && p.Base.Site != p.At || p.Base == null && (p.SawHomeRoof || p.Claim != null) ||
+            p.TimberFrom != null || p.Provision != null || !Adult(p, tick)) return null;
+        int index = CampIndex(p.At);
+        if (index < 0 || campWork.ContainsKey(index)) return null;
+        var camp = camps[index];
+        if (camp.Uses == 0 || camp.Debris == null && !camp.IsRuin(tick) || !HasSpareHour(p)) return null;
+
+        var bed = camp.Shelter!;
+        var ruin = camp.Debris ?? new FallenTimber(camp.LastUsed + camp.DecayHours, 0, null);
+        int wood = bed.Branches + ruin.Pieces;
+        if (fires.Any(f => f.OutAt > tick && FireSite(f) == camp.Site)) return null;
+        var home = p.Base;
+        if (home == null)
+        {
+            // Decide from the ground underfoot. Do not clear a neighbor's plot
+            // or a site without a credible way to eat, drink and finish a roof.
+            if (p.Lesson == null && bed.Forks.Length < 2 || wood + bed.Forks.Length < 4 ||
+                FruitInReach(p) is not { } food || WaterRoute(p) is not { Distance: <= MaxWaterWalk } ||
+                people.Any(q => q.Id != p.Id && !q.Dead &&
+                    (q.Base?.Site == p.At || q.Home == p.At || Residence(q) == p.At))) return null;
+            home = new CampBase(p.At, food.PatchId, tick);
+        }
+
+        return () =>
+        {
+            campWork.Add(index, bed with { Branches = wood });
+            camps[index] = camp with { Debris = null, LastClearance = new(p.Id, tick, ruin) };
+            string salvage = ruin.Pieces == 0 ? "No timber left in the stones." : $"Recovered {Pieces(ruin.Pieces)} of timber.";
+            string reason = $"Spent an hour clearing the ruin at {BoatPoint(p.At)} for a home. " +
+                $"{salvage} Wood available for rebuilding: {wood}.";
+            if (p.Base == null)
+                Record(p, Act.Adopt, $"My bed is uncovered. I can rebuild here near {patches[home.PatchId].Name} " +
+                    "and fresh water.", home.PatchId, p.At);
+            return (SetGoal(p with { Base = home, Fatigue = p.Fatigue + 1 }, Act.ClearedRuin, reason,
+                home.PatchId, p.At), null);
+        };
+    }
+
+    // An exposed frame left vacant for a year needs fresh joints. A sound
+    // beam can still be repaired by the normal inheritance path.
+    private ShelterPart? WeatheredBeam(Person p, ShelterPlot bed)
+    {
+        if (p.Claim is not { } claim || bed.Covered ||
+            claim.Since - people[claim.PreviousId].Goal.Since < Frontier.HoursPerYear) return null;
+        return bed.Parts.FirstOrDefault(part => part.Kind == PartKind.Beam && part.Tick < claim.Since);
+    }
+
+    private Person Dismantle(Person p, ShelterPlot bed, ShelterPart beam)
+    {
+        int recovered = Salvage(bed);
+        shelters![p.PlotId] = bed with { Parts = [], Gathered = false, Branches = bed.Branches + recovered };
+        return SetGoal(p with { Fatigue = p.Fatigue + 1 }, Act.Dismantled,
+            $"The empty frame at {BoatPoint(bed.Site)} weathered for a year. Spent an hour taking down " +
+            $"the beam from hour {beam.Tick} and its supports. Kept {Pieces(recovered)} for a new frame here.");
+    }
+}

@@ -299,3 +299,22 @@ test("The windbreak links the bank, both fuels and the surviving wall after a ro
   row(broken, "Brick windbreak built").onclick();
   assert.deepEqual(visits.slice(-2), [[59, 1], [37, 2]]);
 });
+
+test("A rebuilt settlement links the old beam, collapse, salvage and replacement roof", (t) => {
+  documentFor(t);
+  const visits = [];
+  const actions = { revisit: (...args) => visits.push(args) };
+  const ruin = { tick: 12, pieces: 2, frame: { kind: "Beam", builderId: 1, tick: 4 } };
+  const root = element();
+  inspectSettlement(root, world, { ...camp, debris: ruin, shelter: bed }, actions);
+  assert.match(text(row(root, "Fell to ruin")), /2 pieces of timber/);
+  assert.doesNotMatch(text(root), /Reclaimed by/);
+  const rebuilt = element();
+  inspectSettlement(rebuilt, world, {
+    ...camp, lastClearance: { personId: 2, tick: 15, ruin },
+    shelter: { ...bed, covered: true, parts: [{ kind: "Roof", builderId: 0, tick: 19 }] },
+  }, actions);
+  for (const label of ["Beam by Ari", "Fell to ruin", "Reclaimed by Uma", "Roof by Pia"])
+    row(rebuilt, label).onclick();
+  assert.deepEqual(visits, [[4, 1], [12, 1], [15, 2], [19, 0]]);
+});

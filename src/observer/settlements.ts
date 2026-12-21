@@ -155,6 +155,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         founding(world, camp) +
         (orchardAt(world, camp.site) ? " · Orchard" : "") +
         (camp.tally ? " · Council tally" : "") +
+        (camp.lastClearance ? " · Reclaimed" : "") +
         (camp.field ? " · Field" : "") +
         (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
         (members.length ? ` · ${members.map((p) => p.name).join(", ")}` : ""),
@@ -235,6 +236,33 @@ export function inspectSettlement(
     actions.history,
     `First cleared by ${world.people[camp.builderId].name} at H${camp.founded} · Last used H${camp.lastUsed}`,
   );
+  const ruin = camp.debris ?? camp.lastClearance?.ruin;
+  if (ruin) {
+    const { frame, tick, pieces } = ruin;
+    const builder = frame?.builderId ?? camp.builderId;
+    if (frame)
+      link(`${frame.kind} by ${world.people[builder].name} · H${frame.tick}`, () =>
+        actions.revisit(frame.tick, builder),
+      );
+    link(
+      `Fell to ruin · H${tick}`,
+      () => actions.revisit(tick, builder),
+      `${quantity(pieces, "piece")} of timber under the stones`,
+    );
+  }
+  if (camp.lastClearance) {
+    const { personId, tick, ruin } = camp.lastClearance;
+    link(
+      `Reclaimed by ${world.people[personId].name} · H${tick}`,
+      () => actions.revisit(tick, personId),
+      `One hour clearing the site · ${quantity(ruin.pieces, "piece")} recovered`,
+    );
+    const roof = camp.shelter?.parts.find((part) => part.kind === "Roof" && part.tick > tick);
+    if (roof)
+      link(`Roof by ${world.people[roof.builderId].name} · H${roof.tick}`, () =>
+        actions.revisit(roof.tick, roof.builderId),
+      );
+  }
   if (camp.lastDamage) {
     const { tick, cause, roofLost } = camp.lastDamage;
     link(

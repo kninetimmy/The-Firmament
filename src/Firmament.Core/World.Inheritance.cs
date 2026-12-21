@@ -35,7 +35,9 @@ public sealed partial class World
         for (int i = 0; i < people.Length; i++)
         {
             var p = people[(first + i) % people.Length];
-            if (p.BornAt is not > 0 || p.ParentId == null || p.Dead || Dependent(p, tick) ||
+            bool grownChild = p.BornAt is > 0 && p.ParentId != null && !Dependent(p, tick);
+            bool wakingAdult = rules.HasReclamation && p.Goal.Code == Act.Rested && Adult(p, tick);
+            if (!(grownChild || wakingAdult) || p.Dead ||
                 p.Claim != null || p.Base != null || p.Provision != null || p.Ember != null || p.TimberFrom != null ||
                 p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
                 ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
@@ -63,6 +65,8 @@ public sealed partial class World
             if (p.At.Distance(bed.Site, Wraps) > 1 ||
                 !bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
                 CampIndex(bed.Site) >= 0 ||
+                rules.HasReclamation && (fires.Any(f => f.OutAt > tick && FireSite(f) == bed.Site) ||
+                    people.Any(other => !other.Dead && other.Home == bed.Site)) ||
                 people.Any(other => other.PlotId == former.PlotId &&
                     (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
             if (former.Id == p.ParentId || former.Id == p.Caregiver?.PersonId) return former;

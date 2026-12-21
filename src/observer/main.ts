@@ -136,6 +136,8 @@ function inspect({ world }: Frame, id: number) {
   const outcome = [
     "Born",
     "Reclaimed",
+    "ClearedRuin",
+    "Dismantled",
     "Repaired",
     "SavedShare",
     "Offer",
