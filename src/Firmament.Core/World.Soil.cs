@@ -26,9 +26,14 @@ public sealed partial class World
     private Camp DepleteSoil(Camp camp, FieldPlot field)
     {
         int remaining = (camp.Soil?.Fertility ?? RichSoil) - 1;
-        RecordField(people[field.GrowerId], camp, field, Act.DepletedSoil,
+        var grower = people[field.GrowerId];
+        // Neighbors can still eat here. Mention the shelf only where somebody knows to use it for crops.
+        string wait = field.Yield >= MealAndSeed && GrowerEatsFirst(camp, field) &&
+            people.Any(p => !p.Dead && p.Base?.Site == camp.Site && p.Farming?.SawSpoilageAt != null)
+            ? $" Keep {Portions(MealAndSeed)} off the shelf until {grower.Name} has eaten from this row. There could be seed to save." : "";
+        RecordField(grower, camp, field, Act.DepletedSoil,
             $"The row sown at hour {field.SownAt} ripened with {Portions(field.Yield)}. " +
-            $"Fertility fell to {remaining}/{RichSoil}." + (remaining == 0 ? " The ground needs rest or feeding." : ""));
+            $"Fertility fell to {remaining}/{RichSoil}." + (remaining == 0 ? " The ground needs rest or feeding." : "") + wait);
         return camp with { Soil = new(remaining, new(field.GrowerId, tick), Recovery: camp.Soil?.Recovery) };
     }
 

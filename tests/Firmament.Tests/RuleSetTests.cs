@@ -90,6 +90,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Reclamation, "frontier-78", "--reclamation")]
     [InlineData(RuleSet.Fertility, "frontier-79", "--fertility")]
     [InlineData(RuleSet.CropStorage, "frontier-80", "--crop-storage")]
+    [InlineData(RuleSet.GrowerFirst, "frontier-81", "--grower-first")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -184,6 +185,7 @@ public class RuleSetTests
         Assert.Equal(version >= 78, level.HasReclamation);
         Assert.Equal(version >= 79, level.HasFertility);
         Assert.Equal(version >= 80, level.HasCropStorage);
+        Assert.Equal(version >= 81, level.HasGrowerFirst);
     }
 
     [Fact]
@@ -281,7 +283,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-81")]
+    [InlineData("frontier-82")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -348,6 +350,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Livestock, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
     [InlineData(RuleSet.Reclamation, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
     [InlineData(RuleSet.Fertility, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
+    [InlineData(RuleSet.CropStorage, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
     [InlineData(null, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

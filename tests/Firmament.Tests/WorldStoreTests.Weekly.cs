@@ -35,6 +35,34 @@ public partial class WorldStoreTests
     }
 
     [Fact]
+    public void AWaitingRowSurvivesAWeeklyCheckpointUntilTheGrowerKeepsSeed()
+    {
+        var site = new Cell(30468, -3430);
+        var world = new World(2473, rules: RuleSet.GrowerFirst);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Paused, legacy: false, weekly: true);
+            for (int h = 1; h <= 170; h++)
+            {
+                world.Advance();
+                store.Save(world);
+            }
+        }
+        using var reopened = new WorldStore(FileName, create: false);
+        var resumed = reopened.Load().World;
+        Assert.Equal(3, resumed.Observe().Camps!.Single(c => c.Site == site).Field!.Portions);
+        for (int h = 171; h <= 207; h++)
+        {
+            world.Advance();
+            resumed.Advance();
+        }
+        var state = resumed.Observe();
+        Assert.Equal(JsonSerializer.Serialize(world.Observe()), JsonSerializer.Serialize(state));
+        Assert.Single(state.Events, e => e is { Tick: 172, Code: Act.KeptSeed } && e.CampSite == site);
+        Assert.Equal(172, state.Camps!.Single(c => c.Site == site).Field!.TwinSeed!.KeptAt);
+    }
+
+    [Fact]
     public void WeeklyReplayKeepsTheReassignedPlotAndItsEarlierHistory()
     {
         var world = new World(2573, rules: RuleSet.VacantPlots);

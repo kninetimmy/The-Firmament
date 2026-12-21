@@ -25,6 +25,9 @@ public sealed partial class World
         if (grower.Id != p.Id && !grower.Dead && grower.At == camp.Site && grower.Base?.Site == camp.Site &&
             CanPlant(grower) && CanSelectSeed(grower, camp, field)) return null;
 
+        // With two left the chance has gone. With four, one can go on the shelf.
+        if (field.Portions == MealAndSeed && GrowerEatsFirst(camp, field)) return null;
+
         var source = new CropSource(camp.Site, grower.Id, field.SownAt, field.RipeAt, p.Id, tick, lesson);
         var food = new Provision(field.SeedPatchId, tick, tick) { Crop = source };
         if (food.SpoilsAt <= tick + 1L) return null;

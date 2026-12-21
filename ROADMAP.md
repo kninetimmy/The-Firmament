@@ -1434,6 +1434,46 @@ People ate more crop portions in nine pairs. All ten kept less selected seed. Hu
 
 **Cost.** On `2339` at H149–172 the median of three Release runs after warm-up was 52.0 ms under `frontier-79` and 47.6 ms under `frontier-80` with five crop deposits. Each run matched its own rules’ warm-up. Other work ran concurrently, so the difference does not establish a speedup. To repeat the [scale study](TECHNICAL.md#measure-population-scale), use `work 3 frontier-79 2339 148 StoredCrop 0` and `work 3 frontier-80 2339 148 StoredCrop 5` with two logical processors and tiered compilation off.
 
+#### Cai eats first
+
+**5.15 · [Waiting for the grower](TECHNICAL.md#cai-eats-first) · `b98e602` · `frontier-81`.** On `2473` Cai Reed’s row ripened with three portions at H134. Under `frontier-80` Cai put one on the shelf that hour and another at H157. Lio Reed and Zev Cove ate them at H154 and H161. Cai ate the last portion at H171. Paired fruit was growing on that row, with nothing left to keep.
+
+Under `frontier-81` the three portions stay on the row until Cai has eaten. Cai eats at H171 and keeps seed at H172. Lio replants it at H183. The new row ripens with three portions at H207, one of them from the paired seed. Bela Pike, Cai and Quin Reed eat them at H209, H211 and H227. Lio and Zev still eat at H154 and H161. Lio and Hale Reed had put pears on the shelf instead.
+
+**What nobody can know.** One ordinary sowing in eight bears paired fruit, and it shows only once the grower eats from the row. Every row with three portions has to wait. Most of them turn out to be ordinary.
+
+**The row nobody tasted.** On `1430` Jori Pike’s row ripened at H407. Jori never ate from it and all three portions rotted at H455. Under `frontier-80` Jori shelved one at H425. It rotted on the shelf the same hour.
+
+**Cora’s seed.** Apply the new rule to [Cora’s row](#the-portion-dina-earned) from H280. She eats at H285 and keeps seed at H286. Cai Reed of that village replants it at H336. In a world that starts under `frontier-81`, her history differs before then and the choice never comes up.
+
+**[Twenty paired histories](TECHNICAL.md#cai-eats-first) · `83fd2d7` · 40 years.** We chose the rule using seeds 9001–9010, then ran ten more. The first ten runs under `frontier-80` reproduced the [earlier study](docs/crop-storage-census.jsonl). The [new censuses](docs/grower-first-census.jsonl) account for every ripe portion.
+
+| Total across ten worlds | 9001–9010, `80` → `81` | 9011–9020, `80` → `81` |
+|---|---:|---:|
+| Selected seed kept | 745 → 3,959 | 985 → 4,971 |
+| Selected seed replanted | 648 → 3,108 | 863 → 3,884 |
+| Portions ripened | 151,963 → 141,944 | 169,071 → 160,912 |
+| Crop portions eaten | 49,098 → 46,177 | 57,746 → 55,662 |
+| Put on the shelf | 51,685 → 25,292 | 59,496 → 29,621 |
+| Lost on the row or shelf | 93,448 → 88,758 | 100,666 → 96,691 |
+| Field work per 1,000 person-hours | 1.99 → 1.65 h | 1.95 → 1.68 h |
+| Share of hours hungry | 2.819% → 2.769% | 3.186% → 3.084% |
+| Deaths from hunger | 451 → 407 | 461 → 456 |
+| Living at year 40 | 7,571 → 7,775 | 7,799 → 7,962 |
+| Sites occupied continuously for a decade | 959 → 875 | 1,154 → 1,178 |
+
+Residents kept more seed in 19 of the 20 pairs. In `9017`, with 169 people at year 40, two selections became none. Before anyone stored crops, the first ten worlds kept 3,937.
+
+**The seed doesn’t pay for itself in meals.** People ate fewer crop portions in 15 pairs, 4.7% fewer overall. Hungry time fell in ten worlds and rose in ten. Sixteen worlds ended with more residents. Hunger did not follow the same pattern, so we can’t say why. Rates weight each world equally.
+
+**Rules we tried and dropped.** Each ran on the first ten seeds in a throwaway build. Protecting only rows grown from selected seed kept 1,087 portions, because few lines got started. Letting the shelf have the fruit a day after ripening kept 3,149 and fed people less than waiting did.
+
+**Next question: does a summer shelf help?** Fresh fruit lasts 48 hours on the row. Shelve it in summer and it spoils 24 hours after ripening unless somebody dries or seals it. In a trial on the first ten seeds, leaving crops off the summer shelf cut deposits by 39% and crop meals by 1%. Combining that with this rule lowered both seed and meals. Refrigeration also remains open.
+
+**Verification.** In Chrome at widths of 1,280 and 390 pixels, the settlement history showed why Cai’s and Lio’s rows were waiting. The paused world matched headless replay through H227 and all 20,600 incidents. A weekly SQLite save reopened at H170 kept the same seed at H172 and matched the uninterrupted world at H207. H672 snapshots on `2339` under `frontier-79` and `frontier-80`, and on `2473` under `frontier-80`, matched `c1e125a` byte for byte.
+
+**Cost.** On `2473` at H134–157 the median of three Release runs after warm-up was 21.3 ms under `frontier-80` with two crop deposits and 16.0 ms under `frontier-81` with none. Three previews were running, so the difference does not establish a speedup. To repeat it, use `work 3 frontier-80 2473 133 StoredCrop 2` and `work 3 frontier-81 2473 133 StoredCrop 0` in the [scale study](TECHNICAL.md#measure-population-scale) with two logical processors and tiered compilation off.
+
 #### Five trades in one village
 
 With `--livestock --seed 2339`, Lio Ash watered a row at H60, Yara Cove replanted Tavi’s seed at H354, Ena Marsh brought a pack load home at H459 and Cora Hill wove a cloak at H551. At H1466 Rae Marsh moulded bricks. Nobody had fired them yet.
