@@ -1001,6 +1001,48 @@ Open [Ari Pike’s journal](http://127.0.0.1:5693/?person=85). Under **Reed cloa
 
 A builder at a covered camp with an empty woodpile can cut reeds on a cool freshwater bank in winter. That costs one free hour and uses the same stand a boat builder needs. The bank takes a year to recover. Weaving and padding take another hour. The cloak cancels the extra fatigue of 24 hours of exposure to snow. Time under a roof preserves the padding. Ordinary exertion, thirst, hunger and the danger of frost to crops still apply.
 
+### The pane that outlived three roofs
+
+`--construction` selects `frontier-74`. Open [Tavi Cove’s journal](http://127.0.0.1:5694/?person=49), then **Settlements** and search for `15088, -7628`. Follow the two spare poles back to their trees. Revisit the pane at H694 and the seal at H716. For the broken pane, start at H2683.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --construction --seed 2326 --watch-from 716 --port 5694
+```
+
+A potter with a fired vessel at a riverside workshop moulds clay bricks and brings shells for lime. Firing the dry bricks costs a spare pole. One crushed brick and lime supply the cement. A roofer mixes it with gravel and fresh water, pours a footing and leaves it to set for 24 hours. The brick wall still has a gap under the eaves. Gathering sand and firing a pane costs another spare pole. The glass cools for 12 hours before fitting. The bank supplies local materials without tracking their depletion. Neither firing can consume the last pole reserved for the roof.
+
+The seal improves sleep from twelve to sixteen fatigue recovered per hour starting the following hour. Renewal disturbs the seal. A roofer can refit the same pane; once the roof falls the glass must be made again. The wall survives until the camp falls to ruin.
+
+### The last measure downstream
+
+`--irrigation` selects `frontier-75`. Open [Mara Cove’s journal](http://127.0.0.1:5695/?person=42) and inspect `15088, -7628` in **Settlements**. Follow the water back to Tavi’s two hours of work upstream. Start at H235 and inspect `15088, -7627` for a canal that ran dry.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --irrigation --seed 2326 --watch-from 96 --port 5695
+```
+
+A resident can dig from a tended row to a nearby narrow river. Another worker can finish the bank. At noon the uppermost open canal draws first. A bend has two measures for fields, one in summer. Sand absorbs one. A watered row can yield one extra portion, and spare water can reach one tended row up to two plots downstream. Each cut serves one crop. A crop can still fail after the work is paid for.
+
+### Three generations of seed
+
+`--crop-selection` selects `frontier-76`. Open [Una Cove’s journal](http://127.0.0.1:5696/?person=50). In **Settlements** search for `30806, 4555`. Follow the seed kept at H409 and the canal opened at H439. Start at H504 to inspect the frost loss.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --crop-selection --seed 1430 --watch-from 457 --port 5696
+```
+
+One in eight ordinary sowings can produce paired fruit. After eating from their own row, a grower can spend an hour reserving one portion if at least two remain and nobody else at camp needs a meal. Another resident can plant that lot without spending a second portion. The trait adds one portion per crop. Keeping it again preserves the same advantage. Spacing, irrigation and blade work can each add their own yield. Frost or lost cover can destroy stored seed as well as a planted row. The camp retains its latest seed loss even when the observer follows someone else.
+
+### A pear for the pack goat
+
+`--livestock` selects `frontier-77`. Open [Bram Brook’s journal](http://127.0.0.1:5697/?person=121). In **Settlements** search for `15085, -7618`. The two portions arrived together. Follow the pack load back to the herd feeding. Start at H208 to see where the extra pear went.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --livestock --seed 2326 --watch-from 192 --port 5697
+```
+
+After a pair breeds, a fed herd of at least three can spare a buck to help with a trip to a neighboring fruit tree. The handler needs room for two portions and must see at least three on the tree. The trip costs one additional point of fatigue and one extra ration of browse. Meal claims settle first. If only two portions remain, the handler takes one and the buck comes back empty. If the region has no browse, the handler can still gather by hand.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
@@ -1305,7 +1347,7 @@ dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 - **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke compares 160 people on dispersed and crowded banks. The matrix compares 1,000 and 5,000 at both densities, then 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`). These larger populations are synthetic first-day loads.
 - **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
-To time a particular job, use `work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS]` with a coastal village (`frontier-59` onward). The runner advances to `FROM` before starting the timer. The next 24 hours must contain exactly `COUNT` incidents with the named `Act` code. A zero count checks a quiet day. Supplying a larger founding population adds dispersed residents to the village for a synthetic load comparison. For example:
+To time a particular job, use `work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS]` with a coastal village (`frontier-59` onward). The runner advances to `FROM` before starting the timer. The next 24 hours must contain exactly `COUNT` incidents with the named `Act` code. A zero count verifies that the selected action never occurred during that day. Supplying a larger founding population adds dispersed residents to the village for a synthetic load comparison. For example:
 
 ```powershell
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-72 2326 1443 ThinnedRow 1
@@ -1314,6 +1356,20 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 ```
 
 The first case measures the day Quin uses a copper blade. The others double the founding population before any blade exists. Compare timing across the last two to study population cost. Differences between days include all the other work people did.
+
+To repeat the [five workdays](ROADMAP.md#five-trades-in-one-village), run each command again with the previous rule number and a final count of `0`. Use `--no-cache` after changing the core so the file-based runner picks up the new action codes.
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '2'
+$env:DOTNET_TieredCompilation = '0'
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-73 2326 503 WoveCloak 2
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-74 2326 693 CastGlass 1
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-75 2326 76 Irrigated 3
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-76 1430 287 Replanted 1
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-77 2326 191 GoatHaul 1
+```
+
+For the population comparison, use `work 3 frontier-77 2326 0 GoatHaul 0 256`, then `512` in the last position. Repeat with rules 72 through 76. For all five trades in a single history, start the host with `--livestock --seed 2339 --watch-from 1466` and open **Settlements** at `-30951, -5713` to see the unfired bricks.
 
 Each case gets its own warm-up. Every repeat must match its SHA-256 digest of the complete final snapshot, including the journal in emission order. Across builds use the same `MeasureScale.cs`, machine, runtime and settings. Match rows by seed, rules, layout, hour range and population; check the digests before comparing the median of the 24-tick totals. The study counts adjacent pairs of homes at the start and reports population and total events at the end.
 
