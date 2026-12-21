@@ -13,6 +13,8 @@ public sealed partial class World
         var previousBase = new Dictionary<int, Cell>();
         var fields = new Dictionary<Cell, FieldPlot>();
         var census = new List<object>();
+        var storage = new List<object>();
+        long deposited = 0, meals = 0, trailMeals = 0, losses = 0, fodder = 0, resown = 0;
         long personHours = 0, hungryHours = 0, seekingHours = 0, pickingHours = 0, fieldHours = 0;
         long shoreFruit = 0, wildFruit = 0, orchardFruit = 0, storedLosses = 0;
         long sown = 0, replanted = 0, failedBeforeRipening = 0;
@@ -35,6 +37,23 @@ public sealed partial class World
             incidents += events.Count;
             foreach (var e in events)
             {
+                // A portion from a row still has the original seed patch ID.
+                // Follow its source before classifying ordinary fruit meals.
+                if (e.Crop != null)
+                {
+                    switch (e.Code)
+                    {
+                        case Act.StoredCrop: deposited++; fieldHours++; break;
+                        case Act.CampMeal or Act.CampShare or Act.SavedForNeighbor: meals++; break;
+                        case Act.AteRation: trailMeals++; break;
+                        case Act.Sowed: resown++; sown++; break;
+                        case Act.FedHerd: fodder++; break;
+                        case Act.CampLoss: losses++; storedLosses++; break;
+                        case Act.BrokePot or Act.LostRation: losses++; break;
+                        default: throw new InvalidDataException($"Unexpected stored crop action {e.Code}.");
+                    }
+                    continue;
+                }
                 switch (e.Code)
                 {
                     case Act.Starved: starved++; break;
@@ -100,10 +119,20 @@ public sealed partial class World
             int year = tick / Year;
             if (year != years && year is not (4 or 8 or 12 or 16 or 25) && year % 50 != 0) continue;
             long standing = camps.Sum(c => (long)(c.Field?.Portions ?? 0));
-            if (ripened != eaten + keptSeed + lostRipe + standing ||
+            if (ripened != eaten + keptSeed + lostRipe + standing + deposited ||
                 SuppressCropRows && (sown + replanted + ripened + fieldHours != 0) ||
                 starved != people.Count(p => p.Goal.Code == Act.Starved))
                 throw new InvalidDataException($"Inconsistent agriculture census on seed {seed} at hour {tick}.");
+            if (rules.HasCropStorage)
+            {
+                long pending = camps.Sum(c => c.Reserve?.Count(s => s.Food.Crop != null) ?? 0) +
+                    camps.Count(c => c.Pot?.Portion?.Food.Crop != null) +
+                    people.Count(p => p.Wage?.Food.Crop != null) + people.Count(p => p.Trek?.Food?.Crop != null);
+                if (deposited != meals + trailMeals + losses + fodder + resown + pending ||
+                    camps.Any(c => c.Reserve?.Length > ReserveCapacity))
+                    throw new InvalidDataException($"Unaccounted stored crop on seed {seed} at hour {tick}.");
+                storage.Add(new { year, deposited, meals, trailMeals, losses, fodder, resown, pending });
+            }
             census.Add(new
             {
                 year,
@@ -137,6 +166,7 @@ public sealed partial class World
                 incidents
             });
         }
+        if (rules.HasCropStorage) return new { seed, rules = rules.Label(), rows = true, founders, census, storage };
         return new { seed, rules = rules.Label(), rows = !SuppressCropRows, founders, census };
     }
 }

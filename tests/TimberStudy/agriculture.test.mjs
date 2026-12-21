@@ -2,16 +2,20 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 
-test("Removing rows keeps the same founders, boats and orchard planting", () => {
-  const args = ["--agriculture", "frontier-79", "--seed", "2339", "--years", "1"];
+function pair(...options) {
+  const args = [...options, "--seed", "2339", "--years", "1"];
   const output = execFileSync("dotnet", ["run", "-c", "Release", "--no-build", "--", ...args], {
     cwd: import.meta.dirname,
     encoding: "utf8",
   });
-  const runs = output
+  return output
     .trim()
     .split(/\r?\n/)
     .map((line) => JSON.parse(line));
+}
+
+test("Removing rows keeps the same founders, boats and orchard planting", () => {
+  const runs = pair("--agriculture", "frontier-79");
   assert.deepEqual(
     runs.map((r) => r.rows),
     [true, false],
@@ -41,4 +45,18 @@ test("Removing rows keeps the same founders, boats and orchard planting", () => 
     control.sown + control.replanted + control.ripened + control.eaten + control.fieldHours,
     0,
   );
+});
+
+test("Crop storage counts each portion once after it leaves the field", () => {
+  const [before, after] = pair("--crop-storage");
+  assert.equal(before.rules, "frontier-79");
+  assert.equal(after.rules, "frontier-80");
+  assert.equal(before.founders, after.founders);
+  assert.equal(before.census[0].incidents, 137796);
+  const [c] = after.census;
+  const [s] = after.storage;
+  assert.equal(c.ripened, c.eaten + c.keptSeed + c.lostRipe + c.standing + s.deposited);
+  assert.equal(s.deposited, s.meals + s.trailMeals + s.fodder + s.resown + s.losses + s.pending);
+  assert.deepEqual([s.deposited, s.meals, s.losses, s.fodder], [28, 7, 18, 3]);
+  assert.equal(c.shoreFruit + c.wildFruit + c.orchardFruit, 3974);
 });

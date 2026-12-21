@@ -126,6 +126,29 @@ public class CropStorageTests
     }
 
     [Fact]
+    public void AnEarlierDepositCanLeaveTooLittleForSeedAfterTheFirstMeal()
+    {
+        var world = new World(2339, rules: RuleSet.CropStorage);
+        var fork = World.Restore(At(world, 280));
+        var people = State<Person[]>(fork, "people");
+        var lesson = people[32].Farming!;
+        Assert.True(lesson.PickFirst);
+        Assert.Equal(254, lesson.SawSpoilageAt);
+        // Keep the earlier rule about eating from the row; withhold only storage.
+        people[32] = people[32] with { Farming = lesson with { SawSpoilageAt = null } };
+        var site = new Cell(-30927, -5696);
+        Camp AfterMeal(World run) => At(run, 285).Camps!.Single(c => c.Site == site);
+        Assert.Equal(1, AfterMeal(world).Field!.Portions);
+        Assert.Equal(2, AfterMeal(fork).Field!.Portions);
+        Assert.Equal(Act.Harvested, world.Observe().People[32].Goal.Code);
+        Assert.Equal(Act.Harvested, fork.Observe().People[32].Goal.Code);
+        Assert.Equal(Act.KeptSeed, At(fork, 286).People[32].Goal.Code);
+        var actual = At(world, 302);
+        Assert.DoesNotContain(actual.Events, e => e.PersonId == 32 && e.Code == Act.KeptSeed && e.Tick > 280);
+        Assert.Single(actual.Events, e => e is { Tick: 302, Code: Act.CampLoss, Crop.StoredAt: 281, PersonId: 32 });
+    }
+
+    [Fact]
     public void PickingLaterBuysNoExtraHoursAndOnlyTheDriedPortionSurvives()
     {
         var world = new World(2339, rules: RuleSet.CropStorage);
