@@ -1,3 +1,4 @@
+import { type CropLink, cropHistory } from "./crop-storage";
 import {
   alive,
   type Camp,
@@ -11,7 +12,13 @@ import {
 import { survey } from "./regions";
 import { address, inspectSettlement, settlementList } from "./settlements";
 
-type Entry = { title: string; detail: string; stranded?: boolean; choose: () => void };
+type Entry = {
+  title: string;
+  detail: string;
+  stranded?: boolean;
+  choose: () => void;
+  cropLinks?: CropLink[];
+};
 type Sighting = World["people"][number]["memory"][number];
 type FoodMemory = {
   previousTrip: number;
@@ -99,6 +106,21 @@ export function openJournal(
           button.append(name, detail);
           button.onclick = entry.choose;
           results.append(button);
+          if (entry.cropLinks) {
+            const links = document.createElement("div");
+            links.className = "crop-links";
+            for (const { label, hour, id } of entry.cropLinks) {
+              const link = document.createElement("button");
+              link.type = "button";
+              link.textContent = `${label} · H${hour}`;
+              link.onclick = () => {
+                locate(id);
+                jump(hour);
+              };
+              links.append(link);
+            }
+            results.append(links);
+          }
         }
         if (start + batch.length < matches.length) {
           const more = document.createElement("button");
@@ -275,10 +297,12 @@ export function openJournal(
           `/api/camps/${site.x}/${site.y}/events?through=${world.tick}`,
           "Reading settlement records…",
           (events) => {
+            const cropLinks = cropHistory(world, events);
             list(
               events.reverse().map((e) => ({
                 title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
                 detail: e.detail,
+                cropLinks: cropLinks(e),
                 choose: () => visit(e.tick, e.personId),
               })),
               world.tick,

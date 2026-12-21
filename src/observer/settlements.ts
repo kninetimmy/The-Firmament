@@ -93,7 +93,9 @@ export function potteryShelf(
       `Potter’s wage · ${world.people[wage.gathererId].name} · H${hour}`,
       hour,
       wage.gathererId,
-      `One portion from ${world.patches[wage.food.patchId].name}`,
+      wage.food.crop
+        ? `One portion from the row sown at H${wage.food.crop.sownAt}`
+        : `One portion from ${world.patches[wage.food.patchId].name}`,
     );
     if (world.tick > shapedAt)
       link(`Follow ${world.people[makerId].name}’s wage · H${shapedAt + 1}`, shapedAt + 1, makerId);
@@ -118,7 +120,9 @@ export function potteryShelf(
     const hour = tradedAt ?? food.packedAt;
     const source = `${tradedAt == null ? "Gathered" : "Traded"} by ${world.people[gathererId].name} · H${hour}`;
     link(
-      `1 sealed portion from ${world.patches[food.patchId].name}`,
+      food.crop
+        ? `1 sealed portion from the row sown at H${food.crop.sownAt}`
+        : `1 sealed portion from ${world.patches[food.patchId].name}`,
       hour,
       gathererId,
       source +
@@ -354,6 +358,15 @@ export function inspectSettlement(
     ),
   );
   for (const { food, tradedAt, gathererId, goatPack } of stock) {
+    if (food.crop) {
+      const { storedAt, storedBy, growerId, sownAt, ripeAt } = food.crop;
+      link(
+        `Crop stored by ${world.people[storedBy].name} · H${storedAt}`,
+        () => actions.revisit(storedAt, storedBy),
+        `Sown by ${world.people[growerId].name} at H${sownAt} · Ripe H${ripeAt} · ${food.driedAt != null ? `Dried H${food.driedAt} · ` : ""}Spoils at H${food.spoilsAt}`,
+      );
+      continue;
+    }
     const hour = tradedAt ?? food.packedAt;
     const method = goatPack ? "Pack goat led" : tradedAt ? "Traded" : "Stocked";
     const source = goatPack ? `Extra portion from ${world.patches[food.patchId].name} · ` : "";

@@ -70,7 +70,17 @@ export type ShelterPlot = {
     pole?: CampPole;
   }[];
 };
+export type CropSource = {
+  site: Cell;
+  growerId: number;
+  sownAt: number;
+  ripeAt: number;
+  storedBy: number;
+  storedAt: number;
+  sawSpoilageAt: number;
+};
 type Provision = {
+  crop?: CropSource;
   patchId: number;
   packedAt: number;
   storedAt: number | null;
@@ -351,6 +361,7 @@ type MealChoice = {
   foodFirst: boolean;
 };
 export type Incident = {
+  crop?: CropSource;
   tick: number;
   personId: number;
   code: string;

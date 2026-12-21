@@ -154,6 +154,7 @@ function inspect({ world }: Frame, id: number) {
     "MarkedTally",
     "Refused",
     "StockedCamp",
+    "StoredCrop",
     "CampMeal",
     "CampShare",
     "PreservedStock",
