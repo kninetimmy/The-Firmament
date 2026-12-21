@@ -10,6 +10,22 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
+        if (args is ["--agriculture", ..])
+        {
+            if (args is not ["--agriculture", "frontier-79", "--seed", var number, "--years", var span] ||
+                !int.TryParse(number, out int seed) || seed < 0 ||
+                !int.TryParse(span, out int years) || years is < 1 or > 500)
+                throw new ArgumentException("Usage: TimberStudy --agriculture frontier-79 --seed N --years 1..500");
+            foreach (bool rows in new[] { true, false })
+            {
+                var world = new World(seed, regrowth: true, RuleSet.Fertility, history: null)
+                {
+                    SuppressCropRows = !rows
+                };
+                Console.WriteLine(JsonSerializer.Serialize(world.MeasureAgriculture(years)));
+            }
+            return;
+        }
         if (args is ["--continent" or "--trade-care" or "--livelihoods", var label, "--seed", var seedText, "--years", var duration] &&
             int.TryParse(seedText, out int chosen) && chosen >= 0 &&
             int.TryParse(duration, out int horizon) && horizon is >= 1 and <= 500)
@@ -53,7 +69,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair

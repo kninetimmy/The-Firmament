@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);TIMBER_STUDY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Firmament.Core/*.cs" Link="Core/%(Filename)%(Extension)" />

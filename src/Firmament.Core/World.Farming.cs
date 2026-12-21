@@ -97,6 +97,9 @@ public sealed partial class World
     }
 
     private bool CanPlant(Person p) =>
+#if TIMBER_STUDY
+        !SuppressCropRows &&
+#endif
         CurrentSeason != Season.Winter && (CurrentSeason != Season.Autumn || p.Farming?.AvoidAutumn != true);
 
     // Leave food for anyone here who could need a meal, regardless of decision order.
