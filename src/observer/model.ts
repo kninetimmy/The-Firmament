@@ -25,6 +25,7 @@ type Windbreak = {
   fitted: MasonryWork | null;
   lastBreak: MasonryWork | null;
 };
+type SeedLot = { growerId: number; seedPatchId: number; sownAt: number; keptAt: number };
 type RockSight = { site: Cell; seenAt: number; spentAt: number | null };
 type RockLoad = {
   diggerId: number;
@@ -109,6 +110,8 @@ export type Camp = {
     leaderId: number;
     partnerId: number | null;
   } | null;
+  twinSeed?: SeedLot;
+  lastSeedLoss?: Incident;
   field?: {
     growerId: number;
     seedPatchId: number;
@@ -117,6 +120,7 @@ export type Camp = {
     blade?: FieldBlade;
     canal?: Canal;
     diversion?: Diversion;
+    twinSeed?: SeedLot;
     ripeAt: number;
     yield: number;
     portions: number;
@@ -336,6 +340,8 @@ export type Incident = {
   kind: string;
   detail: string;
   patchId: number | null;
+  campSite?: Cell;
+  twinSeed?: SeedLot;
   mealChoice?: MealChoice;
   pot?: CampPot;
   smelt?: Smelt;

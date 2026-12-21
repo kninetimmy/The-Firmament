@@ -206,6 +206,7 @@ public sealed partial class World
                 e.Pot != null || IsPotEvent(e.Code) || e.Smelt != null || e.Blade != null || IsCopperEvent(e.Code) ||
                 IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) ||
                 e.Diversion != null || IsIrrigationEvent(e.Code) ||
+                e.TwinSeed != null || IsSeedEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||

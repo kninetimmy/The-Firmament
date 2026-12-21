@@ -13,6 +13,9 @@ public sealed partial record FieldPlot(int GrowerId, int SeedPatchId, int SownAt
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FieldBlade? Blade { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SeedLot? TwinSeed { get; init; }
+
     public int Portions { get; init; }
 }
 
@@ -52,6 +55,8 @@ public sealed partial class World
         var camp = camps[index];
         if (camp.Field is { } field)
         {
+            if (rules.HasCropSelection && field.GrowerId == p.Id && field.Portions > 1 && CanPlant(p))
+                return SelectSeed(p, index, camp, field);
             if (field.TendedAt != null)
                 return rules.HasIrrigation ? CanalDecision(p, index, camp, field) : null;
             if (field.GrowerId != p.Id || tick - field.SownAt < TendAfter) return null;
@@ -66,31 +71,41 @@ public sealed partial class World
             };
         }
 
-        if (CurrentSeason == Season.Winter || camp.Reserve is not { Length: > 1 } stock) return null;
+        if (!CanPlant(p)) return null;
+        if (rules.HasCropSelection && camp.TwinSeed is { } seed) return Replant(p, index, camp, seed);
+        if (camp.Reserve is not { Length: > 1 } stock) return null;
         int own = Array.FindIndex(stock, portion => portion.GathererId == p.Id);
-        if (own < 0) return null;
-
-        // Requests settle after decisions, so leave the stock intact if another
-        // resident here could need a meal this hour, regardless of decision order.
-        if (people.Any(other => other.Id != p.Id && !other.Dead && other.At == camp.Site &&
-            other.Base?.Site == camp.Site &&
-            (other.Hunger + 1 >= Hungry || ChildOf(other.Id, tick) is { Hunger: >= Hungry })))
-            return null;
-        if (CurrentSeason == Season.Autumn && p.Farming?.AvoidAutumn == true) return null;
+        if (own < 0 || MealDueAtCamp(p, camp)) return null;
 
         return () =>
         {
             var seedFood = stock[own];
-            bool learned = p.Farming is { Harvests: >= 2 };
-            var row = new FieldPlot(p.Id, seedFood.Food.PatchId, tick, tick + CropHours, learned ? 3 : 2);
-            campWork.Add(index, camp.Shelter!);
-            camps[index] = camp with { Field = row, Reserve = [.. stock[..own], .. stock[(own + 1)..]] };
-            string why = learned ? "Left more room between the seeds so the plants won't crowd each other." :
-                "Trying to grow food from the seeds.";
-            return (FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, Act.Sowed,
+            var spent = camp with { Reserve = [.. stock[..own], .. stock[(own + 1)..]] };
+            return (SowRow(p, index, spent, seedFood.Food.PatchId, Act.Sowed,
                 $"Spent an hour sowing one portion I stored at hour {seedFood.DepositedAt}. " +
-                $"Left {Portions(stock.Length - 1)} in reserve. {why}"), null);
+                $"Left {Portions(stock.Length - 1)} in reserve."), null);
         };
+    }
+
+    private bool CanPlant(Person p) =>
+        CurrentSeason != Season.Winter && (CurrentSeason != Season.Autumn || p.Farming?.AvoidAutumn != true);
+
+    // Leave food for anyone here who could need a meal, regardless of decision order.
+    private bool MealDueAtCamp(Person p, Camp camp) =>
+        people.Any(other => other.Id != p.Id && !other.Dead && other.At == camp.Site &&
+            other.Base?.Site == camp.Site &&
+            (other.Hunger + 1 >= Hungry || ChildOf(other.Id, tick) is { Hunger: >= Hungry }));
+
+    private Person SowRow(Person p, int index, Camp camp, int patchId, Act action, string source)
+    {
+        bool learned = p.Farming is { Harvests: >= 2 };
+        int portions = (learned ? 3 : 2) + (camp.TwinSeed == null ? 0 : 1);
+        var row = new FieldPlot(p.Id, patchId, tick, tick + CropHours, portions) { TwinSeed = camp.TwinSeed };
+        campWork.Add(index, camp.Shelter!);
+        camps[index] = camp with { Field = row, TwinSeed = null };
+        if (learned) source += " Left more room between the seeds so the plants won't crowd each other.";
+        else if (action == Act.Sowed) source += " Trying to grow food from the seeds.";
+        return FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, action, source);
     }
 
     // The traveller supplies one already harvested portion and spends the hour
@@ -128,6 +143,7 @@ public sealed partial class World
         List<(int Index, Canal Canal)>? intakes = null;
         for (int i = 0; i < camps.Count; i++)
         {
+            if (rules.HasCropSelection && camps[i].TwinSeed is { } seed) SpoilSeed(i, seed);
             var camp = camps[i];
             if (camp.Field is not { } field) continue;
             if (camp.Shelter?.Covered != true || camp.IsRuin(tick))
@@ -151,10 +167,11 @@ public sealed partial class World
     {
         var camp = camps[campIndex];
         if (camp.Field is not { } field) return;
-        camps[campIndex] = camp with { Field = null };
         var grower = people[field.GrowerId];
-        RecordField(grower, camp, field, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
+        if (field.TwinSeed is { } seed) cause += $" This row grew from paired fruit kept at hour {seed.KeptAt}.";
+        var loss = RecordField(grower, camp, field, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
             $"sown at hour {field.SownAt}.");
+        camps[campIndex] = camp with { Field = null, LastSeedLoss = field.TwinSeed == null ? camp.LastSeedLoss : loss };
         if (grower.Dead || grower.At != camp.Site) return;
 
         var experience = grower.Farming ?? new(0, null, false);
@@ -190,6 +207,8 @@ public sealed partial class World
                 ? "I've seen a whole row spoil. I'll leave the stored food for later. " : "";
             string detail = why + $"Picked one portion at ({camp.Site.X}, {camp.Site.Y}) from the row sown at hour {field.SownAt}; " +
                 $"{Portions(remaining)} left on the row.{reserved} Hunger fell from {p.Hunger} to {hunger}.";
+            if (field.TwinSeed is { } seed)
+                detail += $" Paired fruit from the seed kept at hour {seed.KeptAt} added one portion to the crop.";
             var eater = FieldAction(p with { Hunger = hunger }, camp, field, Act.Harvested, detail);
             if (share)
                 eater = SetGoal(eater, Act.SavedShare, detail, field.SeedPatchId, camp.Site);
@@ -217,7 +236,16 @@ public sealed partial class World
         return p with { Goal = new(action, detail, tick, field.SeedPatchId) };
     }
 
-    private void RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail) =>
-        events.Add(new Incident(tick, p.Id, action, detail, field.SeedPatchId)
-        { CampSite = camp.Site, Blade = field.Blade, Diversion = field.Diversion });
+    private Incident RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail)
+    {
+        var entry = new Incident(tick, p.Id, action, detail, field.SeedPatchId)
+        {
+            CampSite = camp.Site,
+            Blade = field.Blade,
+            Diversion = field.Diversion,
+            TwinSeed = action == Act.KeptSeed ? camp.TwinSeed : field.TwinSeed
+        };
+        events.Add(entry);
+        return entry;
+    }
 }

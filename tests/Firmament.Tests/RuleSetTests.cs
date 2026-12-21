@@ -85,6 +85,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Textiles, "frontier-73", "--textiles")]
     [InlineData(RuleSet.Construction, "frontier-74", "--construction")]
     [InlineData(RuleSet.Irrigation, "frontier-75", "--irrigation")]
+    [InlineData(RuleSet.CropSelection, "frontier-76", "--crop-selection")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -174,6 +175,7 @@ public class RuleSetTests
         Assert.Equal(version >= 73, level.HasTextiles);
         Assert.Equal(version >= 74, level.HasConstruction);
         Assert.Equal(version >= 75, level.HasIrrigation);
+        Assert.Equal(version >= 76, level.HasCropSelection);
     }
 
     [Fact]

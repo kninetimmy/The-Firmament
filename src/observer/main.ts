@@ -200,6 +200,8 @@ function inspect({ world }: Frame, id: number) {
     "CaughtGoat",
     "FedHerd",
     "Sowed",
+    "KeptSeed",
+    "Replanted",
     "Harvested",
     "TendedCrop",
     "CropFailed",

@@ -1,5 +1,6 @@
 import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
+import { seedTrace } from "./crop-selection";
 import { canalTrace } from "./irrigation";
 import {
   type Camp,
@@ -252,12 +253,17 @@ export function inspectSettlement(
     link(
       `Field · ${stage}`,
       () => actions.revisit(sownAt, growerId),
-      `${world.people[growerId].name} sowed seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
+      camp.field.twinSeed
+        ? `${world.people[growerId].name} replanted selected seed at H${sownAt}.`
+        : `${world.people[growerId].name} sowed seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
     );
     canalTrace(world, camp, (label, hour, id, site, detail) =>
       link(label, () => actions.revisit(hour, id, site), detail),
     );
   }
+  seedTrace(world, camp, (label, hour, id, detail) =>
+    link(label, () => actions.revisit(hour, id), detail),
+  );
   if (camp.herd) {
     const { count, keeperId, fedAt, milkedAt } = camp.herd;
     link(

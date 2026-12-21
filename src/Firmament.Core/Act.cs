@@ -313,7 +313,10 @@ public enum Act
     Irrigated = 318,
     ReceivedRunoff = 319,
     DryCanal = 320,
-    ExhaustedFlow = 321
+    ExhaustedFlow = 321,
+    KeptSeed = 326,
+    Replanted = 327,
+    LostSeed = 328
 }
 
 internal static class ActLabels
@@ -626,6 +629,9 @@ internal static class ActLabels
         Act.ReceivedRunoff => "Received water downstream",
         Act.DryCanal => "Canal ran dry",
         Act.ExhaustedFlow => "No water left downstream",
+        Act.KeptSeed => "Kept seed from paired fruit",
+        Act.Replanted => "Replanted selected seed",
+        Act.LostSeed => "Lost the saved seed",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
