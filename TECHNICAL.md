@@ -1293,6 +1293,16 @@ dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 - **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke compares 160 people on dispersed and crowded banks. The matrix compares 1,000 and 5,000 at both densities, then 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`). These larger populations are synthetic first-day loads.
 - **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
+To time a particular job, use `work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS]` with a coastal village (`frontier-59` onward). The runner advances to `FROM` before starting the timer. The next 24 hours must contain exactly `COUNT` incidents with the named `Act` code. A zero count checks a quiet day. Supplying a larger founding population adds dispersed residents to the village for a synthetic load comparison. For example:
+
+```powershell
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-72 2326 1443 ThinnedRow 1
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-72 2326 0 ThinnedRow 0 256
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-72 2326 0 ThinnedRow 0 512
+```
+
+The first case measures the day Quin uses a copper blade. The others double the founding population before any blade exists. Compare timing across the last two to study population cost. Differences between days include all the other work people did.
+
 Each case gets its own warm-up. Every repeat must match its SHA-256 digest of the complete final snapshot, including the journal in emission order. Across builds use the same `MeasureScale.cs`, machine, runtime and settings. Match rows by seed, rules, layout, hour range and population; check the digests before comparing the median of the 24-tick totals. The study counts adjacent pairs of homes at the start and reports population and total events at the end.
 
 The timer covers 24 calls to `World.Advance`. `p95` is the 23rd fastest of the 24 hours. Bytes count allocations on the simulation thread during those hours; setup, observation, hashing, saving and rendering are outside the measurement.
