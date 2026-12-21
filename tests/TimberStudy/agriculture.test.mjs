@@ -60,3 +60,21 @@ test("Crop storage counts each portion once after it leaves the field", () => {
   assert.deepEqual([s.deposited, s.meals, s.losses, s.fodder], [28, 7, 18, 3]);
   assert.equal(c.shoreFruit + c.wildFruit + c.orchardFruit, 3974);
 });
+
+test("Waiting for the grower moves fewer portions and still accounts for each one", () => {
+  const [before, after] = pair("--grower-first");
+  assert.equal(before.rules, "frontier-80");
+  assert.equal(after.rules, "frontier-81");
+  assert.equal(before.founders, after.founders);
+  assert.equal(before.census[0].incidents, 136374);
+  for (const { census, storage } of [before, after]) {
+    const [c] = census;
+    const [s] = storage;
+    assert.equal(c.ripened, c.eaten + c.keptSeed + c.lostRipe + c.standing + s.deposited);
+    assert.equal(
+      s.deposited,
+      s.meals + s.trailMeals + s.fodder + s.resown + s.losses + s.pending,
+    );
+  }
+  assert.deepEqual([before.storage[0].deposited, after.storage[0].deposited], [28, 23]);
+});
