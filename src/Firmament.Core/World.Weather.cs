@@ -47,6 +47,7 @@ public sealed partial class World
                 Shelter = bed.Covered ? bed with { Parts = bed.Parts[..^1] } : bed
             };
             DamageField(i, $"{cause} struck the camp.");
+            if (camp.Soil?.Clover is { } clover) LoseClover(i, clover, cause.ToString());
         }
     }
 

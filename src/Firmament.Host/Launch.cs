@@ -151,6 +151,7 @@ internal sealed class Launch
                         "--crop-selection" => RuleSet.CropSelection,
                         "--livestock" => RuleSet.Livestock,
                         "--reclamation" => RuleSet.Reclamation,
+                        "--fertility" => RuleSet.Fertility,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

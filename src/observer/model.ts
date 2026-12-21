@@ -102,8 +102,20 @@ export type Mandate = {
   open: boolean;
 };
 type FallenTimber = { tick: number; pieces: number; frame: ShelterPlot["parts"][number] | null };
+type SoilWork = { tick: number; personId: number };
 export type Camp = {
   site: Cell;
+  soil?: {
+    fertility: number;
+    bareSince: number | null;
+    lastCrop: SoilWork;
+    clover: SoilWork | null;
+    recovery: {
+      code: "SpreadManure" | "TurnedClover" | "FallowRecovery";
+      work: SoilWork;
+      source: SoilWork | null;
+    } | null;
+  };
   debris?: FallenTimber;
   lastClearance?: { personId: number; tick: number; ruin: FallenTimber };
   well?: { diggerId: number; dugAt: number };
@@ -131,6 +143,7 @@ export type Camp = {
   };
   lastDamage?: { tick: number; cause: RegionLife["weather"]; roofLost: boolean };
   herd?: {
+    hasManure?: boolean;
     count: number;
     keeperId: number;
     fedAt: number;

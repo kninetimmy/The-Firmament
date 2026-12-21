@@ -2,7 +2,11 @@ using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
 
-public sealed record GoatHerd(int Count, int KeeperId, int PatchId, int FedAt, int GrewAt, int? MilkedAt);
+public sealed record GoatHerd(int Count, int KeeperId, int PatchId, int FedAt, int GrewAt, int? MilkedAt)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HasManure { get; init; }
+}
 
 public sealed record HorseMount(int TamedAt, int? PracticedAt = null, int? LearnedAt = null);
 
@@ -104,7 +108,7 @@ public sealed partial class World
             return SetGoal(p, Act.NoBrowse, "I couldn't find enough browse for the goats.", campSite: camp.Site);
         campWork.Add(index, camp.Shelter!);
         if (own >= 0) camp = camp with { Reserve = [.. stock![..own], .. stock[(own + 1)..]] };
-        camps[index] = camp with { Herd = herd with { KeeperId = p.Id, FedAt = tick } };
+        camps[index] = camp with { Herd = herd with { KeeperId = p.Id, FedAt = tick, HasManure = rules.HasFertility } };
         string reason = fodder == null ? "Spent an hour cutting and carrying browse for the goats." :
             $"Fed the goats my spare portion from {patches[fodder.Food.PatchId].Name}, stocked at hour {fodder.DepositedAt}.";
         if (fodder?.GoatPack != null) reason += " The buck carried it here.";

@@ -2,6 +2,7 @@ import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
 import { seedTrace } from "./crop-selection";
 import { canalTrace } from "./irrigation";
+import { soilTrace } from "./soil";
 import {
   type Camp,
   campConnections,
@@ -157,6 +158,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         (camp.tally ? " · Council tally" : "") +
         (camp.lastClearance ? " · Reclaimed" : "") +
         (camp.field ? " · Field" : "") +
+        (camp.soil?.clover ? " · Clover" : "") +
         (camp.herd ? ` · ${quantity(camp.herd.count, "goat")}` : "") +
         (members.length ? ` · ${members.map((p) => p.name).join(", ")}` : ""),
       choose: () => open(camp),
@@ -289,6 +291,9 @@ export function inspectSettlement(
       link(label, () => actions.revisit(hour, id, site), detail),
     );
   }
+  soilTrace(world, camp, (label, hour, id, detail) =>
+    link(label, () => actions.revisit(hour, id), detail),
+  );
   seedTrace(world, camp, (label, hour, id, detail) =>
     link(label, () => actions.revisit(hour, id), detail),
   );

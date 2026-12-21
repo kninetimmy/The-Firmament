@@ -1057,6 +1057,22 @@ A waking adult without cover can also claim a vacant private hut within one step
 
 The scale check `work 1 frontier-78 2573 880 Born 2` spans Brin 5’s birth. The runner checks that the former holder died before a plot was reassigned. Its site and reuse counts cover all home assignments since founding. A camp clearance or a move into an inherited frame does not assign a new birth plot.
 
+### The year of the clover
+
+`--fertility` selects `frontier-79`, including reclamation. Open [Nell Hill’s journal](http://127.0.0.1:5699/?person=163). Search **Settlements** for `-30951, -5713`. Follow **Soil fertility** to the last ripe row, then revisit the clover sowing at H207 and the digging at H231. At `-30939, -5701`, trace the manure back to the herd feeding.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --fertility --seed 2339 --watch-from 267 --port 5699
+```
+
+Fertility belongs to the site. It starts at three and falls one point when a food crop ripens, even if the food later spoils. A row planted at one loses one potential portion. At zero, food planting waits. Crop selection, spacing, copper tools and irrigation still affect the harvest.
+
+- **Fallow ground.** Each 72 hours without a crop restores one point, up to three. Count from the last picking or crop loss. Empty ground can recover while a home stands abandoned.
+- **Manure.** A successful goat feeding supplies a single batch in the pen. After six hours a resident can spend an hour spreading it on thin or exhausted ground. A later feeding replaces any unused batch.
+- **Rotation.** With a full shelf, no selected seed waiting and no ready manure, a resident can spend an hour sowing clover from one measure of regional forage. It occupies the row for at least 24 hours and produces no meals. A resident must spend a second hour digging it in. Frost, loss of cover or a destructive weather event can take the crop first.
+
+Manure and clover each restore up to two points. To repeat the [timing comparison](ROADMAP.md#the-year-of-the-clover), use `work 3 frontier-79 2339 205 SowedClover 2` and `work 3 frontier-78 2339 205 SowedClover 0` in the [scale study](#measure-population-scale).
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

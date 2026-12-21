@@ -91,10 +91,16 @@ internal sealed class Biosphere
 
     public WeatherKind WeatherAt(Cell site) => grid.At(site).Weather;
 
+    public bool CanBrowse(Cell site, int portions)
+    {
+        var area = grid.At(site);
+        return area.Forage >= portions && area.Weather is not (WeatherKind.Wildfire or WeatherKind.Impact);
+    }
+
     public bool Browse(Cell site, int portions)
     {
+        if (!CanBrowse(site, portions)) return false;
         ref var area = ref regions[grid.Index(site)];
-        if (area.Forage < portions || area.Weather is WeatherKind.Wildfire or WeatherKind.Impact) return false;
         area = area with { Forage = area.Forage - portions };
         return true;
     }
