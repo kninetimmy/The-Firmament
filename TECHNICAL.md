@@ -1073,6 +1073,40 @@ Fertility belongs to the site. It starts at three and falls one point when a foo
 
 Manure and clover each restore up to two points. To repeat the [timing comparison](ROADMAP.md#the-year-of-the-clover), use `work 3 frontier-79 2339 205 SowedClover 2` and `work 3 frontier-78 2339 205 SowedClover 0` in the [scale study](#measure-population-scale).
 
+### Paired crop study
+
+How much of the food grown in a row reaches a meal? Compare the [same ten coastal villages](docs/agriculture-census.jsonl) with and without sowing. The study starts two disposable `frontier-79` worlds per seed, with regrowth, no interventions and no new ages. It never opens a save. Only `TimberStudy` compiles the switch in `CanPlant`. The second run cannot start a row, so there is no field to tend, irrigate, rotate or select seed from. Boats and travellers’ orchards remain available. After the first different choice, residents can spend their time and food differently.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+node --test tests/TimberStudy/agriculture.test.mjs
+$study = 'tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll'
+$pairs = foreach ($seed in 9001..9010) {
+    $pair = dotnet $study --agriculture frontier-79 --seed $seed --years 40
+    if ($LASTEXITCODE -ne 0 -or $pair.Count -ne 2) { throw "Incomplete pair for $seed" }
+    $pair | ConvertFrom-Json
+}
+$pairs | ForEach-Object {
+    $c = $_.census[-1]
+    [pscustomobject]@{
+        Seed = $_.seed; Rows = $_.rows; Living = $c.living
+        HungryPercent = 100 * $c.hungryHours / $c.personHours
+        FromReserve = $c.sown; Ripe = $c.ripened; Eaten = $c.eaten; Lost = $c.lostRipe
+    }
+}
+```
+
+Choose a nonnegative seed and 1–500 years. Each line records one run (`rows: true` first). Read the final census or compare the same year in both runs. The study also samples years 4, 8, 12, 16, 25 and every 50 years up to the requested end. Counts accumulate from founding unless they describe the current population, occupied sites or food still on the row.
+
+For [Nell’s harvest](ROADMAP.md#who-ate-the-harvest), use the command in [The year of the clover](#the-year-of-the-clover) with `--watch-from 304`. Follow Zev Marsh (person 234) at H124 and H267, then compare Nell’s loss at H304 with Ari’s and Rae’s meals at the same camp.
+
+- **People.** Each person alive at the end of an hour adds one `personHours` and, at hunger 40 or above, one `hungryHours`. Divide within a world before averaging the ten percentages to weight seeds equally. `starved` counts deaths from hunger. `bornToNonFounders` counts births to a parent born during the run.
+- **Work.** `seekingHours` counts time heading to a remembered fruit patch or checking it again. `pickingHours` covers direct meal claims, including contested ones, and picking extras for home, camp, a timber expedition or a boat. This excludes general scouting, packing for migration, hunting and the walk back. `fieldHours` covers sowing, tending, thinning, digging and opening canals, soil treatment, seed selection and harvest. It excludes toolmaking.
+- **Rows.** `sown` spends one edible reserve portion per row. `replanted` spends a portion previously counted in `keptSeed`. A failed seedling produces nothing. Every ripe portion must be eaten, kept for seed, lost on the row or still standing. Loss includes frost and damage as well as spoilage. A child's share of a harvest is part of the same portion.
+- **Other fruit.** Count one portion per recorded fruit meal, including stored fruit and rations, by its original patch: founding pear groves (`shoreFruit`), later wild patches (`wildFruit`) or planted orchards (`orchardFruit`). Animal foods are outside these counts. `storedLosses` counts personal provisions and ordinary camp stock lost, excluding sealed pots and travel rations.
+- **Settlement.** `moves` counts a person's adoption of a different site since their last adoption. `sites` counts occupied camps at the census. `decadeSites` counts distinct sites that reached ten continuous years with a usable camp and at least one living resident naming it as home. Residents can change. A vacancy or ruin ends the stay. `longestStay` is in hours.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

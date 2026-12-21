@@ -1370,6 +1370,37 @@ By H505 residents had planted 32 clover crops and dug in 24. Winter frost took t
 
 **Cost.** H206–229, 304 living residents. The median day took 62.1 ms under `frontier-78` and 55.3 ms under `frontier-79` with two clover sowings. Three measured Release runs after warm-up, two logical processors, tiered compilation off. Other checks ran concurrently; the difference does not establish a speedup.
 
+#### Who ate the harvest?
+
+On `2339`, follow [Nell Hill’s clover](TECHNICAL.md#the-year-of-the-clover) through H304. Nell spent a portion from the shelf at H232, tended the row at H236 and spent two hours digging and opening a canal. Three portions ripened at H256. Nell took food from the shelf at H258. Rae Marsh did the same at H264 and set aside a third for Fen 2.
+
+Zev Marsh had seen a whole crop spoil at H124. At H267 he picked from Nell’s row first. The other two portions spoiled at H304, just before Ari and Rae each took a portion from the shelf that same hour.
+
+**[Paired crop study](TECHNICAL.md#paired-crop-study) · `ccf9a07` · `frontier-79`.** We ran [seeds 9001–9010](docs/agriculture-census.jsonl) twice each for 40 years. The second run withheld only the ability to sow rows. Both groups started with the same 1,743 founders. People launched boats and planted orchards in all 20 histories.
+
+| Across ten worlds | With rows | Without rows |
+|---|---:|---:|
+| Living at year 16 | 4,217 | 4,207 |
+| Hungry hours through year 16 | 3.012% | 3.018% |
+| Living at year 40 | 7,594 | 7,607 |
+| Births to parents born during the run | 3,432 | 3,401 |
+| Deaths from hunger | 406 | 372 |
+| Hungry hours through year 40 | 2.815% | 2.864% |
+| Hours seeking and picking fruit per 1,000 person-hours | 37.59 | 38.12 |
+| Hours of field work per 1,000 person-hours | 1.41 | 0 |
+| Portions eaten from founding groves / wild patches / planted orchards | 889,601 / 767,183 / 452,331 | 901,956 / 800,369 / 460,309 |
+| Personal provisions and camp stock lost | 451,135 | 456,369 |
+| Moves between camps | 92,021 | 92,005 |
+| Sites occupied for at least a decade without a break | 886 | 926 |
+
+Counts are totals through year 40 unless marked. Rates average the ten worlds equally. With rows, people spent less time hungry in six pairs. Three worlds ended with more residents, six with fewer and one tied. The range was 55 fewer on `9008` to 91 more on `9003`. The study shows no consistent population advantage.
+
+**Where the food went.** Residents sowed 54,437 portions from reserves and replanted 3,038 selected portions. Of 135,656 portions that ripened, they ate 43,097 (31.8%), kept 3,937 for seed (2.9%) and lost 88,622 on the row (65.3%). In each of the ten worlds, people spent more reserve portions on sowing than they ate from their fields. Some of those reserves might have spoiled anyway. The study cannot tell us how many meals they would have provided.
+
+**Question for 5.15:** Can someone put a ripe portion into storage before it spoils, then use it for a meal or a journey that would otherwise have cost the household more work?
+
+**Checks.** The normal host reproduced the complete H505 snapshots from `2a856bd` on `2339` under rules 78 and 79. The H672 journal confirmed 423 ripe portions and 61 consumed, including seven shared with children. Both fourth-year censuses on `9006` matched a separate run.
+
 #### Five trades in one village
 
 With `--livestock --seed 2339`, Lio Ash watered a row at H60, Yara Cove replanted Tavi’s seed at H354, Ena Marsh brought a pack load home at H459 and Cora Hill wove a cloak at H551. At H1466 Rae Marsh moulded bricks. Nobody had fired them yet.
