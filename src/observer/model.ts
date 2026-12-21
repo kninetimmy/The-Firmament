@@ -9,6 +9,20 @@ export type RegionLife = {
 export type Ecology = { regionSize: number; columns: number; regions: RegionLife[] };
 export type Corner = "NW" | "NE" | "SE" | "SW";
 type CampPole = { supplierId: number; tree: Cell; storedAt: number };
+export type MasonryWork = { personId: number; tick: number };
+export type KilnBatch = MasonryWork & { practiceAt: number; fuel: CampPole };
+type Windbreak = {
+  clay: { diggerId: number; bank: Cell; dugAt: number };
+  water: Cell;
+  bricks: KilnBatch | null;
+  cement: MasonryWork | null;
+  footing: MasonryWork | null;
+  wall: MasonryWork | null;
+  sand: MasonryWork | null;
+  glass: KilnBatch | null;
+  fitted: MasonryWork | null;
+  lastBreak: MasonryWork | null;
+};
 type RockSight = { site: Cell; seenAt: number; spentAt: number | null };
 type RockLoad = {
   diggerId: number;
@@ -128,6 +142,7 @@ export type Camp = {
   beads?: number;
   lastSmelt?: Smelt;
   blade?: FieldBlade;
+  windbreak?: Windbreak;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;

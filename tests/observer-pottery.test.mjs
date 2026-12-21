@@ -256,3 +256,46 @@ test("The grower's row links to its copper, maker and repair, even after the bla
   row(root, "Row thinned · H21").onclick();
   assert.deepEqual(visits, [[7, 1], [16, 1], [21, 0]]);
 });
+
+test("The windbreak links the bank, both fuels and the surviving wall after a roof failure", (t) => {
+  documentFor(t);
+  const visits = [];
+  const actions = { revisit: (...args) => visits.push(args) };
+  const windbreak = {
+    clay: { diggerId: 1, dugAt: 9, bank: shaped.clay }, water: { x: 3, y: 0 },
+    bricks: { personId: 0, tick: 11, practiceAt: 5, fuel: fired.fuel },
+    cement: { personId: 0, tick: 12 }, footing: { personId: 2, tick: 13 },
+    wall: { personId: 2, tick: 37 }, sand: { personId: 1, tick: 38 },
+    glass: {
+      personId: 1, tick: 40, practiceAt: 17,
+      fuel: { supplierId: 2, tree: { x: 2, y: -3 }, storedAt: 39 },
+    },
+    fitted: { personId: 2, tick: 52 },
+  };
+  function inspect(job, roof) {
+    const root = element();
+    const shelter = { ...bed, covered: !!roof, parts: roof ? [{ kind: "Roof", tick: roof }] : [] };
+    inspectSettlement(root, { ...world, tick: 60 }, {
+      ...camp, shelter, pot: undefined, windbreak: job,
+    }, actions);
+    return root;
+  }
+  const ready = inspect(windbreak, 3);
+  assert.match(text(row(ready, "Clay bricks moulded")), /Clay and shells from \(3, -1\)/);
+  assert.match(text(row(ready, "Concrete poured")), /Gravel from \(3, -1\) · Water from \(3, 0\)/);
+  assert.match(text(row(ready, "Window sealed")), /16 fatigue per hour/);
+  for (const label of ["Clay bricks moulded", "Bricks and shell lime fired", "Spare pole burned · Ari",
+    "Cement ground", "Concrete poured", "Brick windbreak built", "Sand gathered", "Glass pane cast",
+    "Spare pole burned · Uma", "Earlier pottery firing · Ari", "Window sealed"]) row(ready, label).onclick();
+  assert.deepEqual(visits, [[9, 1], [11, 0], [8, 1], [12, 0], [13, 2], [37, 2], [38, 1],
+    [40, 1], [39, 2], [17, 1], [52, 2]]);
+
+  assert.match(text(row(inspect(windbreak, 55), "Window sealed")), /Needs resealing/);
+  const broken = inspect({
+    ...windbreak, sand: null, glass: null, fitted: null, lastBreak: { personId: 1, tick: 59 },
+  });
+  assert.doesNotMatch(text(broken), /Window sealed|Glass pane cast|Sand gathered/);
+  row(broken, "Pane shattered").onclick();
+  row(broken, "Brick windbreak built").onclick();
+  assert.deepEqual(visits.slice(-2), [[59, 1], [37, 2]]);
+});

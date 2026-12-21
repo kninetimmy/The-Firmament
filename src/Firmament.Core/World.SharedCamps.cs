@@ -34,6 +34,9 @@ public sealed partial class World
             var camp = camps[i];
             if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
             if (camp.Woodpile != null) LoseWoodpile(camp);
+            if (camp.Windbreak is { } job)
+                Record(people[job.Clay.DiggerId], Act.LostWindbreak,
+                    $"The camp fell to ruin. Lost the windbreak work begun at hour {job.Clay.DugAt}.", null, camp.Site);
             if (camp.Blade is { } blade)
                 events.Add(new Incident(hour, blade.Made.PersonId, Act.LostBlade,
                     $"The camp fell to ruin. Lost the copper blade made at hour {blade.Made.Tick}.")
@@ -53,7 +56,7 @@ public sealed partial class World
                     $"The camp at ({camp.Site.X}, {camp.Site.Y}) fell to ruin. The tally marked at hour {tally.MarkedAt} was lost.",
                     null, camp.Site);
             if (bed.Gathered || bed.Parts.Length > 0 || camp.Woodpile != null || camp.Tally != null ||
-                camp.Rack != null || camp.Workshop != null || camp.Blade != null)
+                camp.Rack != null || camp.Workshop != null || camp.Blade != null || camp.Windbreak != null)
                 camps[i] = camp with
                 {
                     Shelter = bed with { Gathered = false, Parts = [] },
@@ -61,6 +64,7 @@ public sealed partial class World
                     Tally = null,
                     Rack = null,
                     Workshop = null,
+                    Windbreak = null,
                     Blade = null,
                     Ore = default
                 };

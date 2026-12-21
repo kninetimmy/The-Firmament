@@ -40,6 +40,7 @@ public sealed partial class World
             if (camp.IsRuin(tick) || !Hit(camp.Site)) continue;
             var cause = biosphere.WeatherAt(camp.Site);
             var bed = camp.Shelter!;
+            if (rules.HasConstruction && bed.Covered) camp = LoseGlass(camp);
             camps[i] = camp with
             {
                 LastDamage = new(tick, cause, bed.Covered),

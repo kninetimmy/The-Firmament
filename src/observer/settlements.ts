@@ -1,3 +1,4 @@
+import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
 import {
   type Camp,
@@ -22,9 +23,10 @@ function quantity(count: number, unit: string) {
 
 export function potteryShelf(
   world: World,
-  { workshop, pot, ore, beads, lastSmelt, blade }: Camp,
+  camp: Camp,
   link: (label: string, hour: number, personId: number, detail?: string) => void,
 ) {
+  const { workshop, pot, ore, beads, lastSmelt, blade } = camp;
   if (workshop) {
     const { builderId, builtAt, practiceAt, load } = workshop;
     const builder = world.people[builderId].name;
@@ -72,6 +74,7 @@ export function potteryShelf(
     if (repair) link(`Edge repaired · H${repair.tick}`, repair.tick, repair.personId);
     if (lastUse) link(`Row thinned · H${lastUse.tick}`, lastUse.tick, lastUse.personId);
   }
+  windbreakLinks(world, camp, link);
   if (!pot) return;
   const { makerId, clay, shapedAt, firedAt, fuel, sealedAt, portion, spoilsAt } = pot;
   if (pot.job) {

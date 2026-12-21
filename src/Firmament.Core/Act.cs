@@ -296,7 +296,18 @@ public enum Act
     WoveCloak = 293,
     WoreCloak = 294,
     WinterTimber = 295,
-    WoreOutCloak = 296
+    WoreOutCloak = 296,
+    MouldedBricks = 302,
+    FiredBricks = 303,
+    GroundCement = 304,
+    PouredConcrete = 305,
+    RaisedWindbreak = 306,
+    GatheredSand = 307,
+    CastGlass = 308,
+    FittedGlass = 309,
+    RefittedGlass = 310,
+    ShatteredGlass = 311,
+    LostWindbreak = 312
 }
 
 internal static class ActLabels
@@ -592,6 +603,17 @@ internal static class ActLabels
         Act.WoreCloak => "Wore a cloak in the snow",
         Act.WinterTimber => "Worked through snow on the timber trail",
         Act.WoreOutCloak => "Wore out a reed cloak",
+        Act.MouldedBricks => "Moulded clay bricks",
+        Act.FiredBricks => "Fired bricks and burnt lime",
+        Act.GroundCement => "Ground lime cement",
+        Act.PouredConcrete => "Poured a concrete footing",
+        Act.RaisedWindbreak => "Raised a brick windbreak",
+        Act.GatheredSand => "Gathered sand for glass",
+        Act.CastGlass => "Cast a glass pane",
+        Act.FittedGlass => "Glazed the windbreak",
+        Act.RefittedGlass => "Resealed the glass",
+        Act.ShatteredGlass => "Lost the glass pane",
+        Act.LostWindbreak => "Lost the windbreak",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

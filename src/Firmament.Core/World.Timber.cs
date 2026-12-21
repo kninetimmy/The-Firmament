@@ -19,7 +19,11 @@ public sealed partial class World
         {
             var camp = camps[i];
             var bed = Weather(camp.Shelter!, hour);
-            if (bed != camp.Shelter) camps[i] = camp with { Shelter = bed };
+            if (bed != camp.Shelter)
+            {
+                if (rules.HasConstruction) camp = LoseGlass(camp);
+                camps[i] = camp with { Shelter = bed };
+            }
         }
     }
 

@@ -204,7 +204,7 @@ public sealed partial class World
             if (e is null || e.DryingJob != null || e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork ||
                 e.Code is Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare || IsRackEvent(e.Code) ||
                 e.Pot != null || IsPotEvent(e.Code) || e.Smelt != null || e.Blade != null || IsCopperEvent(e.Code) ||
-                IsTextileEvent(e.Code) ||
+                IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||

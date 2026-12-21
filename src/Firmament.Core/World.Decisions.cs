@@ -75,7 +75,7 @@ public sealed partial class World
             Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
             Act.OpenedWorkshop or Act.DugClay or Act.ShapedPot or Act.FiredPot or Act.SealedPot or
             Act.SmeltedCopper or Act.FailedSmelt or Act.TaughtSmelting or Act.LearnedSmelting or
-            Act.MadeBlade or Act.RepairedBlade &&
+            Act.MadeBlade or Act.RepairedBlade or >= Act.MouldedBricks and <= Act.RefittedGlass &&
             person.Goal.Since == tick)
             return () => (person, null);
         if (guardian != null) return () => (Accompany(person, guardian, partner), null);
