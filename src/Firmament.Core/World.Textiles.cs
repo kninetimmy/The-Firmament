@@ -70,7 +70,7 @@ public sealed partial class World
         if (before.Cloak is not { } cloak || cloak.LastWornAt != tick || before.Fatigue != Tired - 1 ||
             after.Goal.Code is not (Act.SeekWood or Act.RetraceTimberTrail or Act.Discover or Act.Fell)) return after;
         Record(after, Act.WinterTimber,
-            $"The cloak from hour {cloak.WovenAt} kept my fatigue at {before.Fatigue} instead of {Tired}. " +
+            $"With the cloak from hour {cloak.WovenAt}, I started work at {before.Fatigue} fatigue instead of {Tired}. " +
             $"I could keep working at {BoatPoint(before.At)} instead of stopping for rest. {after.Goal.Reason}",
             null, cloak.Bank);
         return after with { Cloak = cloak with { TimberAt = tick } };
