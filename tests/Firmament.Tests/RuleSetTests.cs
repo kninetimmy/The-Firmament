@@ -82,6 +82,7 @@ public class RuleSetTests
     [InlineData(RuleSet.VacantPlots, "frontier-70", "--vacant-plots")]
     [InlineData(RuleSet.Copper, "frontier-71", "--copper")]
     [InlineData(RuleSet.DurableTools, "frontier-72", "--durable-tools")]
+    [InlineData(RuleSet.Textiles, "frontier-73", "--textiles")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -168,6 +169,7 @@ public class RuleSetTests
         Assert.Equal(version >= 70, level.HasVacantPlots);
         Assert.Equal(version >= 71, level.HasCopper);
         Assert.Equal(version >= 72, level.HasDurableTools);
+        Assert.Equal(version >= 73, level.HasTextiles);
     }
 
     [Fact]
@@ -265,7 +267,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-73")]
+    [InlineData("frontier-74")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]

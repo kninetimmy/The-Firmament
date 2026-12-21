@@ -291,7 +291,12 @@ public enum Act
     MadeBlade = 288,
     ThinnedRow = 289,
     RepairedBlade = 290,
-    LostBlade = 291
+    LostBlade = 291,
+    CutReeds = 292,
+    WoveCloak = 293,
+    WoreCloak = 294,
+    WinterTimber = 295,
+    WoreOutCloak = 296
 }
 
 internal static class ActLabels
@@ -582,6 +587,11 @@ internal static class ActLabels
         Act.ThinnedRow => "Thinned a row with copper",
         Act.RepairedBlade => "Restored the copper edge",
         Act.LostBlade => "Lost a copper blade",
+        Act.CutReeds => "Stripped reed fiber",
+        Act.WoveCloak => "Wove a padded cloak",
+        Act.WoreCloak => "Wore a cloak in the snow",
+        Act.WinterTimber => "Worked through snow on the timber trail",
+        Act.WoreOutCloak => "Wore out a reed cloak",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

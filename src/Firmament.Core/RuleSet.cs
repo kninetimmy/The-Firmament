@@ -76,7 +76,8 @@ public enum RuleSet
     Workshops = 69,
     VacantPlots = 70,
     Copper = 71,
-    DurableTools = 72
+    DurableTools = 72,
+    Textiles = 73
 }
 
 public static class RuleSets
@@ -170,5 +171,6 @@ public static class RuleSets
         public bool HasVacantPlots => level >= RuleSet.VacantPlots;
         public bool HasCopper => level >= RuleSet.Copper;
         public bool HasDurableTools => level >= RuleSet.DurableTools;
+        public bool HasTextiles => level >= RuleSet.Textiles;
     }
 }

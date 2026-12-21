@@ -178,6 +178,8 @@ function inspect({ world }: Frame, id: number) {
     "FailedSmelt",
     "TaughtSmelting",
     "LearnedSmelting",
+    "CutReeds",
+    "WoveCloak",
     "SavedForNeighbor",
     "FedNeighbor",
     "ReceivedNeighborShare",

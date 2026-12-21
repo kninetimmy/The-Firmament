@@ -143,6 +143,14 @@ type Skill = {
 };
 export type Person = {
   id: number;
+  cloak?: {
+    bank: Cell;
+    cutAt: number;
+    wovenAt: number | null;
+    hoursLeft: number;
+    lastWornAt: number | null;
+    timberAt: number | null;
+  };
   streak?: RockSight;
   rock?: RockLoad;
   smelting?: { firstBeadAt: number | null; lesson: SmeltingLesson | null };

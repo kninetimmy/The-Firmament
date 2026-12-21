@@ -70,15 +70,18 @@ public sealed partial class World
         if (weather == WeatherKind.Clear)
             return person.LocalWeather == weather ? person : person with { LocalWeather = weather };
         bool indoors = UnderCover(person);
+        bool insulated = rules.HasTextiles && !indoors && weather == WeatherKind.Snow && person.Cloak is { HoursLeft: > 0 };
         if (person.LocalWeather != weather)
         {
-            string effect = indoors ? "I am under cover." : "Out here I tire twice as fast.";
+            string effect = indoors ? "I am under cover." : insulated
+                ? "My padded cloak keeps me warm. I tire at my usual pace." : "Out here I tire twice as fast.";
             (observations ??= []).Add(new(tick, person.Id, Act.SawWeather,
                 $"{weather} at ({person.At.X}, {person.At.Y}). {effect}")
             {
                 CampSite = person.Base?.Site == person.At ? person.At : null
             });
         }
+        if (insulated) return WearCloak(person, ref observations);
         return person with
         {
             LocalWeather = weather,

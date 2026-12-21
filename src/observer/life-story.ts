@@ -316,6 +316,21 @@ export function lifeStory(world: World, person: Person, living: boolean) {
   }
   const drying = fruitDrying(world, person);
   if (drying) stories.push(drying);
+  if (person.cloak) {
+    const { bank, cutAt, wovenAt, hoursLeft, lastWornAt, timberAt } = person.cloak;
+    const links = [atHour(`Cut reeds at ${coordinates(bank)}`, cutAt)];
+    if (wovenAt != null) links.push(atHour("Wove and padded the cloak", wovenAt));
+    if (timberAt != null) links.push(atHour("Kept working on the timber trail", timberAt));
+    if (lastWornAt != null && lastWornAt !== timberAt)
+      links.push(atHour(hoursLeft ? "Last worn in snow" : "Padding wore through", lastWornAt));
+    const detail =
+      wovenAt == null
+        ? "One bundle of reed fiber. Still needs an hour of weaving under a roof."
+        : hoursLeft
+          ? `${count(hoursLeft, "hour")} of insulation left. Snow costs no extra fatigue.`
+          : "The padding has worn through. Snow costs extra fatigue again.";
+    stories.push({ heading: "Reed cloak", notes: [{ detail, links }] });
+  }
   if (person.rackMaking) {
     const { splitAt, lesson, study, builtAt } = person.rackMaking;
     const links: Link[] = [];
