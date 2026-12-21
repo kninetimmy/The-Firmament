@@ -57,9 +57,11 @@ public sealed partial class World
             if (p.Mount != null)
                 Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
             if (p.Trek?.Food is { } food)
-                Record(p, Act.LostRation, $"Lost the portion {p.Name} packed at hour {food.PackedAt}.", food.PatchId);
+                Record(p, Act.LostRation, food.Crop == null ? $"Lost the portion {p.Name} packed at hour {food.PackedAt}." :
+                    $"Lost the portion picked from the row at hour {food.PackedAt}.",
+                    food.PatchId, food.Crop?.Site, food.Crop);
             if (p.Wage is { } wage)
-                Record(p, Act.LostRation, $"Lost the meal {p.Name} earned drying fruit.", wage.Food.PatchId, p.At);
+                Record(p, Act.LostRation, $"Lost the meal {p.Name} earned drying fruit.", wage.Food.PatchId, p.At, wage.Food.Crop);
             if (p.Voyage?.Cargo is { } cargo) LoseCargo(p, cargo, "The sailor died.");
             if (p.Rock is { } rock)
                 Record(p, Act.LostRock, $"The rock dug at hour {rock.DugAt} fell beside {p.Name}.", null, rock.Camp);

@@ -25,14 +25,17 @@ public sealed partial class World
 {
     private static bool IsSeedEvent(Act action) => action is Act.KeptSeed or Act.Replanted or Act.LostSeed;
 
-    private Decision? SelectSeed(Person grower, int index, Camp camp, FieldPlot field)
+    private bool CanSelectSeed(Person grower, Camp camp, FieldPlot field)
     {
         // Inspect only a row the grower has already picked for a meal. One in
         // eight wild sowings has a stem bearing two fruit; selected rows breed true.
-        if (camp.TwinSeed != null || grower.Farming?.LastSuccessfulSowing != field.SownAt) return null;
-        if (field.TwinSeed == null && frontier!.Sample(camp.Site.X, camp.Site.Y, field.SownAt) >= 32) return null;
-        if (MealDueAtCamp(grower, camp)) return null;
+        return camp.TwinSeed == null && grower.Farming?.LastSuccessfulSowing == field.SownAt &&
+            (field.TwinSeed != null || frontier!.Sample(camp.Site.X, camp.Site.Y, field.SownAt) < 32) &&
+            !MealDueAtCamp(grower, camp);
+    }
 
+    private Decision SelectSeed(Person grower, int index, Camp camp, FieldPlot field)
+    {
         return () =>
         {
             var seed = new SeedLot(grower.Id, field.SeedPatchId, field.SownAt, tick);

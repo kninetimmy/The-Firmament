@@ -1,12 +1,18 @@
 namespace Firmament.Core;
 
-// Age starts at harvest. A roof buys a second day except in summer heat.
+// Fruit picked from a row is already as old as the ripe crop.
+// A roof buys a second day except in summer heat.
 public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? DriedAt { get; init; }
 
-    public long SpoilsAt => (long)PackedAt +
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CropSource? Crop { get; init; }
+
+    internal int FreshFrom => Crop?.RipeAt ?? PackedAt;
+
+    public long SpoilsAt => (long)FreshFrom +
         (DriedAt != null ? 14 * 24 :
             StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
 }

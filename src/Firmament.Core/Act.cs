@@ -328,7 +328,8 @@ public enum Act
     SpreadManure = 351,
     SowedClover = 352,
     TurnedClover = 353,
-    LostClover = 354
+    LostClover = 354,
+    StoredCrop = 355
 }
 
 internal static class ActLabels
@@ -656,6 +657,7 @@ internal static class ActLabels
         Act.SowedClover => "Rotated to clover",
         Act.TurnedClover => "Dug clover into the soil",
         Act.LostClover => "Lost the clover",
+        Act.StoredCrop => "Stored a crop",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -376,11 +376,12 @@ public sealed partial class World
         return person with { Memory = updated };
     }
 
-    private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null)
+    private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null,
+        CropSource? crop = null)
     {
         // Camping needs the actual hour of a meal. Likewise, a second road
         // lesson or invitation must still reserve this hour before rack study.
-        if (person.Goal.Code == action && person.Goal.PatchId == patchId &&
+        if (crop == null && person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
             !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.Reason != reason) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
@@ -391,12 +392,12 @@ public sealed partial class World
             return person;
         string label = action is Act.SeekFood or Act.CheckFood
             ? $"{action.Label()} {patches[patchId!.Value].Name}" : action.Label();
-        events.Add(new Incident(tick, person.Id, action, reason, patchId) { Kind = label, CampSite = campSite });
+        events.Add(new Incident(tick, person.Id, action, reason, patchId) { Kind = label, CampSite = campSite, Crop = crop });
         return person with { Goal = new(action, reason, tick, patchId) { Action = label } };
     }
 
-    private void Record(Person person, Act kind, string detail, int? patchId, Cell? campSite = null) =>
-        events.Add(new Incident(tick, person.Id, kind, detail, patchId) { CampSite = campSite });
+    private void Record(Person person, Act kind, string detail, int? patchId, Cell? campSite = null, CropSource? crop = null) =>
+        events.Add(new Incident(tick, person.Id, kind, detail, patchId) { CampSite = campSite, Crop = crop });
 
     private static string Portions(int n) => n == 1 ? "1 portion" : $"{n} portions";
     private static string Steps(int n) => n == 1 ? "one step" : $"{n} steps";

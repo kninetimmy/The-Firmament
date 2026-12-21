@@ -11,11 +11,13 @@ public sealed partial class World
             if (trek.Food is { } food)
             {
                 if (tick >= food.SpoilsAt)
-                    Record(p, Act.LostRation, $"The portion packed at hour {food.PackedAt} spoiled.", food.PatchId);
+                    Record(p, Act.LostRation, $"The portion packed at hour {food.PackedAt} spoiled.",
+                        food.PatchId, food.Crop?.Site, food.Crop);
                 else
                 {
                     p = p with { Hunger = AfterMeal(p, false) };
-                    Record(p, Act.AteRation, $"Ate the portion packed at hour {food.PackedAt} before turning back.", food.PatchId);
+                    Record(p, Act.AteRation, $"Ate the portion packed at hour {food.PackedAt} before turning back.",
+                        food.PatchId, food.Crop?.Site, food.Crop);
                 }
             }
             return SetGoal(p with { Trek = null }, Act.AbandonedTrek,
@@ -64,8 +66,9 @@ public sealed partial class World
         {
             if (tick >= ration.SpoilsAt) return (End("The food spoiled."), null);
             var fed = p with { Hunger = AfterMeal(p, false), Trek = trek with { Food = null } };
-            return (SetGoal(fed, Act.AteRation,
-                $"Ate my portion from {patches[ration.PatchId].Name}, packed at hour {ration.PackedAt}.", ration.PatchId), null);
+            string source = ration.Crop is { } crop ? $"the row sown at hour {crop.SownAt}" : patches[ration.PatchId].Name;
+            return (SetGoal(fed, Act.AteRation, $"Ate my portion from {source}, packed at hour {ration.PackedAt}.",
+                ration.PatchId, ration.Crop?.Site, ration.Crop), null);
         }
         if (fresh && thirst >= 12)
             return (SetGoal(p with { Thirst = 0 }, Act.Drank, trek.Exploration != null ?

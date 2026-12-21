@@ -17,7 +17,7 @@ public record CampPortion(int GathererId, Provision Food)
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
-        kind is Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
+        kind is Act.StockedCamp or Act.StoredCrop or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
             Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare;
 
     // Adoption requires fruit within reach. Picking and stowing it at that
@@ -87,7 +87,7 @@ public sealed partial class World
             return meal;
         return SetGoal(p with { Hunger = hunger }, share ? Act.CampShare : Act.CampMeal,
             $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
-            portion.Food.PatchId, camp.Site);
+            portion.Food.PatchId, camp.Site, portion.Food.Crop);
     }
 
     private static bool SpoiledAtCamp(Camp camp, CampPortion portion, int hour) =>

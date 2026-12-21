@@ -8,6 +8,33 @@ namespace Firmament.Tests;
 public partial class WorldStoreTests
 {
     [Fact]
+    public void StoredCropSurvivesAWeeklyCheckpointAndKeepsItsOriginalExpiry()
+    {
+        var world = new World(2339, rules: RuleSet.CropStorage);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Paused, legacy: false, weekly: true);
+            for (int h = 1; h <= 169; h++)
+            {
+                world.Advance();
+                store.Save(world);
+            }
+        }
+        using var reopened = new WorldStore(FileName, create: false);
+        var resumed = reopened.Load().World;
+        var picked = World.Revisit(resumed.Observe(), 152, TestContext.Current.CancellationToken);
+        Assert.Contains(picked.Camps!.SelectMany(c => c.Reserve ?? []),
+            s => s.Food is { Crop: { StoredAt: 152, RipeAt: 138 }, SpoilsAt: 186 });
+        for (int h = 170; h <= 186; h++)
+        {
+            world.Advance();
+            resumed.Advance();
+        }
+        Assert.Equal(world.Observe().Events, resumed.Observe().Events);
+        Assert.Single(resumed.Observe().Events, e => e is { Code: Act.CampLoss, Tick: 186, Crop.StoredAt: 152 });
+    }
+
+    [Fact]
     public void WeeklyReplayKeepsTheReassignedPlotAndItsEarlierHistory()
     {
         var world = new World(2573, rules: RuleSet.VacantPlots);

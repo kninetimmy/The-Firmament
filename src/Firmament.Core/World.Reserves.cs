@@ -74,7 +74,8 @@ public sealed partial class World
         while (lost < stock.Length && SpoiledAtCamp(camp, stock[lost], tick))
         {
             var portion = stock[lost++];
-            Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion), portion.Food.PatchId, camp.Site);
+            Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion),
+                portion.Food.PatchId, camp.Site, portion.Food.Crop);
         }
         if (lost != 0) camps[index] = camp with { Reserve = lost == stock.Length ? null : stock[lost..] };
     }

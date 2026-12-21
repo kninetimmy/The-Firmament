@@ -142,7 +142,7 @@ public sealed partial class World
         if (rules.HasTallies && TallyDecision(person) is { } tally) return tally;
         if (rules.HasBoats && BoatDecision(person) is { } boat) return boat;
         if (rules.HasAspirations && PursueAim(person) is { } aim) return aim;
-        if (rules.HasFarming && FarmDecision(person) is { } field) return field;
+        if (rules.HasFarming && FarmDecision(person, packers) is { } field) return field;
         if (rules.HasHusbandry && AnimalDecision(person) is { } animal) return animal;
         if (rules.HasJourneys && PlanDeparture(person) is { } departure) return departure;
         if (rules.HasFoodStorage && CanPack(person) ||
