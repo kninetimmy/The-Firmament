@@ -148,8 +148,9 @@ public sealed partial class World
             rules.HasCampStores && CanStockCamp(person, packers))
             return () =>
             {
-                packers.Add((person.Id, person.Base?.PatchId ?? person.Goal.PatchId!.Value));
-                return (person, null);
+                int patch = person.Base?.PatchId ?? person.Goal.PatchId!.Value;
+                packers.Add((person.Id, patch));
+                return (rules.HasLivestock && person.Base != null ? LeadPackGoat(person, patch) : person, null);
             };
         if (rules.HasTimberRules && TimberDecision(person, packers) is { } timber) return timber;
         return () => (SeekCover(person), null);

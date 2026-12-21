@@ -7,6 +7,10 @@ public record CampPortion(int GathererId, Provision Food)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TradedAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoatPack? GoatPack { get; init; }
+
     internal int DepositedAt => TradedAt ?? Food.PackedAt;
 }
 
@@ -42,16 +46,17 @@ public sealed partial class World
         var camp = camps[index];
         var food = new Provision(home.PatchId, tick, tick);
         var portion = new CampPortion(p.Id, food);
-        Deposit(index, portion);
+        Deposit(index, portion, workReserved: p.Goal.Code == Act.LedPackGoat);
         return SetGoal(p, Act.StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
     }
 
-    private void Deposit(int index, CampPortion portion)
+    private void Deposit(int index, CampPortion portion, bool workReserved = false)
     {
-        var camp = camps[index];
+        // VisitCamps counts the reserved work once, however many portions came back.
+        var camp = workReserved ? camps[index] : camps[index].Use(tick);
         camps[index] = rules.HasReserves
-            ? camp.Use(tick) with { Reserve = [.. (camp.Reserve ?? []).Append(portion).OrderBy(s => s.Food.SpoilsAt)] }
-            : camp.Use(tick) with { Store = portion };
+            ? camp with { Reserve = [.. (camp.Reserve ?? []).Append(portion).OrderBy(s => s.Food.SpoilsAt)] }
+            : camp with { Store = portion };
     }
 
     private string FromCamp(Camp camp, CampPortion portion, bool share) =>
@@ -91,8 +96,10 @@ public sealed partial class World
     private string CampSpoilage(Camp camp, CampPortion portion)
     {
         string why = camp.Shelter!.Covered ? "The fruit was too old." : "The roof gave way.";
+        string haul = portion.GoatPack is { } pack
+            ? $" A pack goat carried it here after the herd was fed at hour {pack.FedAt}." : "";
         return $"{why} The portion {people[portion.GathererId].Name} stored at camp ({camp.Site.X}, {camp.Site.Y}) " +
-            $"at hour {portion.DepositedAt} spoiled uneaten.";
+            $"at hour {portion.DepositedAt} spoiled uneaten.{haul}";
     }
 
     private void SpoilCampStores()

@@ -316,7 +316,10 @@ public enum Act
     ExhaustedFlow = 321,
     KeptSeed = 326,
     Replanted = 327,
-    LostSeed = 328
+    LostSeed = 328,
+    LedPackGoat = 336,
+    GoatHaul = 337,
+    EmptyPack = 338
 }
 
 internal static class ActLabels
@@ -632,6 +635,9 @@ internal static class ActLabels
         Act.KeptSeed => "Kept seed from paired fruit",
         Act.Replanted => "Replanted selected seed",
         Act.LostSeed => "Lost the saved seed",
+        Act.LedPackGoat => "Led a pack goat",
+        Act.GoatHaul => "Hauled fruit by goat",
+        Act.EmptyPack => "No load for the goat",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

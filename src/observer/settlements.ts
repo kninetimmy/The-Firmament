@@ -320,13 +320,23 @@ export function inspectSettlement(
       `${quantity(stock.length, "food portion")} · ${quantity(camp.woodpile?.length ?? 0, "pole")} · Loose wood: ${camp.shelter?.branches ?? 0}`,
     ),
   );
-  for (const { food, tradedAt, gathererId } of stock) {
+  for (const { food, tradedAt, gathererId, goatPack } of stock) {
     const hour = tradedAt ?? food.packedAt;
+    const method = goatPack ? "Pack goat led" : tradedAt ? "Traded" : "Stocked";
+    const source = goatPack ? `Extra portion from ${world.patches[food.patchId].name} · ` : "";
     link(
-      `${tradedAt ? "Traded" : "Stocked"} by ${world.people[gathererId].name} · H${hour}`,
+      `${method} by ${world.people[gathererId].name} · H${hour}`,
       () => actions.revisit(hour, gathererId),
-      `Spoils at H${food.spoilsAt}`,
+      `${source}Spoils at H${food.spoilsAt}`,
     );
+    if (goatPack) {
+      const { keeperId, fedAt, grewAt } = goatPack;
+      link(
+        `Herd fed by ${world.people[keeperId].name} · H${fedAt}`,
+        () => actions.revisit(fedAt, keeperId),
+        `Kid born H${grewAt} · One extra ration of browse for the trip`,
+      );
+    }
   }
   potteryShelf(world, camp, (label, hour, id, detail) =>
     link(label, () => actions.revisit(hour, id), detail),

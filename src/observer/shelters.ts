@@ -332,12 +332,16 @@ export function inspectBed(world: World, id: number) {
       count.textContent = `Camp reserve · ${stock.length} / ${world.reserveCapacity}`;
       store.append(count);
     }
-    for (const { gathererId, food, tradedAt } of stock) {
+    for (const { gathererId, food, tradedAt, goatPack } of stock) {
       const link = document.createElement("button");
       link.type = "button";
       link.dataset.hour = String(tradedAt ?? food.packedAt);
       link.dataset.relative = String(gathererId);
-      const source = tradedAt ? `traded it at H${tradedAt}` : `stocked it at H${food.packedAt}`;
+      const source = goatPack
+        ? `led a pack goat at H${food.packedAt}`
+        : tradedAt
+          ? `traded it at H${tradedAt}`
+          : `stocked it at H${food.packedAt}`;
       link.textContent =
         `1 shared portion · ${world.people[gathererId].name} ${source} · ` +
         `Spoils at H${food.spoilsAt}`;

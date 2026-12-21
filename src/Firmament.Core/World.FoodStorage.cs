@@ -27,6 +27,8 @@ public sealed partial class World
     private void PackSurplus(Person p, int id)
     {
         var patch = patches[id];
+        if (rules.HasLivestock && p.Goal.Code == Act.LedPackGoat && p.Goal.Since == tick)
+            patch = LoadPackGoat(p, patch);
         if (patch.Portions <= 1)
         {
             people[p.Id] = SetGoal(Remember(p, patch), Act.NoSurplus,

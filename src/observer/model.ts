@@ -79,6 +79,7 @@ type Provision = {
 };
 type CampPortion = {
   gathererId: number;
+  goatPack?: { keeperId: number; fedAt: number; grewAt: number };
   tradedAt?: number;
   food: Provision;
 };

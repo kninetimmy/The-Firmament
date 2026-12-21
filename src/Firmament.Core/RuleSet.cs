@@ -80,7 +80,8 @@ public enum RuleSet
     Textiles = 73,
     Construction = 74,
     Irrigation = 75,
-    CropSelection = 76
+    CropSelection = 76,
+    Livestock = 77
 }
 
 public static class RuleSets
@@ -178,5 +179,6 @@ public static class RuleSets
         public bool HasConstruction => level >= RuleSet.Construction;
         public bool HasIrrigation => level >= RuleSet.Irrigation;
         public bool HasCropSelection => level >= RuleSet.CropSelection;
+        public bool HasLivestock => level >= RuleSet.Livestock;
     }
 }

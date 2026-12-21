@@ -207,6 +207,7 @@ public sealed partial class World
                 IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) ||
                 e.Diversion != null || IsIrrigationEvent(e.Code) ||
                 e.TwinSeed != null || IsSeedEvent(e.Code) ||
+                IsLivestockEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
