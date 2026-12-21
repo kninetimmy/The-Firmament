@@ -1401,6 +1401,39 @@ Counts are totals through year 40 unless marked. Rates average the ten worlds eq
 
 **Checks.** The normal host reproduced the complete H505 snapshots from `2a856bd` on `2339` under rules 78 and 79. The H672 journal confirmed 423 ripe portions and 61 consumed, including seven shared with children. Both fourth-year censuses on `9006` matched a separate run.
 
+#### The portion Dina earned
+
+**5.15 · [A crop on the shelf](TECHNICAL.md#a-crop-on-the-shelf) · `1f0a67f`, `b6e57d2` · `frontier-80`.** On `2339`, Dara Brook saw her entire crop spoil at H124. Dina Briar sowed another row at H125. When two portions ripened at H149, Dara spent an hour putting one on the shelf. At H157 Dina dried a different portion for the camp and earned the portion Dara had stored. She ate it at H158. Her hunger fell to zero. Under `frontier-79`, Dina picked a pear at H150 and had hunger 22 at H158.
+
+**Keeping time.** At another camp Pia Brook picked from a row that ripened at H138. She stored one portion at H151 and another at H152. Both were due to spoil at H186. Wren Brook dried the first at H158. The second spoiled on schedule. Pia fed the dried one to the goats at H204.
+
+**Winter.** Dara put a portion from Dina’s H388 harvest on the shelf at H413. She dried it at H414, moving its deadline from H436 to H724. She ate it at H650. In a copy with just that portion removed after H413, Dara spent H414 picking a pear instead. She ate that pear at H650. Her hunger was zero in both histories.
+
+**The seed Cora missed.** Cora Cove had three ripe portions. She stored one at H281 and ate another at H285. She needed two left on the row to keep paired seed. The portion on the shelf spoiled at H302. Replay from H280 with only her storage lesson withheld: Cora still eats at H285 and selects seed at H286. A seed claim has priority once the grower has tasted the crop. It can be too late by then.
+
+**[Ten paired histories](TECHNICAL.md#a-crop-on-the-shelf) · `1552b0e` · seeds 9001–9010 · 40 years.** Both groups could sow. The ten runs under `frontier-79` reproduced every census in the [earlier study](docs/agriculture-census.jsonl) with rows enabled. The [new censuses](docs/crop-storage-census.jsonl) account for every stored crop portion, including those still held at year 40.
+
+| Across ten worlds | Earlier rules | Learned storage |
+|---|---:|---:|
+| Portions ripened | 135,656 | 151,963 |
+| Eaten directly from the row | 43,097 | 44,287 |
+| Eaten after storage, at camp / on a journey | 0 / 0 | 4,326 / 485 |
+| Lost on the row / after storage | 88,622 / 0 | 55,246 / 38,202 |
+| Selected seed kept / replanted | 3,937 / 3,038 | 745 / 648 |
+| Field work per 1,000 person-hours | 1.41 h | 1.99 h |
+| Sites occupied continuously for a decade | 886 | 959 |
+| Living at year 40 | 7,594 | 7,571 |
+| Deaths from hunger | 406 | 451 |
+| Share of hours hungry | 2.815% | 2.819% |
+
+Of 51,685 stored portions, people ate 4,811, fed 3,983 to goats and sowed 4,687. They lost 38,202 and still held two. The share of ripe produce lost fell from 65.3% to 61.5% across the combined harvests. More food ripened, so **the number lost rose** from 88,622 to 93,448. These totals count the fate of each harvest, including a new harvest after resowing.
+
+People ate more crop portions in nine pairs. All ten kept less selected seed. Hungry time fell in five worlds and rose in five. Time rates weight each world equally. These coastal starts show little change in hunger and no consistent survival gain. The rest of 5.15, including refrigeration, remains open.
+
+**Verification.** In Chrome at widths of 1,280 and 390 pixels, the settlement journal linked the earlier loss, the stored portion, the wage, drying, a meal and a loss. The paused world matched headless replay through H650 and all 132,209 incidents. Reopening a weekly SQLite save at H169 preserved the earlier shelf and reproduced the loss at H186.
+
+**Cost.** On `2339` at H149–172 the median of three Release runs after warm-up was 52.0 ms under `frontier-79` and 47.6 ms under `frontier-80` with five crop deposits. Each run matched its own rules’ warm-up. Other work ran concurrently, so the difference does not establish a speedup. To repeat the [scale study](TECHNICAL.md#measure-population-scale), use `work 3 frontier-79 2339 148 StoredCrop 0` and `work 3 frontier-80 2339 148 StoredCrop 5` with two logical processors and tiered compilation off.
+
 #### Five trades in one village
 
 With `--livestock --seed 2339`, Lio Ash watered a row at H60, Yara Cove replanted Tavi’s seed at H354, Ena Marsh brought a pack load home at H459 and Cora Hill wove a cloak at H551. At H1466 Rae Marsh moulded bricks. Nobody had fired them yet.
