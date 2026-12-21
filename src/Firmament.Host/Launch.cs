@@ -144,6 +144,7 @@ internal sealed class Launch
                         "--workshops" => RuleSet.Workshops,
                         "--vacant-plots" => RuleSet.VacantPlots,
                         "--copper" => RuleSet.Copper,
+                        "--durable-tools" => RuleSet.DurableTools,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

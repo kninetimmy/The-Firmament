@@ -287,7 +287,11 @@ public enum Act
     SmeltedCopper = 284,
     FailedSmelt = 285,
     TaughtSmelting = 286,
-    LearnedSmelting = 287
+    LearnedSmelting = 287,
+    MadeBlade = 288,
+    ThinnedRow = 289,
+    RepairedBlade = 290,
+    LostBlade = 291
 }
 
 internal static class ActLabels
@@ -574,6 +578,10 @@ internal static class ActLabels
         Act.FailedSmelt => "Found no metal in the ashes",
         Act.TaughtSmelting => "Showed a neighbor how to smelt",
         Act.LearnedSmelting => "Learned to smelt",
+        Act.MadeBlade => "Hammered a copper blade",
+        Act.ThinnedRow => "Thinned a row with copper",
+        Act.RepairedBlade => "Restored the copper edge",
+        Act.LostBlade => "Lost a copper blade",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
