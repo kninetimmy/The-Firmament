@@ -78,7 +78,8 @@ public enum RuleSet
     Copper = 71,
     DurableTools = 72,
     Textiles = 73,
-    Construction = 74
+    Construction = 74,
+    Irrigation = 75
 }
 
 public static class RuleSets
@@ -174,5 +175,6 @@ public static class RuleSets
         public bool HasDurableTools => level >= RuleSet.DurableTools;
         public bool HasTextiles => level >= RuleSet.Textiles;
         public bool HasConstruction => level >= RuleSet.Construction;
+        public bool HasIrrigation => level >= RuleSet.Irrigation;
     }
 }

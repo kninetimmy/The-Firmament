@@ -12,6 +12,7 @@ internal sealed class PlanetMap
     private readonly Cell headwater;
     private readonly Waterways? channels;
     internal List<Cell> CoastalRivers { get; } = [];
+    internal Waterways.Reach? RiverAt(Cell p) => channels?.ReachAt(p);
     private readonly int[] heights = new int[Rows * Columns];
     private readonly bool[] ocean = new bool[Rows * Columns];
     private readonly byte[] lakes = new byte[Rows * Columns];

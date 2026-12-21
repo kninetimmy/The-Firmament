@@ -5,7 +5,7 @@ namespace Firmament.Core;
 public sealed record Orchard(int GrowerId, int SeedPatchId, int SownAt, int RipeAt);
 
 // A plot holds no edible food until ripening. It is removed when emptied or lost.
-public sealed record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int RipeAt, int Yield)
+public sealed partial record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int RipeAt, int Yield)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TendedAt { get; init; }
@@ -52,7 +52,9 @@ public sealed partial class World
         var camp = camps[index];
         if (camp.Field is { } field)
         {
-            if (field.GrowerId != p.Id || field.TendedAt != null || tick - field.SownAt < TendAfter) return null;
+            if (field.TendedAt != null)
+                return rules.HasIrrigation ? CanalDecision(p, index, camp, field) : null;
+            if (field.GrowerId != p.Id || tick - field.SownAt < TendAfter) return null;
             return () =>
             {
                 campWork.Add(index, camp.Shelter!);
@@ -123,6 +125,7 @@ public sealed partial class World
                     patch.Id, patch.Site);
             }
 
+        List<(int Index, Canal Canal)>? intakes = null;
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
@@ -137,7 +140,11 @@ public sealed partial class World
                 DamageField(i, $"The ripe crop spoiled on the row: {Portions(field.Portions)} lost.", spoiled: true);
             else if (tick == field.RipeAt)
                 camps[i] = camp with { Field = field with { Portions = field.Yield } };
+            else if (rules.HasIrrigation && tick % 24 == CanalHour && tick < field.RipeAt &&
+                field is { Canal: { Opened: not null } canal, Diversion: null })
+                (intakes ??= []).Add((i, canal));
         }
+        if (intakes != null) Irrigate(intakes);
     }
 
     private void DamageField(int campIndex, string cause, bool frost = false, bool spoiled = false)
@@ -211,5 +218,6 @@ public sealed partial class World
     }
 
     private void RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail) =>
-        events.Add(new Incident(tick, p.Id, action, detail, field.SeedPatchId) { CampSite = camp.Site, Blade = field.Blade });
+        events.Add(new Incident(tick, p.Id, action, detail, field.SeedPatchId)
+        { CampSite = camp.Site, Blade = field.Blade, Diversion = field.Diversion });
 }

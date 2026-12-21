@@ -307,7 +307,13 @@ public enum Act
     FittedGlass = 309,
     RefittedGlass = 310,
     ShatteredGlass = 311,
-    LostWindbreak = 312
+    LostWindbreak = 312,
+    DugCanal = 316,
+    OpenedCanal = 317,
+    Irrigated = 318,
+    ReceivedRunoff = 319,
+    DryCanal = 320,
+    ExhaustedFlow = 321
 }
 
 internal static class ActLabels
@@ -614,6 +620,12 @@ internal static class ActLabels
         Act.RefittedGlass => "Resealed the glass",
         Act.ShatteredGlass => "Lost the glass pane",
         Act.LostWindbreak => "Lost the windbreak",
+        Act.DugCanal => "Dug a field canal",
+        Act.OpenedCanal => "Opened the riverbank",
+        Act.Irrigated => "Watered a row by canal",
+        Act.ReceivedRunoff => "Received water downstream",
+        Act.DryCanal => "Canal ran dry",
+        Act.ExhaustedFlow => "No water left downstream",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

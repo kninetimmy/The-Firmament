@@ -1,3 +1,5 @@
+import type { Canal, Diversion } from "./irrigation";
+
 export type Cell = { x: number; y: number };
 export type RegionLife = {
   capacity: number;
@@ -113,6 +115,8 @@ export type Camp = {
     sownAt: number;
     tendedAt?: number;
     blade?: FieldBlade;
+    canal?: Canal;
+    diversion?: Diversion;
     ripeAt: number;
     yield: number;
     portions: number;

@@ -57,14 +57,24 @@ internal sealed class Waterways
 
     public char? At(Cell p, int step = 1)
     {
+        if (ReachAt(p, step) is not { } reach) return null;
+        return reach.Spring && p == reach.From ? 'w' : '~';
+    }
+
+    internal Reach? ReachAt(Cell p, int step = 1)
+    {
         if (!reaches.TryGetValue(new(p.X >> Shift, p.Y >> Shift), out var local)) return null;
         foreach (var reach in local)
-            if (reach.Contains(p, step)) return reach.Spring && p == reach.From ? 'w' : '~';
+            if (reach.Contains(p, step)) return reach;
         return null;
     }
 
-    private readonly record struct Reach(Cell From, Cell To, int Radius, bool Spring)
+    internal readonly record struct Reach(Cell From, Cell To, int Radius, bool Spring)
     {
+        // Project onto the directed bend. From and To are already unwrapped.
+        public int Along(Cell p) =>
+            Frontier.Longitude(p.X - From.X) * (To.X - From.X) + (p.Y - From.Y) * (To.Y - From.Y);
+
         // Cover every tile touched by the line, including both sides of an
         // exact corner. Even a single-cell stream stays edge-connected.
         public bool Contains(Cell p, int step)

@@ -1,5 +1,6 @@
 import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
+import { canalTrace } from "./irrigation";
 import {
   type Camp,
   campConnections,
@@ -252,6 +253,9 @@ export function inspectSettlement(
       `Field · ${stage}`,
       () => actions.revisit(sownAt, growerId),
       `${world.people[growerId].name} sowed seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
+    );
+    canalTrace(world, camp, (label, hour, id, site, detail) =>
+      link(label, () => actions.revisit(hour, id, site), detail),
     );
   }
   if (camp.herd) {
