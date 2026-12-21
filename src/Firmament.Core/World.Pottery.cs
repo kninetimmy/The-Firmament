@@ -8,7 +8,7 @@ public sealed record ClayPot(int MakerId, Cell Clay, int ShapedAt, int? FiredAt 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PotteryJob? Job { get; init; }
 
-    public long? SpoilsAt => Portion is { } stock ? (long)stock.Food.PackedAt + 14 * 24 : null;
+    public long? SpoilsAt => Portion is { } stock ? (long)stock.Food.FreshFrom + 14 * 24 : null;
 }
 
 public partial record Camp
@@ -92,11 +92,12 @@ public sealed partial class World
         }
     }
 
-    private void RecordPot(int id, Cell site, Act action, ClayPot pot, string detail) =>
+    private void RecordPot(int id, Cell site, Act action, ClayPot pot, string detail, CropSource? lost = null) =>
         events.Add(new Incident(tick, id, action, detail, pot.Portion?.Food.PatchId)
         {
             CampSite = site,
             Pot = pot,
+            Crop = lost,
             Tree = action == Act.FiredPot ? pot.Fuel!.Tree : null
         });
 
@@ -112,7 +113,7 @@ public sealed partial class World
                 (eater == null ? " Lost it uneaten." : "") : "";
         string maker = eater?.Id == pot.MakerId ? "I" : people[pot.MakerId].Name;
         RecordPot(eater?.Id ?? pot.MakerId, camp.Site, Act.BrokePot, pot,
-            $"{cause} {maker} shaped it at hour {pot.ShapedAt}.{fruit}");
+            $"{cause} {maker} shaped it at hour {pot.ShapedAt}.{fruit}", eater == null ? pot.Portion?.Food.Crop : null);
         return camp with { Pot = null };
     }
 }

@@ -10,17 +10,20 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
-        if (args is ["--agriculture", ..])
+        if (args is ["--agriculture" or "--crop-storage", ..])
         {
-            if (args is not ["--agriculture", "frontier-79", "--seed", var number, "--years", var span] ||
+            bool storage = args[0] == "--crop-storage";
+            if ((!storage && args is not [_, "frontier-79", ..]) ||
+                args[(storage ? 1 : 2)..] is not ["--seed", var number, "--years", var span] ||
                 !int.TryParse(number, out int seed) || seed < 0 ||
                 !int.TryParse(span, out int years) || years is < 1 or > 500)
-                throw new ArgumentException("Usage: TimberStudy --agriculture frontier-79 --seed N --years 1..500");
-            foreach (bool rows in new[] { true, false })
+                throw new ArgumentException("Usage: TimberStudy (--agriculture frontier-79 | --crop-storage) --seed N --years 1..500");
+            foreach (bool baseline in new[] { true, false })
             {
-                var world = new World(seed, regrowth: true, RuleSet.Fertility, history: null)
+                var rules = !baseline && storage ? RuleSet.CropStorage : RuleSet.Fertility;
+                var world = new World(seed, regrowth: true, rules, history: null)
                 {
-                    SuppressCropRows = !rows
+                    SuppressCropRows = !baseline && !storage
                 };
                 Console.WriteLine(JsonSerializer.Serialize(world.MeasureAgriculture(years)));
             }
@@ -69,7 +72,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500|--crop-storage --seed N --years 1..500]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair

@@ -159,6 +159,17 @@
 #matches button:focus-visible {
   outline-offset: -3px;
 }
+#matches .crop-links {
+  padding: 0 12px 8px;
+}
+#matches .crop-links button {
+  color: #315f54;
+  padding: 7px 10px;
+  border-left: 3px solid #a6b698;
+  border-radius: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #matches span {
   color: #526054;
   font-size: 14px;

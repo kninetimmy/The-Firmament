@@ -1107,6 +1107,35 @@ For [Nell’s harvest](ROADMAP.md#who-ate-the-harvest), use the command in [The 
 - **Other fruit.** Count one portion per recorded fruit meal, including stored fruit and rations, by its original patch: founding pear groves (`shoreFruit`), later wild patches (`wildFruit`) or planted orchards (`orchardFruit`). Animal foods are outside these counts. `storedLosses` counts personal provisions and ordinary camp stock lost, excluding sealed pots and travel rations.
 - **Settlement.** `moves` counts a person's adoption of a different site since their last adoption. `sites` counts occupied camps at the census. `decadeSites` counts distinct sites that reached ten continuous years with a usable camp and at least one living resident naming it as home. Residents can change. A vacancy or ruin ends the stay. `longestStay` is in hours.
 
+### A crop on the shelf
+
+`--crop-storage` selects `frontier-80`. To follow [Dara and Dina](ROADMAP.md#the-portion-dina-earned), start a temporary world after building the observer and host:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --crop-storage --seed 2339 --watch-from 650 --port 5700
+```
+
+Open [Dara Brook’s journal](http://127.0.0.1:5700/?person=124). In **Settlements**, find `-30935, -5694`, choose **Settlement history** and search for `Stored a crop`. The H149 entry links to the loss Dara witnessed, Dina’s sowing, the drying wage and the meal. Revisit H149 and check **Stores** at the same site. The link to the meal appears only once the meal has happened. Return to H650 to follow the portion stored at H413. For a loss, look at `-30931, -5695` and follow Pia’s H152 picking to H186.
+
+- **Learning.** A grower present when a whole ripe row spoils remembers that hour. The same experience that prompts an earlier harvest now also lets that person store fruit at a covered camp where they live. They can pick from another grower's row. A missed loss, a frost or the sight of an empty field teaches nothing about storage.
+- **Work.** One free hour moves one portion to the three-place shelf. Leave at least one portion on the row. A meal due at camp, a grower selecting paired seed, work already in progress, a full shelf or a pending gathering trip for this shelf takes priority. Storing a portion gives no meal or planting practice.
+- **Age.** Fresh fruit keeps its ripening hour. On the shelf the limit is 48 hours from ripening, or 24 if picked in summer. Someone taking it on the road checks a 24-hour limit. A fresh portion must last through the next hour to be worth storing. Drying or sealing it extends the limit to 14 days from ripening. The journal identifies each portion by who stored it and when.
+
+For the [paired comparison](ROADMAP.md#the-portion-dina-earned), build `TimberStudy` as in [Paired crop study](#paired-crop-study). Both runs can farm. The first uses `frontier-79`, the second `frontier-80`. Repeat with a different seed or 1–500 years.
+
+```powershell
+$study = 'tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll'
+foreach ($seed in 9001..9010) {
+    $pair = dotnet $study --crop-storage --seed $seed --years 40
+    if ($LASTEXITCODE -ne 0 -or $pair.Count -ne 2) { throw "Incomplete pair for $seed" }
+    $pair
+}
+```
+
+Match `census` and `storage` entries by year. `eaten` counts portions eaten directly from the row. For the new rules, add `meals` and `trailMeals` from `storage` for all crop meals. `deposited` counts transfers, including portions later lost. Each one must end up in a meal, goat feed (`fodder`), another sowing (`resown`), a loss (`losses`) or the food still held (`pending`). A wage counts as food eaten only when the worker eats it. Count crop waste as `lostRipe` plus `losses`. The general `storedLosses` count already includes ordinary shelf losses, so adding it would count some portions twice. `fieldHours` includes the work of moving fruit to the shelf. The original seed patch stays on the record but receives no credit for feeding someone from a row.
+
+For the seed comparison, follow Cora Cove (person 32) at `-30927, -5696`. The test `AnEarlierDepositCanLeaveTooLittleForSeedAfterTheFirstMeal` restores H280 and clears only Cora’s memory of the hour she witnessed spoilage. She keeps the habit of eating from the row first. For the winter comparison, restore H413 in memory and remove only the portion Dara stored at H413 from the reserve at `-30935, -5694`. Leave the labor spent, the rest of the shelf and the row unchanged. Advance both copies to H650 and compare Dara’s meal.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

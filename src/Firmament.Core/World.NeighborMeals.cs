@@ -23,7 +23,7 @@ public sealed partial class World
         waitingForNeighborMeal.Remove(child.Id);
         return MealGoal(fed, Act.SavedForNeighbor, child, portion.Food.PatchId,
             $"{FromCamp(camp, portion, true)} {child.Name} is alone and hungry nearby. " +
-            $"I saved a third for them. Hunger fell from {p.Hunger} to {fed.Hunger}.", camp.Site);
+            $"I saved a third for them. Hunger fell from {p.Hunger} to {fed.Hunger}.", camp.Site, portion.Food.Crop);
     }
 
     // Deaths and ordinary pickups come first. Leave the child's original

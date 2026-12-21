@@ -110,10 +110,12 @@ public sealed partial class World
         if (own >= 0) camp = camp with { Reserve = [.. stock![..own], .. stock[(own + 1)..]] };
         camps[index] = camp with { Herd = herd with { KeeperId = p.Id, FedAt = tick, HasManure = rules.HasFertility } };
         string reason = fodder == null ? "Spent an hour cutting and carrying browse for the goats." :
-            $"Fed the goats my spare portion from {patches[fodder.Food.PatchId].Name}, stocked at hour {fodder.DepositedAt}.";
+            fodder.Food.Crop is { } crop
+                ? $"Fed the goats a portion from the row sown at hour {crop.SownAt}, stored at hour {crop.StoredAt}."
+                : $"Fed the goats my spare portion from {patches[fodder.Food.PatchId].Name}, stocked at hour {fodder.DepositedAt}.";
         if (fodder?.GoatPack != null) reason += " The buck carried it here.";
         return SetGoal(p with { Fatigue = p.Fatigue + (fodder == null ? 4 : 1) },
-            Act.FedHerd, reason, fodder?.Food.PatchId ?? herd.PatchId, camp.Site);
+            Act.FedHerd, reason, fodder?.Food.PatchId ?? herd.PatchId, camp.Site, fodder?.Food.Crop);
     }
 
     private Decision? HuntDecision(Person p)

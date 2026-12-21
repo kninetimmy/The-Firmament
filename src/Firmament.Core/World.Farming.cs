@@ -23,6 +23,9 @@ public sealed record FarmingExperience(int Harvests, int? LastSuccessfulSowing, 
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool PickFirst { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SawSpoilageAt { get; init; }
 }
 
 public partial record Camp
@@ -44,7 +47,7 @@ public sealed partial class World
     private const int TendBefore = 18;
     private const int CropKeeps = 48;
 
-    private Decision? FarmDecision(Person p)
+    private Decision? FarmDecision(Person p, List<(int Id, int Patch)> packers)
     {
         if (patches[0].RegrowHours == 0 || p.Fatigue >= Tired || p.TimberFrom != null ||
             p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof ||
@@ -55,8 +58,12 @@ public sealed partial class World
         var camp = camps[index];
         if (camp.Field is { } field)
         {
-            if (rules.HasCropSelection && field.GrowerId == p.Id && field.Portions > 1 && CanPlant(p))
-                return SelectSeed(p, index, camp, field);
+            if (rules.HasCropSelection && field.Portions > 1)
+            {
+                if (field.GrowerId == p.Id && CanPlant(p) && CanSelectSeed(p, camp, field))
+                    return SelectSeed(p, index, camp, field);
+                if (rules.HasCropStorage) return StoreCrop(p, index, camp, field, packers);
+            }
             if (field.TendedAt != null)
                 return rules.HasIrrigation ? CanalDecision(p, index, camp, field) : null;
             if (field.GrowerId != p.Id || tick - field.SownAt < TendAfter) return null;
@@ -92,7 +99,7 @@ public sealed partial class World
             var spent = camp with { Reserve = [.. stock[..own], .. stock[(own + 1)..]] };
             return (SowRow(p, index, spent, seedFood.Food.PatchId, Act.Sowed,
                 $"Spent an hour sowing one portion I stored at hour {seedFood.DepositedAt}. " +
-                $"Left {Portions(stock.Length - 1)} in reserve."), null);
+                $"Left {Portions(stock.Length - 1)} in reserve.", seedFood.Food.Crop), null);
         };
     }
 
@@ -108,7 +115,7 @@ public sealed partial class World
             other.Base?.Site == camp.Site &&
             (other.Hunger + 1 >= Hungry || ChildOf(other.Id, tick) is { Hunger: >= Hungry }));
 
-    private Person SowRow(Person p, int index, Camp camp, int patchId, Act action, string source)
+    private Person SowRow(Person p, int index, Camp camp, int patchId, Act action, string source, CropSource? crop = null)
     {
         bool learned = p.Farming is { Harvests: >= 2 };
         int portions = (learned ? 3 : 2) + (camp.TwinSeed == null ? 0 : 1);
@@ -126,7 +133,7 @@ public sealed partial class World
         camps[index] = camp with { Field = row, TwinSeed = null };
         if (learned) source += " Left more room between the seeds so the plants won't crowd each other.";
         else if (action == Act.Sowed) source += " Trying to grow food from the seeds.";
-        return FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, action, source);
+        return FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, action, source, crop);
     }
 
     // The traveller supplies one already harvested portion and spends the hour
@@ -209,7 +216,8 @@ public sealed partial class World
         }
         else if (rules.HasHarvestFirst && spoiled && field.Portions == field.Yield && !experience.PickFirst)
         {
-            people[grower.Id] = grower with { Farming = experience with { PickFirst = true } };
+            var learned = experience with { PickFirst = true, SawSpoilageAt = rules.HasCropStorage ? tick : null };
+            people[grower.Id] = grower with { Farming = learned };
             Record(grower, Act.LearnedFarming,
                 "I saw the whole crop spoil. Next time I'll pick ripe food before asking for a stored portion.",
                 field.SeedPatchId, camp.Site);
@@ -256,17 +264,18 @@ public sealed partial class World
         return p with { Farming = experience with { Harvests = harvests, LastSuccessfulSowing = field.SownAt } };
     }
 
-    private Person FieldAction(Person p, Camp camp, FieldPlot field, Act action, string detail)
+    private Person FieldAction(Person p, Camp camp, FieldPlot field, Act action, string detail, CropSource? crop = null)
     {
-        RecordField(p, camp, field, action, detail);
+        RecordField(p, camp, field, action, detail, crop);
         return p with { Goal = new(action, detail, tick, field.SeedPatchId) };
     }
 
-    private Incident RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail)
+    private Incident RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail, CropSource? crop = null)
     {
         var entry = new Incident(tick, p.Id, action, detail, field.SeedPatchId)
         {
             CampSite = camp.Site,
+            Crop = crop,
             Blade = field.Blade,
             Diversion = field.Diversion,
             TwinSeed = action == Act.KeptSeed ? camp.TwinSeed : field.TwinSeed
