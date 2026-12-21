@@ -7,6 +7,13 @@ namespace Firmament.Host;
 // One private, disposable file per host. SQLite remains the sole saved history.
 internal sealed class IncidentArchive : IDisposable
 {
+    internal ReplayArchive Replay { get; init; } = new();
+
+    internal void Bind(World.ReplayIndex? index)
+    {
+        if (index != null) index.Store = Replay.Store;
+    }
+
     private readonly Lock gate = new();
     private FileStream? file;
     private sealed record Loaded(Page Page, Incident[] Entries);
@@ -58,5 +65,9 @@ internal sealed class IncidentArchive : IDisposable
         return entries;
     }
 
-    public void Dispose() => file?.Dispose();
+    public void Dispose()
+    {
+        Replay.Dispose();
+        file?.Dispose();
+    }
 }

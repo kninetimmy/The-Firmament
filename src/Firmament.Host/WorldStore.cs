@@ -131,6 +131,7 @@ public sealed partial class WorldStore : IDisposable
     {
         if (start.Tick != 0) throw new ArgumentException("A new world must start at hour zero.");
         if (legacy && weekly) throw new ArgumentException("Weekly checkpoints require numeric actions.");
+        Archive?.Bind(start.History);
         this.weekly = weekly;
         format = legacy ? Json : Facts;
         using var transaction = BeginWrite();

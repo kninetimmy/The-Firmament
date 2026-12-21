@@ -5,45 +5,61 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     private ReplayIndex? history;
+    internal ReplayIndex? History => history;
+
+    internal sealed record ReplayPoint(int Tick, Func<Snapshot?> Read, Action? Release = null)
+    {
+        internal static ReplayPoint InMemory(Snapshot state) => new(state.Tick, () => state);
+    }
 
     // Only a fresh run or a complete, verified replay can supply starting points.
     internal sealed class ReplayIndex
     {
         private readonly Lock gate = new();
-        private readonly List<Snapshot> points = [];
+        private readonly List<ReplayPoint> points = [];
+        internal Func<Snapshot, ReplayPoint?> Store { get; set; } = ReplayPoint.InMemory;
         private int spacing = Frontier.HoursPerYear / 2;
 
         internal void Remember(World live)
         {
             if (live.tick % spacing != 0) return;
-            var state = live.Capture();
+            var point = Store(live.Capture());
+            if (point == null) return;
             lock (gate)
             {
-                points.Add(state);
+                points.Add(point);
                 // Keep coverage back to founding as the world grows older.
                 if (points.Count >= 128)
                 {
                     spacing *= 2;
-                    points.RemoveAll(p => p.Tick % spacing != 0);
+                    points.RemoveAll(p =>
+                    {
+                        if (p.Tick % spacing == 0) return false;
+                        p.Release?.Invoke();
+                        return true;
+                    });
                 }
             }
         }
 
         internal void Start(World replay, Snapshot published, int through)
         {
-            Snapshot saved;
+            ReplayPoint point;
             lock (gate)
             {
                 int i = points.FindLastIndex(p => p.Tick <= through);
                 if (i < 0) return;
-                saved = points[i];
-                if (saved.Seed != replay.seed || saved.Level != replay.rules ||
-                    saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
-                    !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
-                        .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))
-                    return;
+                point = points[i];
             }
 
+            // A slow historical read must not hold the live index lock. A
+            // retired or unavailable shortcut just means replaying from founding.
+            var saved = point.Read();
+            if (saved == null || saved.Tick != point.Tick || saved.Seed != replay.seed || saved.Level != replay.rules ||
+                saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
+                !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
+                    .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))
+                return;
             Resume(replay, saved);
         }
 
