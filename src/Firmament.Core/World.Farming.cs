@@ -10,6 +10,9 @@ public sealed record FieldPlot(int GrowerId, int SeedPatchId, int SownAt, int Ri
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TendedAt { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FieldBlade? Blade { get; init; }
+
     public int Portions { get; init; }
 }
 
@@ -53,6 +56,8 @@ public sealed partial class World
             return () =>
             {
                 campWork.Add(index, camp.Shelter!);
+                if (rules.HasDurableTools && camp.Blade is { } blade && blade.Uses < blade.Capacity)
+                    return (ThinRow(p, index, camp, field, blade), null);
                 camps[index] = camp with { Field = field with { TendedAt = tick } };
                 return (FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, field, Act.TendedCrop,
                     $"Spent an hour clearing and loosening the row sown at hour {field.SownAt}."), null);
@@ -141,8 +146,8 @@ public sealed partial class World
         if (camp.Field is not { } field) return;
         camps[campIndex] = camp with { Field = null };
         var grower = people[field.GrowerId];
-        Record(grower, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
-            $"sown at hour {field.SownAt}.", field.SeedPatchId, camp.Site);
+        RecordField(grower, camp, field, Act.CropFailed, $"{cause} Lost the crop at ({camp.Site.X}, {camp.Site.Y}) " +
+            $"sown at hour {field.SownAt}.");
         if (grower.Dead || grower.At != camp.Site) return;
 
         var experience = grower.Farming ?? new(0, null, false);
@@ -201,7 +206,10 @@ public sealed partial class World
 
     private Person FieldAction(Person p, Camp camp, FieldPlot field, Act action, string detail)
     {
-        Record(p, action, detail, field.SeedPatchId, camp.Site);
+        RecordField(p, camp, field, action, detail);
         return p with { Goal = new(action, detail, tick, field.SeedPatchId) };
     }
+
+    private void RecordField(Person p, Camp camp, FieldPlot field, Act action, string detail) =>
+        events.Add(new Incident(tick, p.Id, action, detail, field.SeedPatchId) { CampSite = camp.Site, Blade = field.Blade });
 }

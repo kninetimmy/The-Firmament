@@ -30,7 +30,7 @@ public partial record Incident
 
 public sealed partial class World
 {
-    private static bool IsCopperEvent(Act action) => action is >= Act.ExaminedRock and <= Act.LearnedSmelting;
+    private static bool IsCopperEvent(Act action) => action is >= Act.ExaminedRock and <= Act.LostBlade;
 
     // Drying, rack building and pottery have already had their turn at the
     // workshop. A lesson or a firing claims its remaining work slot.
@@ -56,7 +56,11 @@ public sealed partial class World
                     continue;
                 }
             }
-            if (!ready) continue;
+            if (!ready)
+            {
+                if (rules.HasDurableTools) WorkBlade(worker, index, camp);
+                continue;
+            }
             // A newly taught resident gets the next available trial alone.
             var maker = residents.FirstOrDefault(q => q.Smelting is { FirstBeadAt: null, Lesson: not null } &&
                 Adult(q, tick) && free(q)) ?? worker;

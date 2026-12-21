@@ -81,6 +81,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Workshops, "frontier-69", "--workshops")]
     [InlineData(RuleSet.VacantPlots, "frontier-70", "--vacant-plots")]
     [InlineData(RuleSet.Copper, "frontier-71", "--copper")]
+    [InlineData(RuleSet.DurableTools, "frontier-72", "--durable-tools")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -166,6 +167,7 @@ public class RuleSetTests
         Assert.Equal(version >= 69, level.HasWorkshops);
         Assert.Equal(version >= 70, level.HasVacantPlots);
         Assert.Equal(version >= 71, level.HasCopper);
+        Assert.Equal(version >= 72, level.HasDurableTools);
     }
 
     [Fact]
@@ -263,7 +265,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-72")]
+    [InlineData("frontier-73")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -321,6 +323,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Pottery, 3856, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.Workshops, 3874, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(RuleSet.VacantPlots, 3874, 88, true, "1667", "Kit", "Jori Pike")]
+    [InlineData(RuleSet.Copper, 3089, 88, true, "1667", "Kit", "Jori Pike")]
     [InlineData(null, 3089, 88, true, "1667", "Kit", "Jori Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

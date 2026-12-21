@@ -1,3 +1,4 @@
+import { edgeCondition } from "./copper";
 import {
   type Camp,
   campConnections,
@@ -21,7 +22,7 @@ function quantity(count: number, unit: string) {
 
 export function potteryShelf(
   world: World,
-  { workshop, pot, ore, beads, lastSmelt }: Camp,
+  { workshop, pot, ore, beads, lastSmelt, blade }: Camp,
   link: (label: string, hour: number, personId: number, detail?: string) => void,
 ) {
   if (workshop) {
@@ -59,6 +60,17 @@ export function potteryShelf(
       makerId,
       `${quantity(beads ?? 0, "bead")} at camp · Trace the rock and charcoal`,
     );
+  }
+  if (blade) {
+    const { made, repair, lastUse } = blade;
+    link(
+      `Copper blade · ${world.people[made.personId].name} · H${made.tick}`,
+      made.tick,
+      made.personId,
+      edgeCondition(blade),
+    );
+    if (repair) link(`Edge repaired · H${repair.tick}`, repair.tick, repair.personId);
+    if (lastUse) link(`Row thinned · H${lastUse.tick}`, lastUse.tick, lastUse.personId);
   }
   if (!pot) return;
   const { makerId, clay, shapedAt, firedAt, fuel, sealedAt, portion, spoilsAt } = pot;
