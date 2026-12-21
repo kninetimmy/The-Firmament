@@ -20,6 +20,7 @@ public sealed class Frontier
     public const int Circumference = 4 * Radius;
     private readonly PlanetMap? planet;
     internal IEnumerable<Cell> CoastalRivers => planet?.CoastalRivers ?? [];
+    internal Waterways.Reach? RiverAt(Cell p) => planet?.RiverAt(p);
     public bool Wraps { get; }
     private readonly int seed;
     private readonly string[] home;

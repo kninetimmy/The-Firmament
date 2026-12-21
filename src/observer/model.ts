@@ -1,3 +1,5 @@
+import type { Canal, Diversion } from "./irrigation";
+
 export type Cell = { x: number; y: number };
 export type RegionLife = {
   capacity: number;
@@ -9,6 +11,21 @@ export type RegionLife = {
 export type Ecology = { regionSize: number; columns: number; regions: RegionLife[] };
 export type Corner = "NW" | "NE" | "SE" | "SW";
 type CampPole = { supplierId: number; tree: Cell; storedAt: number };
+export type MasonryWork = { personId: number; tick: number };
+export type KilnBatch = MasonryWork & { practiceAt: number; fuel: CampPole };
+type Windbreak = {
+  clay: { diggerId: number; bank: Cell; dugAt: number };
+  water: Cell;
+  bricks: KilnBatch | null;
+  cement: MasonryWork | null;
+  footing: MasonryWork | null;
+  wall: MasonryWork | null;
+  sand: MasonryWork | null;
+  glass: KilnBatch | null;
+  fitted: MasonryWork | null;
+  lastBreak: MasonryWork | null;
+};
+type SeedLot = { growerId: number; seedPatchId: number; sownAt: number; keptAt: number };
 type RockSight = { site: Cell; seenAt: number; spentAt: number | null };
 type RockLoad = {
   diggerId: number;
@@ -62,6 +79,7 @@ type Provision = {
 };
 type CampPortion = {
   gathererId: number;
+  goatPack?: { keeperId: number; fedAt: number; grewAt: number };
   tradedAt?: number;
   food: Provision;
 };
@@ -93,12 +111,17 @@ export type Camp = {
     leaderId: number;
     partnerId: number | null;
   } | null;
+  twinSeed?: SeedLot;
+  lastSeedLoss?: Incident;
   field?: {
     growerId: number;
     seedPatchId: number;
     sownAt: number;
     tendedAt?: number;
     blade?: FieldBlade;
+    canal?: Canal;
+    diversion?: Diversion;
+    twinSeed?: SeedLot;
     ripeAt: number;
     yield: number;
     portions: number;
@@ -128,6 +151,7 @@ export type Camp = {
   beads?: number;
   lastSmelt?: Smelt;
   blade?: FieldBlade;
+  windbreak?: Windbreak;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;
@@ -143,6 +167,14 @@ type Skill = {
 };
 export type Person = {
   id: number;
+  cloak?: {
+    bank: Cell;
+    cutAt: number;
+    wovenAt: number | null;
+    hoursLeft: number;
+    lastWornAt: number | null;
+    timberAt: number | null;
+  };
   streak?: RockSight;
   rock?: RockLoad;
   smelting?: { firstBeadAt: number | null; lesson: SmeltingLesson | null };
@@ -309,6 +341,8 @@ export type Incident = {
   kind: string;
   detail: string;
   patchId: number | null;
+  campSite?: Cell;
+  twinSeed?: SeedLot;
   mealChoice?: MealChoice;
   pot?: CampPot;
   smelt?: Smelt;

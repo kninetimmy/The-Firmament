@@ -120,6 +120,15 @@ public sealed partial class World
                 SetGoal(person, Act.AtCamp, $"Staying near {patches[camp.PatchId].Name} and fresh water.");
 
         bool covered = camps[index].Shelter?.Covered == true;
+        if (rules.HasConstruction && covered && camps[index].Windbreak?.Fitted is { } seal &&
+            seal.Tick < tick && seal.Tick >= camps[index].Shelter!.Parts[^1].Tick)
+        {
+            var sheltered = person with { Fatigue = Math.Max(0, person.Fatigue - 1 - 16) };
+            return sheltered.Fatigue == 0
+                ? SetGoal(sheltered, Act.Rested, "Woke behind the glazed brick wall with no fatigue.")
+                : SetGoal(sheltered, Act.SleepUnderRoof, $"Behind the brick wall glazed at hour {seal.Tick}. " +
+                    "Recovering sixteen fatigue per hour.", camp.PatchId, site);
+        }
         int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
         if (covered)

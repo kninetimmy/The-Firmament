@@ -145,6 +145,11 @@ internal sealed class Launch
                         "--vacant-plots" => RuleSet.VacantPlots,
                         "--copper" => RuleSet.Copper,
                         "--durable-tools" => RuleSet.DurableTools,
+                        "--textiles" => RuleSet.Textiles,
+                        "--construction" => RuleSet.Construction,
+                        "--irrigation" => RuleSet.Irrigation,
+                        "--crop-selection" => RuleSet.CropSelection,
+                        "--livestock" => RuleSet.Livestock,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

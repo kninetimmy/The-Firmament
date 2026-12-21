@@ -8,7 +8,8 @@ public sealed partial class World
 
     public static bool IsSettlementEvent(Incident e) =>
         e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork || IsRackEvent(e.Code) || IsPotEvent(e.Code) ||
-        IsCopperEvent(e.Code) ||
+        IsCopperEvent(e.Code) || IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) || IsIrrigationEvent(e.Code) ||
+        IsSeedEvent(e.Code) || IsLivestockEvent(e.Code) ||
         e.Code is Act.Sowed or Act.TendedCrop or Act.Harvested or Act.LearnedFarming or Act.CropFailed or
             Act.CaughtGoat or Act.KidBorn or Act.LostHerd or Act.HerdMeal or Act.TamedHorse or Act.LearnedRiding ||
         e.Code is Act.StockRun or Act.StoredPole or Act.Renewed or Act.LostPole or Act.GavePole or Act.GotPole || e.Exchange != null ||
@@ -37,6 +38,8 @@ public sealed partial class World
         if (camp.IsRuin(tick) || campWork.ContainsKey(index)) return null;
         if (camp.Woodpile != null && !bed.Gathered && bed.Parts.Any(part => part.Kind == PartKind.Beam) && RoofDue(bed))
             return () => (RenewRoof(p, bed, index), null);
+
+        if (rules.HasTextiles && CloakDecision(p, index, camp) is { } cloak) return cloak;
 
         // A beach has no standing timber. Use the same stranded wood a boat
         // builder could have claimed, with the same recovery time.

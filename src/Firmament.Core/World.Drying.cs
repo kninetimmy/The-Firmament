@@ -84,6 +84,7 @@ public sealed partial class World
         if (rules.HasRackStudy) StudyRacks(Free);
         if (rules.HasPottery) ArrangePottery(Free, nearby);
         if (rules.HasCopper) ArrangeSmelting(Free, nearby);
+        if (rules.HasConstruction) ArrangeConstruction(Free, nearby);
     }
 
     private void RecordDrying(Person worker, Person? pupil, DryingJob job)

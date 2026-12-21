@@ -86,7 +86,8 @@ public sealed partial class World
             WaterRoute(p) is { Distance: <= MaxWaterWalk })
             return (p, fruit.PatchId);
 
-        return (SearchForTimber(p, trip), null);
+        var worker = SearchForTimber(p, trip);
+        return (rules.HasTextiles ? WinterTimber(p, worker) : worker, null);
     }
 
     private Person EatTrailFood(Person p, TimberExpedition trip, Provision food)

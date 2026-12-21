@@ -2,7 +2,7 @@
 
 [Vision](README.md) · [Technical design](TECHNICAL.md) · [Working here](AGENTS.md)
 
-**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), [caregiver trade](#an-hour-before-the-offer), [paid work and apprenticeship](#a-wage-and-an-apprentice), [neighbor meals](#a-third-for-a-neighbor), [return visits to market](#a-return-to-market), [drying racks](#two-portions-on-one-pole), [pottery](#the-pear-and-the-goat), [pottery workshops](#the-potters-wage), [copper smelting](#the-bead-and-the-unfired-pot), and [durable tools](#the-third-portion). The numbers below are build order, not dates when the inhabitants must discover anything.
+**Current build:** [Alder Vale](TECHNICAL.md#run-alder-vale) supports [thirty founders](#thirty-founders), [recovery after interruption](#the-same-hour-twice), [the first expedition](#the-first-expedition), [learning by watching](#a-witnessed-crossing), [forgotten camps](#a-forgotten-camp), [seasons](#a-year-in-alder-vale), [investigating a decision](#the-last-four-hours), [three clock speeds](#one-summer-at-three-speeds), [four map scales](#the-forest-and-the-forager), [the first shelter](#the-missing-fork), [a planet with oceans](#the-eastern-spring), [the first migration](#three-people-and-one-pear), [food on dry banks](#the-dry-bank), [shared roofs](#the-shared-roof), [teaching](#the-hour-cora-stopped), [finite lives](#what-zev-remembered), [the timber trail](#the-timber-trail), [births and caregiving](#a-third-of-a-pear), [shared care](#one-step-from-iris), [adult food sharing](#the-last-pear), [food storage](#three-steps-from-home), [the first fire](#the-last-bough), [river journeys](#beyond-the-last-bed), [route teaching](#the-same-tree-twice), [carrying fire](#two-embers-at-the-ford), [shared camp food](#a-meal-under-joris-roof), [a new age after extinction](#the-stones-dina-left), [camp councils](#who-gets-the-last-pear), [camp births](#the-shared-cradle), [reclaimed homes](#the-beam-rae-left), [multi-day timber expeditions](#two-stops-and-a-new-home), [shared woodpiles](#the-pole-next-door), [timber regrowth](#the-fifth-harvest), [sharing a spare pole](#a-pole-for-jori), [choosing between food and water](#ari-at-the-pears), [comparing food memories](#bela-remembers-six), [trust](#the-second-request), [barter](#a-pole-for-a-meal), [customs and settlement records](#what-mina-took-with-her), [turning back for camp](#one-hour-to-spare), [seasonal blackberries](#four-berries-in-memory), [farming, herds and regional weather](#the-storm-at-aris-field), [council tallies](#the-marks-una-left), [aspirations, expeditions and boats](#beyond-the-founding-river), [overland migration and ocean settlements](#two-votes-across-the-sea), [a large coastal village](#the-first-hundred-and-the-first-250), [dated trade reports](#two-steps-to-market), [caregiver trade](#an-hour-before-the-offer), [paid work and apprenticeship](#a-wage-and-an-apprentice), [neighbor meals](#a-third-for-a-neighbor), [return visits to market](#a-return-to-market), [drying racks](#two-portions-on-one-pole), [pottery](#the-pear-and-the-goat), [pottery workshops](#the-potters-wage), [copper smelting](#the-bead-and-the-unfired-pot), [durable tools](#the-third-portion), [textiles](#one-more-step-in-the-snow), [construction materials](#the-pane-that-outlived-three-roofs), [irrigation](#the-last-measure-downstream), [crop selection](#three-generations-of-seed), and [pack goats](#a-pear-for-the-pack-goat). The numbers below are build order, not dates when the inhabitants must discover anything.
 
 **Desktop finish line:** open a local world, follow someone worth caring about, leave it alone overnight, and come back to a history you can investigate. The people can learn, forget, organize, disagree, die out, misinterpret a physical signal and propose a way to see farther. Every meaningful change leaves evidence. Nobody needs to pray successfully, buy a rover or answer the phone for the world to work.
 
@@ -10,7 +10,7 @@
 
 **Next engineering work:** [Performance as the world grows](#performance-as-the-world-grows). Start by measuring and shortening the time to reopen a mature world. Keep measuring as each new capability ships.
 
-**Next simulation feature:** [Textiles](#5a--invention-materials-and-production). Which jobs become possible when someone can work through the cold?
+**Next simulation feature:** [Soil and fertility](#5a--invention-materials-and-production). What happens to the next harvest when the same plot feeds a family every season?
 
 ## Tonight
 
@@ -1316,6 +1316,56 @@ The small timing differences are within run-to-run variation. These measurements
 
 **Cost.** Three measured Release runs per case, two logical processors, tiered compilation off, H1444–1467, 212 living residents. The median day took 28.4 ms by hand and 26.9 ms with the blade. Both allocated about 29.5 MB. Each case matched its warm-up including incident order. The timings cover the simulation alone and do not establish a speed advantage.
 
+#### One more step in the snow
+
+**5.9 · Textiles · [Follow the cloak](TECHNICAL.md#one-more-step-in-the-snow) · `59c84d9` · `frontier-73` · seed `2326`.** Ari Pike cut reeds at `(15088, -7627)` at H504 and wove them into a padded cloak at H505. Snow arrived at H528. By H543 Ari was searching for timber with fatigue 22.
+
+At H544 the cloak kept fatigue to 23. Ari walked north to `(15084, -7616)`. In a second run with only the cloak removed after H543, fatigue reached 24 and Ari turned east for a rest. The padding wore through at H551. The comparison shows one extra step of searching. It does not establish that anyone brought home more timber.
+
+#### The pane that outlived three roofs
+
+**5.10 · Construction materials · [Inspect the windbreak](TECHNICAL.md#the-pane-that-outlived-three-roofs) · `frontier-74` · seed `2326`.** At `(15088, -7628)` Tavi Cove fired bricks at H556, ground cement at H557 and poured concrete at H558. Esme Pike built the wall at H582. Tavi cast glass at H694 and Esme fitted it at H706. After one hour of sleep Esme’s fatigue fell from 23 to 7. With only the seal removed it fell to 11.
+
+Mara resealed the pane at H716, an hour after the first roof renewal. At H1363 Tavi used a pole stored at H784 to renew it again. Withhold that pole and the roof falls at H1387, smashing the pane and spoiling three portions. With the pole, the roof was renewed again at H2011 and the pane lasted until H2683. The brickwork and workshop survived.
+
+**Planned follow-up · Reclaim a ruin.** In a crowded settlement, let residents weigh repairing a known abandoned site against salvaging it, clearing the plot and building again. Respect living owners and claims, charge labor, and account for each recovered piece once. Compare new land taken with plots reused. Follow the site into [city housing](#6--cities-and-nations) even when the last beam is gone.
+
+#### The last measure downstream
+
+**5.11 · Irrigation · [Follow the water](TECHNICAL.md#the-last-measure-downstream) · `frontier-75` · seed `2326`.** Tavi Briar dug at H77 and opened the bank at H78. Water reached Tavi and Mara’s rows at H84. At H96 each had three ripe portions instead of two. All six spoiled. In summer, Cora Briar drew the last measure at H228. Cora’s row yielded three and Ari Pike’s two. Closing only Cora’s intake reversed the result.
+
+On `1430` one measure soaked into the sand at H1044 and the other reached Zev Cove’s row. Zev picked a portion at H1065, Tavi Cove picked the second at H1068 and Zev ate the third at H1105.
+
+#### Three generations of seed
+
+**5.12 · Crop selection · [Follow the seed](TECHNICAL.md#three-generations-of-seed) · `frontier-76`.** On `2339` Tavi Cove gave up one edible portion at H336. Yara Cove planted it at H354 without touching the reserve. Three portions ripened at H378. Tavi ate one at H382.
+
+On `1430` Una Cove saved paired fruit at H288. The selected, irrigated row yielded four portions at H313. The next row also yielded four: Una had learned to space the plants, and the canal went unfinished. A third selected row received water at H444 and yielded five at H457. Three were still on the row when frost arrived at H504. On `2325` the same frost took Sela Ash’s unplanted seed.
+
+#### A pear for the pack goat
+
+**5.13 · Livestock and animal power · [Follow the load](TECHNICAL.md#a-pear-for-the-pack-goat) · `frontier-77`.** On `2326` two goats were caught at H29 and H98. A kid arrived at H170. Bram Brook fed the herd at H190 and took the buck to the pear tree at H192. The pair brought back two portions in one trip, leaving two on the tree. By hand Bram brought back one. At H208 Bram fed the herd the pear the buck had carried home.
+
+On `1430` another claim left Ari Reed only two portions at H135. The goat ate its work ration and carried nothing. On `1667` Dara Cove found no browse at H938 and brought back one portion by hand.
+
+#### Five trades in one village
+
+With `--livestock --seed 2339`, Lio Ash watered a row at H60, Yara Cove replanted Tavi’s seed at H354, Ena Marsh brought a pack load home at H459 and Cora Hill wove a cloak at H551. At H1466 Rae Marsh moulded bricks. Nobody had fired them yet.
+
+**Replay.** The paused observer and headless run agreed on the full state and all 320,758 incidents at H1466. A disposable weekly SQLite save occupied 22,171,648 bytes. Reopening took 13.3 seconds in one run. The recovered world matched the uninterrupted one at H1466, on revisiting H1465 and after advancing to H1490. A separate `frontier-72` save made before these changes reproduced the original digests at H1637 and H1661, including all 178,998 and 181,834 incidents respectively.
+
+**[Cost per day](TECHNICAL.md#measure-population-scale).** Median of three Release runs after warm-up, two logical processors and tiered compilation off. Each comparison uses the same seed and hours under successive rules. The previous rules produced zero of the named actions. Each repeat matched its own warm-up, including the ordered journal.
+
+| New rule | Seed · hours | Action count | Living at end, both runs | Previous → new, ms/day |
+|---|---|---|---:|---:|
+| 73 | 2326 · 504–527 | 2 cloaks woven | 193 | 31.9 → 35.9 |
+| 74 | 2326 · 694–717 | 1 pane cast | 197 | 32.9 → 23.8 |
+| 75 | 2326 · 77–100 | 3 rows watered directly | 137 | 21.8 → 22.3 |
+| 76 | 1430 · 288–311 | 1 lot replanted | 259 | 48.3 → 43.4 |
+| 77 | 2326 · 192–215 | 1 goat load | 151 | 24.5 → 29.6 |
+
+Other checks ran concurrently and earlier decisions can change the rest of the day. The timings describe the whole village. They cannot isolate the cost of one job or establish a speedup. On a synthetic first day with 256 dispersed founders, the medians across rules 72–77 ranged from 19.4 to 21.0 ms. With 512 founders they ranged from 36.0 to 41.4 ms. Every rule produced 2,542 incidents at 256 and 4,344 at 512.
+
 | Step | Capability | What to follow |
 |---|---|---|
 | 5.1 | Practical invention | Combine known techniques using local materials and working space. Charge for failed trials, improvements and time spent teaching a second maker. |
@@ -1435,6 +1485,7 @@ Introduce these pressures wherever people first encounter them. Each can alter t
 **Question:** Why did a suburb grow across the river when there was room beside the market?
 
 - Derive streets, markets, neighborhoods and industrial districts from repeated trips, land use, housing costs and access to work. A bridge can make a distant home practical. Its loss can leave a street empty.
+- Let households demolish and replace obsolete houses on the same plots. Keep the address, builders, occupants, materials recovered and reasons for each rebuilding visible in the settlement history.
 - Let residents pay for water, sanitation, transport, schools, hospitals, libraries and public buildings. Track who benefits, who bears the cost and what happens when maintenance stops. Show congestion, pollution and abandoned buildings on the map.
 - Let towns tax, trade, negotiate borders, form alliances, govern larger territories, fight, split or change governments. Trace a political claim to the people and resources that sustain it.
 - **Exit:** follow a household between home and work, show a town and an outlying neighborhood growing together or drifting apart, and trace a public decision across two settlements. Explain the map from the journeys and decisions that made it.

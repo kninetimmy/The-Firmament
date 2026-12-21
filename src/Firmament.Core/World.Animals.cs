@@ -107,6 +107,7 @@ public sealed partial class World
         camps[index] = camp with { Herd = herd with { KeeperId = p.Id, FedAt = tick } };
         string reason = fodder == null ? "Spent an hour cutting and carrying browse for the goats." :
             $"Fed the goats my spare portion from {patches[fodder.Food.PatchId].Name}, stocked at hour {fodder.DepositedAt}.";
+        if (fodder?.GoatPack != null) reason += " The buck carried it here.";
         return SetGoal(p with { Fatigue = p.Fatigue + (fodder == null ? 4 : 1) },
             Act.FedHerd, reason, fodder?.Food.PatchId ?? herd.PatchId, camp.Site);
     }
