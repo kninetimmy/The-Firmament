@@ -1316,6 +1316,12 @@ The small timing differences are within run-to-run variation. These measurements
 
 **Cost.** Three measured Release runs per case, two logical processors, tiered compilation off, H1444–1467, 212 living residents. The median day took 28.4 ms by hand and 26.9 ms with the blade. Both allocated about 29.5 MB. Each case matched its warm-up including incident order. The timings cover the simulation alone and do not establish a speed advantage.
 
+#### One more step in the snow
+
+**5.9 · Textiles · [Follow the cloak](TECHNICAL.md#one-more-step-in-the-snow) · `59c84d9` · `frontier-73` · seed `2326`.** Ari Pike cut reeds at `(15088, -7627)` at H504 and wove them into a padded cloak at H505. Snow arrived at H528. By H543 Ari was searching for timber with fatigue 22.
+
+At H544 the cloak kept fatigue to 23. Ari walked north to `(15084, -7616)`. In a second run with only the cloak removed after H543, fatigue reached 24 and Ari turned east for a rest. The padding wore through at H551. The comparison shows one extra step of searching. It does not establish that anyone brought home more timber.
+
 | Step | Capability | What to follow |
 |---|---|---|
 | 5.1 | Practical invention | Combine known techniques using local materials and working space. Charge for failed trials, improvements and time spent teaching a second maker. |

@@ -989,6 +989,18 @@ The grower uses one charge during the usual hour of tending. The row can ripen w
 
 **Matched field.** Run `dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- blade 3` with `DOTNET_PROCESSOR_COUNT=2` and `DOTNET_TieredCompilation=0`. One case removes the two loose beads at H1443; the other keeps them. Both time the next 24 hours and check ripe portions, blade use and an identical final snapshot including ordered incidents against each case’s warm-up.
 
+### One more step in the snow
+
+`--textiles` selects `frontier-73`. After the [Release build](#the-third-portion), run:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --textiles --seed 2326 --watch-from 551 --port 5693
+```
+
+Open [Ari Pike’s journal](http://127.0.0.1:5693/?person=85). Under **Reed cloak**, follow the bank to the weaving hour and then to the timber trail. At H544, Ari has seven hours of insulation left. At H551 the last of the padding wears through.
+
+A builder at a covered camp with an empty woodpile can cut reeds on a cool freshwater bank in winter. That costs one free hour and uses the same stand a boat builder needs. The bank takes a year to recover. Weaving and padding take another hour. The cloak cancels the extra fatigue of 24 hours of exposure to snow. Time under a roof preserves the padding. Ordinary exertion, thirst, hunger and the danger of frost to crops still apply.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
