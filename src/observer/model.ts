@@ -18,6 +18,15 @@ type RockLoad = {
   deliveredAt: number | null;
 };
 type SmeltingLesson = { teacherId: number; beadAt: number; tick: number };
+type BladeWork = { personId: number; tick: number };
+export type FieldBlade = {
+  bead: BladeWork;
+  made: BladeWork;
+  capacity: number;
+  uses: number;
+  lastUse: BladeWork | null;
+  repair: BladeWork | null;
+};
 type Smelt = {
   makerId: number;
   tick: number;
@@ -89,6 +98,7 @@ export type Camp = {
     seedPatchId: number;
     sownAt: number;
     tendedAt?: number;
+    blade?: FieldBlade;
     ripeAt: number;
     yield: number;
     portions: number;
@@ -117,6 +127,7 @@ export type Camp = {
   ore?: RockLoad[];
   beads?: number;
   lastSmelt?: Smelt;
+  blade?: FieldBlade;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
   founded: number;
@@ -301,6 +312,7 @@ export type Incident = {
   mealChoice?: MealChoice;
   pot?: CampPot;
   smelt?: Smelt;
+  blade?: FieldBlade;
   dryingJob?: {
     workerId: number;
     wage: CampPortion;

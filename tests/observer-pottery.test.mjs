@@ -230,3 +230,29 @@ for (const bead of [true, false]) {
     assert.match(links.find(l => l.hour === 2).label, /Ari saw the streak at \(4, -2\)/);
   });
 }
+
+test("The grower's row links to its copper, maker and repair, even after the blade wears out", (t) => {
+  documentFor(t);
+  const blade = {
+    bead: { personId: 2, tick: 3 }, made: { personId: 1, tick: 7 },
+    repair: { personId: 1, tick: 16 }, lastUse: { personId: 0, tick: 21 },
+    capacity: 2, uses: 2,
+  };
+  const state = { ...world, events: [
+    { personId: 0, tick: 21, kind: "Thinned a row with copper", detail: "One extra portion if it ripens.", blade },
+  ] };
+  const story = copperStory(state, world.people[0]);
+  assert.equal(story.heading, "Copper field blade");
+  assert.match(story.notes[0].detail, /Dull after 2 rows/);
+  assert.deepEqual(story.notes[0].links.map(l => [l.hour, l.person]), [[3, 2], [7, 1], [16, 1], [21, 0]]);
+
+  const root = element();
+  const visits = [];
+  inspectSettlement(root, state, { ...camp, blade }, {
+    revisit: (...args) => visits.push(args),
+  });
+  row(root, "Copper blade · Ari · H7").onclick();
+  row(root, "Edge repaired · H16").onclick();
+  row(root, "Row thinned · H21").onclick();
+  assert.deepEqual(visits, [[7, 1], [16, 1], [21, 0]]);
+});

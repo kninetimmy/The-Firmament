@@ -1,11 +1,41 @@
 import { atHour, coordinates, type Link, type Note, type Story } from "./life-story";
-import type { Person, World } from "./model";
+import type { FieldBlade, Person, World } from "./model";
+
+export function edgeCondition({ capacity, uses }: FieldBlade) {
+  const left = capacity - uses;
+  return left ? `${left} of ${capacity} uses left` : `Dull after ${uses} rows`;
+}
 
 export function copperStory(world: World, person: Person): Story | undefined {
   const batch = world.events?.findLast((e) => e.personId === person.id && e.smelt)?.smelt;
+  const work = world.events?.findLast((e) => e.personId === person.id && e.blade);
   const { streak, rock, smelting } = person;
-  if (!batch && !streak && !smelting) return;
+  if (!batch && !streak && !smelting && !work) return;
   const notes: Note[] = [];
+  if (work?.blade) {
+    const { bead, made, repair, lastUse } = work.blade;
+    const links = [
+      atHour(`${world.people[bead.personId].name} smelted the bead`, bead.tick, bead.personId),
+      atHour(`${world.people[made.personId].name} made the blade`, made.tick, made.personId),
+    ];
+    if (repair)
+      links.push(
+        atHour(`${world.people[repair.personId].name} repaired it`, repair.tick, repair.personId),
+      );
+    if (lastUse)
+      links.push(
+        atHour(
+          `${world.people[lastUse.personId].name} thinned a row`,
+          lastUse.tick,
+          lastUse.personId,
+        ),
+      );
+    notes.push({
+      label: `${work.kind} · H${work.tick}`,
+      detail: `${edgeCondition(work.blade)} · ${work.detail}`,
+      links,
+    });
+  }
   if (streak) {
     const links = [atHour("Examined the streak", streak.seenAt)];
     if (streak.spentAt != null) links.push(atHour("Found no more rock", streak.spentAt));
@@ -59,5 +89,10 @@ export function copperStory(world: World, person: Person): Story | undefined {
       links,
     });
   }
-  return { heading: batch || smelting ? "At the firing pit" : "Prospecting", notes };
+  const heading = work
+    ? "Copper field blade"
+    : batch || smelting
+      ? "At the firing pit"
+      : "Prospecting";
+  return { heading, notes };
 }
