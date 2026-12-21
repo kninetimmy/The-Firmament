@@ -276,7 +276,7 @@ export function firelight(state: "flame" | "embers" | "ash") {
   return g.canvas;
 }
 
-export function stoneRing(ruins: boolean) {
+export function stoneRing(ruins: boolean, debris = false) {
   const g = surface(28, 20);
   oval(g, "#233d3955", 14, 12, 13, 7);
   oval(g, ruins ? "#738754" : "#895c3c", 14, 10, 11, 6);
@@ -284,6 +284,12 @@ export function stoneRing(ruins: boolean) {
     oval(g, "#d9a25c", 14, 10, 8, 4);
     block(g, "#f5cd80", 10, 8, 8, 2);
     block(g, "#b97d43", 8, 11, 6);
+  }
+  if (debris) {
+    block(g, "#493629", 6, 8, 15, 3);
+    block(g, "#e1a14c", 7, 8, 13);
+    block(g, "#493629", 11, 12, 11, 3);
+    block(g, "#c9894e", 12, 12, 9);
   }
   for (let i = 0; i < 10; i++) {
     if (ruins && (i === 2 || i === 8)) continue;

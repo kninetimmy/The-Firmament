@@ -133,6 +133,7 @@ public sealed partial class World
         if (person.Rock is { } rock) return () => (BringRock(person, rock), null);
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return shelter;
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return join;
+        if (rules.HasReclamation && ReclaimSite(person) is { } reclaim) return reclaim;
         if (rules.HasHomesteads && SettleAfterMeal(person) is { } settle) return settle;
         if (rules.HasFamilyDays && PlanFamilyDay(person, thirstCost) is { } family) return family;
         if (rules.HasBranches && CheckSupplies(person) is { } visit) return visit;

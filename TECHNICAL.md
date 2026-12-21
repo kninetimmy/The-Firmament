@@ -1043,6 +1043,18 @@ dotnet run --project src/Firmament.Host -c Release --no-build -- --livestock --s
 
 After a pair breeds, a fed herd of at least three can spare a buck to help with a trip to a neighboring fruit tree. The handler needs room for two portions and must see at least three on the tree. The trip costs one additional point of fatigue and one extra ration of browse. Meal claims settle first. If only two portions remain, the handler takes one and the buck comes back empty. If the region has no browse, the handler can still gather by hand.
 
+### Back on the old foundations
+
+`--reclamation` selects `frontier-78`. After the [Release build](#the-third-portion), open [Quin Pike’s journal](http://127.0.0.1:5698/?person=76). Search **Settlements** for `-30921, -5692`. The links show the original beam, collapse, clearance and new roof. On the local map a fallen frame shows timber among the stones. A visit alone cannot turn that timber into stock.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --reclamation --seed 2339 --watch-from 211 --port 5698
+```
+
+A camp’s posts, beam and unused gathered bough survive collapse as debris. Leaf coverings rot. A resident at the site can spend a free hour clearing it. A newcomer needs an uncovered home, nearby food and known water, a way to build and enough material to finish. A living owner or claimant, a burning hearth or someone already working there can prevent clearance. Clearing returns the wood once. The usual construction and repair hours still apply.
+
+A waking adult without cover can also claim a vacant private hut within one step. A sound frame can be repaired. After at least a year vacant, an uncovered frame has to come down for fresh joints. A resident must know how to build before dismantling it. Family plots favor cleared former homes over fresh ground at the same distance of one step. The previous household keeps its place in the journal.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

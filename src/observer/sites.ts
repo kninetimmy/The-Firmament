@@ -51,6 +51,7 @@ export function openSites(scene: Container, planet: boolean) {
   const shapes: Sprite[] = [];
   const crops = new Map<string, Texture[]>();
   const rings = [texture(stoneRing(false)), texture(stoneRing(true))];
+  const debris = texture(stoneRing(true, true));
   const stump = texture(timberTree(true));
   const fruit = new Map<number, Sprite>();
   let beds = new Map<ShelterPlot, Texture>();
@@ -103,7 +104,8 @@ export function openSites(scene: Container, planet: boolean) {
       for (const plot of visibleHomes(world, camera.contains)) bed(plot, true);
       for (const camp of world.camps ?? []) {
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
-        place(camp.site, rings[Number(campStatus(camp, world.tick, false) === "ruins")]);
+        const ruined = campStatus(camp, world.tick, false) === "ruins";
+        place(camp.site, camp.debris ? debris : rings[Number(ruined)]);
         if (camp.shelter) bed(camp.shelter, false);
       }
       for (const patch of world.patches) {

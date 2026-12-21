@@ -19,6 +19,7 @@ public sealed partial class World
     {
         if (person.Fatigue >= 2 * Tired || person.Goal.Code is Act.Sleep or Act.SleepUnderRoof ||
             campWork.ContainsKey(index) || camps[index].IsRuin(tick) || camps[index].Shelter is not { } bed) return null;
+        if (camps[index].Debris != null) return null;
         if (person.Lesson == null)
             return rules.HasHomesteads && !bed.Covered && FamilyNeedsMet(person)
                 ? StudyShelter(person, bed, shared: true) : null;
@@ -33,6 +34,8 @@ public sealed partial class World
         {
             var camp = camps[i];
             if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
+            if (rules.HasReclamation && (bed.Gathered || bed.Parts.Length > 0))
+                camp = Collapse(camp, bed, hour);
             if (camp.Woodpile != null) LoseWoodpile(camp);
             if (camp.Windbreak is { } job)
                 Record(people[job.Clay.DiggerId], Act.LostWindbreak,

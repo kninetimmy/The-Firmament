@@ -319,7 +319,10 @@ public enum Act
     LostSeed = 328,
     LedPackGoat = 336,
     GoatHaul = 337,
-    EmptyPack = 338
+    EmptyPack = 338,
+    FallenFrame = 346,
+    ClearedRuin = 347,
+    Dismantled = 348
 }
 
 internal static class ActLabels
@@ -638,6 +641,9 @@ internal static class ActLabels
         Act.LedPackGoat => "Led a pack goat",
         Act.GoatHaul => "Hauled fruit by goat",
         Act.EmptyPack => "No load for the goat",
+        Act.FallenFrame => "Shelter fell to ruin",
+        Act.ClearedRuin => "Reclaimed a ruined camp",
+        Act.Dismantled => "Dismantled a weathered frame",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

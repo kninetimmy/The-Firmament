@@ -81,7 +81,8 @@ public enum RuleSet
     Construction = 74,
     Irrigation = 75,
     CropSelection = 76,
-    Livestock = 77
+    Livestock = 77,
+    Reclamation = 78
 }
 
 public static class RuleSets
@@ -180,5 +181,6 @@ public static class RuleSets
         public bool HasIrrigation => level >= RuleSet.Irrigation;
         public bool HasCropSelection => level >= RuleSet.CropSelection;
         public bool HasLivestock => level >= RuleSet.Livestock;
+        public bool HasReclamation => level >= RuleSet.Reclamation;
     }
 }

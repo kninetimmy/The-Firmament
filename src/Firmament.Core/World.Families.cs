@@ -84,8 +84,8 @@ public sealed partial class World
             ? Valley.Familiar(birthplace, cell) && (birthplace.X < 13) == (cell.X < 13) && terrain[cell.Y][cell.X] == '.'
             : !Frontier.Water(frontier!.Terrain(cell));
 
-        // Prefer fresh ground, even two steps away. Keep the first abandoned
-        // site in walking order in case all the usual plots are taken.
+        // Reuse nearby cleared ground before extending the settlement. Older
+        // rules only try a former plot after exhausting both rings.
         (int Id, Cell? Via)? fallback = null;
         bool Free(Cell site, Cell? via = null)
         {
@@ -96,13 +96,20 @@ public sealed partial class World
             return false;
         }
 
+        Cell? fresh = null;
         foreach (var site in frontier!.Neighbors(birthplace))
         {
             if (!Land(site)) continue;
-            if ((campSite != null || parent.Claim != null) &&
+            if ((rules.HasReclamation || campSite != null || parent.Claim != null) &&
                 (!local && Frontier.InVale(site) || CampIndex(site) >= 0)) continue;
-            if (Free(site)) return ChildAt(site);
+            if (Free(site))
+            {
+                if (!rules.HasReclamation) return ChildAt(site);
+                fresh ??= site;
+            }
+            if (rules.HasReclamation && fallback is { } oldSite) return ChildAt(site, former: oldSite.Id);
         }
+        if (fresh is { } newSite) return ChildAt(newSite);
 
         if (!rules.HasHouseholds) return null;
         // A neighbour's plot can be walked across, but only on the parent's own map.

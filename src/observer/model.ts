@@ -101,8 +101,11 @@ export type Mandate = {
   against: number;
   open: boolean;
 };
+type FallenTimber = { tick: number; pieces: number; frame: ShelterPlot["parts"][number] | null };
 export type Camp = {
   site: Cell;
+  debris?: FallenTimber;
+  lastClearance?: { personId: number; tick: number; ruin: FallenTimber };
   well?: { diggerId: number; dugAt: number };
   origin?: {
     from: Cell;
@@ -470,6 +473,7 @@ export function campStatus(
 
 export function campLabel(camp: Camp, tick: number) {
   if (camp.well && camp.uses === 0) return "Standalone well";
+  if (camp.debris) return camp.well ? "Fallen frame with well" : "Fallen frame";
   const bed =
     campStatus(camp, tick, false) === "ruins"
       ? "Stone ring"

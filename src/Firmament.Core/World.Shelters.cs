@@ -97,9 +97,11 @@ public sealed partial class World
     private Person? WorkOnShelter(Person person, ShelterPlot bed)
     {
         if (person.Lesson == null) return StudyShelter(person, bed);
+        if (rules.HasReclamation && WeatheredBeam(person, bed) is { } beam) return Dismantle(person, bed, beam);
         if (bed.Work(person.Id, tick) is not { } work) return null;
         shelters![person.PlotId] = work.After;
-        if (person.Claim != null && work.Action == Act.LaidRoof)
+        if (person.Claim is { } claim && work.Action == Act.LaidRoof &&
+            (!rules.HasReclamation || bed.Parts.Any(part => part.Kind == PartKind.Beam && part.Tick < claim.Since)))
             return SetGoal(person with { Fatigue = person.Fatigue + 1 }, Act.Repaired,
                 $"Reused the old beam at ({bed.Site.X}, {bed.Site.Y}). {work.Detail}");
         return SetGoal(person with { Fatigue = person.Fatigue + 1 }, work.Action, work.Detail);

@@ -208,6 +208,7 @@ public sealed partial class World
                 e.Diversion != null || IsIrrigationEvent(e.Code) ||
                 e.TwinSeed != null || IsSeedEvent(e.Code) ||
                 IsLivestockEvent(e.Code) ||
+                IsReclamationEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||
