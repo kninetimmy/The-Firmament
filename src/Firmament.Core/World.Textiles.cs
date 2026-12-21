@@ -61,7 +61,8 @@ public sealed partial class World
         if (cloak.HoursLeft == 0)
             (observations ??= []).Add(new(tick, p.Id, Act.WoreOutCloak,
                 $"After {InsulatedHours} hours in the snow the padding has worn through. " +
-                "This was the last hour it kept me warm.") { CampSite = cloak.Bank });
+                "This was the last hour it kept me warm.")
+            { CampSite = cloak.Bank });
         return p with { Cloak = cloak, LocalWeather = WeatherKind.Snow };
     }
 
