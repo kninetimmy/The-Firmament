@@ -1334,6 +1334,8 @@ Mara resealed the pane at H716, an hour after the first roof renewal. At H1363 T
 
 At H270 Wren Reed moved under Tavi Reed’s old roof. Ana Reed faced a different job. Bram Reed died at H733 and Ana claimed his plot at H1986. She took down the weathered frame at H1987 and reused its two pieces for a post and beam by H1991. There was nothing left for the roof.
 
+**Land use.** By H1600 on `2573` the earlier rules had 99 births, 98 new home sites and one reused plot. The new rules had 106 births, 102 new sites and four reused plots. More plots found another household, but the village also grew and used more land overall. Camp clearances are separate: there were 53, some at the same address.
+
 **Cost.** Over H191–214 the village took 54.7 ms with 295 living residents under `frontier-77` and 55.8 ms with 294 under `frontier-78`, including two clearances. Medians of three Release runs after warm-up, two logical processors, tiered compilation off, with other checks running. Repeat with `work 3 frontier-78 2339 190 ClearedRuin 2` and use `frontier-77` with count `0` for the control.
 
 #### The last measure downstream

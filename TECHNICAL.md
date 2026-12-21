@@ -1055,6 +1055,8 @@ A camp’s posts, beam and unused gathered bough survive collapse as debris. Lea
 
 A waking adult without cover can also claim a vacant private hut within one step. A sound frame can be repaired. After at least a year vacant, an uncovered frame has to come down for fresh joints. A resident must know how to build before dismantling it. Family plots favor cleared former homes over fresh ground at the same distance of one step. The previous household keeps its place in the journal.
 
+The scale check `work 1 frontier-78 2573 880 Born 2` spans Brin 5’s birth. The runner checks that the former holder died before a plot was reassigned. Its site and reuse counts cover all home assignments since founding. A camp clearance or a move into an inherited frame does not assign a new birth plot.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:
