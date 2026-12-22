@@ -15,8 +15,8 @@ try
     {
         if (options.UpgradeCopy != null)
         {
-            store.UpgradeCopy(options.UpgradePath(), options.Weekly);
-            Console.WriteLine($"Verified format {(options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
+            store.UpgradeCopy(options.UpgradePath(), options.Weekly, options.Compressed);
+            Console.WriteLine($"Verified format {(options.Compressed ? 4 : options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
         if (options.RecoveryCache)
@@ -32,7 +32,7 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
-        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly);
+        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly, compressed: options.Compressed);
     }
 
     if ((options.Ticks ?? options.WatchFrom) is int count)

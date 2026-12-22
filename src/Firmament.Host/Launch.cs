@@ -14,6 +14,7 @@ internal sealed class Launch
     public string? Name { get; private set; }
     public string? UpgradeCopy { get; private set; }
     public bool Weekly { get; private set; }
+    public bool Compressed { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
     public bool RecoveryCache { get; private set; }
@@ -35,6 +36,10 @@ internal sealed class Launch
             {
                 case "--paused":
                     options.Paused = true;
+                    break;
+                case "--compressed-save" when !options.Weekly:
+                    options.Compressed = true;
+                    options.Weekly = true;
                     break;
                 case "--weekly-checkpoints" when !options.Weekly:
                     options.Weekly = true;
@@ -155,7 +160,7 @@ internal sealed class Launch
                         "--crop-storage" => RuleSet.CropStorage,
                         "--grower-first" => RuleSet.GrowerFirst,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
-                            "[--weekly-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                            "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
@@ -167,11 +172,11 @@ internal sealed class Launch
             throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");
         if (options.Weekly && !options.Create && options.UpgradeCopy == null)
-            throw new ArgumentException("--weekly-checkpoints requires --new or --upgrade-copy with a fresh name.");
+            throw new ArgumentException("Choose a save format only with --new or --upgrade-copy and a fresh name.");
         if (options.UpgradeCopy is { } destination)
         {
             if (!opening || args.Length != (options.Weekly ? 5 : 4) || string.Equals(destination, options.Name, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME [--weekly-checkpoints] with a different name.");
+                throw new ArgumentException("Use --open NAME --upgrade-copy NEWNAME [--weekly-checkpoints | --compressed-save] with a different name.");
             WorldStore.ValidateName(destination);
         }
         if (options.Boot && (!opening || options.Paused))

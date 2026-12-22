@@ -169,7 +169,16 @@ Formats 1 and 2 write a full checkpoint every simulated hour. **Format 3 is opt-
 
 Opening a world detects its format. The copy procedure keeps the original intact and verifies both histories. Older hosts cannot open a format 3 copy. Conversion replays the entire history twice and can take a long time; keep the source and its backup closed during verification. Continue only one copy.
 
-All three formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Format 3 checks the full state at its recorded hour, then checks each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
+**Format 4 is opt-in.** It keeps the same weekly schedule as format 3. The host streams each checkpoint, pre-founding state and hourly incident batch into ordered Brotli blocks of up to 4 MiB before compression. All blocks for one hour commit together. Opening the copy verifies each block against replay, including its order and length. Earlier hosts cannot open format 4.
+
+```powershell
+.\Firmament.Host.exe --new compressed-trial --grower-first --seed 2473 --compressed-save --paused
+# Close and back up the source first. Upgrade a format 1, 2 or 3 save to a fresh name.
+.\Firmament.Host.exe --open alder --upgrade-copy alder-v4 --compressed-save
+.\Firmament.Host.exe --open alder-v4 --paused
+```
+
+All four formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 

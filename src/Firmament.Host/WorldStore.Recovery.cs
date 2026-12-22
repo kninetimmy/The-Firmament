@@ -57,15 +57,18 @@ public sealed partial class WorldStore
 
     internal (World World, ClockMode Mode) Load(RecoveryProgress progress) => Verify(null, progress);
 
-    internal void UpgradeCopy(string destination, bool weekly = false)
+    internal void UpgradeCopy(string destination, bool weekly = false, bool compressed = false)
     {
         if (File.Exists(destination)) throw new IOException("The upgrade destination already exists.");
         string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         using (File.Open(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         try
         {
-            using (var copy = new WorldStore(temporary, create: false) { weekly = weekly }) Verify(copy);
-            using (var check = new WorldStore(temporary, create: false) { Archive = Archive }) check.Load();
+            using (var copy = new WorldStore(temporary, create: false) { weekly = weekly || compressed, compressed = compressed })
+                Verify(copy, new RecoveryProgress(Console.Error, TimeProvider.System));
+            using (var verification = new IncidentArchive())
+            using (var check = new WorldStore(temporary, create: false) { Archive = verification })
+                check.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
             // Never publish a partial copy or replace a save created during verification.
             foreach (string suffix in new[] { "-journal", "-wal", "-shm" })
                 if (File.Exists(destination + suffix) || File.Exists(temporary + suffix))
@@ -86,15 +89,16 @@ public sealed partial class WorldStore
         using var command = db.CreateCommand();
         command.CommandText = "PRAGMA user_version";
         var version = command.ExecuteScalar();
-        weekly = version is 3L;
+        compressed = version is 4L;
+        weekly = version is 3L or 4L;
         format = version switch
         {
             1L => Json,
-            2L or 3L => Facts,
-            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1, 2 or 3.")
+            2L or 3L or 4L => Facts,
+            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1, 2, 3 or 4.")
         };
-        if (copy != null && (weekly || format == Facts && !copy.weekly))
-            throw new InvalidDataException("Use --weekly-checkpoints to upgrade a format 2 world. Format 3 needs no upgrade.");
+        if (copy != null && (compressed || !copy.compressed && (weekly || format == Facts && !copy.weekly)))
+            throw new InvalidDataException("Choose a newer format with --weekly-checkpoints or --compressed-save.");
         command.CommandText = "PRAGMA quick_check";
         if (command.ExecuteScalar() is not "ok")
             throw new InvalidDataException("SQLite integrity check failed.");
@@ -128,6 +132,13 @@ public sealed partial class WorldStore
         if (header.Tick is < 0 or int.MaxValue || header.Seed < 0 || header.Patches is not [not null, ..] ||
             level.HasAges != (header.NewAges != null))
             throw new InvalidDataException("Invalid checkpoint starting conditions.");
+        if (compressed)
+        {
+            command.CommandText = level.HasAges
+                ? "SELECT 1 FROM state_parts WHERE hour <> -1 AND hour NOT IN (SELECT hour FROM age_checkpoints) LIMIT 1"
+                : "SELECT 1 FROM state_parts WHERE hour <> -1 LIMIT 1";
+            if (command.ExecuteScalar() != null) throw new InvalidDataException("Unexpected archived state blocks.");
+        }
         var ages = header.NewAges ?? [];
         if (ages.Any(a => a == null || a.RequestedAt < 0 || a.FoundedAt <= a.RequestedAt || a.FoundedAt > header.Tick))
             throw new InvalidDataException("Invalid founding interval.");
@@ -197,9 +208,11 @@ public sealed partial class WorldStore
             """;
         archives.Parameters.AddWithValue("$after", (object?)start?.Prefix.Hour ?? DBNull.Value);
         using var archive = level.HasAges ? archives.ExecuteReader() : null;
-        command.CommandText = start == null ? "SELECT hour, events FROM history ORDER BY hour"
+        command.CommandText = compressed
+            ? "SELECT DISTINCT hour FROM history WHERE $after IS NULL OR hour > $after ORDER BY hour"
+            : start == null ? "SELECT hour, events FROM history ORDER BY hour"
             : "SELECT hour, events FROM history WHERE hour > $after ORDER BY hour";
-        if (start != null) command.Parameters.AddWithValue("$after", previous);
+        if (start != null || compressed) command.Parameters.AddWithValue("$after", (object?)start?.Prefix.Hour ?? DBNull.Value);
         using (var reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -211,11 +224,11 @@ public sealed partial class WorldStore
                     if (archive == null || !archive.Read() || archive.GetInt64(0) != previous ||
                         archive.GetInt64(1) != age.FoundedAt || archive.GetInt64(3) != recorded ||
                         archive.GetInt64(4) != archive.GetInt64(5) ||
-                        !Matches((byte[])archive[2], Checkpoint(before)))
+                        !MatchesState(previous, before, (byte[])archive[2]))
                         throw new InvalidDataException($"Invalid pre-founding checkpoint at hour {previous}.");
                     copy?.Execute(transaction!, """
                         INSERT INTO age_checkpoints VALUES ($hour, $founded, $state, $count, $cursor)
-                        """, ("$hour", previous), ("$founded", age.FoundedAt), ("$state", copy.Checkpoint(before)),
+                        """, ("$hour", previous), ("$founded", age.FoundedAt), ("$state", copy.StoreAge(transaction!, before)),
                         ("$count", recorded), ("$cursor", archive.GetInt64(4)));
                     if (world.BeginNewAge(transition) is { } reason)
                         throw new InvalidDataException($"Invalid founding at hour {previous}: {reason}");
@@ -234,18 +247,18 @@ public sealed partial class WorldStore
                 if (reader.GetInt64(0) != tick || tick > through)
                     throw new InvalidDataException($"Unexpected history at hour {tick}.");
                 var batch = PagedJournal.Since(events, recorded);
-                if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
+                if (compressed) CheckBlocks(tick, batch, history: true);
+                else if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
                 progress?.Matching.Stop();
                 if (tick == header.Tick)
                 {
                     progress?.Begin("Checking checkpoint against replay");
-                    if (!Matches(state, Checkpoint(world.Observe())))
+                    if (!MatchesState(Current, world.Observe(), state))
                         throw new InvalidDataException("Checkpoint disagrees with replay.");
                     verified = true;
                 }
-                copy?.Execute(transaction!, "INSERT INTO history VALUES ($hour, $events)",
-                    ("$hour", tick), ("$events", JsonSerializer.SerializeToUtf8Bytes(batch, Facts)));
+                copy?.WriteHistory(transaction!, tick, batch);
                 previous = tick;
                 recorded = events.Count;
                 progress?.Checked(tick);
