@@ -19,7 +19,7 @@ public class TemporaryStorageTests
     }
 
     [Fact]
-    public void StartingAHostClearsAbandonedPagesWithoutDisturbingAnotherHost()
+    public void StartingAHostClearsOnlyAbandonedPages()
     {
         string folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         TemporaryStorage.RemoveAbandoned(folder);
@@ -27,15 +27,26 @@ public class TemporaryStorageTests
         Directory.CreateDirectory(folder);
         try
         {
-            string abandoned = Path.Combine(folder, "abandoned");
+            string PagePath()
+            {
+                using var page = TemporaryStorage.Open();
+                return Path.Combine(folder, Path.GetFileName(page.Name));
+            }
+
+            string abandoned = PagePath();
             File.WriteAllText(abandoned, "left by a power cut");
-            using var active = new FileStream(Path.Combine(folder, "active"), FileMode.CreateNew,
-                FileAccess.ReadWrite, FileShare.None);
+            string unrelated = Path.Combine(folder, "notes.tmp");
+            string lookalike = Path.Combine(folder, "firmament-replay-notes.tmp");
+            File.WriteAllText(unrelated, "keep");
+            File.WriteAllText(lookalike, "keep too");
+            using var active = new FileStream(PagePath(), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
             active.WriteByte(7);
 
             TemporaryStorage.RemoveAbandoned(folder);
 
             Assert.False(File.Exists(abandoned));
+            Assert.Equal("keep", File.ReadAllText(unrelated));
+            Assert.Equal("keep too", File.ReadAllText(lookalike));
             active.Position = 0;
             Assert.Equal(7, active.ReadByte());
         }

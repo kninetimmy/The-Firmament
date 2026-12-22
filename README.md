@@ -16,11 +16,13 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest local rules (`--rack-study`) start with a coastal village. [Follow Kira Brook](TECHNICAL.md#the-brace-kira-copied) as she works out how to brace a drying rack while its maker is away. By the time the original camp falls to ruin, someone else has already dried fruit on Kira's copy.
+The latest local rules (`--grower-first`, `frontier-81`) start with a coastal village. [Follow Cai Reed on seed `2473`](TECHNICAL.md#cai-eats-first). Her neighbours leave the last three portions off the shelf until she tastes the crop. Cai finds two fruits on one stem and saves seed. Lio Reed plants it. Three people eat from the next row.
+
+Under the earlier `--rack-study` rules, [follow Kira Brook](TECHNICAL.md#the-brace-kira-copied) as she works out how to brace a drying rack while its maker is away. By the time the original camp falls to ruin, someone else has already dried fruit on Kira's copy.
 
 [Follow Cora Reed's first paid job](TECHNICAL.md#work-for-a-meal). Ana put two portions on the shelf. Cora dried one and ate the other. Her teacher was away from camp.
 
-For thirty foragers, choose `--branches` and [follow three settlements back to the first roof](TECHNICAL.md#founding-journeys). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
+For thirty foragers, choose `--branches` and [trace Ivo's settlement back to the first roof](TECHNICAL.md#founding-journeys). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
 
 ![New tributaries enter the lake near five inhabited camps in Alder Vale](docs/waterways-240.png)
 
@@ -38,7 +40,7 @@ The [regional survey](TECHNICAL.md#fields-herds-and-weather) follows wild goats,
 
 Ari saw a whole crop rot. At hour 289 she tried again, spending one of her two stored portions on seed. The new row is due in an hour. It is raining.
 
-After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). This walk uses `--timber-return` to preserve Ari and Yara's history. For the newest rules, [follow Ivo's journey](TECHNICAL.md#founding-journeys).
+After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). This walk uses `--timber-return` to preserve Ari and Yara's history.
 
 ```powershell
 dotnet run --project src/Firmament.Host --no-build -- --timber-return --seed 1427 --paused

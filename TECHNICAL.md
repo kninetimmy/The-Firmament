@@ -92,7 +92,7 @@ Named worlds also keep private, compressed replay snapshots there. When you revi
 
 The host spaces snapshots farther apart as the world ages and removes the files it no longer needs. If a snapshot cannot be written or verified, the host reports it and can replay from earlier history. An old visit may take longer.
 
-The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears any left behind. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
 
 #### Opt in to cached recovery
 
@@ -1138,10 +1138,10 @@ For the seed comparison, follow Cora Cove (person 32) at `-30927, -5696`. The te
 
 ### Cai eats first
 
-`--grower-first` selects `frontier-81`. To follow [Cai’s seed](ROADMAP.md#cai-eats-first), start a temporary world after building the observer and host:
+`--grower-first` selects `frontier-81`. To follow [Cai’s seed](ROADMAP.md#cai-eats-first), start a temporary world after [building the observer and host](#run-alder-vale):
 
 ```powershell
-dotnet run --project src/Firmament.Host -c Release --no-build -- --grower-first --seed 2473 --watch-from 227 --port 5701
+dotnet run --project src/Firmament.Host --no-build -- --grower-first --seed 2473 --watch-from 227 --port 5701
 ```
 
 Open [Cai Reed’s journal](http://127.0.0.1:5701/?person=27). In **Settlements**, find `30468, -3430`, choose **Settlement history** and search for `off the shelf`. The H134 entry says why the row is waiting. Search for `paired` to follow the seed from H172 to the meals at H209, H211 and H227. For the same hours under the earlier rule, use `--crop-storage`.
