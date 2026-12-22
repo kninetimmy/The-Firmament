@@ -11,12 +11,14 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public Snapshot Published { get; private set; } = world.Observe();
     public ClockMode Mode { get; private set; } = mode;
     public string? Failure { get; private set; }
+    public string? StorageWarning { get; private set; }
+    private int warningRevision;
     private Snapshot? recent;
     private long recentEventCount;
 
     // A replacement host can serve a different world at the same address and hour.
     private readonly Guid session = Guid.NewGuid();
-    internal string RecentTag => $"W/\"{session:N}-{Published.Tick}-{Mode}-{SecondsPerDay}-{Failure != null}\"";
+    internal string RecentTag => $"W/\"{session:N}-{Published.Tick}-{Mode}-{SecondsPerDay}-{Failure != null}-{warningRevision}\"";
 
     // Pace belongs to the running host. Each timer signal still buys exactly one hour.
     public int SecondsPerDay { get; private set; } = 60;
@@ -88,7 +90,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
 
     public void Advance()
     {
-        if (Mode != ClockMode.Running || Failure != null) return;
+        if (Mode != ClockMode.Running || Failure != null || !CanAdvance()) return;
         world.Advance();
         Publish();
     }
@@ -96,6 +98,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public string? BeginNewAge(int expectedAge)
     {
         if (Failure != null || Mode == ClockMode.Suspended) return "The clock is stopped.";
+        if (!CanAdvance()) return Failure ?? StorageWarning;
         if (world.BeginNewAge(expectedAge) is { } reason) return reason;
         Publish();
         return Failure;
@@ -109,7 +112,24 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public void Set(ClockMode next)
     {
         if (Mode == next || Failure != null) return;
+        if (next == ClockMode.Running && !CanAdvance()) return;
         if (Write(() => store?.Record(next))) Mode = next;
+    }
+
+    // Stop before making any decisions for the next hour. Keep Save & exit available.
+    private bool CanAdvance()
+    {
+        if (store == null) return true;
+        var status = store.Storage();
+        if (status.Message != StorageWarning)
+        {
+            StorageWarning = status.Message;
+            warningRevision++;
+            if (StorageWarning != null) Console.Error.WriteLine(StorageWarning);
+        }
+        if (!status.Pause) return true;
+        Set(ClockMode.Paused);
+        return false;
     }
 
     private bool Write(Action commit)
@@ -119,7 +139,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
             commit();
             return true;
         }
-        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Failure = $"Save failed after hour {Published.Tick}. Clock stopped. {ex.Message}";
             Console.Error.WriteLine(Failure);

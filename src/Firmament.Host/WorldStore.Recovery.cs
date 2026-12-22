@@ -64,10 +64,10 @@ public sealed partial class WorldStore
         using (File.Open(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
         try
         {
-            using (var copy = new WorldStore(temporary, create: false) { weekly = weekly || compressed, compressed = compressed })
+            using (var copy = new WorldStore(temporary, create: false) { weekly = weekly || compressed, compressed = compressed, Budget = Budget })
                 Verify(copy, new RecoveryProgress(Console.Error, TimeProvider.System));
-            using (var verification = new IncidentArchive())
-            using (var check = new WorldStore(temporary, create: false) { Archive = verification })
+            using (var verification = new IncidentArchive { Replay = new(diskBudget: Budget?.ReplayBytes ?? ReplayArchive.DefaultDiskBudget) })
+            using (var check = new WorldStore(temporary, create: false) { Archive = verification, Budget = Budget })
                 check.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
             // Never publish a partial copy or replace a save created during verification.
             foreach (string suffix in new[] { "-journal", "-wal", "-shm" })
@@ -85,6 +85,7 @@ public sealed partial class WorldStore
     private (World World, ClockMode Mode) Verify(WorldStore? copy, RecoveryProgress? progress = null,
         ReplayStart? start = null)
     {
+        RequireStorage();
         progress?.Begin("Checking database");
         using var command = db.CreateCommand();
         command.CommandText = "PRAGMA user_version";
@@ -199,7 +200,7 @@ public sealed partial class WorldStore
 
         progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
-        Archive?.Bind(world.History);
+        Archive?.Bind(world.History, RequireStorage);
         using var archives = db.CreateCommand();
         archives.CommandText = """
             SELECT hour, founded, state, event_count, input_id,
@@ -241,6 +242,11 @@ public sealed partial class WorldStore
                     progress?.Advancing.Stop();
                 }
 
+                if (previous % Week == 0)
+                {
+                    RequireStorage();
+                    copy?.RequireStorage();
+                }
                 progress?.Matching.Start();
                 Archive?.Trim(world);
                 var (tick, events) = world.ReadJournal();

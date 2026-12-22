@@ -86,13 +86,29 @@ To carry a **temporary** valley into a save, pause it and record its exact seed,
 
 #### Temporary disk space during play
 
-For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
+For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. The host compresses each page and its list of people separately. It can check who appears on a page without decoding the full text. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
 
 Named worlds also keep private, compressed replay snapshots there. When you revisit an hour, the host checks the nearest snapshot and replays the remaining hours against the journal. The snapshots share archived incident pages. Recent compressed snapshots up to 32 MiB each can stay in memory, together using at most 512 MiB or one eighth of the available managed heap, whichever is smaller. Larger snapshots stream from disk. This budget covers cached bytes; the living world, journal index and active reads need additional memory.
 
 The host spaces snapshots farther apart as the world ages and removes the files it no longer needs. If a snapshot cannot be written or verified, the host reports it and can replay from earlier history. An old visit may take longer.
 
-The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+Format 3 stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Format 4 streams its blocks directly into the transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+
+#### Storage limits for named worlds
+
+The host checks the save volume before advancing. At a limit it records a pause at the last published hour, leaves the map available, and shows the reason. Free space and press **Resume**, or use **Save & exit** and reopen with a larger budget. If the drive cannot be checked, the clock also pauses. Opening, converting or advancing a named save with `--ticks` stops with an error if the storage check fails.
+
+Set these environment variables in the shell that starts the host. Values are whole decimal gigabytes (1 GB = 1,000,000,000 bytes).
+
+| Variable | Default | What it controls |
+|---|---:|---|
+| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, temporary journal, replay files and active recovery cache reach this total. |
+| `FIRMAMENT_RESERVE_GB` | 50 | Pause when the drive containing the save has this much free space left. |
+| `FIRMAMENT_REPLAY_GB` | 4 | Retire the oldest replay shortcuts to make room for new ones. Zero disables shortcuts on disk. |
+
+The first two limits must be positive. The observer warns at 90% of the world budget or when free space falls within 10% above the reserve. Other worlds, separate backups and inactive caches still consume free space. These are checks between hours, not filesystem quotas: a write in progress, a file still open for a historical read or another process can use more space. Leave headroom for the largest checkpoint and for conversion. Large format 4 writes also check storage during the transaction. If an essential write fails, reopen after resolving the error.
+
+The host never deletes saved history to meet a budget. The total journal and living state can keep growing. Full journal consumers should use `Snapshot.IncidentCount` and `IncidentsFrom(long)` for positions beyond the 32-bit list limit.
 
 #### Opt in to cached recovery
 

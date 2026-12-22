@@ -21,6 +21,17 @@ public sealed partial class WorldStore : IDisposable
     private int hour = -1;
     private long eventCount;
     internal IncidentArchive? Archive { get; init; }
+    internal StorageBudget? Budget { get; init; }
+
+    internal long CacheBytes { get; set; }
+
+    internal StorageStatus Storage(long extra = 0) =>
+        Budget?.Check(db.DataSource, checked((Archive?.DiskBytes ?? 0) + CacheBytes + extra)) ?? default;
+
+    internal void RequireStorage(long extra = 0)
+    {
+        if (Storage(extra) is { Pause: true } status) throw new IOException(status.Message);
+    }
 
     internal static void ValidateName(string? name)
     {
@@ -142,7 +153,7 @@ public sealed partial class WorldStore : IDisposable
         this.compressed = compressed;
         weekly |= compressed;
         if (legacy && weekly) throw new ArgumentException("Weekly checkpoints require numeric actions.");
-        Archive?.Bind(start.History);
+        Archive?.Bind(start.History, RequireStorage);
         this.weekly = weekly;
         format = legacy ? Json : Facts;
         using var transaction = BeginWrite();

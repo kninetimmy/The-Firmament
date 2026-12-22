@@ -433,6 +433,7 @@ export type Frame = {
   secondsPerDay: number;
   saveName: string | null;
   failure: string | null;
+  storageWarning?: string | null;
 };
 
 export function hearths(world: World) {

@@ -29,6 +29,8 @@ public sealed partial class WorldStore
         var bytes = command.Parameters.Add("$bytes", SqliteType.Blob);
         using var output = new BlockStream((index, block) =>
         {
+            // A single checkpoint can take several gigabytes. Recheck during large writes.
+            if (index > 0 && index % 16 == 0) RequireStorage();
             part.Value = index;
             size.Value = block.Length;
             bytes.Value = JournalCompression.Pack(block.Span);

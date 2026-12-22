@@ -33,4 +33,50 @@ public sealed class LongJournalTests
         Assert.Equal(6, recent.Events.Count);
         Assert.Equal(last, recent.Events[^1]);
     }
+
+    [Fact]
+    public void CompressedPageAndPersonIndexReadBackIndependently()
+    {
+        FileStream? file = null;
+        using var archive = new IncidentArchive { Open = () => file = TemporaryStorage.Open() };
+        var incidents = Enumerable.Range(0, PagedJournal.PageSize)
+            .Select(id => new Incident(12, id % 7, Act.Saw, "A familiar pear tree.")).ToArray();
+        byte[] bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(incidents, RecoveryCache.CacheJson);
+        var page = archive.Store(bytes, incidents);
+        Assert.NotNull(file);
+        Assert.InRange(archive.DiskBytes, 1, bytes.Length - 1);
+        Assert.Equal(Enumerable.Range(0, 7), page.People);
+        Assert.Equal(incidents, page.Read());
+        file.Position = 0;
+        int first = file.ReadByte();
+        file.Position = 0;
+        file.WriteByte((byte)(first ^ 1));
+        Assert.Throws<InvalidDataException>(() => page.People);
+    }
+
+    [Fact]
+    public void DroppingAnOldReplayShortcutKeepsTheNewOneReadable()
+    {
+        var state = new World().Observe();
+        long one;
+        using (var sample = new ReplayArchive())
+        {
+            Assert.NotNull(sample.Store(state));
+            one = sample.DiskBytes;
+        }
+        using var archive = new ReplayArchive(diskBudget: one);
+        var old = archive.Store(state);
+        var next = archive.Store(state);
+        Assert.NotNull(old);
+        Assert.NotNull(next);
+        Assert.Null(old.Read());
+        Assert.NotNull(next.Read());
+        old.Release!();
+        Assert.Equal(one, archive.DiskBytes);
+        next.Release!();
+        Assert.Equal(0, archive.DiskBytes);
+        using var tooSmall = new ReplayArchive(diskBudget: one - 1);
+        Assert.Null(tooSmall.Store(state));
+        Assert.Equal(0, tooSmall.DiskBytes);
+    }
 }
