@@ -92,7 +92,7 @@ Named worlds also keep private, compressed replay snapshots there. When you revi
 
 The host spaces snapshots farther apart as the world ages and removes the files it no longer needs. If a snapshot cannot be written or verified, the host reports it and can replay from earlier history. An old visit may take longer.
 
-The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears any left behind. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
 
 #### Opt in to cached recovery
 
