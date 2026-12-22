@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 try
 {
     var options = Launch.Parse(args);
+    if (options.Name != null) TemporaryStorage.RemoveAbandoned(TemporaryStorage.Folder);
     using var archive = options.Name == null ? null : new IncidentArchive();
     using var store = options.Name == null ? null : new WorldStore(options.SavePath(), options.Create) { Archive = archive };
     var mode = options.Paused ? ClockMode.Paused : ClockMode.Running;
