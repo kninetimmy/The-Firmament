@@ -270,7 +270,7 @@ static async Task Run(Launch options, ValleyClock clock)
             var state = clock.Published;
             int living = state.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
             Console.Error.WriteLine($"Observer ready: seed {state.Seed}, {state.Rules}, hour {state.Tick}, " +
-                $"{living} living, {state.Events.Count} incidents.");
+                $"{living} living, {state.IncidentCount} incidents.");
         }
     }
     using var stop = app.Lifetime.ApplicationStopping.Register(() =>

@@ -144,7 +144,7 @@ public sealed partial class WorldStore
             throw new InvalidDataException("Invalid founding interval.");
 
         int previous = -1;
-        int recorded = 0;
+        long recorded = 0;
         int transition = 0;
         bool verified = false;
         if (start != null)
@@ -167,7 +167,7 @@ public sealed partial class WorldStore
                 verified = true;
             }
             previous = earlier.Tick;
-            recorded = earlier.Events.Count;
+            recorded = earlier.IncidentCount;
             transition = earlier.NewAges?.Length ?? 0;
         }
 
@@ -260,7 +260,7 @@ public sealed partial class WorldStore
                 }
                 copy?.WriteHistory(transaction!, tick, batch);
                 previous = tick;
-                recorded = events.Count;
+                recorded = PagedJournal.LengthOf(events);
                 progress?.Checked(tick);
                 if (tick == header.Tick && tick < through)
                     progress?.Begin("Replaying hours after checkpoint");

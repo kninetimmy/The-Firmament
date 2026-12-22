@@ -17,7 +17,7 @@ public sealed partial class WorldStore
 
     internal JournalPrefix CapturePrefix(Snapshot audited)
     {
-        if (hour < 0 || audited.Tick != hour || audited.Events.Count != eventCount)
+        if (hour < 0 || audited.Tick != hour || audited.IncidentCount != eventCount)
             throw new InvalidOperationException("Expected the last audited hour.");
         using var command = db.CreateCommand();
         command.CommandText = weekly

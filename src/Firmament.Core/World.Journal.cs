@@ -11,22 +11,40 @@ internal interface IIncidentPage
     IReadOnlyList<Incident> Read();
 }
 
+public partial record Snapshot
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long IncidentCount => PagedJournal.LengthOf(Events);
+
+    public IEnumerable<Incident> IncidentsFrom(long offset) => PagedJournal.Since(Events, offset);
+}
+
 internal sealed class PagedJournal(ImmutableList<IIncidentPage> pages, ImmutableList<Incident> tail)
     : IReadOnlyList<Incident>
 {
     internal const int PageSize = 4096;
     internal ImmutableList<IIncidentPage> Pages => pages;
     internal ImmutableList<Incident> Tail => tail;
-    internal int Archived => pages.Count * PageSize;
-    public int Count => Archived + tail.Count;
+    internal long Archived => (long)pages.Count * PageSize;
+    private long Length => Archived + tail.Count;
 
-    public Incident this[int index] => index >= Archived
-        ? tail[index - Archived]
-        : pages[index / PageSize].Read()[index % PageSize];
+    // IReadOnlyList is also the public JSON shape. Use IncidentCount for the full journal.
+    public int Count => checked((int)Length);
+    public Incident this[int index] => At(index);
+
+    internal Incident At(long index) => index >= Archived
+        ? tail[checked((int)(index - Archived))]
+        : pages[checked((int)(index / PageSize))].Read()[(int)(index % PageSize)];
+
+    internal static long LengthOf(IReadOnlyList<Incident> entries) =>
+        entries is PagedJournal journal ? journal.Length : entries.Count;
 
     // Saving a new hour must never enumerate the preceding years.
-    internal static IEnumerable<Incident> Since(IReadOnlyList<Incident> entries, int start) =>
-        entries is PagedJournal journal ? journal.From(start) : entries.Skip(start);
+    internal static IEnumerable<Incident> Since(IReadOnlyList<Incident> entries, long start)
+    {
+        if (start < 0 || start > LengthOf(entries)) throw new ArgumentOutOfRangeException(nameof(start));
+        return entries is PagedJournal journal ? journal.From(start) : entries.Skip((int)start);
+    }
 
     internal IEnumerable<Incident> ForPerson(int id)
     {
@@ -40,14 +58,14 @@ internal sealed class PagedJournal(ImmutableList<IIncidentPage> pages, Immutable
             if (entry.PersonId == id) yield return entry;
     }
 
-    private IEnumerable<Incident> From(int start)
+    private IEnumerable<Incident> From(long start)
     {
         while (start < Archived)
         {
-            var page = pages[start / PageSize].Read();
-            for (int i = start % PageSize; i < PageSize; i++, start++) yield return page[i];
+            var page = pages[(int)(start / PageSize)].Read();
+            for (int i = (int)(start % PageSize); i < PageSize; i++, start++) yield return page[i];
         }
-        foreach (var entry in tail.Skip(start - Archived)) yield return entry;
+        foreach (var entry in tail.Skip((int)(start - Archived))) yield return entry;
     }
 
     public IEnumerator<Incident> GetEnumerator() => From(0).GetEnumerator();
@@ -57,7 +75,7 @@ internal sealed class PagedJournal(ImmutableList<IIncidentPage> pages, Immutable
 public sealed partial class World
 {
     private ImmutableList<IIncidentPage> journalPages = [];
-    private int EventCount => journalPages.Count * PagedJournal.PageSize + events.Count;
+    private long EventCount => (long)journalPages.Count * PagedJournal.PageSize + events.Count;
 
     private IReadOnlyList<Incident> Journal() => journalPages.IsEmpty
         ? events.ToImmutable()

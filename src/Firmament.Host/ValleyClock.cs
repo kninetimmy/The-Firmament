@@ -12,7 +12,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     public ClockMode Mode { get; private set; } = mode;
     public string? Failure { get; private set; }
     private Snapshot? recent;
-    private int recentEventCount;
+    private long recentEventCount;
 
     // A replacement host can serve a different world at the same address and hour.
     private readonly Guid session = Guid.NewGuid();
@@ -44,31 +44,34 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
             // person's last six cannot reenter the trail.
             var trail = RecentTrail(state, recentEventCount, recent?.Events ?? []);
             recent = state with { Events = trail.ToImmutableArray() };
-            recentEventCount = state.Events.Count;
+            recentEventCount = state.IncidentCount;
         }
         return recent;
     }
 
     public static Snapshot Recent(Snapshot state) => state with { Events = [.. RecentTrail(state, 0, [])] };
 
-    private static List<Incident> RecentTrail(Snapshot state, int tailStart, IReadOnlyList<Incident> earlier)
+    private static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier)
     {
         var counts = new int[state.People.Length];
         var trail = new List<Incident>();
         int remaining = counts.Length;
-        for (int next = state.Events.Count - 1, previous = earlier.Count - 1;
+        int previous = earlier.Count - 1;
+        var journal = state.Events as PagedJournal;
+        for (long next = state.IncidentCount - 1;
             (next >= tailStart || previous >= 0) && remaining > 0;)
         {
             // On the first map after recovery, a long-dead person may need a
             // very old page. Skip whole pages that cannot add to anyone's trail.
-            if (next >= tailStart && state.Events is PagedJournal journal &&
+            if (next >= tailStart && journal != null &&
                 next < journal.Archived && (next + 1) % PagedJournal.PageSize == 0 &&
-                journal.Pages[next / PagedJournal.PageSize].People.All(id => counts[id] >= 6))
+                journal.Pages[(int)(next / PagedJournal.PageSize)].People.All(id => counts[id] >= 6))
             {
                 next -= PagedJournal.PageSize;
                 continue;
             }
-            var e = next >= tailStart ? state.Events[next--] : earlier[previous--];
+            var e = next < tailStart ? earlier[previous--]
+                : journal != null ? journal.At(next--) : state.Events[(int)next--];
             int seen = ++counts[e.PersonId];
             if (seen <= 6) trail.Add(e);
             if (seen == 6) remaining--;

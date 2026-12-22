@@ -19,7 +19,7 @@ public sealed partial class WorldStore : IDisposable
     private readonly SqliteConnection db;
     private bool journalReady;
     private int hour = -1;
-    private int eventCount;
+    private long eventCount;
     internal IncidentArchive? Archive { get; init; }
 
     internal static void ValidateName(string? name)
@@ -208,7 +208,7 @@ public sealed partial class WorldStore : IDisposable
 
     private void Commit(SqliteTransaction transaction, Snapshot next)
     {
-        if (next.Events.Count < eventCount)
+        if (next.IncidentCount < eventCount)
             throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
         bool founding = next.Tick != hour + 1;
         if (founding)
@@ -230,17 +230,17 @@ public sealed partial class WorldStore : IDisposable
                 """, ("$hour", hour), ("$founded", next.Tick), ("$before", weekly ? StoreAge(transaction, extinct!) : Array.Empty<byte>())) != 1)
                 throw new IOException("Could not archive the extinct age.");
         }
-        WriteHistory(transaction, next.Tick, PagedJournal.Since(next.Events, eventCount));
+        WriteHistory(transaction, next.Tick, next.IncidentsFrom(eventCount));
         int written = Execute(transaction, weekly
             ? "UPDATE checkpoint SET hour = $value, event_count = $count WHERE id = 1"
             : "UPDATE checkpoint SET state = $value, event_count = $count WHERE id = 1",
-            ("$value", weekly ? next.Tick : Checkpoint(next)), ("$count", next.Events.Count));
+            ("$value", weekly ? next.Tick : Checkpoint(next)), ("$count", next.IncidentCount));
         if (written != 1) throw new IOException("Could not commit both history and checkpoint.");
         if (weekly && (founding || next.Tick % Week == 0)) WriteWeeklyState(transaction, next);
         transaction.Commit();
         extinct = weekly && next.ExtinctAt != null ? next : null;
         hour = next.Tick;
-        eventCount = next.Events.Count;
+        eventCount = next.IncidentCount;
     }
 
     public void Record(ClockMode mode)
