@@ -1138,10 +1138,10 @@ For the seed comparison, follow Cora Cove (person 32) at `-30927, -5696`. The te
 
 ### Cai eats first
 
-`--grower-first` selects `frontier-81`. To follow [Cai’s seed](ROADMAP.md#cai-eats-first), start a temporary world after building the observer and host:
+`--grower-first` selects `frontier-81`. To follow [Cai’s seed](ROADMAP.md#cai-eats-first), start a temporary world after [building the observer and host](#run-alder-vale):
 
 ```powershell
-dotnet run --project src/Firmament.Host -c Release --no-build -- --grower-first --seed 2473 --watch-from 227 --port 5701
+dotnet run --project src/Firmament.Host --no-build -- --grower-first --seed 2473 --watch-from 227 --port 5701
 ```
 
 Open [Cai Reed’s journal](http://127.0.0.1:5701/?person=27). In **Settlements**, find `30468, -3430`, choose **Settlement history** and search for `off the shelf`. The H134 entry says why the row is waiting. Search for `paired` to follow the seed from H172 to the meals at H209, H211 and H227. For the same hours under the earlier rule, use `--crop-storage`.
