@@ -6,6 +6,7 @@ A civilization tries to understand the universe containing it. The owner wants t
 
 - For the next build, scope or acceptance criteria, read [the roadmap](ROADMAP.md). Inspect the tree and current milestone evidence before assuming a phase is complete.
 - For simulation behavior, the visual direction, examples or the project's voice, read the relevant section of [the creative brief](README.md). Examples are possible histories, never scripts.
+- On the owner's PC, put new previews, saves and long studies in `F:\Firmament`; C: has filled up before. `F:\Firmament\start.ps1 NAME` reopens a saved preview.
 - For setup, build, run and checks, use [Run Alder Vale](TECHNICAL.md#run-alder-vale). Build the observer before the host. The same document covers tick ordering, persistence, privacy and external inputs.
 
 ## Keep the premise intact
