@@ -51,6 +51,7 @@ public partial class WorldStoreTests
         var edge = new Cell(int.MinValue, int.MaxValue);
         state.People[0] = state.People[0] with
         {
+            Memory = [new(int.MinValue, 0, int.MaxValue), new(17, 3, 91)],
             Trail = [new(0, -1), edge],
             Voyage = new(0, [edge], WaterFrom: new Cell(int.MaxValue, int.MinValue), FishFrom: null)
         };
