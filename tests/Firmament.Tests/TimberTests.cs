@@ -14,6 +14,32 @@ public class TimberTests
     }
 
     [Fact]
+    public void TimberSearchKeepsItsFirstStepUntilNewGroundChangesTheEdge()
+    {
+        var state = new World(1427).Observe();
+        var land = new Frontier(state.Seed);
+        var home = new Cell(700, 100);
+        // Every exit is five steps away. East wins the tie until the traveller
+        // has seen that cell, at which point the next unseen neighbour is south.
+        Cell[] trail = [.. from x in Enumerable.Range(-4, 9)
+                        from y in Enumerable.Range(-4, 9)
+                        where Math.Abs(x) + Math.Abs(y) <= 4
+                        select new Cell(home.X + x, home.Y + y)];
+        var seeker = state.People[0] with { Home = home, At = home, Trail = trail };
+        for (int offset = 1; offset <= 4; offset++)
+        {
+            var next = new Cell(home.X + offset, home.Y);
+            Assert.Equal(next, Valley.Explore(state.Terrain, seeker, land));
+            seeker = seeker with { At = next };
+        }
+        var east = new Cell(home.X + 5, home.Y);
+        Assert.Equal(east, Valley.Explore(state.Terrain, seeker, land));
+        var informed = seeker with { Trail = [.. trail, east] };
+        Assert.Equal(new Cell(home.X + 4, home.Y + 1), Valley.Explore(state.Terrain, informed, land));
+        Assert.Equal(east, Valley.Explore(state.Terrain, seeker, land));
+    }
+
+    [Fact]
     public void AnEmptyWoodpileCanLeadToANewBaseAndTwoTripsForTimber()
     {
         var state = Run(1430, 192).Observe();

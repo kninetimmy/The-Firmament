@@ -396,29 +396,49 @@ internal static class Valley
     // tree, its suitability and whether it is still standing are not.
     public static Cell? Explore(string[] terrain, Person person, Frontier land)
     {
-        var trail = new HashSet<Cell>(person.Trail ?? []);
+        // Outside the vale the trail alone defines familiar ground. A shortest
+        // walk keeps its tie order until a discovery replaces the trail array.
+        var trail = !Frontier.InVale(person.Home) ? person.Trail : null;
+        if (trail is { Length: > 32 } && Outward.TryGetValue(trail, out var route) && route.Land == land)
+        {
+            int index = route.Steps.IndexOf(person.At);
+            if (index >= 0 && index + 1 < route.Steps.Count) return route.Steps[index + 1];
+        }
+
         Cell? exit = null;
         bool AtEdge(Cell here)
         {
-            foreach (var next in Neighbors(here, land.Wraps))
+            Span<Cell> neighbors = stackalloc Cell[4];
+            FillNeighbors(here, land.Wraps, neighbors);
+            foreach (var next in neighbors)
             {
                 if (!Frontier.Contains(next, land.Wraps) || Familiar(person.Home, next) ||
-                    trail.Contains(next) || Frontier.Water(land.Terrain(next))) continue;
+                    OnTrail(person, next) || Frontier.Water(land.Terrain(next))) continue;
                 exit = next;
                 return true;
             }
             return false;
         }
-        var path = Walk(terrain, person, land.Wraps, AtEdge, trail);
-        return path?.Distance == 0 ? exit : path?.Step;
+        List<Cell>? steps = trail is { Length: > 32 } ? [] : null;
+        var path = Walk(terrain, person, land.Wraps, AtEdge, course: steps);
+        if (path?.Distance == 0) return exit;
+        if (path != null && steps != null)
+        {
+            steps.Insert(0, person.At);
+            Outward.AddOrUpdate(trail!, new(land, steps));
+        }
+        return path?.Step;
     }
 
+    private sealed record ExplorationPath(Frontier Land, List<Cell> Steps);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], ExplorationPath> Outward = new();
+
     private static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
-        HashSet<Cell>? trail = null, List<Cell>? course = null, ImmutableArray<Cell> wells = default)
+        List<Cell>? course = null, ImmutableArray<Cell> wells = default)
     {
         if (arrived(person.At)) return (person.At, 0);
-        if (trail == null && person.Trail is { Length: > 32 } knownTrail)
-            trail = Trails.GetValue(knownTrail, static cells => [.. cells]);
+        var trail = person.Trail is { Length: > 32 } knownTrail
+            ? Trails.GetValue(knownTrail, static cells => [.. cells]) : null;
         var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
         var visited = new HashSet<Cell> { person.At };
         Dictionary<Cell, Cell>? previous = course == null ? null : [];
