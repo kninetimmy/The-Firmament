@@ -22,6 +22,69 @@ public partial class WorldStoreTests
     private string CacheDirectory => Path.Combine(directory.FullName, "recovery");
 
     [Fact]
+    public void CachedPagesSurviveRefreshWithoutRebuildingTheJournal()
+    {
+        var world = new World(68320491, rules: RuleSet.Workshops);
+        var cache = new RecoveryCache(CacheDirectory);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(world.Observe(), ClockMode.Running, legacy: false, compressed: true);
+            for (int i = 0; i < 340; i++)
+            {
+                world.Advance();
+                store.Save(world.Observe());
+            }
+            Assert.True(world.Observe().IncidentCount > PagedJournal.PageSize);
+            cache.Write(store, world.Observe());
+        }
+
+        var originalBytes = new FileInfo(cache.PathName).Length;
+        using var log = new StringWriter();
+        foreach (int hours in new[] { 0, WorldStore.Week, 0 })
+        {
+            using var archive = new IncidentArchive();
+            using var store = new WorldStore(FileName, create: false) { Archive = archive };
+            var result = cache.Open(store, log);
+            Assert.Equal(hours, result.Replayed);
+            if (hours == 0) Assert.Equal(0, archive.DiskBytes);
+            else Assert.True(archive.DiskBytes >= originalBytes, log.ToString());
+            Assert.Equal(new FileInfo(cache.PathName).Length, store.CacheBytes);
+            var clock = new ValleyClock(result.World, store, result.Mode);
+            var expected = world.Observe();
+            Assert.Equal(ValleyClock.Recent(expected).Events, clock.Recent().Events);
+            var pages = Assert.IsType<PagedJournal>(clock.Published.Events);
+            Assert.Equal(expected.Events, pages);
+            Assert.Equal(expected.Events.Where(e => e.PersonId == 0), pages.ForPerson(0));
+            var site = expected.People[0].Home;
+            Assert.Equal(ValleyClock.CampEvents(expected, site, expected.Tick),
+                ValleyClock.CampEvents(clock.Published, site, expected.Tick));
+            if (expected.Tick != 340) continue;
+            for (int i = 0; i < WorldStore.Week; i++)
+            {
+                world.Advance();
+                clock.Advance();
+            }
+            Assert.Null(clock.Failure);
+            Assert.Equal(expected.Events, pages);
+        }
+
+        // Damage the first page, leaving the receipt and current state intact.
+        using (var file = File.Open(cache.PathName, FileMode.Open, FileAccess.ReadWrite))
+        {
+            file.Position = 4096 + 100;
+            int value = file.ReadByte();
+            Assert.NotEqual(-1, value);
+            file.Position--;
+            file.WriteByte((byte)(value ^ 1));
+        }
+        using var recovered = new IncidentArchive();
+        using var check = new WorldStore(FileName, create: false) { Archive = recovered };
+        var fallback = cache.Open(check, log, refresh: false);
+        Assert.Null(fallback.Replayed);
+        Assert.Equal(world.Observe().Events, fallback.World.Observe().Events);
+    }
+
+    [Fact]
     public void CachedOpenFollowsTheClockAndRefreshesOnlyAfterAWeek()
     {
         var original = new World();

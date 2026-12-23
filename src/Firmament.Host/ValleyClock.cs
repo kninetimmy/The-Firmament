@@ -57,7 +57,9 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         {
             // Published history only appends. An incident already outside its
             // person's last six cannot reenter the trail.
-            var trail = RecentTrail(state, recentEventCount, recent?.Events ?? []);
+            var seed = recent == null ? store?.RecoveredTrail : null;
+            var trail = RecentTrail(state, seed?.Count ?? recentEventCount, recent?.Events ?? seed?.Events ?? []);
+            if (store != null) store.RecoveredTrail = null;
             recent = state with { Events = trail.ToImmutableArray() };
             recentEventCount = state.IncidentCount;
         }
@@ -66,7 +68,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
 
     public static Snapshot Recent(Snapshot state) => state with { Events = [.. RecentTrail(state, 0, [])] };
 
-    private static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier)
+    internal static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier)
     {
         var counts = new int[state.People.Length];
         var trail = new List<Incident>();
