@@ -86,13 +86,29 @@ To carry a **temporary** valley into a save, pause it and record its exact seed,
 
 #### Temporary disk space during play
 
-For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
+For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. The host compresses each page and its list of people separately. It can check who appears on a page without decoding the full text. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
 
 Named worlds also keep private, compressed replay snapshots there. When you revisit an hour, the host checks the nearest snapshot and replays the remaining hours against the journal. The snapshots share archived incident pages. Recent compressed snapshots up to 32 MiB each can stay in memory, together using at most 512 MiB or one eighth of the available managed heap, whichever is smaller. Larger snapshots stream from disk. This budget covers cached bytes; the living world, journal index and active reads need additional memory.
 
 The host spaces snapshots farther apart as the world ages and removes the files it no longer needs. If a snapshot cannot be written or verified, the host reports it and can replay from earlier history. An old visit may take longer.
 
-The host also stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+Format 3 stages one weekly checkpoint at a time there, then copies it into SQLite inside the hour's transaction. Format 4 streams its blocks directly into the transaction. Leave space for the journal, snapshots and checkpoint. If an essential write fails, the clock stops at the last published hour. Free space and reopen the world. The temporary files close and disappear on exit. After a power cut, the next host to start with a named world clears abandoned files named `firmament-replay-<32 hex digits>.tmp`. It leaves older, unmarked files alone. Only the [closed SQLite save](#restore-a-separate-backup) is needed for recovery.
+
+#### Storage limits for named worlds
+
+The host checks the save volume before advancing. At a limit it records a pause at the last published hour, leaves the map available, and shows the reason. Free space and press **Resume**, or use **Save & exit** and reopen with a larger budget. If the drive cannot be checked, the clock also pauses. Opening, converting or advancing a named save with `--ticks` stops with an error if the storage check fails.
+
+Set these environment variables in the shell that starts the host. Values are whole decimal gigabytes (1 GB = 1,000,000,000 bytes).
+
+| Variable | Default | What it controls |
+|---|---:|---|
+| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, temporary journal, replay files and active recovery cache reach this total. |
+| `FIRMAMENT_RESERVE_GB` | 50 | Pause when the drive containing the save has this much free space left. |
+| `FIRMAMENT_REPLAY_GB` | 4 | Retire the oldest replay shortcuts to make room for new ones. Zero disables shortcuts on disk. |
+
+The first two limits must be positive. The observer warns at 90% of the world budget or when free space falls within 10% above the reserve. Other worlds, separate backups and inactive caches still consume free space. These are checks between hours, not filesystem quotas: a write in progress, a file still open for a historical read or another process can use more space. Leave headroom for the largest checkpoint and for conversion. Large format 4 writes also check storage during the transaction. If an essential write fails, reopen after resolving the error.
+
+The host never deletes saved history to meet a budget. The total journal and living state can keep growing. Full journal consumers should use `Snapshot.IncidentCount` and `IncidentsFrom(long)` for positions beyond the 32-bit list limit.
 
 #### Opt in to cached recovery
 
@@ -169,7 +185,16 @@ Formats 1 and 2 write a full checkpoint every simulated hour. **Format 3 is opt-
 
 Opening a world detects its format. The copy procedure keeps the original intact and verifies both histories. Older hosts cannot open a format 3 copy. Conversion replays the entire history twice and can take a long time; keep the source and its backup closed during verification. Continue only one copy.
 
-All three formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Format 3 checks the full state at its recorded hour, then checks each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
+**Format 4 is opt-in.** It keeps the same weekly schedule as format 3. The host streams each checkpoint, pre-founding state and hourly incident batch into ordered Brotli blocks of up to 4 MiB before compression. All blocks for one hour commit together. Opening the copy verifies each block against replay, including its order and length. Earlier hosts cannot open format 4.
+
+```powershell
+.\Firmament.Host.exe --new compressed-trial --grower-first --seed 2473 --compressed-save --paused
+# Close and back up the source first. Upgrade a format 1, 2 or 3 save to a fresh name.
+.\Firmament.Host.exe --open alder --upgrade-copy alder-v4 --compressed-save
+.\Firmament.Host.exe --open alder-v4 --paused
+```
+
+All four formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 

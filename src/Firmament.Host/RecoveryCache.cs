@@ -88,7 +88,7 @@ internal sealed class RecoveryCache(string directory)
         try
         {
             progress.Begin("Checking recovery cache");
-            var start = Read(progress, store.Archive);
+            var start = Read(progress, store);
             result = store.LoadAfter(start, progress);
             replayed = start.Advances;
             replace = result.World.ReadJournal().Tick - start.Prefix.Hour >= WorldStore.Week;
@@ -131,7 +131,15 @@ internal sealed class RecoveryCache(string directory)
                 file.Position = HeaderSize;
                 using var hash = SHA256.Create();
                 using (var sink = new CryptoStream(file, hash, CryptoStreamMode.Write, leaveOpen: true))
-                    WriteSnapshot(sink, state);
+                using (var output = new BlockStream((_, block) =>
+                {
+                    store.RequireStorage(file.Position + block.Length);
+                    sink.Write(block.Span);
+                }))
+                {
+                    WriteSnapshot(output, state);
+                    output.Finish();
+                }
                 var fingerprints = new Fingerprints(store.CapturePrefix(state), Convert.ToHexString(hash.Hash!));
                 byte[] receipt = protector.Protect(JsonSerializer.SerializeToUtf8Bytes(fingerprints));
                 if (receipt.Length > HeaderSize - sizeof(int))
@@ -143,6 +151,7 @@ internal sealed class RecoveryCache(string directory)
                 file.Flush(flushToDisk: true);
             }
             File.Move(temp, PathName, overwrite: true);
+            store.CacheBytes = new FileInfo(PathName).Length;
         }
         catch
         {
@@ -166,7 +175,7 @@ internal sealed class RecoveryCache(string directory)
         JsonSerializer.Serialize(sink, state with { Events = [] }, CacheJson);
     }
 
-    private static Snapshot ReadSnapshot(BinaryReader reader, IncidentArchive? archive)
+    private static Snapshot ReadSnapshot(BinaryReader reader, WorldStore store)
     {
         var pages = ImmutableList.CreateBuilder<IIncidentPage>();
         var tail = ImmutableList.CreateBuilder<Incident>();
@@ -182,8 +191,11 @@ internal sealed class RecoveryCache(string directory)
             var batch = JsonSerializer.Deserialize<Incident[]>(bytes, CacheJson);
             if (batch == null || batch.Length is 0 or > PagedJournal.PageSize)
                 throw new InvalidDataException("Invalid cached journal page.");
-            if (archive != null && tail.Count == 0 && batch.Length == PagedJournal.PageSize)
+            if (store.Archive is { } archive && tail.Count == 0 && batch.Length == PagedJournal.PageSize)
+            {
+                if (pages.Count % 64 == 0) store.RequireStorage();
                 pages.Add(archive.Store(bytes, batch));
+            }
             else tail.AddRange(batch);
         }
         var state = JsonSerializer.Deserialize<Snapshot>(stream, CacheJson)
@@ -194,10 +206,12 @@ internal sealed class RecoveryCache(string directory)
         };
     }
 
-    private WorldStore.ReplayStart Read(RecoveryProgress progress, IncidentArchive? archive)
+    private WorldStore.ReplayStart Read(RecoveryProgress progress, WorldStore store)
     {
         CheckPaths();
         using var file = File.Open(PathName, FileMode.Open, FileAccess.Read, FileShare.None);
+        store.CacheBytes = file.Length;
+        store.RequireStorage();
         using var reader = new BinaryReader(file);
         int size = reader.ReadInt32();
         if (size is <= 0 or > HeaderSize - sizeof(int) || file.Length <= HeaderSize)
@@ -211,7 +225,7 @@ internal sealed class RecoveryCache(string directory)
             throw new InvalidDataException("The cached snapshot changed.");
         progress.Begin("Decoding cached history");
         file.Position = HeaderSize;
-        var state = ReadSnapshot(reader, archive);
+        var state = ReadSnapshot(reader, store);
         progress.Begin("Restoring cached world");
         var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
         World.ReplayIndex.Resume(world, state);

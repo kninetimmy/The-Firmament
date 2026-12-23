@@ -10,19 +10,26 @@ namespace Firmament.Host;
 // the journal's immutable pages and stores only the unpaged tail with its state.
 internal sealed class ReplayArchive : IDisposable
 {
+    internal const long DefaultDiskBudget = 4_000_000_000;
     private readonly List<Entry> entries = [];
     private readonly long budget;
+    private readonly long diskBudget;
+    internal long DiskBytes { get; private set; }
+    internal Action<long>? CheckSpace { get; set; }
     private readonly Func<FileStream> open;
     internal long CachedBytes { get; private set; }
 
-    internal ReplayArchive(long? budget = null, Func<FileStream>? open = null)
+    internal ReplayArchive(long? budget = null, Func<FileStream>? open = null, long diskBudget = DefaultDiskBudget)
     {
         this.budget = budget ?? Math.Min(512L << 20, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 8);
+        ArgumentOutOfRangeException.ThrowIfNegative(diskBudget);
+        this.diskBudget = diskBudget;
         this.open = open ?? TemporaryStorage.Open;
     }
 
     internal World.ReplayPoint? Store(Snapshot state)
     {
+        if (diskBudget == 0) return null;
         FileStream? file = null;
         try
         {
@@ -30,10 +37,20 @@ internal sealed class ReplayArchive : IDisposable
             var journal = state.Events as PagedJournal;
             using var hash = SHA256.Create();
             using (var sink = new CryptoStream(file, hash, CryptoStreamMode.Write, leaveOpen: true))
-            using (var compressed = new BrotliStream(sink, CompressionLevel.Fastest))
-                JsonSerializer.Serialize(compressed, journal == null ? state : state with { Events = journal.Tail },
-                    RecoveryCache.CacheJson);
-
+            using (var output = new BlockStream((_, block) =>
+            {
+                long length = file.Position + block.Length;
+                if (length > diskBudget) throw new IOException("Replay snapshot exceeds its disk budget.");
+                while (DiskBytes > diskBudget - length) Remove(entries[0]);
+                CheckSpace?.Invoke(length);
+                sink.Write(block.Span);
+            }))
+            {
+                using (var compressed = new BrotliStream(output, CompressionLevel.Fastest, leaveOpen: true))
+                    JsonSerializer.Serialize(compressed, journal == null ? state : state with { Events = journal.Tail },
+                        RecoveryCache.CacheJson);
+                output.Finish();
+            }
             var entry = new Entry(file, hash.Hash!, journal?.Pages);
             // Large points stream directly from disk. Never allocate a checkpoint-sized
             // buffer, even if there is room in the aggregate cache.
@@ -47,6 +64,7 @@ internal sealed class ReplayArchive : IDisposable
                 CachedBytes += entry.Cache();
             }
             entries.Add(entry);
+            DiskBytes += entry.Length;
             file = null; // ownership transferred
             return new(state.Tick, entry.Read, () => Remove(entry));
         }
@@ -63,7 +81,9 @@ internal sealed class ReplayArchive : IDisposable
 
     private void Remove(Entry entry)
     {
-        entries.Remove(entry);
+        // The replay index may later prune a point already retired for disk space.
+        if (!entries.Remove(entry)) return;
+        DiskBytes -= entry.Length;
         CachedBytes -= entry.Evict();
         entry.Retire();
     }
@@ -75,6 +95,7 @@ internal sealed class ReplayArchive : IDisposable
 
     private sealed class Entry(FileStream file, byte[] digest, ImmutableList<IIncidentPage>? pages)
     {
+        internal long Length { get; } = file.Length;
         private volatile byte[]? cached;
         private readonly Lock gate = new();
         private int readers;

@@ -134,7 +134,7 @@ static void RunWorker(string mode, int hours)
         map.RootElement.GetProperty("people").GetProperty("added").GetArrayLength() != state.People.Length)
         throw new InvalidDataException("Incomplete first map.");
     using var process = Process.GetCurrentProcess();
-    Console.WriteLine($"Map: {state.Seed} {state.Rules} hour {state.Tick}, {state.Events.Count} incidents, " +
+    Console.WriteLine($"Map: {state.Seed} {state.Rules} hour {state.Tick}, {state.IncidentCount} incidents, " +
         $"{process.PeakWorkingSet64} peak resident B");
     if (cached) Console.WriteLine($"Replayed {replayed} hours; restored clock: {clockMode}.");
     if (mode == "audit") WriteCache(state);
@@ -161,7 +161,7 @@ static void RunWorker(string mode, int hours)
         if (i is 1 or 24)
         {
             var future = world.Observe();
-            JsonSerializer.Serialize(sink, future with { Events = future.Events.Skip(state.Events.Count).ToArray() });
+            JsonSerializer.Serialize(sink, future with { Events = future.IncidentsFrom(state.IncidentCount).ToArray() });
         }
     }
     sink.FlushFinalBlock();

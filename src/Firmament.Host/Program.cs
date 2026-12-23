@@ -7,16 +7,19 @@ try
 {
     var options = Launch.Parse(args);
     if (options.Name != null) TemporaryStorage.RemoveAbandoned(TemporaryStorage.Folder);
-    using var archive = options.Name == null ? null : new IncidentArchive();
-    using var store = options.Name == null ? null : new WorldStore(options.SavePath(), options.Create) { Archive = archive };
+    var budget = options.Name == null ? null : StorageBudget.FromEnvironment(Environment.GetEnvironmentVariable);
+    var path = options.Name == null ? null : options.SavePath();
+    if (path != null && budget!.Check(path, 0) is { Pause: true } status) throw new IOException(status.Message);
+    using var archive = budget == null ? null : new IncidentArchive { Replay = new(diskBudget: budget.ReplayBytes) };
+    using var store = path == null ? null : new WorldStore(path, options.Create) { Archive = archive, Budget = budget };
     var mode = options.Paused ? ClockMode.Paused : ClockMode.Running;
     World world;
     if (store != null && !options.Create)
     {
         if (options.UpgradeCopy != null)
         {
-            store.UpgradeCopy(options.UpgradePath(), options.Weekly);
-            Console.WriteLine($"Verified format {(options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
+            store.UpgradeCopy(options.UpgradePath(), options.Weekly, options.Compressed);
+            Console.WriteLine($"Verified format {(options.Compressed ? 4 : options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
         if (options.RecoveryCache)
@@ -32,13 +35,14 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
-        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly);
+        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly, compressed: options.Compressed);
     }
 
     if ((options.Ticks ?? options.WatchFrom) is int count)
     {
         for (int i = 0; i < count; i++)
         {
+            store?.RequireStorage();
             world.Advance();
             store?.Save(world);
         }
@@ -101,7 +105,7 @@ static async Task Run(Launch options, ValleyClock clock)
         string revision;
         bool paused;
         int tickMs, secondsPerDay;
-        string? failure;
+        string? failure, storageWarning;
         lock (gate)
         {
             revision = clock.RecentTag;
@@ -112,12 +116,13 @@ static async Task Run(Launch options, ValleyClock clock)
                 return Results.StatusCode(StatusCodes.Status304NotModified);
             view = clock.Recent();
             failure = clock.Failure;
+            storageWarning = clock.StorageWarning;
             paused = clock.Mode != ClockMode.Running || failure != null;
             tickMs = clock.TickMs;
             secondsPerDay = clock.SecondsPerDay;
         }
         var update = map.Read(view, revision, from, person);
-        return Results.Json(new { paused, tickMs, secondsPerDay, saveName = options.Name, failure, update },
+        return Results.Json(new { paused, tickMs, secondsPerDay, saveName = options.Name, failure, storageWarning, update },
             MapFeed.Options);
     });
 
@@ -140,6 +145,7 @@ static async Task Run(Launch options, ValleyClock clock)
                 clock.SecondsPerDay,
                 saveName = options.Name,
                 failure = clock.Failure,
+                storageWarning = clock.StorageWarning,
                 world = recent ? clock.Recent() : clock.Published
             };
             return recent && compact ? Results.Json(frame, MapJson.Options) : Results.Ok(frame);
@@ -231,6 +237,8 @@ static async Task Run(Launch options, ValleyClock clock)
 
             if (timer.Period != clock.TimerPeriod) timer.Period = clock.TimerPeriod;
             if (clock.Failure != null) return Results.Problem(clock.Failure);
+            if (next == ClockMode.Running && clock.Mode != ClockMode.Running)
+                return Results.Conflict(clock.StorageWarning);
             if (next != ClockMode.Suspended) return Results.NoContent();
 
             app.Lifetime.StopApplication();
@@ -270,7 +278,7 @@ static async Task Run(Launch options, ValleyClock clock)
             var state = clock.Published;
             int living = state.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
             Console.Error.WriteLine($"Observer ready: seed {state.Seed}, {state.Rules}, hour {state.Tick}, " +
-                $"{living} living, {state.Events.Count} incidents.");
+                $"{living} living, {state.IncidentCount} incidents.");
         }
     }
     using var stop = app.Lifetime.ApplicationStopping.Register(() =>
@@ -283,7 +291,7 @@ static async Task Run(Launch options, ValleyClock clock)
         {
             if (app.Lifetime.ApplicationStopping.IsCancellationRequested) break;
             clock.Advance();
-            if (clock.Failure != null) timer.Period = clock.TimerPeriod;
+            if (clock.Failure != null || clock.Mode != ClockMode.Running) timer.Period = clock.TimerPeriod;
         }
     }
     await app.StopAsync();

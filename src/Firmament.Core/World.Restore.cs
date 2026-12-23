@@ -32,7 +32,7 @@ public sealed partial class World
                     replay.AdvanceEmptyTo(target);
                 else replay.Advance();
                 if (inspection is { } check && replay.tick == check.Hour) check.Read(replay.people);
-                if (replay.EventCount > published.Events.Count)
+                if (replay.EventCount > published.IncidentCount)
                     throw new InvalidDataException("Incomplete recorded history.");
                 // A cached open may have no early shortcuts. Share each verified
                 // page instead of retaining another copy from founding.
@@ -55,10 +55,10 @@ public sealed partial class World
         // the entire history if the caller supplied a different prefix.
         bool shared = journal != null &&
             journal.Pages.Take(replay.journalPages.Count).SequenceEqual(replay.journalPages);
-        int skip = shared ? replay.journalPages.Count * PagedJournal.PageSize : 0;
-        if (!PagedJournal.Since(published.Events, skip).TakeWhile(e => e != null && e.Tick <= hour)
+        long skip = shared ? (long)replay.journalPages.Count * PagedJournal.PageSize : 0;
+        if (!published.IncidentsFrom(skip).TakeWhile(e => e != null && e.Tick <= hour)
                 .SequenceEqual(shared ? replay.events : replay.Journal()) ||
-            hour == published.Tick && published.Events.Count != replay.EventCount)
+            hour == published.Tick && published.IncidentCount != replay.EventCount)
             throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
         return replay;
     }

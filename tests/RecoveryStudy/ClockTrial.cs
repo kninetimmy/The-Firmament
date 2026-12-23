@@ -18,7 +18,7 @@ internal static class ClockTrial
             db.Open();
             using var command = db.CreateCommand();
             command.CommandText = "PRAGMA user_version";
-            weekly = command.ExecuteScalar() is 3L;
+            weekly = command.ExecuteScalar() is 3L or 4L;
         }
 
         string expected = Measure(path, weekly);
@@ -66,7 +66,7 @@ internal static class ClockTrial
         double mean = samples.Average();
         int living = final.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
         Console.WriteLine($"{final.Seed} {final.Rules}, hours {first + 1}–{last}, {living} living, " +
-            $"{final.Events.Count} incidents, {allocated} B allocated on clock thread");
+            $"{final.IncidentCount} incidents, {allocated} B allocated on clock thread");
         double p95 = samples.Order().ElementAt((int)Math.Ceiling(Hours * 0.95) - 1);
         Console.WriteLine($"Mean {mean:F3} ms/hour (target {1000d / 24:F3}), p95 {p95:F3} ms, " +
             $"max {samples.Max():F3} ms; " + (weekly

@@ -543,7 +543,7 @@ async function start() {
     if (history) journal.history((past ?? live).world, selected, history);
   };
   render();
-  report(live.failure ?? "");
+  report(live.failure ?? live.storageWarning ?? "");
   clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
   function cycle(step: number) {
     const count = (past ?? live).world.people.length;
@@ -641,7 +641,7 @@ async function start() {
           render();
         }
       }
-      report(next.failure ?? "");
+      report(next.failure ?? next.storageWarning ?? "");
     } catch (err) {
       report(`${err} · Retrying the view…`);
     } finally {
