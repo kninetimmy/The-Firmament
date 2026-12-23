@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { read, receive } from "../src/observer/live.ts";
 import { monitor } from "../src/observer/metrics.ts";
 
@@ -61,4 +63,173 @@ test("the optional meter reports complete and incremental maps without changing 
   assert.match(panel.textContent, /Delta/);
   assert.match(panel.textContent, /\+5 h/);
   assert.match(panel.textContent, /unchanged/);
+});
+
+function mapReply(clock = {}) {
+  const update = {
+    ...start,
+    world: { tick: 12, seed: 1407, events: [{ tick: 12, personId: 0, kind: "Rested" }] },
+    detail: { id: 0, name: "Pia" },
+  };
+  return Response.json(
+    { paused: false, tickMs: 2500, hoursPerSecond: 1, secondsPerDay: 60, update, ...clock },
+    { headers: { ETag: "one" } },
+  );
+}
+
+const unchanged = () => new Response(null, { status: 304 });
+const offline = () => { throw new TypeError("Failed to fetch"); };
+const stalled = (signal) => new Promise((_, reject) => {
+  signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+});
+
+// Run the real observer poll loop and controls without a browser, GPU or server.
+async function observe(t, clock = {}) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const nodes = new Map();
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      dataset: {}, setAttribute() {}, classList: { toggle() {}, add() {} },
+      replaceChildren(...children) { this.children = children; },
+    });
+    return nodes.get(id);
+  }
+  globalThis.document = { getElementById: element, createElement: () => ({}) };
+  globalThis.location = { search: "", port: "5080" };
+  globalThis.window = { setTimeout, addEventListener() {}, matchMedia: () => ({ matches: true }) };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.location;
+    delete globalThis.document;
+  });
+  const replies = [mapReply(clock)];
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push({ url, ...options });
+    const reply = replies.shift();
+    return typeof reply === "function" ? reply(options.signal) : reply;
+  });
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "./map")
+        return next("data:text/javascript,export function openMap(){return {update(){},stop(){}}}", context);
+      const local = context.parentURL?.includes(".ts") && /^\.\/[\w-]+$/.test(name);
+      return next(local ? `${name}.ts` : name, context);
+    },
+  });
+  try {
+    await import(`../src/observer/main.ts?${encodeURIComponent(t.name)}`);
+  } finally {
+    hooks.deregister();
+  }
+  async function advance(ms = 400) {
+    t.mock.timers.tick(ms);
+    await setImmediate();
+  }
+  await advance(0);
+  assert.equal(element("hour").textContent, "Hour 12", element("status").textContent);
+  return { element, status: element("status"), replies, requests, advance };
+}
+
+test("a stalled map goes stale, stops claiming a live rate and resumes polling", async (t) => {
+  const { element, status, replies, requests, advance } = await observe(t);
+  replies.push(stalled, unchanged());
+  await advance();
+  assert.equal(requests.length, 2);
+  assert.equal(status.hidden, true);
+  await advance(5000);
+  assert.match(status.textContent, /map stale.*last confirmed hour 12/i);
+  assert.equal(element("rate").hidden, true);
+  for (const id of ["clock", "speed", "suspend", "begin-age"]) assert.equal(element(id).disabled, true);
+  await advance(25000);
+  assert.equal(requests[1].signal.aborted, true);
+  await advance();
+  assert.equal(requests[2].headers["If-None-Match"], "one");
+  assert.equal(status.hidden, true);
+  assert.equal(element("clock").disabled, false);
+  assert.equal(element("rate").hidden, false);
+});
+
+test("paused map confirmations restore contact without hiding storage or save problems", async (t) => {
+  const { element, status, replies, advance } = await observe(t, { paused: true, storageWarning: "Low disk space" });
+  for (let i = 0; i < 15; i++) {
+    replies.push(unchanged());
+    await advance();
+    assert.equal(status.textContent, "Low disk space");
+    assert.equal(element("pace").textContent, "Resume");
+  }
+  replies.push(offline, unchanged(), mapReply({ paused: true, failure: "Save failed" }), offline, unchanged());
+  await advance();
+  assert.match(status.textContent, /map stale.*last confirmed hour 12.*Low disk space/i);
+  assert.equal(element("clock").disabled, true);
+  await advance();
+  assert.equal(status.textContent, "Low disk space");
+  assert.equal(element("clock").disabled, false);
+  await advance();
+  assert.equal(status.textContent, "Save failed");
+  await advance();
+  assert.match(status.textContent, /map stale.*Save failed/i);
+  await advance();
+  assert.equal(status.textContent, "Save failed");
+  assert.equal(element("clock").disabled, true);
+});
+
+test("a clock command without a reply stays uncertain through failed polls and is never replayed", async (t) => {
+  const { element, status, replies, requests, advance } = await observe(t);
+  replies.push(stalled, offline, mapReply({ paused: true }));
+  const command = element("clock").onclick();
+  assert.equal(element("clock").disabled, true);
+  await advance(5000);
+  assert.match(status.textContent, /map stale.*pause.*not yet confirmed/i);
+  await advance(25000);
+  await command;
+  assert.match(status.textContent, /pause outcome unknown/i);
+  await advance();
+  assert.match(status.textContent, /pause outcome unknown/i);
+  assert.equal(element("clock").disabled, true);
+  await advance();
+  assert.equal(status.hidden, true);
+  assert.equal(element("pace").textContent, "Resume");
+  assert.equal(element("clock").disabled, false);
+  assert.deepEqual(requests.filter(r => r.method === "POST").map(r => r.url), ["/api/paused/true"]);
+});
+
+test("a lost map after an acknowledged command is not an unknown command outcome", async (t) => {
+  const { element, status, replies, advance } = await observe(t);
+  replies.push(new Response(null, { status: 204 }), offline, unchanged());
+  await element("clock").onclick();
+  assert.match(status.textContent, /map stale/i);
+  assert.doesNotMatch(status.textContent, /unknown|not yet confirmed/i);
+  await advance();
+  assert.equal(status.hidden, true);
+});
+
+test("a rejected resume is distinct from losing its reply", async (t) => {
+  const { element, status, replies, advance } = await observe(t, { paused: true, storageWarning: "Low disk space" });
+  replies.push(new Response(null, { status: 409 }), unchanged());
+  await element("clock").onclick();
+  assert.match(status.textContent, /Resume failed \(409\).*Low disk space/);
+  assert.doesNotMatch(status.textContent, /unknown|stale/i);
+  await advance();
+  assert.equal(status.textContent, "Low disk space");
+});
+
+test("only a confirmed Save & exit replaces the map, even if an old poll replies late", async (t) => {
+  const { element, status, replies, requests, advance } = await observe(t, { saveName: "trial" });
+  const late = Promise.withResolvers();
+  replies.push(late.promise, offline, unchanged(), Response.json({ tick: 13 }));
+  await advance();
+  await element("suspend").onclick();
+  assert.match(status.textContent, /Save & exit outcome unknown/);
+  late.resolve(unchanged());
+  await advance(0);
+  assert.match(status.textContent, /Save & exit outcome unknown/);
+  assert.equal(element("hour").textContent, "Hour 12");
+  await advance();
+  assert.equal(status.hidden, true);
+  assert.equal(requests.filter(r => r.method === "POST").length, 1);
+  await element("suspend").onclick();
+  await advance(30000);
+  assert.equal(requests.length, 5);
+  assert.equal(status.children[0].textContent, "Saved trial at hour 13.");
 });
