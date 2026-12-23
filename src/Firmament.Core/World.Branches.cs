@@ -39,13 +39,13 @@ public sealed partial class World
     {
         if (camps.Count == 0) return;
         Span<int> visible = stackalloc int[5];
+        List<int> nearby = [];
         foreach (var leader in people)
         {
             if (leader.Dead || leader.Base != null && leader.Base.Site != leader.At ||
                 leader.Base == null && leader.At.Distance(Residence(leader), Wraps) > 2) continue;
             var site = leader.At;
-            var camp = campIndexes.TryGetValue(site, out int index) ? camps[index] :
-                campIndexes.Count == 0 ? camps.Find(c => c.Site == site) : null;
+            var camp = FindCamp(site);
             if (camp == null || !camp.Shelter!.Covered || camp.IsRuin(tick) || tick - camp.Founded < 7 * 24 ||
                 !ready(leader)) continue;
 
@@ -58,10 +58,12 @@ public sealed partial class World
             // Grown children can have their own plots beside the shared bed.
             // Nobody counts an absent resident as the person staying behind.
             Person? partner = null, resident = null;
-            foreach (var other in people)
+            FindPeopleWithinStep(site, nearby);
+            foreach (int id in nearby)
             {
+                var other = people[id];
                 if (other.Id == leader.Id || other.Dead || other.Trek != null || other.Crossing != null ||
-                    other.At.Distance(site, Wraps) > 1 || !Adult(other, tick)) continue;
+                    !Adult(other, tick)) continue;
                 if (other.Base?.Site == site && resident == null) resident = other;
                 else if ((other.Base?.Site == site || other.Base == null) &&
                     ready(other) && ChildOf(other.Id, tick) == null &&

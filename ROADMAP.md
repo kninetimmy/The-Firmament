@@ -137,6 +137,25 @@ The local fixture on seed `2326` (`frontier-68`) started at hour 60,042 with 1,8
 
 The [scale study](TECHNICAL.md#measure-population-scale) matched all ten final snapshot digests across builds, including the synthetic 10,000-person day and the coastal village's first pot.
 
+### A saved week with 14,188 living residents
+
+**`eef2896` → `ab99d45`.** A timber seeker can follow the rest of a known walk until a discovery changes the trail. People looking for a spare pole or somebody to stay behind now check residents on their own cell and the four adjacent cells in person order. Earlier commitments still count.
+
+| Seed `72486251`, `frontier-81` | Before | After |
+|---|---:|---:|
+| Mean per saved hour, including the checkpoint | 1,090.73 ms | 718.78 ms |
+| Mean for the other 167 hours | 945.92 ms | 618.19 ms |
+| Hour 94,080, including the weekly checkpoint | 25.27 s | 17.52 s |
+| Clock thread allocations per hour | 696 MB | 519 MB |
+
+One Release run per build on the recovery baseline machine, two logical processors, tiered compilation off, 6 GiB heap. The baseline shared the machine with other measurements. Treat the timings as indicative, especially the single checkpoint. Historical speed allows seven seconds for this entire week.
+
+The local study resumed copies of the audited format 4 save at hour 93,913 with the host archive enabled. After two warm-up hours it timed 168 advances, saves and recent journal updates, excluding startup, network and drawing. Both builds replayed the extension from the verified starting point. The final state, clock, all 1,485,671 new incidents in order and the recent trails matched across builds. The smaller [saved clock controls](TECHNICAL.md#measure-the-saved-clock) on `1422` and `2174` also matched from founding.
+
+**GPU assessment.** A separate profile of 24 simulated hours from the same starting state averaged 646 ms per simulated hour after the changes. Decisions took 236 ms, including searches; preparing the observer snapshot took 144 ms and allocated 288 MB. Walking searches across the whole hour took 87 ms. Regional updates, fruit growth, fields, herds, spoilage and fire together took 8.6 ms. These timings include nested calls.
+
+Keep the CPU path. Even removing those environmental updates entirely would save about 1.3% before transfer and synchronization costs. Walks depend on individual trails, and decisions can depend on a guardian's planned step or an earlier claim. No GPU trial was run. Reconsider one when a large independent batch dominates. Next, measure which arrays account for the snapshot allocations and how much checkpoint time goes to JSON, compression and SQLite.
+
 ### What stays in memory
 
 The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.
