@@ -10,6 +10,7 @@ public sealed partial class World
 
         // The seeker remembers the uncovered bed. Only the resident at the
         // other woodpile can see whether there's a pole to spare.
+        List<int> nearby = [];
         foreach (var seeker in people)
         {
             if (seeker.Expedition is not { } trip || seeker.Base?.Site != trip.From ||
@@ -21,12 +22,13 @@ public sealed partial class World
             // The handoff can replace a search, but cannot interrupt a meal or a rest.
             var returning = seeker with { Expedition = null };
             if (!Free(returning)) continue;
-            foreach (var resident in people)
+            FindPeopleWithinStep(seeker.At, nearby);
+            foreach (int id in nearby)
             {
+                var resident = people[id];
                 var site = resident.At;
-                if (resident.Base?.Site != site || site == trip.From ||
-                    seeker.At.Distance(site, Wraps) > 1 || !Free(resident)) continue;
-                int index = camps.FindIndex(c => c.Site == site);
+                if (resident.Base?.Site != site || site == trip.From || !Free(resident)) continue;
+                int index = CampIndex(site);
                 if (trip.Food is { } food)
                 {
                     if (TryTrade(seeker, resident, index, trip, food)) break;
