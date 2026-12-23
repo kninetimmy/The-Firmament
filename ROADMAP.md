@@ -1578,6 +1578,18 @@ Information takes a route. Record who sent it, when it arrived, who could unders
 | 5.56 | Digital communication and networks | Follow data across incompatible protocols, interrupted links and competing accounts of an event. |
 | 5.57 | Automation, robotics and artificial intelligence | Follow a task handed to a machine, the work it displaces, its errors and the people who can maintain it. |
 
+**A machine of their own (5.57).** Let researchers build a working AI once they can program a computer, train a model on local records and test its predictions against fresh observations. Each question costs power and computing time. A research machine has builders, a location and a record of its mistakes. Give its agent a standing brief:
+
+> You are a research machine built by the people asking this question. Work from the records they sent you. Distinguish observations from guesses, name what you cannot tell and suggest a test they can run with their equipment.
+
+Start with offline trials. With the owner's explicit opt-in, DeepSeek can supply replies under the [external model limits](TECHNICAL.md#oracle-library-and-first-contact). Keep machine replies distinct from Oracle messages. Check each suggestion against the evidence and skills available to the researchers. They still have to test it. The machine might propose a digital terrarium of its own. Who would pay to keep it running?
+
+**How long does the machine take to think?** The first model takes **700 simulated hours** to answer, revision 2 takes **300 hours** and the fastest takes **1 hour**. Let researchers earn those gains through better hardware and methods. The first machine can spend more than a year predicting a flood. Its successor might give the town time to move the grain.
+
+Set the delivery hour when the machine accepts the question. Send the request immediately and let the world advance. Hold early replies until the appointed hour. If the reply is still pending then, wait briefly between ticks with the observer controls available. On timeout, record that no answer arrived, discard any late reply and let the clock continue unless the observer paused it.
+
+Record the question, evidence, machine revision, submission and delivery hours, and the reply or timeout. Deliver the result to whoever has access when it arrives. Replay at a different pace with zero model calls and verify that the same people learn the same thing at the same hour.
+
 #### Environmental consequences
 
 Begin with the first felled tree. Track what changes in the landscape, what people notice, who benefits and who pays to put it right. Effects can cross borders before news of their cause does.
