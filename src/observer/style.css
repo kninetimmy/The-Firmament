@@ -157,6 +157,11 @@ h1 {
   color: #c5d7c8;
   min-width: 65px;
 }
+#rate {
+  color: var(--gold);
+  font-size: 11px;
+  white-space: nowrap;
+}
 #playback {
   gap: inherit;
 }

@@ -14,6 +14,51 @@ public partial class WorldStoreTests
     }
 
     [Fact]
+    public void GeologicalPaceMeasuresSavedHoursAndReopensWithTheWholeHistory()
+    {
+        var time = new ManualTime();
+        var reference = new World(1407, rules: RuleSet.Seasonal);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            var world = new World(1407, rules: RuleSet.Seasonal);
+            store.Initialize(world.Observe(), ClockMode.Paused, legacy: false, compressed: true);
+            var clock = new ValleyClock(world, store, ClockMode.Paused, time);
+            string original = clock.RecentTag;
+            Assert.True(clock.TrySetPace(null));
+            Assert.NotEqual(original, clock.RecentTag);
+            Assert.Null(clock.SecondsPerDay);
+            Assert.Equal(Timeout.InfiniteTimeSpan, clock.TimerPeriod);
+            clock.Advance();
+            Assert.Equal(0, clock.Published.Tick);
+
+            time.Seconds = 90;
+            clock.Set(ClockMode.Running);
+            Assert.Equal(TimeSpan.Zero, clock.TimerPeriod);
+            for (int hour = 1; hour <= 168; hour++)
+            {
+                if (hour == 168) time.Seconds += 2;
+                clock.Advance();
+                reference.Advance();
+            }
+            Assert.Equal(84d, clock.HoursPerSecond);
+            Assert.True(clock.TrySetPace(1));
+            Assert.Null(clock.HoursPerSecond);
+            Assert.Equal(TimeSpan.FromMilliseconds(42), clock.TimerPeriod);
+            clock.Advance();
+            reference.Advance();
+            Assert.True(clock.TrySetPace(null));
+            clock.Set(ClockMode.Suspended);
+            Assert.Equal(Timeout.InfiniteTimeSpan, clock.TimerPeriod);
+            Assert.False(clock.TrySetPace(null));
+            Assert.Equal(JsonSerializer.Serialize(reference.Observe()), JsonSerializer.Serialize(clock.Published));
+        }
+        using var reopened = new WorldStore(FileName, create: false);
+        var (restored, mode) = reopened.Load();
+        Assert.Equal(ClockMode.Suspended, mode);
+        Assert.Equal(JsonSerializer.Serialize(reference.Observe()), JsonSerializer.Serialize(restored.Observe()));
+    }
+
+    [Fact]
     public void LongReplayReportsOnlyTheLastCheckedHourAtIntervals()
     {
         var time = new ManualTime();

@@ -43,11 +43,13 @@ $replay = dotnet run --project src/Firmament.Host --no-build -- --seed 1407 --ti
 
 ### Change pace
 
-Use the selector beside **Pause** or **Resume**. **Intimate** targets one simulated day per minute, **Observation** one per ten seconds and **Historical** one per second. Changing pace while paused leaves the hour where it is. All tabs share the host's pace. Restarting the host selects Intimate.
+Use the selector beside **Pause** or **Resume**. **Intimate** targets one simulated day per minute, **Observation** one per ten seconds and **Historical** one per second. **Geological · Max** starts the next hour as soon as the host is ready. It can use a full CPU core and grow a save quickly. Changing pace while paused leaves the hour where it is. All tabs share the host's pace. Restarting the host selects Intimate.
+
+The **h/s** reading under the hour measures simulated hours completed per real second, including time spent saving. The host starts a fresh sample on resume or a change of pace. The reading appears after at least one second and a completed hour. Historical targets 24 h/s. If the simulation already takes longer than 42 ms per hour, Geological may run at the same speed.
 
 Try the [seasonal fixture](#a-year-in-alder-vale). Follow Pia at hour 167, choose Observation and resume. At 172 she turns for water. Switch to Historical, let a few days pass, then pause. Revisit 172 in Pia's journal. **Return** brings you back to the live clock. For the [replay comparison](#run-alder-vale), add `--seasons` to the headless command and compare at the paused live hour.
 
-`POST /api/pace/{secondsPerDay}` accepts `60`, `10` or `1` with `X-Observer: clock`. `GET /api/world` reports `secondsPerDay` and the rounded `tickMs` interval outside `world`. The host advances one hour per tick, saving each hour in a named world. A busy host can run slower. At high speeds the map can skip intermediate frames; the journal retains every incident.
+`POST /api/pace/{secondsPerDay}` accepts `60`, `10` or `1`. Use `POST /api/pace/geological` for uncapped play. Both require `X-Observer: clock`. `GET /api/world` and `GET /api/map` report `secondsPerDay`, the rounded `tickMs` interval and the measured `hoursPerSecond` alongside the simulation data. Geological reports `secondsPerDay: null` and `tickMs: 0`. Each tick still advances one hour and named worlds save each hour. The map can skip intermediate frames; the journal retains every incident.
 
 #### Measure the live map
 

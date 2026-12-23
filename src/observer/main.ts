@@ -354,6 +354,7 @@ function saved(name: string, tick: number) {
   panel.hidden = false;
   for (const id of ["inspector", "journal", "playback"]) element(id).hidden = true;
   element("hour").textContent = `Hour ${tick}`;
+  element("rate").hidden = true;
   element("day").textContent = `Day ${1 + Math.floor(tick / 24)}`;
 }
 
@@ -377,6 +378,7 @@ async function start() {
   const begin = element("begin-age") as HTMLButtonElement;
   const clock = element("clock") as HTMLButtonElement;
   const speed = element("speed") as HTMLSelectElement;
+  const rate = element("rate");
   const suspend = element("suspend") as HTMLButtonElement;
   const back = element("return-live");
   const inspector = element("inspector");
@@ -449,7 +451,10 @@ async function start() {
     back.hidden = !past;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;
-    speed.value = String(live.secondsPerDay);
+    speed.value = String(live.secondsPerDay ?? "geological");
+    const measured = next.hoursPerSecond;
+    rate.hidden = paused || measured == null;
+    if (measured != null) rate.textContent = `${measured < 0.1 ? "<0.1" : measured.toFixed(1)} h/s`;
     element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
     element("seed").title = element("seed").textContent ?? "";
     element("day").textContent = `Day ${1 + Math.floor(world.tick / 24)}`;
@@ -646,7 +651,7 @@ async function start() {
       report(`${err} · Retrying the view…`);
     } finally {
       if (request === generation) {
-        if (command === "pace") speed.value = String(live.secondsPerDay);
+        if (command === "pace") speed.value = String(live.secondsPerDay ?? "geological");
         clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
         if (editingPace && document.activeElement === document.body) speed.focus();
         pending = poll();
