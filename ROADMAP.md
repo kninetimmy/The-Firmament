@@ -1582,7 +1582,11 @@ Information takes a route. Record who sent it, when it arrived, who could unders
 
 Start with offline trials. With the owner's explicit opt-in, DeepSeek can supply replies under the [external model limits](TECHNICAL.md#oracle-library-and-first-contact). Keep machine replies distinct from Oracle messages. Check each suggestion against the evidence and skills available to the researchers. They still have to test it. The machine might propose a digital terrarium of its own. Who would pay to keep it running?
 
-**The clock keeps moving.** At Historical pace, ten real seconds can span 240 simulated hours. Record the question, evidence and reply, with the simulated hours of submission and delivery. Record timeouts too. Deliver the answer to whoever has access when it arrives. Show a flood forecast reaching a town after the river has receded. Can the next surveyor use it to improve the following year's warning? Replay the recorded outcome at another pace with zero model calls.
+**How long does the machine take to think?** The first model takes **700 simulated hours** to answer, revision 2 takes **300 hours** and the fastest takes **1 hour**. Let researchers earn those gains through better hardware and methods. The first machine can spend more than a year predicting a flood. Its successor might give the town time to move the grain.
+
+Set the delivery hour when the machine accepts the question. Send the request immediately and let the world advance. Hold early replies until the appointed hour. If the reply is still pending then, wait briefly between ticks with the observer controls available. On timeout, record that no answer arrived, discard any late reply and let the clock continue unless the observer paused it.
+
+Record the question, evidence, machine revision, submission and delivery hours, and the reply or timeout. Deliver the result to whoever has access when it arrives. Replay at a different pace with zero model calls and verify that the same people learn the same thing at the same hour.
 
 #### Environmental consequences
 
