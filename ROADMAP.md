@@ -154,7 +154,11 @@ The local study resumed copies of the audited format 4 save at hour 93,913 with 
 
 **GPU assessment.** A separate profile of 24 simulated hours from the same starting state averaged 646 ms per simulated hour after the changes. Decisions took 236 ms, including searches; preparing the observer snapshot took 144 ms and allocated 288 MB. Walking searches across the whole hour took 87 ms. Regional updates, fruit growth, fields, herds, spoilage and fire together took 8.6 ms. These timings include nested calls.
 
-Keep the CPU path. Even removing those environmental updates entirely would save about 1.3% before transfer and synchronization costs. Walks depend on individual trails, and decisions can depend on a guardian's planned step or an earlier claim. No GPU trial was run. Reconsider one when a large independent batch dominates. Next, measure which arrays account for the snapshot allocations and how much checkpoint time goes to JSON, compression and SQLite.
+Keep the CPU path. Even removing those environmental updates entirely would save about 1.3% before transfer and synchronization costs. Walks depend on individual trails, and decisions can depend on a guardian's planned step or an earlier claim. No GPU trial was run. Reconsider one when a large independent batch dominates. The weekly checkpoint still needs a breakdown of time spent on JSON, compression and SQLite.
+
+**Observer snapshots · `937e344` → `81542db`.** At hour 93,913 the walking trails accounted for 208 MB of a 287.5 MB snapshot. The live map sends a step count. A snapshot now copies the coordinates only when a reader asks for them. Restoring a world still makes an independent copy immediately.
+
+Snapshot allocations fell to 82.5 MB (71% less). The initial map and the next update for a different resident were byte-identical across builds. Repeating the saved week above gave 316 MB allocated per hour and 648 ms per saved hour, including a 17.28 s checkpoint. These are single runs. The clock, final state, ordered incidents and recent histories matched the earlier week. Full saves and requests for complete trails still pay the copying cost.
 
 ### What stays in memory
 
