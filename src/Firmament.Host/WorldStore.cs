@@ -24,6 +24,7 @@ public sealed partial class WorldStore : IDisposable
     internal StorageBudget? Budget { get; init; }
 
     internal long CacheBytes { get; set; }
+    internal (long Count, IReadOnlyList<Incident> Events)? RecoveredTrail { get; set; }
 
     internal StorageStatus Storage(long extra = 0) =>
         Budget?.Check(db.DataSource, checked((Archive?.DiskBytes ?? 0) + CacheBytes + extra)) ?? default;

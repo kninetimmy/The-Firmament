@@ -19,6 +19,7 @@ internal sealed class RecoveryCache(string directory)
     private const int HeaderSize = 4096;
     internal string PathName { get; } = Path.Combine(directory, "snapshot.cache");
     private sealed record Fingerprints(WorldStore.JournalPrefix Prefix, string Snapshot);
+    private sealed record CachedState(Snapshot State, IReadOnlyList<Incident> Recent);
 
     internal static RecoveryCache ForWorld(string name)
     {
@@ -71,7 +72,7 @@ internal sealed class RecoveryCache(string directory)
         {
             if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
         });
-        return provider.CreateProtector("Firmament.RecoveryCache.v1", typeof(World).Module.ModuleVersionId.ToString(),
+        return provider.CreateProtector("Firmament.RecoveryCache.v2", typeof(World).Module.ModuleVersionId.ToString(),
             typeof(WorldStore).Module.ModuleVersionId.ToString(), $"culture={CultureInfo.CurrentCulture.Name}");
     }
 
@@ -88,11 +89,27 @@ internal sealed class RecoveryCache(string directory)
         try
         {
             progress.Begin("Checking recovery cache");
-            var start = Read(progress, store);
-            result = store.LoadAfter(start, progress);
-            replayed = start.Advances;
-            replace = result.World.ReadJournal().Tick - start.Prefix.Hour >= WorldStore.Week;
-            log.WriteLine($"Verified cache at hour {start.Prefix.Hour}; replayed {replayed} hours.");
+            CheckPaths();
+            FileStream? file = File.Open(PathName, FileMode.Open, FileAccess.Read, FileShare.Delete);
+            try
+            {
+                var (start, recent) = Read(file, progress, store);
+                long count = PagedJournal.LengthOf(start.World.ReadJournal().Events);
+                result = store.LoadAfter(start, progress);
+                replayed = start.Advances;
+                replace = result.World.ReadJournal().Tick - start.Prefix.Hour >= WorldStore.Week;
+                log.WriteLine($"Verified cache at hour {start.Prefix.Hour}; replayed {replayed} hours.");
+                store.RecoveredTrail = (count, recent);
+                if (store.Archive != null && count >= PagedJournal.PageSize)
+                {
+                    store.Archive.KeepCache(file);
+                    file = null;
+                }
+            }
+            finally
+            {
+                file?.Dispose();
+            }
         }
         catch (Exception error) when (CacheError(error))
         {
@@ -137,7 +154,12 @@ internal sealed class RecoveryCache(string directory)
                     sink.Write(block.Span);
                 }))
                 {
-                    WriteSnapshot(output, state);
+                    var seed = store.RecoveredTrail;
+                    var recent = ValleyClock.RecentTrail(state, seed?.Count ?? 0, seed?.Events ?? []);
+                    store.RecoveredTrail = (state.IncidentCount, recent);
+                    using var pages = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
+                    var tail = IncidentArchive.WritePages(pages, state.Events);
+                    JsonSerializer.Serialize(output, new CachedState(state with { Events = tail }, recent), CacheJson);
                     output.Finish();
                 }
                 var fingerprints = new Fingerprints(store.CapturePrefix(state), Convert.ToHexString(hash.Hash!));
@@ -150,7 +172,11 @@ internal sealed class RecoveryCache(string directory)
                 writer.Write(receipt);
                 file.Flush(flushToDisk: true);
             }
-            File.Move(temp, PathName, overwrite: true);
+            // Windows can replace a delete-shared file while old views still
+            // read it by handle. Move with overwrite fails on an open target.
+            if (File.Exists(PathName)) File.Replace(temp, PathName, null);
+            else File.Move(temp, PathName);
+            store.Archive?.CacheReplaced();
             store.CacheBytes = new FileInfo(PathName).Length;
         }
         catch
@@ -160,59 +186,12 @@ internal sealed class RecoveryCache(string directory)
         }
     }
 
-    // A single JSON array forces the decoder to hold the entire journal before
-    // returning the snapshot. Frame each page inside the authenticated payload.
-    private static void WriteSnapshot(Stream sink, Snapshot state)
+    private (WorldStore.ReplayStart Start, IReadOnlyList<Incident> Recent) Read(
+        FileStream file, RecoveryProgress progress, WorldStore store)
     {
-        using var writer = new BinaryWriter(sink, System.Text.Encoding.UTF8, leaveOpen: true);
-        foreach (var batch in state.Events.Chunk(PagedJournal.PageSize))
-        {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(batch, CacheJson);
-            writer.Write(bytes.Length);
-            writer.Write(bytes);
-        }
-        writer.Write(0);
-        JsonSerializer.Serialize(sink, state with { Events = [] }, CacheJson);
-    }
-
-    private static Snapshot ReadSnapshot(BinaryReader reader, WorldStore store)
-    {
-        var pages = ImmutableList.CreateBuilder<IIncidentPage>();
-        var tail = ImmutableList.CreateBuilder<Incident>();
-        var stream = reader.BaseStream;
-        while (true)
-        {
-            int size = reader.ReadInt32();
-            if (size == 0) break;
-            if (size < 0 || size >= stream.Length - stream.Position)
-                throw new InvalidDataException("Invalid cached journal page length.");
-            var bytes = new byte[size];
-            stream.ReadExactly(bytes);
-            var batch = JsonSerializer.Deserialize<Incident[]>(bytes, CacheJson);
-            if (batch == null || batch.Length is 0 or > PagedJournal.PageSize)
-                throw new InvalidDataException("Invalid cached journal page.");
-            if (store.Archive is { } archive && tail.Count == 0 && batch.Length == PagedJournal.PageSize)
-            {
-                if (pages.Count % 64 == 0) store.RequireStorage();
-                pages.Add(archive.Store(bytes, batch));
-            }
-            else tail.AddRange(batch);
-        }
-        var state = JsonSerializer.Deserialize<Snapshot>(stream, CacheJson)
-            ?? throw new InvalidDataException("Missing cached state.");
-        return state with
-        {
-            Events = pages.Count == 0 ? tail.ToImmutable() : new PagedJournal(pages.ToImmutable(), tail.ToImmutable())
-        };
-    }
-
-    private WorldStore.ReplayStart Read(RecoveryProgress progress, WorldStore store)
-    {
-        CheckPaths();
-        using var file = File.Open(PathName, FileMode.Open, FileAccess.Read, FileShare.None);
         store.CacheBytes = file.Length;
         store.RequireStorage();
-        using var reader = new BinaryReader(file);
+        using var reader = new BinaryReader(file, System.Text.Encoding.UTF8, leaveOpen: true);
         int size = reader.ReadInt32();
         if (size is <= 0 or > HeaderSize - sizeof(int) || file.Length <= HeaderSize)
             throw new InvalidDataException("Invalid cache receipt size.");
@@ -223,12 +202,29 @@ internal sealed class RecoveryCache(string directory)
         file.Position = HeaderSize;
         if (signed == null || signed.Snapshot != Convert.ToHexString(SHA256.HashData(file)))
             throw new InvalidDataException("The cached snapshot changed.");
-        progress.Begin("Decoding cached history");
         file.Position = HeaderSize;
-        var state = ReadSnapshot(reader, store);
+        int count = reader.ReadInt32();
+        if (count < 0) throw new InvalidDataException("Invalid cached page count.");
+        progress.Begin($"Indexing {count} cached journal pages");
+        using var detached = store.Archive == null ? new IncidentArchive() : null;
+        var archive = store.Archive ?? detached!;
+        var pages = ImmutableList.CreateBuilder<IIncidentPage>();
+        for (int i = 0; i < count; i++) pages.Add(archive.ReadPage(reader));
+        progress.Begin($"Decoding cached state at hour {signed.Prefix.Hour}");
+        var cached = JsonSerializer.Deserialize<CachedState>(file, CacheJson)
+            ?? throw new InvalidDataException("Missing cached state.");
+        var state = cached.State;
+        if (state.Events.Count >= PagedJournal.PageSize)
+            throw new InvalidDataException("Invalid cached journal tail.");
+        if (count > 0)
+        {
+            var journal = new PagedJournal(pages.ToImmutable(), state.Events.ToImmutableList());
+            // Callers without a host archive return an independent in-memory world.
+            state = state with { Events = detached == null ? journal : journal.ToImmutableList() };
+        }
         progress.Begin("Restoring cached world");
         var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
         World.ReplayIndex.Resume(world, state);
-        return new(world, signed.Prefix);
+        return (new(world, signed.Prefix), cached.Recent);
     }
 }

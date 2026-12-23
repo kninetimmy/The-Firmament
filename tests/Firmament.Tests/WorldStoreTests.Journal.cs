@@ -57,6 +57,7 @@ public partial class WorldStoreTests
             var result = new RecoveryCache(CacheDirectory).Open(store, log);
             Assert.Equal(cached, result.Replayed.HasValue);
             var clock = new ValleyClock(result.World, store, result.Mode);
+            Assert.Equal(ValleyClock.Recent(control.Observe()).Events, clock.Recent().Events);
             Assert.Equal(JsonSerializer.Serialize(control.Observe()), JsonSerializer.Serialize(clock.Published));
             var token = TestContext.Current.CancellationToken;
             Assert.Equal(World.Revisit(control.Observe(), 167, token).Events,

@@ -55,6 +55,34 @@ public sealed class LongJournalTests
     }
 
     [Fact]
+    public void CachedFullPagesPreserveCustomLabelsAndTheUnpagedTail()
+    {
+        var entry = new Incident(12, 3, Act.Saw, "A familiar pear tree.") { Kind = "Noticed" };
+        var tail = entry with { Tick = 13, Detail = "Still there." };
+        var incidents = Enumerable.Repeat(entry, PagedJournal.PageSize).Append(tail).ToArray();
+        using var file = TemporaryStorage.Open();
+        using var writer = new BinaryWriter(file, System.Text.Encoding.UTF8, leaveOpen: true);
+        Assert.Equal([tail], IncidentArchive.WritePages(writer, incidents));
+        writer.Write(42);
+        file.Position = 0;
+        using var reader = new BinaryReader(file, System.Text.Encoding.UTF8, leaveOpen: true);
+        Assert.Equal(1, reader.ReadInt32());
+        using var archive = new IncidentArchive();
+        var page = archive.ReadPage(reader);
+        Assert.Equal(42, reader.ReadInt32());
+        Assert.Equal([3], page.People);
+        Assert.Equal(incidents.SkipLast(1), page.Read());
+        file.Position = file.Length - sizeof(int) - 1;
+        int last = file.ReadByte();
+        file.Position--;
+        file.WriteByte((byte)(last ^ 1));
+        Assert.Equal([3], page.People);
+        file.Position = sizeof(int);
+        var changed = archive.ReadPage(reader);
+        Assert.Throws<InvalidDataException>(() => changed.Read());
+    }
+
+    [Fact]
     public void DroppingAnOldReplayShortcutKeepsTheNewOneReadable()
     {
         var state = new World().Observe();
