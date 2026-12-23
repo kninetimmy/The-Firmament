@@ -9,6 +9,32 @@ namespace Firmament.Tests;
 public partial class WorldStoreTests
 {
     [Fact]
+    public void LargeReplayKeepsTheSameTrailsAndSightingsAfterAStorageFailure()
+    {
+        var state = new World().Observe();
+        var people = Enumerable.Range(0, 2048).Select(id => state.People[0] with
+        {
+            Id = id,
+            Trail = [new(-id, id), new(int.MinValue, int.MaxValue)],
+            Memory = [new(id, 0, 37), new(7, 3, id)]
+        }).ToArray();
+        state = state with { People = people };
+        // Fail while the producer still has data to send. A short shortcut
+        // would reach the space check only after serialization finished.
+        var random = new Random(1427);
+        var longTrail = Enumerable.Range(0, 800_000).Select(_ => new Cell(random.Next(), random.Next())).ToArray();
+        var large = state with { People = [people[0] with { Trail = longTrail }, .. people[1..]] };
+        using var archive = new ReplayArchive(0);
+        archive.CheckSpace = _ => throw new IOException("Study drive is full.");
+        Assert.Null(archive.Store(large));
+        Assert.Equal(0, archive.DiskBytes);
+
+        archive.CheckSpace = null;
+        var point = Assert.IsType<World.ReplayPoint>(archive.Store(state));
+        Assert.Equal(JsonSerializer.Serialize(state), JsonSerializer.Serialize(point.Read()));
+    }
+
+    [Fact]
     public void NamedReplayReleasesOldSightingsAndStillShowsTheSameHour()
     {
         using var archive = new IncidentArchive();
