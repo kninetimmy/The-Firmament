@@ -7,10 +7,21 @@ using Microsoft.Data.Sqlite;
 internal static class Trial
 {
     internal const string Database = "copy.sqlite3";
+    internal const string Observed = "observed.sqlite3";
+    internal const int FollowUpHours = 48;
     private static readonly RecoveryCache Cache = new(Path.Combine(Environment.CurrentDirectory, "recovery"));
+
+    internal static IncidentArchive Archive(string folder, StorageBudget budget)
+    {
+        FileStream Temporary() => new(Path.Combine(folder, Path.GetRandomFileName()), FileMode.CreateNew,
+            FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose);
+        return new() { Open = Temporary, Replay = new(open: Temporary, diskBudget: budget.ReplayBytes) };
+    }
 
     internal static void RequireClosed(string path)
     {
+        if (new FileInfo(path).LinkTarget != null)
+            throw new IOException("The study save cannot be a symbolic link.");
         if (File.Exists(path + "-wal") || File.Exists(path + "-shm") || File.Exists(path + "-journal"))
             throw new InvalidDataException("Cannot fingerprint a save with SQLite sidecars.");
     }
@@ -29,7 +40,7 @@ internal static class Trial
     internal static (World World, ClockMode Mode, int? Replayed) Open(WorldStore store, bool useCache)
     {
         if (useCache) return Cache.Open(store, Console.Out, refresh: false);
-        var result = store.Load();
+        var result = store.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
         return (result.World, result.Mode, null);
     }
 

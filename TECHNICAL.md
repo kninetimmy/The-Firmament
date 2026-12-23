@@ -1494,7 +1494,7 @@ dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 
 `smoke` times each case once. For a longer comparison replace `smoke` with `matrix 3` for three timed runs per case. Neither mode opens a save.
 
-- **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke compares 160 people on dispersed and crowded banks. The matrix compares 1,000 and 5,000 at both densities, then 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`). These larger populations are synthetic first-day loads.
+- **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke doubles 160 people to 320 on dispersed and crowded banks. The matrix doubles 1,000 to 2,000 at both densities, then tests 5,000 at both densities and 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`). These larger populations are synthetic first-day loads. For each doubling, the ratio divides the larger population's median 24-hour total by the smaller one's. The slowest individual hour is reported separately.
 - **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
 To time a particular job, use `work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS]` with a coastal village (`frontier-59` onward). The runner advances to `FROM` before starting the timer. The next 24 hours must contain exactly `COUNT` incidents with the named `Act` code. A zero count verifies that the selected action never occurred during that day. Supplying a larger founding population adds dispersed residents to the village for a synthetic load comparison. For example:
@@ -1587,7 +1587,7 @@ Read the phase durations alongside the two cumulative timers. Advancing hours me
 
 #### Test a local recovery cache
 
-`RecoveryStudy` exercises the host’s recovery code on disposable copies without starting an HTTP server. It leaves automatic cache refresh off so the measurement covers one open. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for a disposable database and a second copy of the history with the original wording.
+`RecoveryStudy` exercises the host’s recovery code on disposable copies without starting an HTTP server. It leaves automatic cache refresh off so the measurement covers one open. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for the disposable database, authenticated cache, temporary journal and replay shortcuts. For a large study, set `TEMP` and `TMP` to a private directory on the study drive before starting.
 
 ```powershell
 dotnet restore tests/RecoveryStudy --locked-mode
@@ -1599,13 +1599,31 @@ dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --advance 24
 
 The first audit records the snapshot and readable journal. The cache stores numeric action codes, regenerates their standard labels and retains any custom wording. With `--advance N` the study then records a running clock, saves another N hours and suspends the disposable copy. Zero tests a clock change at the same hour. The weekly control starts at hour 170, so 168 more hours cross the checkpoint at 336. Two fresh processes open the resulting save: one audits from founding and the other attempts to reuse the earlier hour.
 
-ASP.NET Core Data Protection authenticates a receipt specific to the builds of the core, host and study. It binds the world identity, save format, hour and clock cursor to SHA-256 fingerprints of the snapshot, checkpoint and earlier records. While holding the SQLite lock, recovery checks the ordered incident batches, earlier clock inputs and prior age archives against that receipt. It verifies the current clock journal in full. An unchanged weekly checkpoint can predate the cached hour. New checkpoints, hours and founding requests must match replay starting from that hour. The final clock mode comes from the save.
+ASP.NET Core Data Protection authenticates a receipt specific to the core and host builds and the current culture. It binds the world identity, save format, hour and clock cursor to SHA-256 fingerprints of the snapshot, checkpoint and earlier records. While holding the SQLite lock, recovery checks the ordered incident batches, earlier clock inputs and prior age archives against that receipt. It verifies the current clock journal in full. An unchanged weekly checkpoint can predate the cached hour. New checkpoints, hours and founding requests must match replay starting from that hour. The final clock mode comes from the save.
 
 The study trusts its private temporary directory and key ring. Windows protects the keys for the current user. The snapshot itself is readable. The trial removes its directory on exit. No cache or key travels with a save. A rejected cache triggers a full audit, which still rejects damaged saves.
 
-- **Time:** launch to encoding and decoding the first map update. Includes loading and validation. Excludes HTTP, browser drawing, cache creation, appending hours and the comparison. Cache creation time and extra disk bytes are reported separately.
-- **Correctness:** compare SHA-256 digests of the serialized clock, state and entire ordered journal at open, plus the state and new incidents after one hour and one day. Any difference, fallback in the timed cache run or unexpected number of hours replayed fails the trial.
+- **Time:** launch to encoding and decoding the first map update. The worker also times loading, recent trails and map preparation separately. Peak resident memory covers the process through the first map. The SQLite, cache, temporary journal and replay sizes are measured at that point. HTTP, browser drawing, cache creation, appending hours and the comparison are outside the timer.
+- **Correctness:** compare the clock, state, recent trails and entire ordered journal at open, plus the state and new incidents after 1, 24 and 48 hours. The study hashes the journal in ordered batches so it can compare large worlds in bounded memory. A difference, a fallback in the timed cache run or an unexpected number of replayed hours fails the trial. Use the same version of the runner to compare digests across builds.
 - **Limits:** checking the earlier records still reads the entire journal. Earlier historical visits may need to replay from founding because the study restores only one snapshot.
+
+#### Compare history length and observer load
+
+`--history H` sets the age of the generated control when the cache is written (default 170). `--advance H` adds saved hours after that point. Change them independently. For a closed development save use its name in place of `--history H`.
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '2'
+$env:DOTNET_TieredCompilation = '0'
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --observers 4 --history 320
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --observers 4 --history 640
+dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --observers 4 --history 640 --advance 12
+```
+
+`--observers N` runs three fresh workers with zero, one and N viewers (N ≥ 2). Each opens a separate copy of the same database and saves the next 48 hours. All three must match the independent replay from founding, including the wording and order of incidents. Allow room for one more database. The first decoded map checks recovery in every worker, even for the zero-viewer baseline.
+
+Each viewer requests one map per saved hour. The workers share the host's map feed within each run, select people in ID order and encode the updates serially. Initial map bytes are separate from the 48 updates. Timings include the first saved hour, which can include runtime compilation. The 95th percentile and slowest hour cover saving and map work together. Disk growth includes SQLite sidecars, temporary pages and replay files while the database is open. Peak resident memory includes verification. Use [live map timings](#measure-the-live-map) for transfer and drawing costs.
+
+Run cases serially, repeat on the same machine and match evidence digests before comparing builds. Record living population as well as history length: births and deaths can change the cost of a day. Pair these checks with [population and activity trials](#measure-population-scale) for the feature under study. Keep the [saved clock](#measure-the-saved-clock) trial for the full-week speed target.
 
 ### Fruit on the map
 

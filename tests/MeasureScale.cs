@@ -45,14 +45,18 @@ else if (args is ["copper", _])
 else if (smoke || matrix)
 {
     Measure(30);
-    int[] sizes = smoke ? [160] : [1000, 5000];
-    foreach (int size in sizes)
+    int size = smoke ? 160 : 1000;
+    foreach (bool dense in new[] { false, true })
     {
-        Measure(size);
-        Measure(size, dense: true);
+        double baseline = Measure(size, dense);
+        double doubled = Measure(size * 2, dense);
+        Console.WriteLine($"Doubling {size} to {size * 2} {(dense ? "dense" : "dispersed")} residents: " +
+            $"{doubled / baseline:F2}x median time for 24 simulated hours.");
     }
     if (matrix)
     {
+        Measure(5000);
+        Measure(5000, dense: true);
         Measure(10000, dense: true);
         Measure(1800, dense: true, pottery: true);
         Measure(5000, dense: true, pottery: true);
@@ -72,13 +76,14 @@ else
     Measure(size, dense, pottery);
 }
 
-void Measure(int size, bool dense = false, bool pottery = false, int from = 0, int? pits = null, bool? blade = null,
+double Measure(int size, bool dense = false, bool pottery = false, int from = 0, int? pits = null, bool? blade = null,
     Workload? trial = null)
 {
     bool synthetic = size > (trial?.Founders ?? (pottery || pits != null || blade != null ? coastalFounders : 30));
     string layout = pits != null ? $"synthetic {pits} pits" :
         !synthetic ? "natural" : dense ? "synthetic dense" : "synthetic dispersed";
     string? expected = null;
+    var totals = new double[repeats];
     for (int repeat = -1; repeat < repeats; repeat++)
     {
         var world = trial != null ? new World(trial.Seed, rules: trial.Level) :
@@ -135,6 +140,7 @@ void Measure(int size, bool dense = false, bool pottery = false, int from = 0, i
         double median = (steps[(hours - 1) / 2] + steps[hours / 2]) / 2;
         double p95 = steps[(int)Math.Ceiling(hours * 0.95) - 1];
         double elapsed = steps.Sum();
+        totals[repeat] = elapsed;
         if (trial != null)
         {
             int plots = state.People.Select(p => p.Home).Distinct().Count();
@@ -169,9 +175,11 @@ void Measure(int size, bool dense = false, bool pottery = false, int from = 0, i
         }
         int living = state.People.Count(p => p.Goal.Code is not (Act.Died or Act.Starved));
         Console.WriteLine($"{state.Seed} {state.Rules} {living} living, {adjacent} adjacent pairs, run {repeat + 1}: {hours} ticks in {elapsed:F1} ms, " +
-            $"median {median:F3} ms, p95 {p95:F3} ms, {hours / 24d * 1000 / elapsed:F3} days/s, " +
+            $"median {median:F3} ms, p95 {p95:F3} ms, max {steps[^1]:F3} ms, {hours / 24d * 1000 / elapsed:F3} days/s, " +
             $"{allocated} B, {state.Patches.Length} patches, {state.Events.Count} events, SHA256 {digest}");
     }
+    Array.Sort(totals);
+    return (totals[(repeats - 1) / 2] + totals[repeats / 2]) / 2;
 }
 
 // Disposable workload only. Both workshops have two poles. Give the first
