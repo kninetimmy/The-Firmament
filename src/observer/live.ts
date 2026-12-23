@@ -63,6 +63,7 @@ export async function read(
   person?: number,
   previous?: LiveFrame,
   meter?: Monitor,
+  signal?: AbortSignal,
 ): Promise<LiveFrame> {
   const params = new URLSearchParams();
   if (person !== undefined) params.set("person", String(person));
@@ -70,6 +71,7 @@ export async function read(
   const tag = previous?.focus === person ? previous?.tag : null;
   const start = meter ? performance.now() : 0;
   const reply = await fetch(`/api/map?${params}`, {
+    signal,
     cache: "no-store",
     headers: tag ? { "If-None-Match": tag } : {},
   });

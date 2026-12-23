@@ -337,8 +337,9 @@ function inspect({ world }: Frame, id: number) {
 }
 
 function report(message = "") {
-  element("status").hidden = !message;
-  element("status").textContent = message;
+  const panel = element("status");
+  panel.hidden = !message;
+  if (panel.textContent !== message) panel.textContent = message;
 }
 
 function saved(name: string, tick: number) {
@@ -382,6 +383,47 @@ async function start() {
   const suspend = element("suspend") as HTMLButtonElement;
   const back = element("return-live");
   const inspector = element("inspector");
+  let stale = "";
+  let awaiting = "";
+  let commandError = "";
+  let staleTimer: number;
+
+  function clockStatus(note = "") {
+    const waiting = !!stale || !!awaiting;
+    clock.disabled = speed.disabled = suspend.disabled = begin.disabled = waiting || !!live.failure;
+    rate.hidden = !!stale || !!past || live.paused || live.hoursPerSecond == null;
+    element("play").hidden = waiting;
+    const pace = element("pace");
+    const label = stale ? "Stale" : awaiting ? "Waiting…" : live.paused ? "Resume" : "Pause";
+    if (pace.textContent !== label) pace.textContent = label;
+    if (past) {
+      const target = stale ? "last view" : live.paused ? "paused" : "live";
+      back.textContent = `Return to ${target} · H${live.world.tick}`;
+    }
+    report(
+      [
+        stale && `Map stale · Last confirmed hour ${live.world.tick}. ${stale}`,
+        stale && awaiting && `${awaiting} not yet confirmed.`,
+        commandError,
+        live.failure,
+        live.storageWarning,
+        note,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+  }
+
+  // A conditional 304 confirms contact just as well as a new hour.
+  function confirmed() {
+    stale = commandError = "";
+    clearTimeout(staleTimer);
+    staleTimer = window.setTimeout(() => {
+      stale = "Waiting for the host.";
+      clockStatus();
+    }, 5000);
+  }
+
   function show(open: boolean) {
     inspector.hidden = !open;
     element("journal").setAttribute("aria-expanded", String(open));
@@ -393,8 +435,9 @@ async function start() {
   function select(id: number) {
     wanted = id;
     if (!past && live.focus !== id) {
-      report(`Reading ${live.world.people[id].name}'s journal…`);
-      if (!clock.disabled || live.failure) void refresh();
+      if (clock.disabled && !live.failure) return;
+      clockStatus(`Reading ${live.world.people[id].name}'s journal…`);
+      void refresh();
       return;
     }
     const frame = past ?? live;
@@ -453,7 +496,6 @@ async function start() {
     suspend.hidden = !live.saveName;
     speed.value = String(live.secondsPerDay ?? "geological");
     const measured = next.hoursPerSecond;
-    rate.hidden = paused || measured == null;
     if (measured != null) rate.textContent = `${measured < 0.1 ? "<0.1" : measured.toFixed(1)} h/s`;
     element("seed").textContent = `Seed ${world.seed} · ${next.saveName ?? "Temporary"}`;
     element("seed").title = element("seed").textContent ?? "";
@@ -473,7 +515,6 @@ async function start() {
     }
     element("hour").textContent = past ? `History · H${world.tick}` : `Hour ${world.tick}`;
     element("play").classList.toggle("stopped", paused);
-    element("pace").textContent = paused ? "Resume" : "Pause";
     const last = world.events[world.events.length - 1];
     element("when").textContent = `H${last.tick}`;
     const news = last.code === "Saw" || last.code === "Empty" ? last.detail : last.kind;
@@ -483,9 +524,6 @@ async function start() {
     meter?.applied(start);
   }
 
-  function returnLabel() {
-    back.textContent = `Return to ${live.paused ? "paused" : "live"} · H${live.world.tick}`;
-  }
   const journal = openJournal(
     (id) => {
       select(id);
@@ -504,7 +542,7 @@ async function start() {
       inspector.scrollTop = 0;
       if (site) locate(site);
       else follow(true);
-      returnLabel();
+      clockStatus();
       render();
     },
     locate,
@@ -522,6 +560,7 @@ async function start() {
     }
     selected = wanted;
     past = undefined;
+    clockStatus();
     render();
   };
   element("find").onclick = () => journal.find((past ?? live).world);
@@ -548,8 +587,8 @@ async function start() {
     if (history) journal.history((past ?? live).world, selected, history);
   };
   render();
-  report(live.failure ?? live.storageWarning ?? "");
-  clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
+  confirmed();
+  clockStatus();
   function cycle(step: number) {
     const count = (past ?? live).world.people.length;
     select(((past ? selected : wanted) + count + step) % count);
@@ -572,44 +611,57 @@ async function start() {
     return window.setTimeout(refresh, delay);
   }
   let pending = poll();
-  let generation = 0;
+  let active: AbortController | undefined;
   async function refresh(command?: "pause" | "pace" | "suspend" | "begin", returning = false) {
-    if (command && past) return;
+    if (awaiting || (command && (past || clock.disabled))) return;
     const editingPace = command === "pace" && document.activeElement === speed;
-    const request = ++generation;
     clearTimeout(pending);
+    active?.abort();
+    const request = new AbortController();
+    active = request;
+    // Allow a slow host to finish, but never let a hung request stop map polling indefinitely.
+    const timeout = window.setTimeout(() => request.abort(), 30_000);
     try {
       if (command) {
-        clock.disabled = speed.disabled = suspend.disabled = begin.disabled = true;
-        const url = {
-          pause: `/api/paused/${!live.paused}`,
-          pace: `/api/pace/${speed.value}`,
-          suspend: "/api/suspend",
-          begin: `/api/ages/${(live.world.newAges?.length ?? 0) + 1}/begin`,
+        const [action, url] = {
+          pause: [live.paused ? "Resume" : "Pause", `/api/paused/${!live.paused}`],
+          pace: ["Pace change", `/api/pace/${speed.value}`],
+          suspend: ["Save & exit", "/api/suspend"],
+          begin: ["Begin a New Age", `/api/ages/${(live.world.newAges?.length ?? 0) + 1}/begin`],
         }[command];
+        awaiting = action;
+        clockStatus();
         const response = await fetch(url, {
           method: "POST",
           headers: { "X-Observer": "clock" },
+          signal: request.signal,
         });
-        if (command === "begin" && response.status === 409)
-          element("age-error").textContent = await response.json();
-        else if (!response.ok) throw new Error(`Clock request failed (${response.status})`);
-        if (command === "suspend" && live.saveName) {
+        if (response.ok && command === "suspend" && live.saveName) {
           const { tick } = await response.json();
-          generation++;
+          if (!Number.isSafeInteger(tick) || tick < 0) throw new Error("Invalid saved hour.");
+          active = undefined;
+          clearTimeout(staleTimer);
           stop();
           saved(live.saveName, tick);
           return;
         }
+        awaiting = "";
+        if (stale) clockStatus();
+        if (command === "begin" && response.status === 409)
+          element("age-error").textContent = await response.json();
+        else if (!response.ok) {
+          commandError = `${action} failed (${response.status}).`;
+          return;
+        }
       }
-      let next = await read(wanted, live, meter);
-      if (request !== generation) return;
+      let next = await read(wanted, live, meter, request.signal);
+      if (request !== active) return;
       const founding = next.world.newAges?.at(-1);
       const founded = founding && founding.foundedAt > live.world.tick && (!past || returning);
       if (founded) wanted = founding.firstId;
       if (next.focus !== wanted && next.world.people[wanted]) {
-        next = await read(wanted, next, meter);
-        if (request !== generation) return;
+        next = await read(wanted, next, meter, request.signal);
+        if (request !== active) return;
       }
       if (
         next.saveName !== live.saveName ||
@@ -620,6 +672,7 @@ async function start() {
         location.reload();
         return;
       }
+      confirmed();
       if (returning) past = undefined;
       if (
         returning ||
@@ -628,7 +681,8 @@ async function start() {
         next.world.tick !== live.world.tick ||
         next.paused !== live.paused ||
         next.secondsPerDay !== live.secondsPerDay ||
-        next.failure !== live.failure
+        next.failure !== live.failure ||
+        next.storageWarning !== live.storageWarning
       ) {
         if (founded) {
           element("age-error").textContent = "";
@@ -636,8 +690,7 @@ async function start() {
           inspector.scrollTop = 0;
         }
         live = next;
-        if (past) returnLabel();
-        else {
+        if (!past) {
           if (!returning && !founded && selected !== live.focus) {
             show(true);
             inspector.scrollTop = 0;
@@ -646,13 +699,23 @@ async function start() {
           render();
         }
       }
-      report(next.failure ?? next.storageWarning ?? "");
     } catch (err) {
-      report(`${err} · Retrying the view…`);
+      if (request !== active) return;
+      clearTimeout(staleTimer);
+      if (awaiting) {
+        commandError = `${awaiting} outcome unknown. Not retried.`;
+        awaiting = "";
+      }
+      const reason = request.signal.aborted
+        ? "Host response timed out"
+        : `No update from the host (${err instanceof Error ? err.message : err})`;
+      stale = `${reason}. Retrying the map…`;
     } finally {
-      if (request === generation) {
+      clearTimeout(timeout);
+      if (request === active) {
+        active = undefined;
         if (command === "pace") speed.value = String(live.secondsPerDay ?? "geological");
-        clock.disabled = speed.disabled = suspend.disabled = begin.disabled = !!live.failure;
+        clockStatus();
         if (editingPace && document.activeElement === document.body) speed.focus();
         pending = poll();
       }
