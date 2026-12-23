@@ -9,6 +9,38 @@ namespace Firmament.Tests;
 public class RecentJournalTests
 {
     [Fact]
+    public void PublishingTheMapDoesNotCopyEveryStepAndReadersCanEditTheirOwnTrails()
+    {
+        var world = new World();
+        var people = (Person[])typeof(World).GetField("people",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        // Stage a long trail without advancing a civilization for years.
+        var steps = new Cell[500_000];
+        steps[0] = new(9, 3);
+        people[0] = people[0] with { Trail = steps };
+        var feed = new MapFeed();
+        var earlier = world.Observe();
+        _ = JsonSerializer.SerializeToElement(feed.Read(earlier, "a", null, 0), MapFeed.Options);
+
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        var current = world.Observe();
+        var update = feed.Read(current, "b", "a", 0);
+        var map = JsonSerializer.SerializeToElement(update, MapFeed.Options);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.True(allocated < 1024 * 1024, $"Publishing a step count allocated {allocated} bytes.");
+        Assert.Equal(steps.Length, map.GetProperty("detail").GetProperty("trailLength").GetInt32());
+        Assert.Empty(update.People.Edits);
+
+        var trail = current.People[0].Trail!;
+        Assert.Equal(steps[0], trail[0]);
+        trail[0] = new(4, 7);
+        Assert.Same(trail, current.People[0].Trail);
+        Assert.Equal(new Cell(9, 3), earlier.People[0].Trail![0]);
+        Assert.Equal(new Cell(9, 3), world.Observe().People[0].Trail![0]);
+        Assert.Null((current.People[0] with { Trail = null }).Trail);
+    }
+
+    [Fact]
     public void LiveMapSendsTheExplorersStepCountWithoutTheirEntireTrail()
     {
         var view = ValleyClock.Recent(new World().Observe());

@@ -19,7 +19,7 @@ internal static class MapJson
         var trail = info.Properties.Single(p => p.Name == "trail");
         info.Properties.Remove(trail);
         var count = info.CreateJsonPropertyInfo(typeof(int?), "trailLength");
-        count.Get = value => ((Person)value).Trail?.Length;
+        count.Get = value => ((Person)value).TrailLength;
         count.ShouldSerialize = (_, length) => length != null;
         info.Properties.Add(count);
     }

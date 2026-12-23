@@ -61,7 +61,7 @@ public sealed partial class World
     public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, Journal());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
-        [.. patches], people.Select(CopyPerson).ToArray(), Journal())
+        [.. patches], people.Select(p => p.Copy(forSnapshot: true)).ToArray(), Journal())
     {
         History = index,
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
@@ -74,16 +74,7 @@ public sealed partial class World
         Fellings = rules.HasTimberRules ? [.. fellings] : null
     };
 
-    private static Person CopyPerson(Person p) =>
-        p with
-        {
-            Memory = [.. p.Memory],
-            Encounters = p.Encounters?.ToArray(),
-            Trail = p.Trail?.ToArray(),
-            Sites = p.Sites?.ToArray(),
-            Trip = p.Trip?.Copy(),
-            Directions = p.Directions?.Copy()
-        };
+    private static Person CopyPerson(Person p) => p.Copy(forSnapshot: false);
 
     public void Advance()
     {

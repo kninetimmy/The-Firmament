@@ -80,8 +80,40 @@ public partial record Person(int Id, string Name, Cell Home, Cell At, int Hunger
 
     internal bool Dead => Goal.Code is Act.Died or Act.Starved;
 
+    // Lazy releases the source array after making the reader's private copy.
+    private sealed class ObservedTrail(Cell[] steps)
+    {
+        internal int Length { get; } = steps.Length;
+        internal Lazy<Cell[]> Cells { get; } = new(steps.ToArray);
+    }
+
+    private ObservedTrail? TrailCopy { get; init; }
+    internal int? TrailLength => TrailCopy?.Length ?? Trail?.Length;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Cell[]? Trail { get; init; }
+    public Cell[]? Trail
+    {
+        get => field ?? TrailCopy?.Cells.Value;
+        init
+        {
+            field = value;
+            TrailCopy = null;
+        }
+    }
+
+    // A discovery replaces the live trail. Hold that hour's array privately
+    // until a reader needs its own editable coordinates. Restores always
+    // detach immediately because their input belongs to the caller.
+    internal Person Copy(bool forSnapshot) => this with
+    {
+        Memory = [.. Memory],
+        Encounters = Encounters?.ToArray(),
+        Trail = forSnapshot ? null : Trail?.ToArray(),
+        TrailCopy = forSnapshot && Trail is { } cells ? new(cells) : null,
+        Sites = Sites?.ToArray(),
+        Trip = Trip?.Copy(),
+        Directions = Directions?.Copy()
+    };
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Lead? Lead { get; init; }
