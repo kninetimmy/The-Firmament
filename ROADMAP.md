@@ -237,7 +237,9 @@ All 47 tests passed. After reopening the save, the journal returned Dina's 73 in
 
 **Verified · `fc98193` · seed `1407` · rules `frontier-4`.** [Change pace](TECHNICAL.md#change-pace) while following Pia. We paused at hour 167 on Intimate and resumed on Observation. [At hour 172](docs/observation-pace.png) Pia still turned for water at thirst 49. Chrome held that page of her journal while the live clock reached 177 on Historical.
 
-All 51 tests passed. Each pace matched headless replay on both sides of the summer boundary. The live run matched the complete state and ordered history at hours 167, 172, 251 and 258. Reopening restored hour 258 and all 2,477 incidents. The three speeds are targets; uncapped Geological pace remains a design goal.
+All 51 tests passed. Each pace matched headless replay on both sides of the summer boundary. The live run matched the complete state and ordered history at hours 167, 172, 251 and 258. Reopening restored hour 258 and all 2,477 incidents.
+
+**Geological pace.** [Geological · Max](TECHNICAL.md#change-pace) removes the timer wait and shows measured hours per second. In a browser trial on the same seasonal seed, a disposable format 4 world matched headless replay at hour 2,530. After resuming at Geological pace and choosing **Save & exit**, the reopened world matched the complete state and all 20,961 ordered incidents at hour 2,545. The trial used an isolated save directory.
 
 #### The forest and the forager
 

@@ -29,14 +29,18 @@
           <strong id="day"></strong>
           <span id="season" class="eyebrow" hidden></span>
         </div>
-        <span id="hour"></span>
+        <div class="date">
+          <span id="hour"></span>
+          <span id="rate" title="Simulated hours per real second" hidden></span>
+        </div>
       </div>
       <button type="button" id="return-live" hidden>Return to live</button>
       <div id="playback">
-        <select id="speed" aria-label="Simulation pace" title="Real seconds per simulated day" disabled>
+        <select id="speed" aria-label="Simulation pace" title="Geological runs as fast as the simulation allows" disabled>
           <option value="60">Intimate · 60 s/day</option>
           <option value="10">Observation · 10 s/day</option>
           <option value="1">Historical · 1 s/day</option>
+          <option value="geological">Geological · Max</option>
         </select>
         <button id="clock" type="button" disabled><span id="play"></span><span id="pace">Starting</span></button>
         <button id="suspend" type="button" hidden title="Save and stop the host until you launch it again">Save &amp; exit</button>

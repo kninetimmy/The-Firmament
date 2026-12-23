@@ -430,7 +430,8 @@ export type Frame = {
   world: World;
   paused: boolean;
   tickMs: number;
-  secondsPerDay: number;
+  secondsPerDay: number | null;
+  hoursPerSecond: number | null;
   saveName: string | null;
   failure: string | null;
   storageWarning?: string | null;

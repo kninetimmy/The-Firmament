@@ -17,7 +17,7 @@ export function motionDuration(before: Frame, after: Frame, elapsed: number) {
     elapsed > 4000
   )
     return 0;
-  if (hours === 1 && after.secondsPerDay !== 1) return after.tickMs * 0.8;
+  if (hours === 1 && (after.secondsPerDay ?? 0) > 1) return after.tickMs * 0.8;
   return Math.max(80, Math.min(800, elapsed * 0.8));
 }
 

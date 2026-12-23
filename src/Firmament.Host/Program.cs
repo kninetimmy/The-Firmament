@@ -73,7 +73,16 @@ catch (Exception ex) when (ex is SqliteException or IOException or InvalidDataEx
 static async Task Run(Launch options, ValleyClock clock)
 {
     var gate = new Lock();
-    using var timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
+    PeriodicTimer? timer = null;
+    void Schedule()
+    {
+        var period = clock.TimerPeriod;
+        if (period == (timer?.Period ?? TimeSpan.Zero)) return;
+        var previous = timer;
+        timer = period == TimeSpan.Zero ? null : new PeriodicTimer(period);
+        // Wake a pending wait immediately, even when switching from pause.
+        previous?.Dispose();
+    }
     var builder = WebApplication.CreateBuilder();
     builder.Services.AddResponseCompression();
     builder.WebHost.UseUrls($"http://127.0.0.1:{options.Port}");
@@ -104,7 +113,9 @@ static async Task Run(Launch options, ValleyClock clock)
         Snapshot view;
         string revision;
         bool paused;
-        int tickMs, secondsPerDay;
+        int tickMs;
+        int? secondsPerDay;
+        double? hoursPerSecond;
         string? failure, storageWarning;
         lock (gate)
         {
@@ -120,9 +131,10 @@ static async Task Run(Launch options, ValleyClock clock)
             paused = clock.Mode != ClockMode.Running || failure != null;
             tickMs = clock.TickMs;
             secondsPerDay = clock.SecondsPerDay;
+            hoursPerSecond = clock.HoursPerSecond;
         }
         var update = map.Read(view, revision, from, person);
-        return Results.Json(new { paused, tickMs, secondsPerDay, saveName = options.Name, failure, storageWarning, update },
+        return Results.Json(new { paused, tickMs, secondsPerDay, hoursPerSecond, saveName = options.Name, failure, storageWarning, update },
             MapFeed.Options);
     });
 
@@ -143,6 +155,7 @@ static async Task Run(Launch options, ValleyClock clock)
                 paused = clock.Mode != ClockMode.Running || clock.Failure != null,
                 clock.TickMs,
                 clock.SecondsPerDay,
+                clock.HoursPerSecond,
                 saveName = options.Name,
                 failure = clock.Failure,
                 storageWarning = clock.StorageWarning,
@@ -223,7 +236,7 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     });
 
-    IResult ChangeClock(HttpRequest request, ClockMode? next = null, int secondsPerDay = 0)
+    IResult ChangeClock(HttpRequest request, ClockMode? next = null, int? secondsPerDay = null)
     {
         // A cross-origin form cannot supply the observer's custom header.
         if (request.Headers["X-Observer"] != "clock") return Results.BadRequest();
@@ -235,7 +248,7 @@ static async Task Run(Launch options, ValleyClock clock)
             if (next is ClockMode mode) clock.Set(mode);
             else if (!clock.TrySetPace(secondsPerDay)) return Results.BadRequest();
 
-            if (timer.Period != clock.TimerPeriod) timer.Period = clock.TimerPeriod;
+            Schedule();
             if (clock.Failure != null) return Results.Problem(clock.Failure);
             if (next == ClockMode.Running && clock.Mode != ClockMode.Running)
                 return Results.Conflict(clock.StorageWarning);
@@ -263,6 +276,7 @@ static async Task Run(Launch options, ValleyClock clock)
         ChangeClock(request, value ? ClockMode.Paused : ClockMode.Running));
     app.MapPost("/api/pace/{secondsPerDay:int}", (int secondsPerDay, HttpRequest request) =>
         ChangeClock(request, secondsPerDay: secondsPerDay));
+    app.MapPost("/api/pace/geological", (HttpRequest request) => ChangeClock(request, secondsPerDay: null));
     if (options.Name != null)
         app.MapPost("/api/suspend", (HttpRequest request) => ChangeClock(request, ClockMode.Suspended));
 
@@ -272,7 +286,7 @@ static async Task Run(Launch options, ValleyClock clock)
     {
         if (options.Paused) clock.Set(ClockMode.Paused);
         else if (clock.Mode == ClockMode.Suspended) clock.Set(ClockMode.Running);
-        timer.Period = clock.TimerPeriod;
+        Schedule();
         if (options.Name != null && !options.Create && clock.Failure == null)
         {
             var state = clock.Published;
@@ -283,15 +297,25 @@ static async Task Run(Launch options, ValleyClock clock)
     }
     using var stop = app.Lifetime.ApplicationStopping.Register(() =>
     {
-        lock (gate) timer.Dispose();
+        lock (gate) timer?.Dispose();
     });
-    while (await timer.WaitForNextTickAsync())
+    while (true)
     {
+        PeriodicTimer? scheduled;
         lock (gate)
         {
             if (app.Lifetime.ApplicationStopping.IsCancellationRequested) break;
+            scheduled = timer;
+        }
+        if (scheduled == null) await Task.Yield();
+        else if (!await scheduled.WaitForNextTickAsync()) continue;
+
+        lock (gate)
+        {
+            if (app.Lifetime.ApplicationStopping.IsCancellationRequested) break;
+            if (scheduled != timer) continue;
             clock.Advance();
-            if (clock.Failure != null || clock.Mode != ClockMode.Running) timer.Period = clock.TimerPeriod;
+            if (clock.Failure != null || clock.Mode != ClockMode.Running) Schedule();
         }
     }
     await app.StopAsync();

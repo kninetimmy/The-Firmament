@@ -6,7 +6,7 @@ namespace Firmament.Host;
 
 // The host serializes clock commands and ticks under one lock. Never expose
 // the working world after a failed write, even if Advance already ran.
-public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
+public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, TimeProvider? timeProvider = null)
 {
     public Snapshot Published { get; private set; } = world.Observe();
     public ClockMode Mode { get; private set; } = mode;
@@ -20,19 +20,32 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     private readonly Guid session = Guid.NewGuid();
     internal string RecentTag => $"W/\"{session:N}-{Published.Tick}-{Mode}-{SecondsPerDay}-{Failure != null}-{warningRevision}\"";
 
-    // Pace belongs to the running host. Each timer signal still buys exactly one hour.
-    public int SecondsPerDay { get; private set; } = 60;
-    public int TickMs => (int)Math.Round(SecondsPerDay * 1000d / 24);
+    // Geological has no target interval. A paused clock still waits indefinitely.
+    public int? SecondsPerDay { get; private set; } = 60;
+    public int TickMs => (int)Math.Round(SecondsPerDay.GetValueOrDefault() * 1000d / 24);
     public TimeSpan TimerPeriod => Mode == ClockMode.Running && Failure == null
         ? TimeSpan.FromMilliseconds(TickMs)
         : Timeout.InfiniteTimeSpan;
 
-    public bool TrySetPace(int secondsPerDay)
+    public bool TrySetPace(int? secondsPerDay)
     {
-        if (secondsPerDay is not (60 or 10 or 1) || Mode == ClockMode.Suspended || Failure != null)
+        if (secondsPerDay is not (60 or 10 or 1 or null) || Mode == ClockMode.Suspended || Failure != null)
             return false;
+        if (secondsPerDay != SecondsPerDay) ResetRate();
         SecondsPerDay = secondsPerDay;
         return true;
+    }
+
+    private readonly TimeProvider time = timeProvider ?? TimeProvider.System;
+    private long sampleStart = (timeProvider ?? TimeProvider.System).GetTimestamp();
+    private int sampleHours;
+    public double? HoursPerSecond { get; private set; }
+
+    private void ResetRate()
+    {
+        sampleStart = time.GetTimestamp();
+        sampleHours = 0;
+        HoursPerSecond = null;
     }
 
     // The journal shows six entries per person. Keep the full history available
@@ -93,6 +106,16 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
         if (Mode != ClockMode.Running || Failure != null || !CanAdvance()) return;
         world.Advance();
         Publish();
+        if (Failure != null) return;
+
+        // Count committed hours, including the time spent saving each checkpoint.
+        sampleHours++;
+        long now = time.GetTimestamp();
+        double seconds = time.GetElapsedTime(sampleStart, now).TotalSeconds;
+        if (seconds < 1) return;
+        HoursPerSecond = sampleHours / seconds;
+        sampleHours = 0;
+        sampleStart = now;
     }
 
     public string? BeginNewAge(int expectedAge)
@@ -113,7 +136,11 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode)
     {
         if (Mode == next || Failure != null) return;
         if (next == ClockMode.Running && !CanAdvance()) return;
-        if (Write(() => store?.Record(next))) Mode = next;
+        if (Write(() => store?.Record(next)))
+        {
+            Mode = next;
+            ResetRate();
+        }
     }
 
     // Stop before making any decisions for the next hour. Keep Save & exit available.
