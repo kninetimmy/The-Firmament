@@ -154,11 +154,24 @@ The local study resumed copies of the audited format 4 save at hour 93,913 with 
 
 **GPU assessment.** A separate profile of 24 simulated hours from the same starting state averaged 646 ms per simulated hour after the changes. Decisions took 236 ms, including searches; preparing the observer snapshot took 144 ms and allocated 288 MB. Walking searches across the whole hour took 87 ms. Regional updates, fruit growth, fields, herds, spoilage and fire together took 8.6 ms. These timings include nested calls.
 
-Keep the CPU path. Even removing those environmental updates entirely would save about 1.3% before transfer and synchronization costs. Walks depend on individual trails, and decisions can depend on a guardian's planned step or an earlier claim. No GPU trial was run. Reconsider one when a large independent batch dominates. The weekly checkpoint still needs a breakdown of time spent on JSON, compression and SQLite.
+Keep the CPU path. Even removing those environmental updates entirely would save about 1.3% before transfer and synchronization costs. Walks depend on individual trails, and decisions can depend on a guardian's planned step or an earlier claim. No GPU trial was run. Reconsider one when a large independent batch dominates.
 
 **Observer snapshots · `937e344` → `81542db`.** At hour 93,913 the walking trails accounted for 208 MB of a 287.5 MB snapshot. The live map sends a step count. A snapshot now copies the coordinates only when a reader asks for them. Restoring a world still makes an independent copy immediately.
 
 Snapshot allocations fell to 82.5 MB (71% less). The initial map and the next update for a different resident were byte-identical across builds. Repeating the saved week above gave 316 MB allocated per hour and 648 ms per saved hour, including a 17.28 s checkpoint. These are single runs. The clock, final state, ordered incidents and recent histories matched the earlier week. Full saves and requests for complete trails still pay the copying cost.
+
+**Weekly checkpoint · `40b3b1e` → `85aaed1`.** At hour 94,080 the host saved the world and made a separate replay shortcut for browsing history. On the same disposable week, this hour took **17.54 → 11.74 s**. Mean time fell from 648 to 610 ms per saved hour. One Release run per build, two logical processors and a 6 GiB heap. Weeks without a shortcut have a different cost.
+
+| Durable checkpoint at hour 94,080 | Before | After |
+|---|---:|---:|
+| JSON and staging | 3.96 s | 3.53 s |
+| Brotli compression | 2.37 s | 2.39 s |
+| SQLite replacement, inserts and commit | 1.04 s | 1.02 s |
+| Total | 7.37 s | 6.95 s |
+
+The host writes the numeric fields of each food sighting directly. Both files use that writer and the existing coordinate writer. For large replay shortcuts, one worker encodes JSON while the clock thread compresses and writes it in order. The shortcut took 3.85 s at hour 94,080. The clock waits for both jobs before advancing. The durable checkpoint alone still takes almost the entire seven-second budget for Historical speed over a week.
+
+The two closed SQLite files were byte-identical, including 242 checkpoint blocks and 94,084 hourly journal rows. Both replays from the audited starting point matched the final state, clock, 1,485,671 new incidents in order and recent histories.
 
 ### What stays in memory
 
