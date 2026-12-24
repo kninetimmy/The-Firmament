@@ -11,7 +11,7 @@ using Firmament.Core;
 const int hours = 24;
 const int coastalFounders = 127;
 const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | blade REPEATS | " +
-    "synthetic REPEATS POPULATION [--dense] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
+    "synthetic REPEATS POPULATION [--dense] [--deceased COUNT] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
     "(30|1000|1800|5000) REPEATS [--dense [--pottery]]";
 bool smoke = args is ["smoke"];
 bool matrix = args is ["matrix", _];
@@ -35,10 +35,15 @@ if (args is ["work", _, var label, var seedText, var hourText, var action, var c
 }
 else if (args is ["synthetic", _, var population, ..])
 {
-    bool dense = args is [_, _, _, "--dense"];
-    if (args.Length != 3 && !dense || !int.TryParse(population, out int size) || size <= coastalFounders)
+    if (!int.TryParse(population, out int size) || size <= coastalFounders)
         throw new ArgumentException($"Expected a population above {coastalFounders}. {usage}");
-    Measure(size, dense, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders));
+    bool dense = args is [_, _, _, "--dense", ..];
+    var options = args.AsSpan(dense ? 4 : 3);
+    int deceased = 0;
+    if (!options.IsEmpty && (options is not ["--deceased", var count] ||
+        !int.TryParse(count, out deceased) || deceased < 0 || deceased > int.MaxValue - size))
+        throw new ArgumentException($"Expected a nonnegative count of former residents that fits alongside the living. {usage}");
+    Measure(size, dense, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders), deceased: deceased);
 }
 else if (args is ["blade", _])
 {
@@ -72,6 +77,10 @@ else if (smoke || matrix)
         Measure(25_000, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders, (Act.Born, 3)));
     }
 
+    // With no births, both versions of the day use the same IDs.
+    var sample = new Workload(RuleSet.GrowerFirst, 2326, coastalFounders, (Act.Born, 0));
+    Measure(1000, trial: sample, deceased: 10_000);
+
     // The same unmodified coastal village before and during Tavi's first pot.
     Measure(coastalFounders, pottery: true);
     Measure(coastalFounders, pottery: true, from: 78);
@@ -87,7 +96,7 @@ else
 }
 
 double Measure(int size, bool dense = false, bool pottery = false, int from = 0, int? pits = null, bool? blade = null,
-    Workload? trial = null)
+    Workload? trial = null, int deceased = 0)
 {
     bool synthetic = size > (trial?.Founders ?? (pottery || pits != null || blade != null ? coastalFounders : 30));
     string layout = pits != null ? $"synthetic {pits} pits" :
@@ -100,7 +109,7 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
             blade != null ? new World(2326, rules: RuleSet.DurableTools) :
             pits != null ? new World(2326, rules: RuleSet.Copper) :
             pottery ? new World(2326, rules: RuleSet.Pottery) : new World(1422, rules: RuleSet.Boats);
-        if (synthetic) AddResidents(world, size, dense);
+        if (synthetic) AddResidents(world, size, dense, deceased);
         for (int hour = 0; hour < from; hour++) world.Advance();
         if (pits != null) StagePits(world, pits.Value);
         if (blade == false)
@@ -112,8 +121,8 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
             camps[bench] = camps[bench] with { Beads = 0 };
         }
         var startState = world.Observe();
-        Check(startState, size, from, trial != null);
-        int adjacent = AdjacentHomes(startState);
+        Check(startState, size, from, trial != null, deceased);
+        int adjacent = AdjacentHomes(startState.People.Take(startState.People.Length - deceased));
         if (dense && adjacent < size)
             throw new InvalidDataException("Expected at least two neighboring homes per resident on average.");
 
@@ -130,16 +139,23 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
 
         // The warm-up also supplies the reference snapshot, including the journal in emission order.
         var state = world.Observe();
-        Check(state, size, from + hours, trial != null);
+        Check(state, size, from + hours, trial != null, deceased);
         if (trial?.Expected is { } check)
         {
             int actual = state.Events.Skip(startState.Events.Count).Count(e => e.Code == check.Action);
             if (actual != check.Count)
                 throw new InvalidDataException($"Expected {check.Count} {check.Action} after H{from}, observed {actual}.");
         }
-        string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
+        string digest = Digest(state);
         if (repeat < 0)
         {
+            if (deceased > 0 && (smoke || matrix)) CheckControlDay(startState, state, size, dense);
+            if (trial is { Expected: null })
+            {
+                Console.WriteLine($"Starting state without former residents: {Digest(WithoutFormer(startState, size))}");
+                if (deceased > 0 && state.People.Length == size + deceased)
+                    Console.WriteLine($"Final state without former residents: {Digest(WithoutFormer(state, size))}");
+            }
             expected = digest;
             continue;
         }
@@ -154,8 +170,10 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
         if (trial != null)
         {
             int plots = state.People.Select(p => p.Home).Distinct().Count();
-            string activity = trial.Expected is { } work ? $"{work.Count} {work.Action}" : $"{state.People.Length - size} births";
-            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {activity}, " +
+            string activity = trial.Expected is { } work ? $"{work.Count} {work.Action}" :
+                $"{state.People.Length - size - deceased} births";
+            string history = deceased == 0 ? "" : $"{deceased} already deceased, ";
+            Console.Write($"{layout} {size} founders, {history}H{from + 1}-{from + hours}, {activity}, " +
                 $"{plots} home sites, {state.People.Length - plots} reused, ");
         }
         else if (blade != null)
@@ -215,14 +233,31 @@ static void StagePits(World world, int pits)
         people[quin.Id] = quin with { Rock = first.LastSmelt!.Load with { DugAt = 1341, DeliveredAt = null } };
 }
 
-static int AdjacentHomes(Snapshot state)
+static string Digest(Snapshot state) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
+
+// Only compare before the first birth. Newborn IDs follow all retained people.
+static Snapshot WithoutFormer(Snapshot state, int living) =>
+    state with { People = state.People[..living], Shelters = state.Shelters![..living] };
+
+static void CheckControlDay(Snapshot start, Snapshot end, int living, bool dense)
 {
-    var homes = state.People.Select(p => p.Home).ToHashSet();
+    var control = new World(start.Seed, rules: start.Level);
+    AddResidents(control, living, dense, 0);
+    if (Digest(control.Observe()) != Digest(WithoutFormer(start, living)))
+        throw new InvalidDataException("Adding former residents changed the starting world for the living.");
+    for (int i = 0; i < hours; i++) control.Advance();
+    if (Digest(control.Observe()) != Digest(WithoutFormer(end, living)))
+        throw new InvalidDataException("Adding former residents changed the control day or its ordered incidents.");
+}
+
+static int AdjacentHomes(IEnumerable<Person> residents)
+{
+    var homes = residents.Select(p => p.Home).ToHashSet();
     return homes.Sum(c => (homes.Contains(new(c.X + 1, c.Y)) ? 1 : 0) +
         (homes.Contains(new(c.X, c.Y + 1)) ? 1 : 0));
 }
 
-static void AddResidents(World world, int size, bool dense)
+static void AddResidents(World world, int size, bool dense, int deceased)
 {
     const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
     FieldInfo Field(string name) => typeof(World).GetField(name, flags)!;
@@ -243,16 +278,31 @@ static void AddResidents(World world, int size, bool dense)
         var home = trail[0];
         if (occupied.Contains(home) || fruit(home, 0, true, true, true) != null) continue;
         int id = people.Count;
-        people.Add(aspire(new(id, $"Resident {id}", home, home, id % World.Hungry, 0, 0, [], people[0].Goal, id % 3 * 2)
+        // Append past residents after the living. Their bare plots have no beams
+        // to inherit and their deaths predate the measured journal.
+        if (id >= size)
         {
-            BornAt = -(20 + id % 20) * Frontier.HoursPerYear,
-            Trail = trail
-        }));
+            people.Add(new(id, $"Former resident {id}", home, home, 0, 0, 0, [],
+                new(Act.Died, "Died before the study.", -1), 0)
+            {
+                BornAt = -80 * Frontier.HoursPerYear,
+                // Keep an ambition without emitting a new ChoseAim incident.
+                Pursuit = new(people[id % founders.People.Length].Pursuit!.Aim, -Frontier.HoursPerYear)
+            });
+        }
+        else
+        {
+            people.Add(aspire(new(id, $"Resident {id}", home, home, id % World.Hungry, 0, 0, [], people[0].Goal, id % 3 * 2)
+            {
+                BornAt = -(20 + id % 20) * Frontier.HoursPerYear,
+                Trail = trail
+            }));
+        }
         shelters.Add(bed(home));
-        if (people.Count == size) break;
+        if (people.Count == size + deceased) break;
     }
-    if (people.Count != size)
-        throw new InvalidDataException($"Only found plots for {people.Count} of {size} residents on seed {founders.Seed}.");
+    if (people.Count != size + deceased)
+        throw new InvalidDataException($"Only found plots for {people.Count} of {size + deceased} residents on seed {founders.Seed}.");
     Field("people").SetValue(world, people.ToArray());
     Field("shelters").SetValue(world, shelters.ToArray());
 }
@@ -297,8 +347,10 @@ static IEnumerable<Cell> Banks(Frontier land)
     }
 }
 
-static void Check(Snapshot state, int size, int hour, bool custom)
+static void Check(Snapshot state, int living, int hour, bool custom, int deceased)
 {
+    int size = living + deceased;
+    bool Former(int id) => id >= living && id < living + deceased;
     // Fixed trials pin the exact deaths before the timed day. For an arbitrary
     // seed, reconcile the people with the journal, including deaths during the timed day.
     int[] departed = custom ? state.Events.Where(e => e.Code is Act.Died or Act.Starved)
@@ -316,7 +368,7 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     {
         if (birth.Tick <= (custom ? 0 : hours) || birth.PersonId != size || size >= state.People.Length ||
             state.People[size].BornAt != birth.Tick || state.People[size].ParentId is not int parent ||
-            parent < 0 || parent >= size)
+            parent < 0 || parent >= size || Former(parent))
             throw new InvalidDataException($"Invalid birth for person {birth.PersonId} at hour {birth.Tick}.");
         size++;
     }
@@ -331,8 +383,10 @@ static void Check(Snapshot state, int size, int hour, bool custom)
                 former.Goal.Code is not (Act.Died or Act.Starved) || former.Goal.Since > p.BornAt))
             throw new InvalidDataException($"Overlapping home plots for {former.Id} and {p.Id} at hour {hour}.");
         owners[p.Home] = p;
+        if (Former(i) && (p.Goal.Code != Act.Died || p.Goal.Since >= 0))
+            throw new InvalidDataException($"Expected a former resident at ID {i}.");
         if (p.Id != i || p.Home != state.Shelters[i].Site ||
-            (p.Goal.Code is Act.Died or Act.Starved) != departed.Contains(i) ||
+            (p.Goal.Code is Act.Died or Act.Starved) != (Former(i) || departed.Contains(i)) ||
             p.Hunger is < 0 or > 100 || p.Thirst is < 0 or > 100 || p.Fatigue is < 0 or > 100)
             throw new InvalidDataException($"Invalid or dead person {i} at hour {hour}.");
     }
@@ -342,7 +396,7 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     int previous = 0;
     foreach (var e in state.Events)
     {
-        if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size ||
+        if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size || Former(e.PersonId) ||
             e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)))
             throw new InvalidDataException($"Unexpected {e.Code} for person {e.PersonId} at hour {e.Tick}.");
         previous = e.Tick;

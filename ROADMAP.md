@@ -110,6 +110,16 @@ Use a [naturally developed week](#a-saved-week-with-14188-living-residents) when
 
 **First-day evidence · `2326`, `frontier-81`.** Two measured runs per layout started with 25,000 residents. On dispersed banks three children arrived at hour 23; the day ended with 25,003 people and 155,419 incidents. On crowded banks it ended with 25,000 people and 143,080 incidents. Each layout reproduced its own warm-up snapshot and ordered journal. These tests cover the first 24 hours in memory. They establish no sustained population limit or saved-clock speed.
 
+**The same day with more former residents.** The [population study](TECHNICAL.md#measure-population-scale) held 1,000 living people and 625 adjacent pairs of homes fixed on `2326`, `frontier-81`. Each former resident added a record and a bare plot. After excluding just those records and plots from the comparison, the starting state, final state and all 7,319 incidents in order matched the control. Nobody was born during this day.
+
+| Former residents | Median time for 24 hours | Median simulation thread allocations |
+|---:|---:|---:|
+| 0 | 49.0 ms | 63.6 MB |
+| 10,000 | 150.9 ms | 168.8 MB |
+| 100,000 | 932.4 ms | 1,115.9 MB |
+
+Three Release runs per case after warm-up, largest first, two logical processors, tiered compilation off and a 6 GiB managed heap limit. The day took about 19 times as long with 100,000 former residents. These figures cover `World.Advance` only. The study generated no old journal or accumulated memories. Profile which hourly operations grow with retained people and plots before changing how the simulation stores them.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:
