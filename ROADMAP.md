@@ -448,7 +448,37 @@ Allocations fell in both orders. **The timing comparisons disagree.** With and w
 
 The initial full map and all 168 updates matched byte for byte across the four runs with a reader. All ten closed databases matched the reference. Reopening the first changed copy without a reader reproduced 170 advances, all 1,485,671 new incidents in order, recent trails and private roof sightings.
 
-**Next:** measure the individual decision loop again. Count how often one person updates several food sightings in an hour and how many memory entries those updates copy. Historical speed still requires 41.67 ms per saved hour.
+### E2 · Let the runtime learn the workload
+
+The earlier studies disabled tiered compilation for repeatable comparisons. With normal .NET 10 settings, the runtime learns which paths the residents take most often and recompiles frequently used code. This is dynamic profile-guided optimization (PGO). The host already uses these defaults unless the launcher overrides them.
+
+| [Same build and saved week](TECHNICAL.md#compare-runtime-settings) · median of six runs | Tiering off | Tiering alone | Tiering and PGO |
+|---|---:|---:|---:|
+| Prepare the audited copy and clock | 34.70 s | 28.63 s | 26.82 s |
+| First warm-up hour | 1.18 s | 1.33 s | 1.75 s |
+| Second warm-up hour | 0.46 s | 0.80 s | 0.96 s |
+| Ordinary hour | 426.67 ms | 416.31 ms | 393.83 ms |
+| Checkpoint hour | 8.88 s | 8.01 s | 8.20 s |
+| All saved hours · mean per run | 477.11 ms | 461.51 ms | 440.76 ms |
+| Peak process working set | 3.74 GB | 4.06 GB | 4.26 GB |
+
+The normal settings finished the timed week sooner in all six orders. The median reduction within each group of three was **7.83%** against tiering off and **4.62%** against tiering alone. The first two advances took longer and the process used more memory. The default checkpoint alone still exceeds the seven seconds allowed for an entire week at Historical speed.
+
+All 18 closed databases matched the reference. Reopening one copy per setting reproduced 170 advances and all 1,485,671 new incidents in order. Keep the old settings for comparisons with earlier engine work and report the normal settings separately when estimating how fast a running world advances.
+
+### E2 · The hour before the harvest
+
+A resident can see a fruit patch underfoot and one on each of four neighboring cells. Even if nothing changed, the resident remembers the hour of the last visit. The journal stays quiet about most of those checks.
+
+| [167 ordinary hours](TECHNICAL.md#count-sightings-and-stocked-camps) · `a95d6a9` | Mean ms/hour | MB allocated/hour |
+|---|---:|---:|
+| Resident decisions, including perception | 185.63 | 95.55 |
+| Camp visits, including new sightings | 56.40 | 16.00 |
+| Spoilage at camps | 1.93 | 0.93 |
+
+Of 2,381,862 observations, 309,788 covered more than one food patch. Updating the person's array once per patch copied 87,217,660 references into intermediate arrays. Batching each person's simultaneous sightings could avoid about 5.13 MB of allocations per hour, including the intermediate person records. This estimate leaves every sighting and its date intact.
+
+Only 3.68% of the 12,618,686 camp inspections found stock or a pot. Collecting those sites during roof wear would save a second scan, but even removing the entire spoilage pass would save about 0.45% of an ordinary hour. Keep the simpler scan.
 
 ### What stays in memory
 
