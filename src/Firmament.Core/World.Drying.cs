@@ -72,7 +72,7 @@ public sealed partial class World
             camps[index] = camp with
             {
                 Rack = rack,
-                Reserve = [.. shelf.Skip(1).Select(s => s == fruit ? dried : batch?.Extra ?? s).OrderBy(s => s.Food.SpoilsAt)]
+                Reserve = Restock(shelf, fruit, dried, batch)
             };
             var job = new DryingJob(worker.Id, wage, dried, pupil?.Id, worker.Drying?.Lesson) { Batch = batch };
             RecordDrying(worker, pupil, job);
@@ -86,6 +86,9 @@ public sealed partial class World
         if (rules.HasCopper) ArrangeSmelting(Free, nearby);
         if (rules.HasConstruction) ArrangeConstruction(Free, nearby);
     }
+
+    private static CampPortion[] Restock(CampPortion[] shelf, CampPortion fruit, CampPortion dried, RackBatch? batch) =>
+        [.. shelf.Skip(1).Select(s => s == fruit ? dried : batch?.Extra ?? s).OrderBy(s => s.Food.SpoilsAt)];
 
     private void RecordDrying(Person worker, Person? pupil, DryingJob job)
     {

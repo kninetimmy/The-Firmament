@@ -35,6 +35,17 @@ public sealed partial class World
             p.Hunger < 30 && p.Fatigue < 16 && HasSpareHour(p) && ChildOf(p.Id, tick) == null &&
             p.LocalWeather is not (WeatherKind.Storm or WeatherKind.Hurricane);
 
+        // Capture the crew only after a navigator finds a launch. Capturing
+        // loop variables would allocate even for people who cannot sail.
+        Person? FindMate(Person p) => people.FirstOrDefault(q =>
+            q.Id != p.Id && q.At.Distance(p.At, Wraps) <= 1 && Ready(q) &&
+            Recall(p, q.Id)?.Refused != true && Recall(q, p.Id)?.Refused != true &&
+            (q.Pressure != null || q.Road != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
+                q.Pursuit.WillTry(Ambition.Build)));
+
+        bool ThirdAdultAtLaunch(Person p, Person mate) => people.Any(q =>
+            q.Id != p.Id && q.Id != mate.Id && q.At == p.At && !q.Dead && Adult(q, tick));
+
         var land = frontier!;
         Span<int> visible = stackalloc int[5];
         foreach (var p in people)
@@ -46,10 +57,7 @@ public sealed partial class World
 
             // Only people in sight count. The extra hands must be willing to
             // leave independently of the navigator's memory of competition.
-            var mate = people.FirstOrDefault(q => q.Id != p.Id && q.At.Distance(p.At, Wraps) <= 1 && Ready(q) &&
-                Recall(p, q.Id)?.Refused != true && Recall(q, p.Id)?.Refused != true &&
-                (q.Pressure != null || q.Road != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
-                    q.Pursuit.WillTry(Ambition.Build)));
+            var mate = FindMate(p);
             if (mate == null) continue;
             var pressure = p.Pressure ?? mate.Pressure;
             string why;
@@ -57,7 +65,7 @@ public sealed partial class World
                 why = $"At hour {pressure.Since} one of us saw {NeighborsSeen(pressure.Witnesses)} competing for food.";
             else if (p.NoPlotAt is int blocked && tick - blocked < ReconsiderDays * 24)
                 why = $"There was no room for a child here at hour {blocked}.";
-            else if (people.Any(q => q.Id != p.Id && q.Id != mate.Id && q.At == p.At && !q.Dead && Adult(q, tick)))
+            else if (ThirdAdultAtLaunch(p, mate))
                 why = "Three adults share this one place on the shore.";
             else if (p.Base?.Site == p.At && mate.Base?.Site == p.At &&
                 VisiblePatches(p.At, visible).Length == 1)

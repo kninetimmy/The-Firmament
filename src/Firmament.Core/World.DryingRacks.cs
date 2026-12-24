@@ -36,6 +36,13 @@ public sealed partial class World
     private void ArrangeRacks(Func<Person, bool> free)
     {
         List<int> nearby = [];
+        Person? FindPupil(Person maker, Cell site)
+        {
+            FindPeopleWithinStep(site, nearby);
+            return nearby.Select(id => people[id]).FirstOrDefault(q => q.Id != maker.Id &&
+                q.At == site && q.RackMaking == null && Adult(q, tick) && free(q));
+        }
+
         foreach (var maker in people)
         {
             if (maker.Hunger >= Hungry / 2 || !Adult(maker, tick) ||
@@ -56,9 +63,7 @@ public sealed partial class World
                 continue;
             }
 
-            FindPeopleWithinStep(camp.Site, nearby);
-            var pupil = nearby.Select(id => people[id]).FirstOrDefault(q => q.Id != maker.Id &&
-                q.At == camp.Site && q.RackMaking == null && Adult(q, tick) && free(q));
+            var pupil = FindPupil(maker, camp.Site);
             string method = craft?.Lesson is { } lesson
                 ? $"{people[lesson.TeacherId].Name} showed me at hour {lesson.Tick}."
                 : craft?.Study is { } study ? $"I copied the brace I studied at hour {study.Tick}."
