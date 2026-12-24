@@ -144,6 +144,33 @@ The same five operations led in both orders. The nearby-person index illustrates
 
 **Check against the saved week.** At `33bf0d1`, searches capture their inputs only when someone qualifies. With 1,000 living and 100,000 former residents, daily allocations fell from 1,115.95 to 572.97 MB. With 25,000 living and no former residents they fell from 1,613.99 to 1,479.59 MB. Net heap growth was unchanged in all four cases. All 12 measured days matched their reference snapshots and ordered journals. The [mature week](#a-saved-week-with-14188-living-residents) had only 2,663 former residents at the start, so the saving there was much smaller.
 
+#### E1.4 · Population and history growth
+
+**Four times as many people took seven times as long.** On seed `2326` with `frontier-81`, the same headless build advanced a dispersed population of 25,000 through its first day in 2.60 seconds. With 100,000 it took 18.42 seconds. Eighteen children arrived that day. All three runs agreed on the final state and the order of all 769,617 incidents.
+
+| Living at the start | Median day | Allocated during the day | Fruit patches at hour 24 |
+|---:|---:|---:|---:|
+| 127 founders | 6.5 ms | 8.44 MB | 32 |
+| 1,000 | 47.1 ms | 58.21 MB | 32 |
+| 2,000 | 105.7 ms | 115.69 MB | 36 |
+| 5,000 | 330.1 ms | 287.96 MB | 76 |
+| 10,000 | 863.2 ms | 586.01 MB | 579 |
+| 25,000 | 2,597.5 ms | 1,479.59 MB | 1,610 |
+| 100,000 | 18,420.4 ms | 7,714.34 MB | 20,178 |
+
+The [scaling study](TECHNICAL.md#separate-population-growth-from-history) used `105f627`. All 135 measured days matched their own reference histories. The table shows three Release runs per row after warm-up, largest synthetic population first. Doubling from 5,000 to 10,000 took 2.61 times as long, compared with 2.42 in the other order. The larger populations occupy different ground and find different food. These are first days in memory. The [saved week](#a-saved-week-with-14188-living-residents) remains the test of Historical speed.
+
+**Finding one wild patch makes the engine copy the entire patch list.** At 100,000 residents, 20,114 wild discoveries copied 202,801,335 patch references. Appending those patches allocated 1.62 GB and took 0.28 seconds in the instrumented day. Individual decisions took 10.77 seconds, including collection pauses. Profile the decision loop first when investigating elapsed time on this workload.
+
+**Holding 1,000 living residents fixed** let us vary one cost at a time:
+
+- **Former residents.** With 0, 10,000 and 100,000 former residents and their bare plots, the day took 46.7, 131 and 735 ms. The same 7,319 incidents occurred in the same order.
+- **Abandoned frames.** With 10,000 former residents, 79 people looked for a home. Adding 1,000 distant frames produced 79,000 candidate checks and 5.06 MB of temporary allocations inside the search. Nobody claimed a frame. The engine allocated two objects for each candidate before checking the distance.
+- **Journal.** Adding 100,000 copies of founding incidents retained another 34.58 MB at the start. At hours 6 and 22 the first boat-material and fishing lookups each read the whole journal. The scans grew from 1,882 and 5,671 records to 101,882 and 105,671. Together those hours took 7.00 ms with no copies and 16.32 ms with 100,000. Other hours varied enough to obscure the trend in whole-day timing.
+- **Personal knowledge.** Giving each of the 873 added residents 1,024 familiar cells instead of one raised the median day from 47.56 to 53.98 ms. Water sightings fell from 2,022 to 61. On fixed routes, giving each coastal founder 23 remembered trees instead of one changed food-seeking incidents from 54 to 70. Median time went from 48.62 to 48.48 ms. Knowledge changes the decisions being measured.
+
+**Next · E1.5.** Measure storage and recovery separately. Check how much of the journal the host reads on opening and on the first resource lookup after resuming a mature save.
+
 ### A benchmark for every new capability
 
 Extend the existing [population](TECHNICAL.md#measure-population-scale), [save](TECHNICAL.md#measure-save-growth) and [live map](TECHNICAL.md#measure-the-live-map) checks. Keep a small repeatable comparison for everyday changes and longer runs for release evidence. Vary one pressure at a time where possible:

@@ -1623,6 +1623,36 @@ Decimal MB, median of three days after warm-up. Allocations count simulation-thr
 
 Bracket just the first `foreach` over `people` in `ArrangeCrossings`, `ArrangeDrying`, `ArrangeRacks` and `ArrangeWorkshops` with `GC.GetAllocatedBytesForCurrentThread()`. Sum the differences and `people.Length` at each loop entry separately, excluding subsequent calls such as `ArrangeRacks` inside `ArrangeDrying`. Inspect the Release `newobj` instructions before the first eligibility test: two compiler-generated closures per visit in crossings, one in each work loop. The four totals matched **104, 40, 40 and 40 bytes per visit** on all 12 days, including 600,003 visits per loop on the day with three births. All full snapshot and ordered journal digests matched the E1.2 controls. The filtered starting and final digests also agreed across the three former-resident cases.
 
+#### Separate population growth from history
+
+The [E1.4 study](ROADMAP.md#e14--population-and-history-growth) uses `105f627` and the [E1.2 Release settings](#profile-one-simulation-day). Run one process at a time. Use one untimed warm-up and three fresh 24-hour days per case. With seed `2326`, `frontier-81`, dispersed homes and no saves, time only the 24 calls to `World.Advance`. Record elapsed time, the slowest hour and simulation-thread allocations. Require each final snapshot digest, including the journal in order, to match its warm-up.
+
+```powershell
+foreach ($living in 1000, 2000, 5000, 10000, 25000) {
+    dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 3 $living
+}
+foreach ($former in 100000, 10000, 0) {
+    dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 3 1000 --deceased $former
+}
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-81 2326 0 Reclaimed 0
+foreach ($living in 100000, 25000, 10000, 5000, 2000, 1000) {
+    dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 3 $living
+}
+```
+
+For each history comparison, start again with 1,000 living residents, 625 adjacent pairs of homes and the original 23 coastal pear patches. In a disposable copy of `MeasureScale.cs`, change one input after `AddResidents` and before the first observation. Reuse `Check` and `Digest`. Take [live heap readings](#measure-allocations-and-retained-memory) outside the timed day. Repeat the cases in reverse order. All added history is synthetic and stays in memory.
+
+- **Journal.** Prepend 0, 10,000 or 100,000 cyclic copies of the original 1,127 hour-zero incidents to the `events` builder. Copy each record and its detail string. Use only `ChoseAim` and `Saw`; neither withdraws boat materials or fish. Check every copy against the untouched sequence at both ends of the day. Remove exactly the prefix for comparison with the control. Leave the two resource indexes cold. In a separate diagnostic, record the hour and journal count when `LastBoatTake` runs.
+- **Abandoned frames.** Keep 10,000 former residents in all three cases. Start at the highest ID and choose the first 0, 100 or 1,000 bare plots with two adjacent forks more than 25 steps from every living resident. Use one branch and place a beam between the forks, built by the former resident at hour −2, one hour before death. Leave the bed uncovered. Check supports, stock, dates and vacancy at both ends. Restore just those plots to `Frontier.Bed` for comparison against the bare-plot control, retaining all former residents. Count `VacantBed` calls and candidates in a separate build.
+- **Walking trails.** For each of the 873 added adults, start at home. Visit land in breadth-first order using `Frontier.Neighbors`, excluding water, Alder Vale and duplicates. Keep the first 1, 32, 33, 256 or 1,024 cells. Keep coastal founders and food memories unchanged.
+- **Food sightings.** Start again from the original population. For each of the 127 coastal founders, start the same search from their original trail. Keep the original cells and the union of predecessor paths to all 23 pear patches, in discovery order. Freeze these routes across cases (33,068 cells across all residents). Keep the original sighting first, then choose other patches in discovery order up to 1, 8, 9 or 23 total sightings per founder. Use hour-zero portions and sort by patch ID. Check distinct cells, connected land, access to fresh water and a reachable tree for each memory. The adjacent sizes straddle the thresholds for caching water routes above 32 cells and ordering food routes above eight sightings.
+
+All journal and frame cases must reproduce their controls at hours 0 and 24 after removing only the staged differences. Check all 6,192 subsequent incidents in order. A person with a different map or memory can make a different choice, so the knowledge comparisons require matching starts after removing the added knowledge and identical outcomes on repeats of each individual case.
+
+**Reading the [results](docs/engine-scaling.jsonl).** Each `ascending`, `former` or `descending` row records three days in run order. `descending` includes the natural 127-founder control before the synthetic sequence. The four history series record six days per level, three in each order. Use the median within each row. `dayMs` and `slowestHourMs` cover advancement only; `allocatedBytes` is cumulative, so it can exceed the 6 GiB heap limit. `liveStartBytes` and `liveEndBytes` subtract the pre-construction heap. `scanHoursMs` sums the two complete hours that initialized the boat and fishing indexes. The 10,000-copy days ranged from 48.27 to 82.28 ms. Use the exact number of records scanned to establish the effect of journal length. The host's disk-backed pages and real journal payloads need separate measurements.
+
+**Attribution.** In a separate Release copy, sample elapsed time and thread allocations around `World.cs` lines 105, 130–138, 142–149 and 168 at `105f627`. These are `reveal`, `decide`, `arrive` and `births` in the two `profile` rows. Inside `RevealPatches`, count the length of `patches` immediately before each append at `World.Exploration.cs:64`. Time and count allocations for that statement separately. Its `append` figures are already included in `reveal`. Cross-check the total references copied by summing IDs of the newly discovered wild patches in an unmodified run. Exclude orchards planted by residents, which enter the array separately. For the frame diagnostic, bracket each `VacantBed` call with the allocation counter. The Release compiler creates two closure objects per candidate before the distance check.
+
 ### Measure save growth
 
 ```powershell
