@@ -340,7 +340,7 @@ At hour 93,914 resident 3,015 caught a fish and resident 10,420 finished a boat.
 
 ### E2 · The first walk after a discovery
 
-A resident who discovers one more cell gets a new trail. When a walk needs to search a trail longer than 32 cells, the simulation builds a set of familiar cells to check possible steps. On the [14,188-resident week](TECHNICAL.md#profile-a-saved-week-of-decisions), building those sets took longer than searching for routes.
+A resident who discovers one more cell gets a new trail. For trails longer than 32 cells, the first search builds a set of familiar cells. Later searches reuse it until the trail changes. On the [14,188-resident week](TECHNICAL.md#profile-a-saved-week-of-decisions), building those sets took longer than searching for routes.
 
 | `9ba49e6` · 167 ordinary hours | Mean ms/hour | MB allocated/hour |
 |---|---:|---:|
@@ -353,6 +353,18 @@ A resident who discovers one more cell gets a new trail. When a walk needs to se
 | ↳ Search from the current cell | 25.58 | 1.46 |
 
 Walking overlaps the other work. The [profile](docs/engine-decisions.jsonl) counted 52,239 index builds covering 127,101,704 cells. The clock, final state, recent trails, all 1,485,671 new incidents in order and the closed database matched the earlier week. Hour 94,080 took 11.55 s, including 6.75 s saving and 3.99 s recording a replay shortcut.
+
+**Size the set from the known trail.** At `92736ed` the set takes its initial capacity from the trail array. The same 52,239 builds averaged 18.85 ms and 16.80 MB per ordinary hour. The order in which a walker tries the four directions stays the same.
+
+| Saved week without profiling | `9ba49e6` | `92736ed` |
+|---|---:|---:|
+| Mean ms/hour · original build first | 603.44 | 590.85 |
+| Mean ms/hour · changed build first | 609.18 | 597.18 |
+| Clock thread MB/hour · both pairs | 292.64 | 266.53 |
+
+Both pairs saved about 12 ms and 26.1 MB of allocations per hour on this world. All four databases matched byte for byte. Reopening the first changed copy reproduced all 170 advances from the audited starting hour.
+
+**Next:** find out which parts of a camp visit take the most time. Together they took 63 ms per ordinary hour in the updated profile. Historical speed allows 41.67 ms per hour. The checkpoint hour alone still took 11.43–11.53 s against seven seconds for the entire week. The first map also remains above its ten-second goal.
 
 ### What stays in memory
 

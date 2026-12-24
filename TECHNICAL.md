@@ -1793,6 +1793,8 @@ Use separate disposable builds for attribution. In `World.Advance` use the [ordi
 
 In [the results](docs/engine-decisions.jsonl), `phase` rows give mean milliseconds and bytes per ordinary hour, total calls and input cells across those hours, and elapsed milliseconds for that phase at the checkpoint. `replayed` counts advances checked by reopening that particular copy.
 
+Run the two builds serially in both orders. The first pair is `before2` then `after1`; the second is `after2` then `before3`. An earlier baseline overlapped a build and is excluded. `after1` includes the separate replay check. `profile` and `updated` are the two instrumented runs. As a control, run `RecoveryStudy --clock` on each build with `DOTNET_PROCESSOR_COUNT` set to 1, 2 and 4. All six controls on `1422`, `frontier-48` reproduced the same 5,122 incidents and snapshot digest from founding.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
