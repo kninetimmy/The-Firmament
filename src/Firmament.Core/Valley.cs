@@ -471,9 +471,10 @@ internal static class Valley
         if (arrived(person.At)) return (person.At, 0);
         var trail = person.Trail is { Length: > 32 } knownTrail
             ? Trails.GetValue(knownTrail, static cells => [.. cells]) : null;
-        var frontier = new Queue<(Cell Step, Cell Here, int Distance)>();
-        var visited = new HashSet<Cell> { person.At };
-        Dictionary<Cell, Cell>? previous = course == null ? null : [];
+        using var buffers = WalkBuffers.Rent();
+        var frontier = buffers.Frontier;
+        var previous = buffers.Previous;
+        previous.Add(person.At, person.At);
         frontier.Enqueue((person.At, person.At, 0));
         Span<Cell> neighbors = stackalloc Cell[4];
         while (frontier.TryDequeue(out var path))
@@ -483,7 +484,7 @@ internal static class Valley
             {
                 if (course != null)
                 {
-                    for (var at = here; at != person.At; at = previous![at]) course.Add(at);
+                    for (var at = here; at != person.At; at = previous[at]) course.Add(at);
                     course.Reverse();
                 }
                 return (step, distance);
@@ -496,11 +497,8 @@ internal static class Valley
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
                     (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true ||
                     !wells.IsDefault && wells.Contains(next);
-                if (known && visited.Add(next))
-                {
-                    previous?.Add(next, here);
+                if (known && previous.TryAdd(next, here))
                     frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
-                }
             }
         }
         return null;
