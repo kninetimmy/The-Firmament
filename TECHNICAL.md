@@ -1803,6 +1803,14 @@ In separate builds time `VisitCamps` from entry to return. `CommitUses` ends aft
 
 As a separate check from founding, compare every person's ordered `Sites` and `KnownWells` after each hour and the full final snapshot on `1407` (Camps, 550 hours), `1427` (FoodAndWater, 550 hours) and `2326` (Pottery, 135 hours). All three matched across builds. In `KiraOnlyRefreshesTheCampSheCanStillSee`, the 48-hour memory limit, a new observation and a retained distant sighting all occur on the same tick.
 
+#### Compare checkpoint and replay work
+
+Repeat the [saved week of decisions](#profile-a-saved-week-of-decisions) on `afe173a` and `6eb25c0` with the same audited export, which predates the roof memory fix. Run `before1`, `after1`, `after2`, `before2` serially in fresh processes. Reopen `after1` and verify the 170 advances from the audited prefix. Use `RecoveryStudy --clock` on each build with one, two and four logical processors for a separate check from founding.
+
+For `profile` and `updated`, instrument only hour 94,080 in separate builds. Bracket `Advance` plus `Recent` with `GC.GetTotalAllocatedBytes(true)` to count managed allocations across the process, including the replay encoder. In each lazy trail copy count calls, input cells and the allocating thread's byte difference around `ToArray`. Count calls and measure elapsed time and calling thread allocations for `World.Capture`, `ReplayArchive.Store`, `WriteWeeklyState` and transaction commit. Inside the weekly write, time the state block stream, compression and SQLite inserts. The block stream timer includes both compression and inserts.
+
+In [the measurements](docs/engine-checkpoints.jsonl), `allocated` covers the process, `threadBytes` covers only the calling thread, and `trailBytes` counts copies on either thread. `raw` sums the uncompressed state block lengths. Allocation counts include temporary objects. After the timed checkpoint, require a disk shortcut, revisit 94,080 through `World.Revisit` and compare the state and ordered new incidents with the published hour using the [continuation digest](#check-the-first-saved-hour-after-a-cached-open). Compare `SawHomeRoof` separately for every person because it is private. The `visit` record includes that public digest and the replay archive's disk bytes. Use only the four uninstrumented weeks for clock comparisons.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.

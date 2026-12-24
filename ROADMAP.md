@@ -380,7 +380,23 @@ Across 167 ordinary hours in the [mature week](TECHNICAL.md#measure-camp-visits)
 
 Sorting grew more expensive. Reading and updating sightings together fell from 51.68 to 35.02 ms per ordinary hour. Across [both comparisons](docs/engine-camps.jsonl) the clock allocated an average of 5.67 MB less per saved hour. All four databases matched byte for byte. Reopening the first changed copy reproduced the running clock, state and all 1,485,671 new incidents in order.
 
-**Next:** measure how much work the weekly checkpoint and replay shortcut repeat. The changed build spent 11.43–11.79 s on that hour. Historical speed allows seven seconds for the entire week. Ordinary hours still averaged 508 ms against 41.67 ms, and the first map remains above its ten-second goal.
+### E2 · One capture for two records
+
+When a weekly checkpoint coincides with a disk replay shortcut, both writers need the same people, camps and trails. They keep different records. A historical visit needs the roof a resident remembers. A full audit reconstructs that memory from the journal.
+
+The disk writer finishes first. The clock now reuses its capture, attaches the journal after paging and publishes only after the save commits. In-memory replay points keep a private copy so an observer editing a trail cannot change a later visit.
+
+| Hour 94,080 on the [same mature week](TECHNICAL.md#compare-checkpoint-and-replay-work) | `afe173a` | `6eb25c0` |
+|---|---:|---:|
+| World captures | 2 | 1 |
+| Walking trails copied | 34,020 | 17,010 |
+| Process allocations during the hour, profiled | 980.23 MB | 687.91 MB |
+| Checkpoint hour, original build first | 11.569 s | 11.469 s |
+| Checkpoint hour, changed build first | 11.391 s | 11.378 s |
+
+The second capture and its trail copies accounted for about 292 MB. The [two comparisons](docs/engine-checkpoints.jsonl) saved 100 ms and 13 ms at the checkpoint. Ordinary hours also varied, so the whole week's timing difference cannot be attributed to this change. All four databases matched byte for byte. A visit to the checkpoint matched the published state, including private roof sightings. Reopening the first changed copy reproduced all 170 advances and 1,485,671 new incidents in order.
+
+**Next:** test whether encoding the durable checkpoint can overlap block compression, as it already does for large replay shortcuts. The changed profile spent 6.19 s writing state blocks, including 2.36 s compressing them. Historical speed allows seven seconds for the entire week. Ordinary hours still averaged 511 ms against 41.67 ms, and the first map remains above its ten-second goal.
 
 ### What stays in memory
 
