@@ -225,11 +225,12 @@ static void AddResidents(World world, int size, bool dense)
         throw new InvalidDataException("Unexpected founding population.");
     var people = founders.People.ToList();
     var shelters = founders.Shelters!.ToList();
+    var occupied = people.Select(p => p.Home).Concat(founders.Patches.Select(p => p.Site)).ToHashSet();
 
     foreach (var trail in Plots(land, dense))
     {
         var home = trail[0];
-        if (fruit(home, 0, true, true, true) != null) continue;
+        if (occupied.Contains(home) || fruit(home, 0, true, true, true) != null) continue;
         int id = people.Count;
         people.Add(aspire(new(id, $"Resident {id}", home, home, id % World.Hungry, 0, 0, [], people[0].Goal, id % 3 * 2)
         {
@@ -239,6 +240,8 @@ static void AddResidents(World world, int size, bool dense)
         shelters.Add(bed(home));
         if (people.Count == size) break;
     }
+    if (people.Count != size)
+        throw new InvalidDataException($"Only found plots for {people.Count} of {size} residents on seed {founders.Seed}.");
     Field("people").SetValue(world, people.ToArray());
     Field("shelters").SetValue(world, shelters.ToArray());
 }
@@ -266,16 +269,21 @@ static IEnumerable<Cell[]> Plots(Frontier land, bool dense)
 
 static IEnumerable<Cell> Banks(Frontier land)
 {
-    for (int y = -512; y < 512; y++)
-        for (int x = -512; x < 512; x++)
-        {
-            var water = new Cell(x, y);
-            if (!Frontier.Fresh(land.Terrain(water))) continue;
-            foreach (var home in land.Neighbors(water))
-                if (!Frontier.InVale(home) && !Frontier.Water(land.Terrain(home)) &&
-                    land.Neighbors(home).Any(c => !Frontier.Water(land.Terrain(c))))
-                    yield return home;
-        }
+    // Visit the original square first so larger studies keep the same first residents.
+    for (int inner = 0, radius = 512; radius <= Frontier.Radius; inner = radius, radius *= 2)
+    {
+        for (int y = -radius; y < radius; y++)
+            for (int x = -radius; x < radius; x++)
+            {
+                if (y >= -inner && y < inner && x >= -inner && x < inner) continue;
+                var water = new Cell(x, y);
+                if (!Frontier.Fresh(land.Terrain(water))) continue;
+                foreach (var home in land.Neighbors(water))
+                    if (!Frontier.InVale(home) && !Frontier.Water(land.Terrain(home)) &&
+                        land.Neighbors(home).Any(c => !Frontier.Water(land.Terrain(c))))
+                        yield return home;
+            }
+    }
 }
 
 static void Check(Snapshot state, int size, int hour, bool custom)
