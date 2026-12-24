@@ -11,7 +11,8 @@ using Firmament.Core;
 const int hours = 24;
 const int coastalFounders = 127;
 const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | blade REPEATS | " +
-    "work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | (30|1000|1800|5000) REPEATS [--dense [--pottery]]";
+    "synthetic REPEATS POPULATION [--dense] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
+    "(30|1000|1800|5000) REPEATS [--dense [--pottery]]";
 bool smoke = args is ["smoke"];
 bool matrix = args is ["matrix", _];
 int repeats = 1;
@@ -30,7 +31,14 @@ if (args is ["work", _, var label, var seedText, var hourText, var action, var c
     int size = founders;
     if (args.Length == 8 && (!int.TryParse(args[7], out size) || size <= founders))
         throw new ArgumentException("The synthetic population must exceed the founding population.");
-    Measure(size, from: from, trial: new(level, seed, act, count, founders));
+    Measure(size, from: from, trial: new(level, seed, founders, (act, count)));
+}
+else if (args is ["synthetic", _, var population, ..])
+{
+    bool dense = args is [_, _, _, "--dense"];
+    if (args.Length != 3 && !dense || !int.TryParse(population, out int size) || size <= coastalFounders)
+        throw new ArgumentException($"Expected a population above {coastalFounders}. {usage}");
+    Measure(size, dense, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders));
 }
 else if (args is ["blade", _])
 {
@@ -61,7 +69,7 @@ else if (smoke || matrix)
         Measure(1800, dense: true, pottery: true);
         Measure(5000, dense: true, pottery: true);
         // This day extends past the original bank search and has three births at H23.
-        Measure(25_000, trial: new(RuleSet.GrowerFirst, 2326, Act.Born, 3, coastalFounders));
+        Measure(25_000, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders, (Act.Born, 3)));
     }
 
     // The same unmodified coastal village before and during Tavi's first pot.
@@ -123,11 +131,11 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
         // The warm-up also supplies the reference snapshot, including the journal in emission order.
         var state = world.Observe();
         Check(state, size, from + hours, trial != null);
-        if (trial != null)
+        if (trial?.Expected is { } check)
         {
-            int actual = state.Events.Skip(startState.Events.Count).Count(e => e.Code == trial.Action);
-            if (actual != trial.Count)
-                throw new InvalidDataException($"Expected {trial.Count} {trial.Action} after H{from}, observed {actual}.");
+            int actual = state.Events.Skip(startState.Events.Count).Count(e => e.Code == check.Action);
+            if (actual != check.Count)
+                throw new InvalidDataException($"Expected {check.Count} {check.Action} after H{from}, observed {actual}.");
         }
         string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
         if (repeat < 0)
@@ -146,7 +154,8 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
         if (trial != null)
         {
             int plots = state.People.Select(p => p.Home).Distinct().Count();
-            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {trial.Count} {trial.Action}, " +
+            string activity = trial.Expected is { } work ? $"{work.Count} {work.Action}" : $"{state.People.Length - size} births";
+            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {activity}, " +
                 $"{plots} home sites, {state.People.Length - plots} reused, ");
         }
         else if (blade != null)
@@ -340,4 +349,4 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     }
 }
 
-record Workload(RuleSet Level, int Seed, Act Action, int Count, int Founders);
+record Workload(RuleSet Level, int Seed, int Founders, (Act Action, int Count)? Expected = null);
