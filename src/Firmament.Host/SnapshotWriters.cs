@@ -20,8 +20,11 @@ internal static class SnapshotWriter
 
         // Only JSON encoding runs ahead. Compression, disk limits and writes
         // stay on the clock thread. Fixed chunks keep the file size repeatable.
-        var pipe = new Pipe(new PipeOptions(pauseWriterThreshold: 4 * ChunkSize,
-            resumeWriterThreshold: 2 * ChunkSize, minimumSegmentSize: ChunkSize, useSynchronizationContext: false));
+        // A checkpoint compresses a whole block at once. Let the encoder
+        // fill the next block while the clock thread writes the current one.
+        int ahead = target is BlockStream ? BlockStream.BlockSize : 4 * ChunkSize;
+        var pipe = new Pipe(new PipeOptions(pauseWriterThreshold: ahead,
+            resumeWriterThreshold: ahead / 2, minimumSegmentSize: ChunkSize, useSynchronizationContext: false));
         using var stop = new CancellationTokenSource();
         using var source = pipe.Reader.AsStream();
         var buffer = ArrayPool<byte>.Shared.Rent(ChunkSize);
