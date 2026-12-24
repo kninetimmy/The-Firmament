@@ -9,6 +9,29 @@ namespace Firmament.Tests;
 public partial class WorldStoreTests
 {
     [Fact]
+    public void ReplayRemembersTheRoofSeenBeforeLeavingHome()
+    {
+        var control = new World(2326, rules: RuleSet.GrowerFirst);
+        for (int i = 0; i < 64; i++) control.Advance();
+        var state = control.Observe();
+        Assert.True(state.People[35].SawHomeRoof);
+        Assert.DoesNotContain(nameof(Person.SawHomeRoof), JsonSerializer.Serialize(state.People[35]));
+
+        using var archive = new ReplayArchive();
+        var point = Assert.IsType<World.ReplayPoint>(archive.Store(state));
+        var resumed = new World(state.Seed, rules: state.Level);
+        World.ReplayIndex.Resume(resumed, Assert.IsType<Snapshot>(point.Read()));
+        for (int i = 0; i < 2; i++)
+        {
+            control.Advance();
+            resumed.Advance();
+        }
+        var expected = control.Observe();
+        Assert.Equal(Act.ReturningToCover, expected.People[35].Goal.Code);
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(resumed.Observe()));
+    }
+
+    [Fact]
     public void LargeReplayKeepsTheSameTrailsAndSightingsAfterAStorageFailure()
     {
         var state = new World().Observe();

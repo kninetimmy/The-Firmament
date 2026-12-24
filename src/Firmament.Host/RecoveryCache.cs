@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -32,7 +33,7 @@ internal sealed class RecoveryCache(string directory)
     internal static readonly JsonSerializerOptions CacheJson = new()
     {
         Converters = { new JsonNumberEnumConverter<Act>() },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitStandardLabel } }
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitStandardLabel, IncludeHomeRoofSighting } }
     };
 
     private static void OmitStandardLabel(JsonTypeInfo type)
@@ -40,6 +41,19 @@ internal sealed class RecoveryCache(string directory)
         if (type.Type != typeof(Incident)) return;
         var kind = type.Properties.Single(p => p.Name == nameof(Incident.Kind));
         kind.ShouldSerialize = (incident, label) => !Equals(label, ((Incident)incident).Code.Label());
+    }
+
+    // A full audit reconstructs this private sighting. Starting at a shortcut
+    // must preserve what the resident last saw, even if the roof has changed.
+    private static void IncludeHomeRoofSighting(JsonTypeInfo type)
+    {
+        if (type.Type != typeof(Person)) return;
+        var roof = typeof(Person).GetProperty(nameof(Person.SawHomeRoof), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var sighting = type.CreateJsonPropertyInfo(typeof(bool), roof.Name);
+        sighting.Get = roof.GetValue;
+        sighting.Set = roof.SetValue;
+        sighting.ShouldSerialize = (_, value) => value is true;
+        type.Properties.Add(sighting);
     }
 
     private static void CheckLink(FileSystemInfo item)
