@@ -364,7 +364,23 @@ Walking overlaps the other work. The [profile](docs/engine-decisions.jsonl) coun
 
 Both pairs saved about 12 ms and 26.1 MB of allocations per hour on this world. All four databases matched byte for byte. Reopening the first changed copy reproduced all 170 advances from the audited starting hour.
 
-**Next:** find out which parts of a camp visit take the most time. Together they took 63 ms per ordinary hour in the updated profile. Historical speed allows 41.67 ms per hour. The checkpoint hour alone still took 11.43–11.53 s against seven seconds for the entire week. The first map also remains above its ten-second goal.
+### E2 · Camp visits and distant memories
+
+At hour 63 on `2326`, `frontier-68`, Kira Pike can still see the camp she saw an hour ago. She updates it, remembers another as it was at hour 60 and forgets the one she last saw at hour 15. Only the camp in view can tell her whether its roof still stands.
+
+Across 167 ordinary hours in the [mature week](TECHNICAL.md#measure-camp-visits), residents kept 29,082,725 distant sightings. Sorting each sighting with its camp's founding index lets the simulation keep the original date without looking up the camp again. Only the current cell and its four neighbors need a fresh comparison.
+
+| Same week | `486926a` | `d3d9a2f` |
+|---|---:|---:|
+| Camp visits · ms per ordinary hour, profiled | 67.90 | 55.64 |
+| Of which sorting | 2.02 | 6.28 |
+| Camp visits · MB allocated per ordinary hour, profiled | 21.55 | 15.89 |
+| Saved clock · ms/hour, original build first | 590.51 | 578.38 |
+| Saved clock · ms/hour, changed build first | 591.25 | 570.42 |
+
+Sorting grew more expensive. Reading and updating sightings together fell from 51.68 to 35.02 ms per ordinary hour. Across [both comparisons](docs/engine-camps.jsonl) the clock allocated an average of 5.67 MB less per saved hour. All four databases matched byte for byte. Reopening the first changed copy reproduced the running clock, state and all 1,485,671 new incidents in order.
+
+**Next:** measure how much work the weekly checkpoint and replay shortcut repeat. The changed build spent 11.43–11.79 s on that hour. Historical speed allows seven seconds for the entire week. Ordinary hours still averaged 508 ms against 41.67 ms, and the first map remains above its ten-second goal.
 
 ### What stays in memory
 

@@ -6,6 +6,24 @@ namespace Firmament.Tests;
 public class CrowdedWorldTests
 {
     [Fact]
+    public void KiraOnlyRefreshesTheCampSheCanStillSee()
+    {
+        var world = new World(2326, rules: RuleSet.Pottery);
+        for (int i = 0; i < 62; i++) world.Advance();
+        var kira = world.Observe().People[70];
+        Assert.Equal("Kira Pike", kira.Name);
+        var prior = kira.Sites!;
+        Assert.Equal([15, 62, 60], prior.Select(s => s.Tick));
+
+        world.Advance();
+        var next = world.Observe().People[kira.Id];
+        Assert.True(next.At.Distance(prior[0].Site, wraps: true) > 1);
+        Assert.True(next.At.Distance(prior[1].Site, wraps: true) <= 1);
+        Assert.True(next.At.Distance(prior[2].Site, wraps: true) > 1);
+        Assert.Equal([prior[1] with { Tick = 63 }, prior[2]], next.Sites!);
+    }
+
+    [Fact]
     public void TheWalkHomeKeepsItsTieBreaksUntilThirstInterruptsIt()
     {
         var world = new World(2326, rules: RuleSet.Pottery);

@@ -1795,6 +1795,14 @@ In [the results](docs/engine-decisions.jsonl), `phase` rows give mean millisecon
 
 Run the two builds serially in both orders. The first pair is `before2` then `after1`; the second is `after2` then `before3`. An earlier baseline overlapped a build and is excluded. `after1` includes the separate replay check. `profile` and `updated` are the two instrumented runs. As a control, run `RecoveryStudy --clock` on each build with `DOTNET_PROCESSOR_COUNT` set to 1, 2 and 4. All six controls on `1422`, `frontier-48` reproduced the same 5,122 incidents and snapshot digest from founding.
 
+#### Measure camp visits
+
+Use the [same saved week, export and checks](#profile-a-saved-week-of-decisions). Run `486926a` then `d3d9a2f` for pair 1 and reverse the order for pair 2. Reopen `after1` from the verified prefix. Compare the [camp results](docs/engine-camps.jsonl) with the earlier week, including the closed database digest. Run the small `--clock` control on both builds with one, two and four logical processors.
+
+In separate builds time `VisitCamps` from entry to return. `CommitUses` ends after `IndexCamps`. For each living resident, split the loop after gathering nearby camps, reading earlier sightings, sorting, processing the sorted candidates and assigning any updated person. The outer timer includes counter overhead and work between intervals. Across the 167 ordinary hours count nearby candidates (`Visible`), incoming sightings (`Prior`) and retained sightings beyond one step (`Distant`). `WithPrior`, `OutOfSight` and `UnchangedDistant` count resident-hours with earlier sightings, no camp in view, and no camp in view with all earlier sightings retained respectively. The last count requires an earlier sighting.
+
+As a separate check from founding, compare every person's ordered `Sites` and `KnownWells` after each hour and the full final snapshot on `1407` (Camps, 550 hours), `1427` (FoodAndWater, 550 hours) and `2326` (Pottery, 135 hours). All three matched across builds. In `KiraOnlyRefreshesTheCampSheCanStillSee`, the 48-hour memory limit, a new observation and a retained distant sighting all occur on the same tick.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
