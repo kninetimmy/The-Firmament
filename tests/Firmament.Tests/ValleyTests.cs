@@ -7,6 +7,28 @@ namespace Firmament.Tests;
 public class ValleyTests
 {
     [Fact]
+    public void FirstWalkOnALongTrailBuildsTheIndexWithoutRepeatedGrowth()
+    {
+        var state = new World(1427).Observe();
+        var home = new Cell(700, 100);
+        var trail = Enumerable.Range(0, 2048).Select(i => new Cell(home.X + i % 32, home.Y + i / 32)).ToArray();
+
+        // Use fresh trails. A resize of the shared weak table can add to one measurement.
+        long least = long.MaxValue;
+        for (int i = 0; i < 3; i++)
+        {
+            var walker = state.People[0] with { Home = home, At = home, Trail = [.. trail] };
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            var step = Valley.Route(state.Terrain, walker, trail[1], 0, false);
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            Assert.Equal((trail[1], 1), step);
+            Assert.True(Valley.OnTrail(walker, trail[^1]));
+        }
+        Assert.True(least < 40L * trail.Length, $"First walk allocated at least {least} bytes.");
+    }
+
+    [Fact]
     public void RepeatedWalksKeepSearchesSeparateWithoutAllocatingPerVisitedCell()
     {
         var state = new World(1427).Observe();
