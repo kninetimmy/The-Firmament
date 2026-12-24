@@ -38,6 +38,8 @@ public partial class WorldStoreTests
         var walker = published.People.First(p => p.Trail is { Length: > 0 });
         if (diskReplay) Assert.Same(writtenTrail, walker.Trail);
         walker.Trail![0] = new(-1, -1);
+        var parts = published.Camps!.First(c => c.Shelter?.Parts.Length > 0).Shelter!.Parts;
+        parts[0] = parts[0] with { BuilderId = -1 };
         published.People[0] = walker;
         published.Patches[0] = published.Patches[0] with { Portions = 999 };
         Assert.Equal(expected, JsonSerializer.Serialize(world.Observe()));
