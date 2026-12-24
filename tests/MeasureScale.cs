@@ -60,6 +60,8 @@ else if (smoke || matrix)
         Measure(10000, dense: true);
         Measure(1800, dense: true, pottery: true);
         Measure(5000, dense: true, pottery: true);
+        // This day extends past the original bank search and has three births at H23.
+        Measure(25_000, trial: new(RuleSet.GrowerFirst, 2326, Act.Born, 3, coastalFounders));
     }
 
     // The same unmodified coastal village before and during Tavi's first pot.
@@ -300,8 +302,15 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     int start = custom ? hour : state.Level == RuleSet.DurableTools ? 1443 : 1342;
     if (!custom && state.Level == RuleSet.Copper && (state.People.Length != 223 || state.Camps?.Length != 136))
         throw new InvalidDataException("The matched copper population or camp count changed.");
-    // The coastal village can welcome children after the first day.
-    if (hour > hours) size += state.Events.Count(e => e.Code == Act.Born);
+    // The original fixed trials have no births on day one. Larger populations can.
+    foreach (var birth in state.Events.Where(e => e.Code == Act.Born))
+    {
+        if (birth.Tick <= (custom ? 0 : hours) || birth.PersonId != size || size >= state.People.Length ||
+            state.People[size].BornAt != birth.Tick || state.People[size].ParentId is not int parent ||
+            parent < 0 || parent >= size)
+            throw new InvalidDataException($"Invalid birth for person {birth.PersonId} at hour {birth.Tick}.");
+        size++;
+    }
     if (state.Tick != hour || state.People.Length != size || state.Shelters?.Length != size)
         throw new InvalidDataException($"Expected {size} people and plots at hour {hour}.");
     var owners = new Dictionary<Cell, Person>();
@@ -325,8 +334,7 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     foreach (var e in state.Events)
     {
         if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size ||
-            e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)) ||
-            e.Code == Act.Born && e.Tick <= hours)
+            e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)))
             throw new InvalidDataException($"Unexpected {e.Code} for person {e.PersonId} at hour {e.Tick}.");
         previous = e.Tick;
     }
