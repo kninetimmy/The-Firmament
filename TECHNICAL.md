@@ -1847,6 +1847,14 @@ In [the results](docs/engine-runtime.jsonl), the first row records the common re
 
 For every run compare all hourly incident counts, the final state and ordered extension, private roof sightings, recent trail and closed database against the [camp study](docs/engine-camp-snapshots.jsonl). In the first block also revisit hour 94,080 and match its public digest, then reopen each extended copy from the audited prefix. Keep these checks outside the timers.
 
+#### Count sightings and stocked camps
+
+Use a disposable build of `a95d6a9` with the [same runtime controls](#compare-runtime-settings), setting a. In each timed hour bracket the planning loop from after the plans array allocation through wage collection, all of `VisitCamps`, and all of `SpoilCampStores` with timestamps and calling-thread allocation counters. The timers include counting overhead and collection pauses. Use the 167 ordinary hours for the [phase means and counts](docs/engine-workload.jsonl). Exclude this instrumented run when comparing clock speeds.
+
+In `Perceive`, count visible patch IDs before updating food memories. Bin the number per living resident from zero through five. Count an insertion when `RememberSight` returns no previous sighting. Count all other updates, including quiet ones. For each person with at least one sighting, sum the lengths of all replacement arrays except the last and count the corresponding intermediate `Person` records. Estimate avoidable bytes as eight per array entry plus a 24-byte array header and 432-byte person per intermediate update, divided by 167. Measure the person size on .NET 10 x64 by filling a preallocated array with 10,000 distinct copies changing only hunger, thirst and fatigue. Check that the copies retain the source memory array.
+
+Count camps with a reserve, a legacy store or a pot under pottery rules before loss. Count changed rows once, even if both pot and food are lost. If the whole spoilage pass takes under 1% of an ordinary hour, stop before a paired index study. Require at least 2 MB/hour in projected savings to try batching fruit observations.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.

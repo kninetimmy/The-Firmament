@@ -466,7 +466,19 @@ The normal settings finished the timed week sooner in all six orders. The median
 
 All 18 closed databases matched the reference. Reopening one copy per setting reproduced 170 advances and all 1,485,671 new incidents in order. Keep the old settings for comparisons with earlier engine work and report the normal settings separately when estimating how fast a running world advances.
 
-**Next:** measure the individual decision loop again. Count how often one person updates several food sightings in an hour and how many memory entries those updates copy. Historical speed still requires 41.67 ms per saved hour.
+### E2 · The hour before the harvest
+
+A resident can see a fruit patch underfoot and one on each of four neighboring cells. Even if nothing changed, the resident remembers the hour of the last visit. The journal stays quiet about most of those checks.
+
+| [167 ordinary hours](TECHNICAL.md#count-sightings-and-stocked-camps) · `a95d6a9` | Mean ms/hour | MB allocated/hour |
+|---|---:|---:|
+| Resident decisions, including perception | 185.63 | 95.55 |
+| Camp visits, including new sightings | 56.40 | 16.00 |
+| Spoilage at camps | 1.93 | 0.93 |
+
+Of 2,381,862 observations, 309,788 covered more than one food patch. Updating the person's array once per patch copied 87,217,660 references into intermediate arrays. Batching each person's simultaneous sightings could avoid about 5.13 MB of allocations per hour, including the intermediate person records. This estimate leaves every sighting and its date intact.
+
+Only 3.68% of the 12,618,686 camp inspections found stock or a pot. Collecting those sites during roof wear would save a second scan, but even removing the entire spoilage pass would save about 0.45% of an ordinary hour. Keep the simpler scan.
 
 ### What stays in memory
 

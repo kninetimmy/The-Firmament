@@ -1,0 +1,5 @@
+{"build":"a95d6a95a11ce24656558e636b9093d320cb3997","run":"measure","arm":"a","cpu":2,"server":true,"ready":34928.457,"first":1166.148,"second":455.688,"mean":476.837,"ordinary":425.974,"early":428.29,"late":442.297,"checkpoint":8970.923,"p95":547.573,"processBytes":201772520,"threadBytes":196626867,"pause":87.836,"peak":3567935488,"replayed":0}
+{"phase":"decisions","hours":167,"ms":185.634,"threadBytes":95548808}
+{"phase":"perceive","hours":167,"histogram":[415086,1656988,274272,32627,2889,0],"inserts":35977,"updates":2278992,"slots":87217660,"clones":348193,"projectedBytes":5128846}
+{"phase":"visits","hours":167,"ms":56.395,"threadBytes":15999836,"living":2381862,"personRewrites":2369762}
+{"phase":"spoilage","hours":167,"ms":1.931,"threadBytes":932412,"scanned":12618686,"eligible":464858,"loss":12476}
