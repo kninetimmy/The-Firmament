@@ -268,7 +268,25 @@ The mature studies started from hour 93,913 on `72486251`, `frontier-81`. Each r
 
 Medians of three visits per case after warm-up at `105f627`, through local JSON decoding. Setup includes creating a private world and restoring any shortcut. [All 18 visits](docs/engine-visits.jsonl) matched uninterrupted play, including the full ordered journal and the observer response. The mature world still needs a visit timed with a large shortcut on disk and one without a shortcut. The control excludes live clock contention, network and drawing.
 
-**First E2 experiment.** Test whether the verified recovery cache can retain the last withdrawal hour for each resource at each site. Count decoded pages and time both the map and the first saved hour. Compare the combined wait too, so moving the scans into startup cannot count as a win. Check the next catch and boat, the clock, state, recent trails and all 244,721 new incidents through hour 93,939 against the audited continuation. Keep full verification and the fallback to an audit. Repeat the saved week to detect regressions. For sustained speed, profile decisions again on the current build before choosing a search to change.
+### E2 · Resume without scanning the journal twice
+
+**The first catch came in the same hour. The observer waited eleven minutes less.** The recovery cache now carries the last withdrawal hour at each site, separately for fish and boat materials. A resident who cuts reeds for a cloak or takes driftwood for casks still leaves less for the next boat builder.
+
+| Same [mature starting point](#e16--rank-engine-costs-by-workload) | `105f627` | `53355e2` |
+|---|---:|---:|
+| Verified map on the run that resumed | 29.13 s | 29.23 s |
+| First saved hour, 93,914 | 661.81 s | 1.19 s |
+| Combined wait | 690.94 s | 30.42 s |
+| Incident pages decoded in that hour | 107,041 | 1 |
+| Clock thread allocations in that hour | 294.33 GB | 0.59 GB |
+
+One [headless continuation per build](TECHNICAL.md#check-the-first-saved-hour-after-a-cached-open) on `72486251`, `frontier-81`. Three cached opens at `53355e2` took 29.05–29.79 s to the first map. None decoded a page of incidents. The one page on resume served the new batch. The cache grew by 954,384 bytes. The comparison uses an earlier audited export; preparing the fixture and creating the cache are outside the timers.
+
+At hour 93,914 resident 3,015 caught a fish and resident 10,420 finished a boat. The clock, state, recent trails and all 244,721 new incidents through 93,939 matched the earlier run. A separate saved week reproduced all 1,485,671 new incidents and the closed database digest after replay. It averaged 601 ms per saved hour including an 11.65 s checkpoint. The week excludes the first two hours. This result establishes no sustained speedup against the 41.67 ms target.
+
+**A roof remembered.** On `2326`, `frontier-81`, a private snapshot at hour 64 lost a resident's last sighting of the roof at home. Two hours later the resident adopted a new camp instead of walking back. Recovery and replay now preserve that memory. The next 48 hours matched uninterrupted play, including every incident in order.
+
+**Next:** profile decisions during ordinary hours on the current build. The first map also remains above the ten-second goal.
 
 ### What stays in memory
 
