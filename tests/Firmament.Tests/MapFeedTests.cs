@@ -8,6 +8,57 @@ namespace Firmament.Tests;
 public class MapFeedTests
 {
     [Fact]
+    public void SerializingAnUnchangedMapDoesNotCopyTheCampDirectory()
+    {
+        var world = new World(1427, rules: RuleSet.SharedCamps);
+        var camps = Enumerable.Range(0, 8192).Select(i => new Camp(new(i, 0), 0, 0, 0, 1, 48)
+        {
+            Shelter = new(new(i, 0), [Corner.NW], 1, false, [])
+        }).ToArray();
+        World.ReplayIndex.Resume(world, world.Observe() with { Camps = camps });
+        var feed = new MapFeed();
+        var first = feed.Read(world.Observe(), "a", null, 0);
+        _ = JsonSerializer.SerializeToUtf8Bytes(first, MapFeed.Options);
+        first.Camps!.Added[0].Shelter!.Forks[0] = Corner.SE;
+
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        var current = world.Observe();
+        var update = feed.Read(current, "b", "a", 0);
+        var json = JsonSerializer.SerializeToElement(update, MapFeed.Options);
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.True(bytes < 1024 * 1024, $"Publishing an unchanged camp directory allocated {bytes} bytes.");
+        Assert.Empty(update.Camps!.Added);
+        Assert.Empty(update.Camps.Edits);
+        Assert.False(json.GetProperty("world").TryGetProperty("camps", out _));
+        Assert.Equal(Corner.NW, current.Camps![0].Shelter!.Forks[0]);
+    }
+
+    [Fact]
+    public void CampEditsAndAdditionsCannotChangeTheWorld()
+    {
+        var world = new World(1427, rules: RuleSet.Settlements);
+        var camp = new Camp(new(3, 4), 0, 1, 1, 1, 48) { Reserve = [new(0, new(1, 1))] };
+        var state = world.Observe() with { Camps = [camp] };
+        var feed = new MapFeed();
+        feed.Read(state, "a", null, 0);
+        var changed = camp with { Reserve = [new(1, new(1, 1))] };
+        var added = new Camp(new(4, 4), 1, 2, 2, 1, 48) { Woodpile = [new(1, new(5, 4), 2)] };
+        World.ReplayIndex.Resume(world, state with { Camps = [changed, added] });
+        var current = world.Observe();
+        var delta = feed.Read(current, "b", "a", 0).Camps!;
+        Assert.Equal(0, Assert.Single(delta.Edits).Key);
+        Assert.Equal(added.Site, Assert.Single(delta.Added).Site);
+        delta.Edits[0].Reserve![0] = camp.Reserve![0];
+        delta.Added[0].Woodpile![0] = new(0, new(8, 4), 2);
+        Assert.Null((current with { Camps = null }).Camps);
+        Assert.Same(state.Camps, (current with { Camps = state.Camps }).Camps);
+        Assert.Equal(1, current.Camps![0].Reserve![0].GathererId);
+        Assert.Equal(1, current.Camps[1].Woodpile![0].SupplierId);
+        current.Camps[0].Reserve![0] = camp.Reserve[0];
+        Assert.Equal(1, world.Observe().Camps![0].Reserve![0].GathererId);
+    }
+
+    [Fact]
     public void OnlySelectedDetailsAndNewsTravelWithTheRoster()
     {
         var state = ValleyClock.Recent(new World(2326, rules: RuleSet.Pottery).Observe());

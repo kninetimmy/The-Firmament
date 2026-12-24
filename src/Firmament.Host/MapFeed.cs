@@ -24,9 +24,10 @@ internal sealed class MapFeed
     private static void SeparateTables(JsonTypeInfo info)
     {
         if (info.Type != typeof(Snapshot)) return;
+        // ShouldSerialize runs after the getter has copied the entire camp directory.
         foreach (var property in info.Properties)
             if (property.Name is "people" or "patches" or "camps" or "shelters" or "fellings" or "excavations")
-                property.ShouldSerialize = (_, _) => false;
+                property.Get = null;
     }
 
     // Do not keep a second copy of the population's walking trails and memories.
@@ -46,7 +47,7 @@ internal sealed class MapFeed
             prior = latest?.Revision == from ? latest : previous?.Revision == from ? previous : null;
             if (prior?.Tick > view.Tick) prior = null;
             current = latest?.Revision == revision ? latest : new(revision, view.Tick,
-                Array.ConvertAll(view.People, Marker), view.Patches, view.Camps, view.Shelters, view.Fellings,
+                Array.ConvertAll(view.People, Marker), view.Patches, view.CampRows, view.Shelters, view.Fellings,
                 Array.ConvertAll(view.People, p => p.Sites == null ? [] : Array.ConvertAll(p.Sites, s => s.Site)));
             if (latest != current && (latest == null || view.Tick >= latest.Tick))
                 (previous, latest) = (latest, current);
@@ -78,7 +79,7 @@ internal sealed class MapFeed
         return new(revision, prior?.Revision, view with { Events = news }, view.People[id],
             Diff(current.People, prior?.People, ChangedOnlyInMotion)!, moves,
             Diff(current.Patches, prior?.Patches, (a, b) => a == b)!,
-            Diff(current.Camps, prior?.Camps, SameCamp),
+            CampChanges(current.Camps, prior?.Camps),
             Diff(current.Shelters, prior?.Shelters, SameBed),
             Diff(current.Fellings, prior?.Fellings, (a, b) => a == b),
             Diff(current.RememberedSites, prior?.RememberedSites, Same)!);
@@ -113,6 +114,13 @@ internal sealed class MapFeed
     private static bool SameCamp(Camp a, Camp b) =>
         a == b || SameBed(a.Shelter, b.Shelter) && Same(a.Reserve, b.Reserve) && Same(a.Woodpile, b.Woodpile) &&
         a with { Shelter = b.Shelter, Reserve = b.Reserve, Woodpile = b.Woodpile } == b;
+
+    private static MapRows<Camp>? CampChanges(Camp[]? rows, Camp[]? prior)
+    {
+        var changes = Diff(rows, prior, SameCamp);
+        return changes == null ? null : new(Array.ConvertAll(changes.Added, c => c.Copy()),
+            changes.Edits.ToDictionary(pair => pair.Key, pair => pair.Value.Copy()));
+    }
 
     private static MapRows<T>? Diff<T>(T[]? rows, T[]? prior, Func<T, T, bool> same)
     {

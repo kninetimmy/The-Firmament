@@ -34,11 +34,14 @@ public class SharedCampTests
         Assert.Equal("Gathered wood", gather.Kind);
 
         var resumed = World.Restore(state);
+        var unread = world.Observe();
         frame.Parts[0] = frame.Parts[0] with { BuilderId = sela.Id };
         Assert.Throws<InvalidDataException>(() => World.Restore(state));
         world.Advance();
         resumed.Advance();
         var built = resumed.Observe();
+        Assert.False(Bed(unread).Covered);
+        Assert.Equal(yara.Id, Bed(unread).Parts[0].BuilderId);
         Assert.True(Bed(built).Covered);
         Assert.False(Bed(built).Gathered);
         Assert.Equal(sela.Id, Bed(built).Parts.Single(p => p.Kind == PartKind.Roof).BuilderId);

@@ -67,7 +67,7 @@ public sealed partial class World
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
-        Camps = rules.HasCamps ? camps.Select(c => c.Copy()).ToArray() : null,
+        CampRows = rules.HasCamps ? camps.ToArray() : null,
         Shelters = shelters?.Select(s => s.Copy()).ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,

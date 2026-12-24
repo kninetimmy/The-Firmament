@@ -238,8 +238,29 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Hearth[]? Kindled { get; init; }
 
+    // The world replaces camps and their nested arrays on change. The map
+    // can compare the captured rows, but must copy any row it sends out.
+    private readonly Lazy<Camp[]>? campCopy;
+    internal Camp[]? CampRows
+    {
+        get => campCopy is { IsValueCreated: false } ? field : Camps;
+        init
+        {
+            field = value;
+            campCopy = value == null ? null : new(() => Array.ConvertAll(value, c => c.Copy()));
+        }
+    }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Camp[]? Camps { get; init; }
+    public Camp[]? Camps
+    {
+        get => campCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            CampRows = null;
+        }
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShelterPlot[]? Shelters { get; init; }

@@ -426,7 +426,29 @@ The simulation replaces a list when a sighting changes. A snapshot can therefore
 
 The week took **86.06 seconds**, down from 95.60 seconds. Both orders improved. All four timed databases matched byte for byte. Reopening the first changed copy reproduced all 170 advances, 1,485,671 new incidents in order, recent trails and private roof sightings. These headless runs exclude map requests and drawing.
 
-**Next:** measure the cost of copying camps with the map open and with no readers. Camps now account for 23.90 MB of the 43.00 MB allocated per snapshot. Historical speed allows seven seconds for the whole week.
+### E2 · Copy only the camps a reader needs
+
+At hour 93,915 the map listed 75,331 camps. Over the next 168 hours it reported 473 new camps and 156,262 edits, about 930 edits per update. The clock used to copy every camp, including the posts under every roof, before it knew whether anyone would ask for the map.
+
+The clock now keeps that hour's camp references. The simulation replaces a camp when it changes. The map compares the old and new rows and gives readers editable copies of additions and edits. A request for the full snapshot still gets an independent directory.
+
+| [Mature week](TECHNICAL.md#compare-camp-snapshots-with-and-without-a-map-reader) | `2eff12a` | `c6cac58` |
+|---|---:|---:|
+| Camp allocations per ordinary hour · profiled | 23.90 MB | 0.60 MB |
+| Whole snapshot per ordinary hour · profiled | 43.00 MB | 19.71 MB |
+| Map update alone per ordinary hour · both pairs | 41.56 MB | 27.63 MB |
+| Clock allocations per saved hour · no reader | 219.92 MB | 196.62 MB |
+| Clock and map allocations per saved hour · one reader | 261.43 MB | 224.29 MB |
+| Clock alone per saved hour · original build first | 515.58 ms | 476.71 ms |
+| Clock alone per saved hour · changed build first | 515.82 ms | 525.74 ms |
+| Clock and map per saved hour · original build first | 587.63 ms | 534.15 ms |
+| Clock and map per saved hour · changed build first | 593.47 ms | 675.80 ms |
+
+Allocations fell in both orders. **The timing comparisons disagree.** With and without a reader, the changed build finished sooner when run second and later when run first. The second changed run with a reader spent 12.33 seconds at the checkpoint and its ordinary clock hours also ran longer. These measurements establish no reliable speedup.
+
+The initial full map and all 168 updates matched byte for byte across the four runs with a reader. All ten closed databases matched the reference. Reopening the first changed copy without a reader reproduced 170 advances, all 1,485,671 new incidents in order, recent trails and private roof sightings.
+
+**Next:** measure the individual decision loop again. Count how often one person updates several food sightings in an hour and how many memory entries those updates copy. Historical speed still requires 41.67 ms per saved hour.
 
 ### What stays in memory
 
