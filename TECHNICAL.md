@@ -1837,6 +1837,16 @@ For the active reader, run `mapbefore1`, `mapafter1`, `mapafter2`, `mapbefore2` 
 
 The `reader` record gives the initial full response separately. `ordinary` covers map preparation and serialization on the 167 ordinary hours, including `diffMs` for `MapFeed.Read`. `combinedMs` and `combinedBytes` add clock and reader work per hour across all 168 saved hours. `bytes`, `edits` and `additions` total the updates alone. `mapDigest` covers the concatenated full response and updates. This measures one request per hour in sequence, excluding the HTTP envelope, compression, network, concurrent requests and drawing.
 
+#### Compare runtime settings
+
+Use the [ordinary snapshot study](#profile-ordinary-snapshots) without a map reader or phase counters. Run the same Release build of `a95d6a9` in 18 fresh processes, serially. Keep .NET 10.0.16 x64, server garbage collection, `DOTNET_PROCESSOR_COUNT=2` and the 6 GiB heap limit fixed. Clear inherited tiering, quick JIT, ReadyToRun and memory conservation overrides. Set `DOTNET_TieredCompilation` and `DOTNET_TieredPGO` respectively to `0/0` (a), `1/0` (b) or `1/1` (c). These are process settings for the study. See [runtime compilation](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation).
+
+Run the blocks `abc`, `bca`, `cab`, `cba`, `bac`, `acb`. Within each block compare the mean elapsed time per saved hour, including the checkpoint. Report the median of the six percentage reductions. Also report the median of each setting's six runs. Repeat the small generated `--clock` control for each setting with one, two and four logical processors.
+
+In [the results](docs/engine-runtime.jsonl), the first row records the common reference checks. `ready` measures process start through verifying the export and the initial recent trail, including the database copy. `first` and `second` are the two warm-up advances. `early` and `late` are means over the first and last 24 ordinary hours. `p95` is the 160th fastest of the 168 timed hours. All times are milliseconds. `processBytes` and `threadBytes` are mean allocations per saved hour across the process and on the clock thread respectively. `pause` is the mean process-wide collection pause per hour. `peak` is peak working set in bytes through the timed week.
+
+For every run compare all hourly incident counts, the final state and ordered extension, private roof sightings, recent trail and closed database against the [camp study](docs/engine-camp-snapshots.jsonl). In the first block also revisit hour 94,080 and match its public digest, then reopen each extended copy from the audited prefix. Keep these checks outside the timers.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
