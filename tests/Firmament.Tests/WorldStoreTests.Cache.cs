@@ -35,7 +35,7 @@ public partial class WorldStoreTests
                 store.Save(world.Observe());
             }
             Assert.True(world.Observe().IncidentCount > PagedJournal.PageSize);
-            cache.Write(store, world.Observe());
+            cache.Write(store, world);
         }
 
         var originalBytes = new FileInfo(cache.PathName).Length;
@@ -51,6 +51,7 @@ public partial class WorldStoreTests
             Assert.Equal(new FileInfo(cache.PathName).Length, store.CacheBytes);
             var clock = new ValleyClock(result.World, store, result.Mode);
             var expected = world.Observe();
+            CheckBoatWithdrawals(expected, result.World);
             Assert.Equal(ValleyClock.Recent(expected).Events, clock.Recent().Events);
             var pages = Assert.IsType<PagedJournal>(clock.Published.Events);
             Assert.Equal(expected.Events, pages);
@@ -82,6 +83,66 @@ public partial class WorldStoreTests
         var fallback = cache.Open(check, log, refresh: false);
         Assert.Null(fallback.Replayed);
         Assert.Equal(world.Observe().Events, fallback.World.Observe().Events);
+    }
+
+    private static void CheckBoatWithdrawals(Snapshot expected, World resumed)
+    {
+        var materials = new Dictionary<Cell, int>();
+        var fish = new Dictionary<Cell, int>();
+        foreach (var e in expected.Events)
+        {
+            if (e.RiverStep is not Cell site) continue;
+            if (e.Code is Act.TriedSkill or Act.FittedCasks or Act.CutReeds) materials[site] = e.Tick;
+            if (e.Code == Act.Fished) fish[site] = e.Tick;
+        }
+        var saved = resumed.CaptureBoatWithdrawals();
+        Assert.Equal(materials, saved.Materials.ToDictionary());
+        Assert.Equal(fish, saved.Fish.ToDictionary());
+    }
+
+    [Fact]
+    public void FirstBoatAndFishingDecisionsAfterCachedRecoveryNeedNoArchivedPages()
+    {
+        var control = new World(2326, rules: RuleSet.GrowerFirst);
+        using (var store = new WorldStore(FileName, create: true))
+        {
+            store.Initialize(control.Observe(), ClockMode.Running, legacy: false, compressed: true);
+            for (int i = 0; i < 64; i++)
+            {
+                control.Advance();
+                store.Save(control);
+            }
+        }
+
+        var cache = new RecoveryCache(CacheDirectory);
+        using var log = new StringWriter();
+        using (var audit = new WorldStore(FileName, create: false))
+            Assert.Null(cache.Open(audit, log).Replayed);
+
+        World resumed;
+        using (var archive = new IncidentArchive())
+        using (var store = new WorldStore(FileName, create: false) { Archive = archive })
+        {
+            var result = cache.Open(store, log);
+            Assert.Equal(0, result.Replayed);
+            resumed = result.World;
+            Assert.IsType<PagedJournal>(resumed.ReadJournal().Events);
+        }
+
+        // With the archive closed, even one lookup into the old pages would fail.
+        var original = control.Observe();
+        CheckBoatWithdrawals(original, resumed);
+        long start = original.IncidentCount;
+        for (int i = 0; i < 48; i++)
+        {
+            control.Advance();
+            resumed.Advance();
+        }
+        Snapshot Extension(Snapshot state) => state with { Events = state.IncidentsFrom(start).ToArray() };
+        var expected = Extension(control.Observe());
+        Assert.Contains(expected.Events, e => e.Code == Act.TriedSkill && e.RiverStep != null);
+        Assert.Contains(expected.Events, e => e.Code == Act.Fished);
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(Extension(resumed.Observe())));
     }
 
     [Fact]

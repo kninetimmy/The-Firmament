@@ -51,6 +51,7 @@ public class TextileTests
         Assert.Equal(Act.CutReeds, fiber.People[Ari].Goal.Code);
         Assert.Equal(new ReedCloak(Bank, 504), fiber.People[Ari].Cloak);
         Assert.Equal(Bank, Assert.Single(fiber.Events, e => e.Code == Act.CutReeds).RiverStep);
+        Assert.Equal(504, world.CaptureBoatWithdrawals().Materials.ToDictionary()[Bank]);
 
         // Lose the bundle and rebuild the same withdrawal index used by boat builders after a history fork.
         var people = People(world);

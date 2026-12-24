@@ -100,6 +100,30 @@ public sealed partial class World
     private Cell? LaunchWater(Cell launch) =>
         FreshAtLaunch(launch) ?? (rules.HasSeafaring && WellAt(launch) ? launch : null);
 
+    // A full audit applies every withdrawal to these indexes as it happens.
+    // Save even empty indexes so the first lookup never has to read old pages.
+    internal sealed record BoatWithdrawals(KeyValuePair<Cell, int>[] Materials, KeyValuePair<Cell, int>[] Fish);
+
+    internal BoatWithdrawals CaptureBoatWithdrawals() =>
+        new(boatMaterialsTaken?.ToArray() ?? [], fishTaken?.ToArray() ?? []);
+
+    internal void RestoreBoatWithdrawals(BoatWithdrawals saved)
+    {
+        if (saved is not { Materials: not null, Fish: not null })
+            throw new InvalidDataException("Missing cached boat withdrawals.");
+        boatMaterialsTaken = Restore(saved.Materials);
+        fishTaken = Restore(saved.Fish);
+
+        Dictionary<Cell, int> Restore(KeyValuePair<Cell, int>[] entries)
+        {
+            var stock = new Dictionary<Cell, int>(entries.Length);
+            foreach (var (site, hour) in entries)
+                if (!rules.HasBoats || !Frontier.Contains(site, Wraps) || hour < 1 || hour > tick || !stock.TryAdd(site, hour))
+                    throw new InvalidDataException("Invalid cached boat withdrawal.");
+            return stock;
+        }
+    }
+
     private Dictionary<Cell, int> BoatMaterials => boatMaterialsTaken ??= LastBoatTake(Act.TriedSkill);
     private Dictionary<Cell, int> Fish => fishTaken ??= LastBoatTake(Act.Fished);
 
