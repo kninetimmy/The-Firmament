@@ -118,7 +118,25 @@ Use a [naturally developed week](#a-saved-week-with-14188-living-residents) when
 | 10,000 | 150.9 ms | 168.8 MB |
 | 100,000 | 932.4 ms | 1,115.9 MB |
 
-Three Release runs per case after warm-up, largest first, two logical processors, tiered compilation off and a 6 GiB managed heap limit. The day took about 19 times as long with 100,000 former residents. These figures cover `World.Advance` only. The study generated no old journal or accumulated memories. Profile which hourly operations grow with retained people and plots before changing how the simulation stores them.
+Three Release runs per case after warm-up, largest first, two logical processors, tiered compilation off and a 6 GiB managed heap limit. The day took about 19 times as long with 100,000 former residents. These figures cover `World.Advance` only. The study generated no old journal or accumulated memories.
+
+#### E1.2 · CPU cost of a simulation day
+
+**Retaining former residents makes many hourly jobs more expensive.** The [CPU study](TECHNICAL.md#profile-one-simulation-day) split each hour into 41 intervals at `3e562fc`. On the same 1,000-person day, travel planning and assigning work together accounted for about one third of the extra simulation-thread cycles when the world retained 100,000 former residents and their plots.
+
+| Share of the added cycles | Smaller case first | Larger case first |
+|---|---:|---:|
+| Plan treks and caravans | 16.8% | 17.6% |
+| Assign work from drying through construction | 16.0% | 15.6% |
+| Check roofs for weathering | 7.9% | 8.1% |
+| Decide individual actions | 6.5% | 5.9% |
+| Arrange sea crossings | 5.6% | 5.0% |
+
+The same five operations led in both orders. The nearby-person index illustrates why: both days rebuilt it 21 times. Each rebuild visited 1,000 records in the control and 101,000 in the larger case. In a separate measurement, rebuilding took 0.9% and 9.0% of the respective days' cycles. Those costs already count toward the operations that requested the index. Weathering also checks every personal plot, even a bare site with no roof.
+
+**A larger living population has a different cost.** With 25,000 living residents and no former residents, the individual decision loop took 53.4% of the day's cycles. Applying arrivals took 12.3% and revealing food patches took 7.9%. This is a separate workload. All four cases matched their unmodified snapshots and ordered journals, including the three births in the larger living population.
+
+**Next · E1.3.** Trace allocation sites in work assignments and sea crossings. Together these intervals allocated an extra 537.6 MB per day, 51% of the increase. Measure what survives collection separately. Keep the 1,000-person comparison for changes to population scans and the 25,000-person day for changes to decisions. Confirm any improvement on a mature saved week.
 
 ### A benchmark for every new capability
 
