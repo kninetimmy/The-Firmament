@@ -17,14 +17,18 @@ public sealed partial class World
     {
         private readonly Lock gate = new();
         private readonly List<ReplayPoint> points = [];
-        internal Func<Snapshot, ReplayPoint?> Store { get; set; } = ReplayPoint.InMemory;
+        // A disk writer finishes reading the snapshot before it returns. Its
+        // point must be independent of the arrays about to reach the observer.
+        internal Func<Snapshot, ReplayPoint?>? StoreDetached { get; set; }
         private int spacing = Frontier.HoursPerYear / 2;
 
-        internal void Remember(World live)
+        internal Snapshot? Remember(World live)
         {
-            if (live.tick % spacing != 0) return;
-            var point = Store(live.Capture());
-            if (point == null) return;
+            if (live.tick % spacing != 0) return null;
+            var snapshot = live.Capture();
+            var store = StoreDetached;
+            var point = store == null ? ReplayPoint.InMemory(snapshot) : store(snapshot);
+            if (point == null) return snapshot;
             lock (gate)
             {
                 points.Add(point);
@@ -40,6 +44,8 @@ public sealed partial class World
                     });
                 }
             }
+            // In-memory points keep this copy private for future visits.
+            return store == null ? null : snapshot;
         }
 
         internal void Start(World replay, Snapshot published, int through)

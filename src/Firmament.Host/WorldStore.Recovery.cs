@@ -201,6 +201,7 @@ public sealed partial class WorldStore
         {
             while (reader.Read())
             {
+                Snapshot? captured = null;
                 if (transition < ages.Length && ages[transition].RequestedAt == previous)
                 {
                     var age = ages[transition++];
@@ -220,7 +221,7 @@ public sealed partial class WorldStore
                 else if (previous >= 0)
                 {
                     progress?.Advancing.Start();
-                    world.Advance();
+                    captured = world.AdvanceHour();
                     if (start != null) start.Advances++;
                     progress?.Advancing.Stop();
                 }
@@ -243,7 +244,7 @@ public sealed partial class WorldStore
                 if (tick == header.Tick)
                 {
                     progress?.Begin("Checking checkpoint against replay");
-                    if (!MatchesState(Current, world.Observe(), state))
+                    if (!MatchesState(Current, captured ?? world.Observe(), state))
                         throw new InvalidDataException("Checkpoint disagrees with replay.");
                     verified = true;
                 }

@@ -8,6 +8,43 @@ namespace Firmament.Tests;
 
 public partial class WorldStoreTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EditingThePublishedCheckpointCannotChangeReplayOrTheLiveWorld(bool diskReplay)
+    {
+        using var archive = diskReplay ? new IncidentArchive() : null;
+        using var store = new WorldStore(FileName, create: true) { Archive = archive };
+        var world = new World(1427, rules: RuleSet.FoodAndWater);
+        store.Initialize(world.Observe(), ClockMode.Running, legacy: false, compressed: true);
+        Cell[]? writtenTrail = null;
+        if (archive != null)
+        {
+            world.History!.StoreDetached = snapshot =>
+            {
+                var point = archive.Replay.Store(snapshot);
+                writtenTrail = snapshot.People.First(p => p.Trail is { Length: > 0 }).Trail;
+                return point;
+            };
+        }
+        var clock = new ValleyClock(world, store, ClockMode.Running);
+        for (int i = 0; i < 336; i++) clock.Advance();
+        Assert.Null(clock.Failure);
+        var published = clock.Published;
+        Assert.Equal(336, published.Tick);
+        if (archive != null) Assert.True(archive.Replay.DiskBytes > 0);
+        var expected = JsonSerializer.Serialize(published);
+
+        var walker = published.People.First(p => p.Trail is { Length: > 0 });
+        if (diskReplay) Assert.Same(writtenTrail, walker.Trail);
+        walker.Trail![0] = new(-1, -1);
+        published.People[0] = walker;
+        published.Patches[0] = published.Patches[0] with { Portions = 999 };
+        Assert.Equal(expected, JsonSerializer.Serialize(world.Observe()));
+        var past = World.Revisit(published, published.Tick, TestContext.Current.CancellationToken);
+        Assert.Equal(expected, JsonSerializer.Serialize(past));
+    }
+
     [Fact]
     public void ReplayRemembersTheRoofSeenBeforeLeavingHome()
     {

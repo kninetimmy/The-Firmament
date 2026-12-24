@@ -21,7 +21,7 @@ internal sealed class IncidentArchive : IDisposable
     internal void Bind(World.ReplayIndex? index, Action<long> checkSpace)
     {
         Replay.CheckSpace = checkSpace;
-        if (index != null) index.Store = Replay.Store;
+        if (index != null) index.StoreDetached = Replay.Store;
     }
 
     private readonly Lock gate = new();
