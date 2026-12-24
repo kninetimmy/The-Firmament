@@ -173,6 +173,10 @@ The host writes the numeric fields of each food sighting directly. Both files us
 
 The two closed SQLite files were byte-identical, including 242 checkpoint blocks and 94,084 hourly journal rows. Both replays from the audited starting point matched the final state, clock, 1,485,671 new incidents in order and recent histories.
 
+**Walking searches · `88cfe2f` → `fe0b1b5`.** A walking search now records the first route to each cell in one table. The next search on that thread can reuse the cleared table and queue. The clock thread allocated **309.5 → 296.4 MB per saved hour** in both comparisons of the same week. Each resident still searches only familiar ground.
+
+The first pair averaged 734.71 → 619.35 ms per saved hour. With the builds run in reverse order, the averages were 619.02 → 612.05 ms and the checkpoint hour took 11.89 → 12.08 s. The baseline varied too much to estimate a reliable speedup. All four saves were byte-identical. Both builds replayed the first pair from hour 93,913 with matching state, clock and ordered incidents. Historical speed still requires 41.67 ms per saved hour.
+
 ### What stays in memory
 
 The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.

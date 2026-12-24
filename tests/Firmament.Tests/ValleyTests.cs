@@ -7,6 +7,36 @@ namespace Firmament.Tests;
 public class ValleyTests
 {
     [Fact]
+    public void RepeatedWalksKeepSearchesSeparateWithoutAllocatingPerVisitedCell()
+    {
+        var state = new World(1427).Observe();
+        var home = new Cell(700, 100);
+        Cell[] trail = [.. from x in Enumerable.Range(-12, 25)
+                        from y in Enumerable.Range(-12, 25)
+                        where Math.Abs(x) + Math.Abs(y) <= 12
+                        select new Cell(home.X + x, home.Y + y)];
+        var walker = state.People[0] with { Home = home, At = home, Trail = trail };
+        var newcomer = walker with { Trail = [home] };
+        var target = new Cell(706, 107);
+        var east = new Cell(701, 100);
+
+        // East wins the tie. Stopping at the first solution leaves other cells queued.
+        Assert.Equal((east, 12), Valley.Route(state.Terrain, walker, target, 1, false));
+        Assert.Null(Valley.Route(state.Terrain, newcomer, target, 1, false));
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var again = Valley.Route(state.Terrain, walker, target, 1, false);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal((east, 12), again);
+        Assert.True(allocated < trail.Length * 8L, $"Repeated walk allocated {allocated} bytes.");
+
+        var well = new Cell(700, 102);
+        List<Cell> course = [];
+        Assert.Equal((new Cell(700, 101), 2), Valley.ToWater(state.Terrain, walker, null, course, [well]));
+        Assert.Equal([new Cell(700, 101), well], course);
+        Assert.Null(Valley.Route(state.Terrain, newcomer, well, 0, false));
+    }
+
+    [Fact]
     public void LastPortionGoesToOnePersonAndTheOtherReplans()
     {
         var world = new World(rules: RuleSet.FirstWeek);
