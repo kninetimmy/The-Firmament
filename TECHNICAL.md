@@ -1566,6 +1566,46 @@ dotnet run -c Release --file tests/MeasureScale.cs -- 5000 3 --dense --pottery
 
 These are first-day tests. A settlement of 1,876 people on day 2,502 had accumulated over 2.8 million trail steps, 44,084 fruit patches and 12,974 camp records. Measure those costs separately. For a long, disposable replay, use `--pottery --seed 2326 --watch-from 60042`. Allow substantial memory and time. Follow person `787` and compare the first map download with subsequent hours. Measure simulation, snapshot creation, storage and the browser separately. Include a full checkpoint in any weekly save comparison.
 
+#### Profile one simulation day
+
+The [E1.2 study](ROADMAP.md#e12--cpu-cost-of-a-simulation-day) uses two Release builds of `3e562fc` on Windows: the unmodified benchmark for elapsed time and a disposable copy with counters for attribution. Run these cases serially in each build, one process per case. The heap limit is hexadecimal (6 GiB).
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '2'
+$env:DOTNET_TieredCompilation = '0'
+$env:DOTNET_GCHeapHardLimit = '180000000'
+foreach ($former in 0, 10000, 100000) {
+    dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 3 1000 --deceased $former
+}
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 3 25000
+```
+
+Discard one warm-up per process. Time three fresh days of 24 calls to `World.Advance`. Exclude placement, forced collection between runs, observer snapshots, serialization and output. Require every full snapshot digest to match the unmodified run of that case. For the three 1,000-person cases, also compare the starting and ending digests with former residents and their plots excluded. The 25,000-person day has different residents, births and activity.
+
+In the disposable copy, insert a counter read immediately after each of these original lines of `src/Firmament.Core/World.cs` at `3e562fc`:
+
+```text
+80, 82, 83, 84, 85, 86, 87, 88, 89, 90, 96, 97, 98, 105, 106, 108, 111, 112, 113, 114, 115,
+116, 117, 120, 122, 123, 124, 125, 129, 138, 139, 141, 149, 152, 162, 163, 164, 165, 167, 168, 169, 170
+```
+
+Line 80 marks entry. Store `QueryThreadCycleTime(GetCurrentThread())`, `Stopwatch.GetTimestamp()`, `GC.GetAllocatedBytesForCurrentThread()` and `GC.GetTotalPauseDuration()` in a preallocated array. Reject incomplete days: `frontier-81` reaches all 42 markers each hour here. Subtract consecutive readings within each hour to get 41 non-overlapping intervals. Sum each interval over the day. Include nested calls in their enclosing interval exactly once.
+
+For a phase's share of daily cycles, take the median of the three daily percentages. To rank the added work, subtract the control's median cycles from the median with 100,000 former residents, for each phase and for the whole day. Divide the phase difference by the whole-day difference. Repeat the two endpoints in reverse order. Thread cycles include work charged to that thread during collection. Process-wide collection pauses overlap the intervals; report them separately. A pause during a task does not establish which task triggered it.
+
+For a closer look, split the same intervals after `World.Timber.cs:17`, `World.Crowding.cs:95,96`, `World.Drying.cs:82–86` and `World.Pottery.cs:35`. Inside `FindPeopleWithinStep`, count and time only the rebuild from `peopleAt.Clear()` through `indexedLocations = true`. Charge it to the phase that requested the lookup. It is already included in the daily total.
+
+**Reference results.** Windows x64, Ryzen 7 5700X3D, 64 GiB RAM, .NET 10.0.16, SDK 10.0.116. Medians per simulated day from the first comparison. The cycle and pause columns come from the instrumented build.
+
+| Living | Former | Unmodified | Instrumented | Million thread cycles | Collection pauses |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 0 | 46.9 ms | 48.4 ms | 144.8 | 1.8 ms |
+| 1,000 | 10,000 | 157.1 ms | 154.2 ms | 427.3 | 24.6 ms |
+| 1,000 | 100,000 | 999.7 ms | 855.1 ms | 2,459.6 | 52.9 ms |
+| 25,000 | 0 | 2,657.8 ms | 2,682.4 ms | 7,247.9 | 484.1 ms |
+
+In reverse order the unmodified endpoints took 958.7 ms and 48.2 ms. The individual unmodified runs with 100,000 former residents ranged from 938.3 to 1,323.9 ms across both orders. Use the unmodified runs for elapsed time and the profiles for ranking. Differences between builds do not measure a speedup.
+
 ### Measure save growth
 
 ```powershell
