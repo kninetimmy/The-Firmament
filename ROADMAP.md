@@ -91,13 +91,38 @@ All three hosts replayed exactly four hours. The map contents and person 0’s j
 
 The cache is optional. Default opens still audit from founding. A cache refresh adds work to the first opt-in open after another 168 simulated hours. The ten-second result covers this four-hour replay on 2174; larger worlds and longer intervals still need measurements.
 
+#### E1.5 · Storage and recovery
+
+**The map appeared in 29 seconds. The first hour took another 11 minutes.** On seed `72486251` (`frontier-81`), the host reopened the suspended world at hour 93,913 with 14,188 living residents and 219,219,703 incidents. The [headless study](TECHNICAL.md#measure-storage-and-resume-costs) used disposable copies and build `105f627` with counters. Three cached opens reached the decoded map in 29.13–34.61 seconds. The median was 29.43 seconds, including 16.13 seconds decoding the cached state. Median peak resident memory through the map was 2.03 GB.
+
+The host verified the cache and earlier SQLite records without decoding an archived incident page. When the clock resumed, the first boat-material and fishing lookups each rebuilt a record of past withdrawals from the entire journal.
+
+| Hour 93,914 | Incidents examined | Pages decoded | Elapsed |
+|---|---:|---:|---:|
+| Boat materials | 219,219,852 | 53,520 | 331.93 s |
+| Fishing | 219,220,082 | 53,520 | 328.67 s |
+
+The two scans accounted for **99.82% of the 661.81-second first hour**. Each expanded 4.03 GB of incident blocks into 32.09 GB of data, one page at a time. Another page served the new batch. The next 25 saved hours had a median of 540 ms. This was one continuation. At hour 93,939 the clock, state, recent trails and all 244,721 new incidents in order matched the earlier profile. The [saved-week benchmark](#a-saved-week-with-14188-living-residents) excludes the first two hours as warm-up, so its average misses this delay.
+
+**Disk footprint.** The 1.97 GB SQLite file contained 1.76 GB of compressed history and a 138 MB checkpoint at hour 93,912. The optional cache added 5.37 GB. Keep the first map, first resumed hour and ordinary hours separate in E1.6. Test whether retaining the last verified withdrawal at each site avoids both scans without changing the next catch.
+
+**A smaller save still needs room to reopen.** At year ten on seed `1422` (`frontier-48`), format 4 reduced the weekly SQLite file from 7.11 to 1.83 MB compared with format 3. Both contained the same 98,243 incidents. A full audit also used 1.42 MB for the temporary journal and 2.47 MB for historical replay at the first map. The optional recovery cache took another 2.27 MB to keep.
+
+| Format 4, weekly checkpoints | Incidents | SQLite | Cache file | Audit to map | Cache to map |
+|---|---:|---:|---:|---:|---:|
+| Year 1 | 9,584 | 0.21 MB | 0.43 MB | 1.45 s | 0.87 s |
+| Year 5 | 49,408 | 0.93 MB | 0.99 MB | 2.45 s | 0.92 s |
+| Year 10 | 98,243 | 1.83 MB | 2.27 MB | 3.79 s | 0.89 s |
+
+Times are medians of three fresh processes per path. The table uses a paused clock with a cache at the committed hour. In a separate comparison at year ten, a suspended world took 0.91 seconds to reopen with a current cache and 1.97 seconds with a cache one week behind. All 18 audit and cache pairs matched at open and through the next 48 hours.
+
 ### The engine study
 
 Rust is the leading candidate for a future simulation engine. Keep C# as the reference through the decision at E4. Use the cheapest experiment that can answer each question. See the [E1.6 rankings by workload](#e16--rank-engine-costs-by-workload).
 
 | Stage | Work | Evidence before proceeding |
 |---|---|---|
-| E1 · Measure | E1.1 builds repeatable test worlds. E1.2–E1.5 measure CPU time, memory, population and history growth, storage and recovery. | E1.6 ranks the costs of an ordinary hour, a checkpoint and a historical visit separately. Name the workload and the limits of each measurement. |
+| E1 · Measure | E1.1 builds repeatable test worlds. E1.2–E1.5 measure CPU time, memory, population and history growth, [storage and recovery](#e15--storage-and-recovery). | E1.6 ranks the costs of an ordinary hour, a checkpoint and a historical visit separately. Name the workload and the limits of each measurement. |
 | E2 · Improve C# | Test the leading costs one at a time. Candidates include separating living residents from historical identities, sharing unchanged snapshot data, scheduling predictable events and dividing independent work across cores. | Rerun the same cases after each change. Match decisions, causal state and ordered incidents, including after reopening a real save and with different worker counts. |
 | E3 · Try Rust | Compare one expensive workload in the original C#, improved C# and Rust using equivalent algorithms and inputs. Measure native work and the cost of transferring data separately. | Show the effect on the whole saved hour. If promising, reproduce an early headless ruleset and find the first differing decision, if any. |
 | E4 · Decide | Compare retaining C#, moving a measured workload to Rust and building a Rust engine alongside C#. | Weigh throughput, memory, portability, maintenance and the work of preserving existing worlds. A migration needs a separate decision and a reversible handoff. |
