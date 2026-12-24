@@ -1606,6 +1606,23 @@ For a closer look, split the same intervals after `World.Timber.cs:17`, `World.C
 
 In reverse order the unmodified endpoints took 958.7 ms and 48.2 ms. The individual unmodified runs with 100,000 former residents ranged from 938.3 to 1,323.9 ms across both orders. Use the unmodified runs for elapsed time and the profiles for ranking. Differences between builds do not measure a speedup.
 
+#### Measure allocations and retained memory
+
+Repeat the [four CPU study cases](#profile-one-simulation-day) at `0134b55` with the same Release settings. The [E1.3 study](ROADMAP.md#e13--temporary-allocations-and-retained-memory) uses a disposable copy of `tests/MeasureScale.cs`. Keep the starting snapshot and its checks in a separate method that returns only the comparison digest. Returning from that method releases the snapshot before measuring the world.
+
+For each fresh day, measure the managed heap before construction, after checking the starting state, after 24 advances before observing the result, and after returning from the day with only the measurements and verification results. At each boundary call `GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true)`, wait for pending finalizers and repeat the collection. Read `HeapSizeBytes - FragmentedBytes` from `GC.GetGCMemoryInfo()`. Subtract the pre-construction reading for each day. Keep the world alive through the final observation. No forced collection goes inside the 24 advances.
+
+| Living | Former | Allocated during day | Live at start | Live at end | Net growth |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 0 | 63.58 | 15.14 | 17.65 | 2.51 |
+| 1,000 | 10,000 | 168.82 | 22.07 | 25.16 | 3.09 |
+| 1,000 | 100,000 | 1,115.95 | 84.45 | 92.67 | 8.22 |
+| 25,000 | 0 | 1,613.99 | 39.19 | 95.53 | 56.34 |
+
+Decimal MB, median of three days after warm-up. Allocations count simulation-thread bytes. Live sizes cover the process's managed heap, including caches. Growth is the net change after collection; objects present at the start can also die during the day. Releasing the world left less than 1 KB above the pre-construction reading in each trial.
+
+Bracket just the first `foreach` over `people` in `ArrangeCrossings`, `ArrangeDrying`, `ArrangeRacks` and `ArrangeWorkshops` with `GC.GetAllocatedBytesForCurrentThread()`. Sum the differences and `people.Length` at each loop entry separately, excluding subsequent calls such as `ArrangeRacks` inside `ArrangeDrying`. Inspect the Release `newobj` instructions before the first eligibility test: two compiler-generated closures per visit in crossings, one in each work loop. The four totals matched **104, 40, 40 and 40 bytes per visit** on all 12 days, including 600,003 visits per loop on the day with three births. All full snapshot and ordered journal digests matched the E1.2 controls. The filtered starting and final digests also agreed across the three former-resident cases.
+
 ### Measure save growth
 
 ```powershell

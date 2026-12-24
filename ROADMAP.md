@@ -136,7 +136,13 @@ The same five operations led in both orders. The nearby-person index illustrates
 
 **A larger living population has a different cost.** With 25,000 living residents and no former residents, the individual decision loop took 53.4% of the day's cycles. Applying arrivals took 12.3% and revealing food patches took 7.9%. This is a separate workload. All four cases matched their unmodified snapshots and ordered journals, including the three births in the larger living population.
 
-**Next · E1.3.** Trace allocation sites in work assignments and sea crossings. Together these intervals allocated an extra 537.6 MB per day, 51% of the increase. Measure what survives collection separately. Keep the 1,000-person comparison for changes to population scans and the 25,000-person day for changes to decisions. Confirm any improvement on a mature saved week.
+#### E1.3 · Temporary allocations and retained memory
+
+**Even a person who died years ago cost 224 bytes an hour in four job searches.** At `0134b55`, the compiler allocated objects to hold variables for later searches before checking who could sail or work. [Four loops](TECHNICAL.md#measure-allocations-and-retained-memory) spent 104 bytes per person on crossings and 40 each on drying fruit, building racks and staffing pottery workshops. With 100,000 former residents that adds **537.6 MB per day**, 51% of the extra allocations. All three 1,000-person cases produced the same 7,319 incidents.
+
+**Keeping the history has a separate cost.** The extra 100,000 people and bare plots added 69.31 MB to the managed heap at the start. After collection, the heap grew by 8.22 MB over the simulated day, compared with 2.51 MB in the control. Those figures cover the whole world, including new incidents. The 25,000-person living population added 56.34 MB during its day. These synthetic worlds have no long journal or generations of memories.
+
+Test whether delaying the allocations until someone qualifies helps a mature saved week. Include the checkpoint and verify replay before drawing conclusions about Historical speed.
 
 ### A benchmark for every new capability
 
