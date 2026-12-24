@@ -1827,6 +1827,16 @@ For `profile` and `updated` in [the results](docs/engine-snapshots.jsonl), count
 
 Check each timed hour's clock and cumulative incident count. At 94,083 match the published state with ordered new incidents, recent trails and closed database against the [previous week](docs/engine-encoding.jsonl). For `roofs`, hash the default JSON serialization of `clock.Published.People.Select(p => p.SawHomeRoof).ToArray()` with SHA-256 and compare across builds. Reopen `after1` from the audited prefix, require 170 advances and repeat the state, roof and trail comparisons. Rebuild recent trails with `ValleyClock.RecentTrail` using the exported incident count and recent events.
 
+#### Compare camp snapshots with and without a map reader
+
+Repeat the [ordinary snapshot study](#profile-ordinary-snapshots) on `2eff12a` and `c6cac58`. Keep the same audited export, withdrawal records and processor limits. In the two profiles, time the original deep copy and the new `camps.ToArray()` separately within `World.Capture`. The enclosing timer includes the allocation of the lazy value. Check both historical visits and the [previous week's](docs/engine-snapshots.jsonl) public and private digests.
+
+Use the four `week` rows without a `reader` in [the measurements](docs/engine-camp-snapshots.jsonl) for clock speed. Reopen `after1` from the audited prefix. Repeat the generated replay control on both builds with one, two and four logical processors.
+
+For the active reader, run `mapbefore1`, `mapafter1`, `mapafter2`, `mapbefore2` serially. In each process prime one `MapFeed` at hour 93,915 after warm-up. Read `clock.Recent()` and select resident 0. Use the decimal tick as a repeatable revision and pass the previous revision on each of the next 168 requests. Time `MapFeed.Read` and `JsonSerializer.SerializeToUtf8Bytes(update, MapFeed.Options)` together, after each timed clock step. Compare each response's SHA-256 digest across builds outside the timers.
+
+The `reader` record gives the initial full response separately. `ordinary` covers map preparation and serialization on the 167 ordinary hours, including `diffMs` for `MapFeed.Read`. `combinedMs` and `combinedBytes` add clock and reader work per hour across all 168 saved hours. `bytes`, `edits` and `additions` total the updates alone. `mapDigest` covers the concatenated full response and updates. This measures one request per hour in sequence, excluding the HTTP envelope, compression, network, concurrent requests and drawing.
+
 ### Fruit on the map
 
 On **Town** or **Person**, switch **Fruit** between **Actual** and the selected person's memory. Tap or hover over a patch to see its count and hour. When a forager is seeking food, switching views highlights the destination if no other patch is selected. Unknown patches disappear from the memory view. An empty patch the person has seen stays visible. The switch affects fruit only; the people, terrain and buildings remain in the observer's view.
