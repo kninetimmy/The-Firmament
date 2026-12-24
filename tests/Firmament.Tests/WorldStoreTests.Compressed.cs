@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Firmament.Core;
 using Firmament.Host;
 using Microsoft.Data.Sqlite;
@@ -83,8 +84,54 @@ public partial class WorldStoreTests
         Assert.True(data.AsSpan().SequenceEqual(recovered.ToArray()));
     }
 
+    private static Snapshot WithLongTrails(Snapshot state)
+    {
+        // Leave more than two blocks and the encoder's queue to write.
+        var trail = Enumerable.Range(0, 768).Select(i => new Cell(i, -i)).ToArray();
+        var people = Enumerable.Range(0, 1024)
+            .Select(id => state.People[0] with { Id = id, Trail = trail }).ToArray();
+        return state with { People = people };
+    }
+
     [Fact]
-    public void FailedSecondBlockRollsBackTheEntireHour()
+    public void LargeCompressedCheckpointKeepsTheSequentialBlockBytes()
+    {
+        var state = WithLongTrails(new World().Observe());
+        using (var store = new WorldStore(FileName, create: true))
+            store.Initialize(state, ClockMode.Running, legacy: false, compressed: true);
+
+        var original = new JsonSerializerOptions(JsonSerializerDefaults.Strict)
+        {
+            IgnoreReadOnlyProperties = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OriginalActionProjection } }
+        };
+        var expected = JsonSerializer.SerializeToUtf8Bytes(state with { Events = [] }, original);
+        Assert.True(expected.Length > 3 * BlockStream.BlockSize);
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = FileName,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        }.ToString());
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT part, size, state FROM state_parts ORDER BY part";
+        using var reader = command.ExecuteReader();
+        for (int offset = 0; offset < expected.Length; offset += BlockStream.BlockSize)
+        {
+            Assert.True(reader.Read());
+            int length = Math.Min(BlockStream.BlockSize, expected.Length - offset);
+            Assert.Equal(offset / BlockStream.BlockSize, reader.GetInt32(0));
+            Assert.Equal(length, reader.GetInt32(1));
+            Assert.Equal(JournalCompression.Pack(expected.AsSpan(offset, length)), (byte[])reader[2]);
+        }
+        Assert.False(reader.Read());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedSecondBlockRollsBackTheEntireHour(bool manyPeople)
     {
         var world = new World();
         using (var store = new WorldStore(FileName, create: true))
@@ -105,6 +152,7 @@ public partial class WorldStoreTests
             var resumed = store.Load().World;
             resumed.Advance();
             var large = resumed.Observe() with { Terrain = [new string('x', BlockStream.BlockSize)] };
+            if (manyPeople) large = WithLongTrails(large);
             var error = Assert.Throws<SqliteException>(() => store.Save(large));
             Assert.Contains("second block refused", error.Message);
         }

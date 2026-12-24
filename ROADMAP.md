@@ -396,7 +396,20 @@ The disk writer finishes first. The clock now reuses its capture, attaches the j
 
 The second capture and its trail copies accounted for about 292 MB. The [two comparisons](docs/engine-checkpoints.jsonl) saved 100 ms and 13 ms at the checkpoint. Ordinary hours also varied, so the whole week's timing difference cannot be attributed to this change. All four databases matched byte for byte. A visit to the checkpoint matched the published state, including private roof sightings. Reopening the first changed copy reproduced all 170 advances and 1,485,671 new incidents in order.
 
-**Next:** test whether encoding the durable checkpoint can overlap block compression, as it already does for large replay shortcuts. The changed profile spent 6.19 s writing state blocks, including 2.36 s compressing them. Historical speed allows seven seconds for the entire week. Ordinary hours still averaged 511 ms against 41.67 ms, and the first map remains above its ten-second goal.
+### E2 · Encode the next checkpoint block while writing this one
+
+A durable checkpoint compresses 4 MiB at a time. In the first trial the encoder paused after just 1 MiB, the threshold used for streaming replay shortcuts. Allowing the encoder to prepare one whole block cut the pause at hour 94,080 by **2.74–3.18 seconds**. The clock still checks available space and writes SQLite rows in order.
+
+| [Saved week](TECHNICAL.md#measure-checkpoint-encoding) · 14,188 living at the start | `bde973b` | `c4e71b9` |
+|---|---:|---:|
+| Checkpoint hour · original build first | 12.002 s | 8.819 s |
+| Checkpoint hour · changed build first | 11.561 s | 8.823 s |
+| Ordinary hours · mean across both runs | 519.90 ms | 519.97 ms |
+| All saved hours · mean across both runs | 586.93 ms | 569.38 ms |
+
+In the [separate profiles](docs/engine-encoding.jsonl), writing the 242 state blocks took 6.34 s sequentially, 6.04 s with the replay queue and 3.62 s with one block of space. The historical visit matched, including private roof sightings. All four timed databases matched byte for byte. The first changed copy replayed 170 advances with all 1,485,671 new incidents in order.
+
+**Next:** profile the observer snapshot during ordinary hours. Those 167 hours still account for about 87 seconds of the 96-second week. Historical speed allows seven seconds for the whole week. The first map remains above its ten-second goal.
 
 ### What stays in memory
 

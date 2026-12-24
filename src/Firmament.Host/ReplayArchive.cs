@@ -1,7 +1,5 @@
-using System.Buffers;
 using System.Collections.Immutable;
 using System.IO.Compression;
-using System.IO.Pipelines;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
@@ -13,10 +11,9 @@ namespace Firmament.Host;
 internal sealed class ReplayArchive : IDisposable
 {
     internal const long DefaultDiskBudget = 4_000_000_000;
-    private const int ChunkSize = 256 * 1024;
     private static readonly JsonSerializerOptions WriteJson = new(RecoveryCache.CacheJson)
     {
-        DefaultBufferSize = 2 * ChunkSize,
+        DefaultBufferSize = 2 * SnapshotWriter.ChunkSize,
         Converters = { new CellWriter(), new SightingWriter() }
     };
     private readonly List<Entry> entries = [];
@@ -55,7 +52,7 @@ internal sealed class ReplayArchive : IDisposable
             }))
             {
                 using (var compressed = new BrotliStream(output, CompressionLevel.Fastest, leaveOpen: true))
-                    WriteSnapshot(compressed, journal == null ? state : state with { Events = journal.Tail });
+                    SnapshotWriter.Write(compressed, journal == null ? state : state with { Events = journal.Tail }, WriteJson);
                 output.Finish();
             }
             var entry = new Entry(file, hash.Hash!, journal?.Pages);
@@ -83,48 +80,6 @@ internal sealed class ReplayArchive : IDisposable
         finally
         {
             file?.Dispose();
-        }
-    }
-
-    private static void WriteSnapshot(Stream target, Snapshot state)
-    {
-        if (state.People.Length < 1024 || Environment.ProcessorCount == 1)
-        {
-            JsonSerializer.Serialize(target, state, WriteJson);
-            return;
-        }
-
-        // Only JSON encoding runs ahead. Compression, disk limits and writes
-        // stay on the clock thread. Fixed chunks keep the file size repeatable.
-        var pipe = new Pipe(new PipeOptions(pauseWriterThreshold: 4 * ChunkSize,
-            resumeWriterThreshold: 2 * ChunkSize, minimumSegmentSize: ChunkSize, useSynchronizationContext: false));
-        using var stop = new CancellationTokenSource();
-        using var source = pipe.Reader.AsStream();
-        var buffer = ArrayPool<byte>.Shared.Rent(ChunkSize);
-        var producer = Task.Run(async () =>
-        {
-            try
-            {
-                await JsonSerializer.SerializeAsync(pipe.Writer, state, WriteJson, stop.Token);
-            }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-            finally
-            {
-                pipe.Writer.Complete();
-            }
-        });
-        try
-        {
-            int count;
-            while ((count = source.ReadAtLeast(buffer.AsSpan(0, ChunkSize), ChunkSize, throwOnEndOfStream: false)) > 0)
-                target.Write(buffer, 0, count);
-        }
-        finally
-        {
-            // A failed disk write must release a producer waiting for space.
-            ArrayPool<byte>.Shared.Return(buffer);
-            stop.Cancel();
-            producer.GetAwaiter().GetResult();
         }
     }
 
