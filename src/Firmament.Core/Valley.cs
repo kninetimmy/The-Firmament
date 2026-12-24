@@ -469,8 +469,9 @@ internal static class Valley
         List<Cell>? course = null, ImmutableArray<Cell> wells = default)
     {
         if (arrived(person.At)) return (person.At, 0);
+        // The set constructor uses the trail length to avoid growing the index in stages.
         var trail = person.Trail is { Length: > 32 } knownTrail
-            ? Trails.GetValue(knownTrail, static cells => [.. cells]) : null;
+            ? Trails.GetValue(knownTrail, static cells => new(cells)) : null;
         using var buffers = WalkBuffers.Rent();
         var frontier = buffers.Frontier;
         var previous = buffers.Previous;
