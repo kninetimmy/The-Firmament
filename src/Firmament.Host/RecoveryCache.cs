@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -19,7 +20,8 @@ internal sealed class RecoveryCache(string directory)
     private const int HeaderSize = 4096;
     internal string PathName { get; } = Path.Combine(directory, "snapshot.cache");
     private sealed record Fingerprints(WorldStore.JournalPrefix Prefix, string Snapshot);
-    private sealed record CachedState(Snapshot State, IReadOnlyList<Incident> Recent);
+    private sealed record CachedState(Snapshot State, IReadOnlyList<Incident> Recent,
+        World.BoatWithdrawals Withdrawals);
 
     internal static RecoveryCache ForWorld(string name)
     {
@@ -32,7 +34,7 @@ internal sealed class RecoveryCache(string directory)
     internal static readonly JsonSerializerOptions CacheJson = new()
     {
         Converters = { new JsonNumberEnumConverter<Act>() },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitStandardLabel } }
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitStandardLabel, IncludeHomeRoofSighting } }
     };
 
     private static void OmitStandardLabel(JsonTypeInfo type)
@@ -40,6 +42,19 @@ internal sealed class RecoveryCache(string directory)
         if (type.Type != typeof(Incident)) return;
         var kind = type.Properties.Single(p => p.Name == nameof(Incident.Kind));
         kind.ShouldSerialize = (incident, label) => !Equals(label, ((Incident)incident).Code.Label());
+    }
+
+    // A full audit reconstructs this private sighting. Starting at a shortcut
+    // must preserve what the resident last saw, even if the roof has changed.
+    private static void IncludeHomeRoofSighting(JsonTypeInfo type)
+    {
+        if (type.Type != typeof(Person)) return;
+        var roof = typeof(Person).GetProperty(nameof(Person.SawHomeRoof), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var sighting = type.CreateJsonPropertyInfo(typeof(bool), roof.Name);
+        sighting.Get = roof.GetValue;
+        sighting.Set = roof.SetValue;
+        sighting.ShouldSerialize = (_, value) => value is true;
+        type.Properties.Add(sighting);
     }
 
     private static void CheckLink(FileSystemInfo item)
@@ -124,7 +139,7 @@ internal sealed class RecoveryCache(string directory)
             try
             {
                 log.WriteLine("Writing verified recovery cache.");
-                Write(store, result.World.Observe());
+                Write(store, result.World);
             }
             catch (Exception error) when (CacheError(error))
             {
@@ -134,8 +149,9 @@ internal sealed class RecoveryCache(string directory)
         return (result.World, result.Mode, replayed);
     }
 
-    internal void Write(WorldStore store, Snapshot state)
+    internal void Write(WorldStore store, World world)
     {
+        var state = world.Observe();
         CheckPaths();
         CreatePrivateDirectory(directory);
         var protector = Protector();
@@ -159,7 +175,8 @@ internal sealed class RecoveryCache(string directory)
                     store.RecoveredTrail = (state.IncidentCount, recent);
                     using var pages = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
                     var tail = IncidentArchive.WritePages(pages, state.Events);
-                    JsonSerializer.Serialize(output, new CachedState(state with { Events = tail }, recent), CacheJson);
+                    var cached = new CachedState(state with { Events = tail }, recent, world.CaptureBoatWithdrawals());
+                    JsonSerializer.Serialize(output, cached, CacheJson);
                     output.Finish();
                 }
                 var fingerprints = new Fingerprints(store.CapturePrefix(state), Convert.ToHexString(hash.Hash!));
@@ -225,6 +242,7 @@ internal sealed class RecoveryCache(string directory)
         progress.Begin("Restoring cached world");
         var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
         World.ReplayIndex.Resume(world, state);
+        world.RestoreBoatWithdrawals(cached.Withdrawals);
         return (new(world, signed.Prefix), cached.Recent);
     }
 }

@@ -166,8 +166,8 @@ static void RunWorker(string mode, int hours, int? viewers)
         throw new ArgumentOutOfRangeException(nameof(hours));
     if (mode == "prepare")
     {
-        var initial = world.Observe();
-        WriteCache(initial);
+        int initial = world.ReadJournal().Tick;
+        WriteCache();
         store.Record(ClockMode.Running);
         for (int i = 0; i < hours; i++)
         {
@@ -176,7 +176,7 @@ static void RunWorker(string mode, int hours, int? viewers)
             store.Save(world);
         }
         store.Record(ClockMode.Suspended);
-        Console.WriteLine($"Extended hour {initial.Tick} by {hours} saved hours and two clock inputs.");
+        Console.WriteLine($"Extended hour {initial} by {hours} saved hours and two clock inputs.");
         return;
     }
     var clock = new ValleyClock(world, store, clockMode);
@@ -197,12 +197,12 @@ static void RunWorker(string mode, int hours, int? viewers)
         $"{archive.Replay.DiskBytes} replay B, {new FileInfo(path).Length} SQLite B");
     Console.WriteLine($"Load {load:c}; recent {trails - load:c}; map {timer.Elapsed - trails:c}; in-process {timer.Elapsed:c}");
     if (cached) Console.WriteLine($"Replayed {replayed} hours; restored clock: {clockMode}.");
-    if (mode == "audit") WriteCache(state);
+    if (mode == "audit") WriteCache();
 
-    void WriteCache(Snapshot snapshot)
+    void WriteCache()
     {
         var timer = Stopwatch.StartNew();
-        Trial.Write(store, snapshot);
+        Trial.Write(store, world);
         timer.Stop();
         var bytes = new DirectoryInfo("recovery").EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
         Console.WriteLine($"Create cache: {timer.Elapsed.TotalMilliseconds:F1} ms, " +

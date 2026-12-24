@@ -95,6 +95,7 @@ public class OceanPassageTests
         var wood = Field<Dictionary<Cell, int>>(world, "boatMaterialsTaken");
         Assert.Equal(plan.Tick, wood[Launch]);
         Assert.Equal(plan.Tick, wood[extra]);
+        Assert.Equal(plan.Tick, world.CaptureBoatWithdrawals().Materials.ToDictionary()[extra]);
 
         for (int i = 0; i < 4; i++) world.Advance();
         Assert.Equal(Act.BuiltShip, world.Observe().People[0].Goal.Code);

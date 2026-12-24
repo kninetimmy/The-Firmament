@@ -35,7 +35,7 @@ internal static class Trial
         return Hash(db);
     }
 
-    internal static void Write(WorldStore store, Snapshot state) => Cache.Write(store, state);
+    internal static void Write(WorldStore store, World world) => Cache.Write(store, world);
 
     internal static (World World, ClockMode Mode, int? Replayed) Open(WorldStore store, bool useCache)
     {
