@@ -204,10 +204,13 @@ public sealed partial class WorldStore : IDisposable
     private byte[] Checkpoint(Snapshot state) =>
         JsonSerializer.SerializeToUtf8Bytes(state with { Events = [] }, format);
 
-    internal Snapshot Save(World world)
+    internal Snapshot Save(World world, Snapshot? captured = null)
     {
         Archive?.Trim(world);
-        var next = world.Observe();
+        // The shortcut predates trimming. Publish the new page boundaries
+        // and the live history index with the same detached state.
+        var next = captured == null ? world.Observe() :
+            captured with { Events = world.ReadJournal().Events, History = world.History };
         Save(next);
         return next;
     }

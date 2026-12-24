@@ -106,8 +106,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     public void Advance()
     {
         if (Mode != ClockMode.Running || Failure != null || !CanAdvance()) return;
-        world.Advance();
-        Publish();
+        Publish(world.AdvanceHour());
         if (Failure != null) return;
 
         // Count committed hours, including the time spent saving each checkpoint.
@@ -129,9 +128,9 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         return Failure;
     }
 
-    private void Publish()
+    private void Publish(Snapshot? captured = null)
     {
-        Write(() => Published = store?.Save(world) ?? world.Observe());
+        Write(() => Published = store?.Save(world, captured) ?? world.Observe());
     }
 
     public void Set(ClockMode next)

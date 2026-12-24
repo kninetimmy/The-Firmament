@@ -76,7 +76,10 @@ public sealed partial class World
 
     private static Person CopyPerson(Person p) => p.Copy(forSnapshot: false);
 
-    public void Advance()
+    public void Advance() => AdvanceHour();
+
+    // A disk replay point may have already captured this hour for publication.
+    internal Snapshot? AdvanceHour()
     {
         tick++;
         if (rules.HasLifetimes) EndLives();
@@ -100,7 +103,7 @@ public sealed partial class World
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
                 Record(last, Act.AgeEnded, $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);
-            return;
+            return null;
         }
         if (frontier != null) RevealPatches(frontier);
         if (rules.HasSharedCare) ArrangeCare();
@@ -167,7 +170,7 @@ public sealed partial class World
         indexedCareNextHour = null;
         if (rules.HasFamilies) WelcomeChildren();
         if (rules.HasAspirations) ReflectOnExperience();
-        history?.Remember(this);
+        return history?.Remember(this);
     }
 
     private Person SeekWater(Person person, int thirstCost, (Cell Step, int Distance)? route = null)
