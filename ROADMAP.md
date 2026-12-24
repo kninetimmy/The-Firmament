@@ -136,7 +136,13 @@ The same five operations led in both orders. The nearby-person index illustrates
 
 **A larger living population has a different cost.** With 25,000 living residents and no former residents, the individual decision loop took 53.4% of the day's cycles. Applying arrivals took 12.3% and revealing food patches took 7.9%. This is a separate workload. All four cases matched their unmodified snapshots and ordered journals, including the three births in the larger living population.
 
-**Next · E1.3.** Trace allocation sites in work assignments and sea crossings. Together these intervals allocated an extra 537.6 MB per day, 51% of the increase. Measure what survives collection separately. Keep the 1,000-person comparison for changes to population scans and the 25,000-person day for changes to decisions. Confirm any improvement on a mature saved week.
+#### E1.3 · Temporary allocations and retained memory
+
+**Even a person who died years ago cost 224 bytes an hour in four job searches.** At `0134b55`, the compiler allocated objects to hold variables for later searches before checking who could sail or work. [Four loops](TECHNICAL.md#measure-allocations-and-retained-memory) spent 104 bytes per person on crossings and 40 each on drying fruit, building racks and staffing pottery workshops. With 100,000 former residents that adds **537.6 MB per day**, 51% of the extra allocations. All three 1,000-person cases produced the same 7,319 incidents.
+
+**Keeping the history has a separate cost.** The extra 100,000 people and bare plots added 69.31 MB to the managed heap at the start. After collection, the heap grew by 8.22 MB over the simulated day, compared with 2.51 MB in the control. Those figures cover the whole world, including new incidents. The 25,000-person living population added 56.34 MB during its day. These synthetic worlds have no long journal or generations of memories.
+
+**Check against the saved week.** At `33bf0d1`, searches capture their inputs only when someone qualifies. With 1,000 living and 100,000 former residents, daily allocations fell from 1,115.95 to 572.97 MB. With 25,000 living and no former residents they fell from 1,613.99 to 1,479.59 MB. Net heap growth was unchanged in all four cases. All 12 measured days matched their reference snapshots and ordered journals. The [mature week](#a-saved-week-with-14188-living-residents) had only 2,663 former residents at the start, so the saving there was much smaller.
 
 ### A benchmark for every new capability
 
@@ -223,6 +229,16 @@ The two closed SQLite files were byte-identical, including 242 checkpoint blocks
 **Walking searches · `88cfe2f` → `fe0b1b5`.** A walking search now records the first route to each cell in one table. The next search on that thread can reuse the cleared table and queue. The clock thread allocated **309.5 → 296.4 MB per saved hour** in both comparisons of the same week. Each resident still searches only familiar ground.
 
 The first pair averaged 734.71 → 619.35 ms per saved hour. With the builds run in reverse order, the averages were 619.02 → 612.05 ms and the checkpoint hour took 11.89 → 12.08 s. The baseline varied too much to estimate a reliable speedup. All four saves were byte-identical. Both builds replayed the first pair from hour 93,913 with matching state, clock and ordered incidents. Historical speed still requires 41.67 ms per saved hour.
+
+**Crew and work searches · `fc24794` → `33bf0d1`.** The clock thread allocated **296.45 → 292.64 MB per saved hour** on the same headless week. Both builds replayed from hour 93,913 with matching state, clock, 1,485,671 new incidents in order and recent trails. The closed databases were byte-identical. The small control on `1422` also matched from founding.
+
+| Saved clock | Before | After |
+|---|---:|---:|
+| Mean per hour, including the checkpoint | 679.60 ms | 667.34 ms |
+| Mean for the other 167 hours | 580.93 ms | 597.87 ms |
+| Hour 94,080, including the weekly checkpoint | 17.16 s | 12.27 s |
+
+One run per build. The baseline shared the machine with other checks. The shorter checkpoint outweighed slower ordinary hours, so this comparison cannot establish a speedup. The week still took 112.11 seconds against a seven-second budget. Even the 167 ordinary hours took nearly 100 seconds.
 
 ### What stays in memory
 

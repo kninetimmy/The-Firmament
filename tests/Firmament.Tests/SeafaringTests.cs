@@ -14,7 +14,7 @@ public class SeafaringTests
     // Stage a full orchard at a real river mouth. Nothing on the other shore
     // is known to the crew or added to the world before the crossing.
     private static (World World, Person[] People, int Fruit) AtCoast(bool regrowth = true,
-        RuleSet rules = RuleSet.Seafaring, int portions = 4)
+        RuleSet rules = RuleSet.Seafaring, int portions = 4, int adults = 2)
     {
         var world = new World(1422, regrowth, rules);
         var people = (Person[])typeof(World).GetField("people", Private)!.GetValue(world)!;
@@ -22,14 +22,14 @@ public class SeafaringTests
         var patches = (Patch[])fruit.GetValue(world)!;
         var orchard = new Patch(patches.Length, "Coastal orchard", Launch, portions, 4, regrowth ? 12 : 0);
         fruit.SetValue(world, (Patch[])[.. patches, orchard]);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < adults; i++)
         {
-            var home = new Cell(Launch.X - i, Launch.Y + i - 1);
+            var home = i == 2 ? Launch : new Cell(Launch.X - i, Launch.Y + i - 1);
             people[i] = people[i] with
             {
                 At = Launch,
                 Home = home,
-                Trail = [home, Launch],
+                Trail = home == Launch ? [Launch] : [home, Launch],
                 BornAt = -25 * Frontier.HoursPerYear,
                 Hunger = 0,
                 Fatigue = 0,
@@ -279,6 +279,19 @@ public class SeafaringTests
         Assert.Equal(Port, people[0].At);
         world.Advance();
         Assert.Equal(Act.Drank, people[0].Goal.Code);
+    }
+
+    [Fact]
+    public void AThirdAdultAtTheLaunchGivesTheFirstWillingPairAReasonToSail()
+    {
+        var (world, people, _) = AtCoast(adults: 3);
+        people[0] = people[0] with { Pressure = null };
+        world.Advance();
+
+        var crossing = Assert.IsType<SeaCrossing>(people[0].Crossing);
+        Assert.Equal(1, crossing.MateId);
+        Assert.Equal(crossing, people[1].Crossing);
+        Assert.Null(people[2].Crossing);
     }
 
     [Theory]

@@ -24,6 +24,11 @@ public sealed partial class World
     // earns food; check the actual shelf again after each hour of preparation.
     private void ArrangeWorkshops(Func<Person, bool> free, List<int> nearby)
     {
+        // Keep a fresh portion for the pot. The maker cannot pay themselves.
+        int FindPayment(Person maker, CampPortion[] shelf) => Array.FindIndex(shelf, s =>
+            s.GathererId != maker.Id && s.Food.SpoilsAt > tick + 1L &&
+            shelf.Any(other => other != s && other.Food.DriedAt == null));
+
         foreach (var p in people)
         {
             if (p.LastPotFiredAt is not int practice || p.Hunger < Hungry / 2 || !free(p)) continue;
@@ -31,9 +36,7 @@ public sealed partial class World
             if (index < 0 || !HasSpare(index)) continue;
             var camp = camps[index];
             if (camp.Pot != null || RoofDue(camp.Shelter!) || camp.Reserve is not { Length: >= 2 } shelf) continue;
-            // Keep a fresh portion for the pot. The maker cannot pay themselves.
-            int payment = Array.FindIndex(shelf, s => s.GathererId != p.Id && s.Food.SpoilsAt > tick + 1L &&
-                shelf.Any(other => other != s && other.Food.DriedAt == null));
+            int payment = FindPayment(p, shelf);
             if (payment < 0 || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
 
             if ((camp.Workshop?.Load?.Bank ?? BankClay(camp.Site)) is not { } bank) continue;
