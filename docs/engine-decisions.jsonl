@@ -1,0 +1,15 @@
+{"build":"9ba49e6389170e730057fd50e71bd19ab1bb6b5d","seed":72486251,"rules":"frontier-81","from":93913,"warmup":2,"hours":168,"type":"profile","run":"profile","ordinary":{"ms":548.37,"bytes":289654710,"pauseMs":152.952},"checkpoint":{"ms":11550.795,"bytes":791080152,"pauseMs":465.379},"week":{"ms":613.861,"bytes":292639385,"pauseMs":154.812},"tick":94083,"clock":"Running","newIncidents":1485671,"state":"768B6DBCF5AF673DF58B1EF2ADF3B2A769875470977DB522C370EC0FF6EC2A8B","recent":"3A54A9DB7F81A54942AB7EC4F83A5E5C59D99858ECE23A0EDBAF41F32611AA8D","closed":"846E4A0BA861938E3004BF424D4A0E328D70EF2A75E1207AF9988F648F7D5493","replayed":0}
+{"run":"profile","type":"phase","name":"Decisions","ms":232.486,"bytes":121487869,"calls":167,"checkpointMs":267.241}
+{"run":"profile","type":"phase","name":"Perceive","ms":53.528,"bytes":45879615,"calls":2381862,"checkpointMs":26.883}
+{"run":"profile","type":"phase","name":"Commitment","ms":0.667,"bytes":379723,"calls":2381862,"checkpointMs":0.606}
+{"run":"profile","type":"phase","name":"ChooseAction","ms":36.901,"bytes":14637212,"calls":1391021,"checkpointMs":124.522}
+{"run":"profile","type":"phase","name":"Execute","ms":131.758,"bytes":57946465,"calls":2381862,"checkpointMs":105.61}
+{"run":"profile","type":"phase","name":"VisitCamps","ms":64.82,"bytes":21551043,"calls":167,"checkpointMs":52.49}
+{"run":"profile","type":"phase","name":"Observe","ms":61.585,"bytes":82702449,"calls":167,"checkpointMs":138.715}
+{"run":"profile","type":"phase","name":"Archive","ms":11.833,"bytes":2019341,"calls":167,"checkpointMs":15.383}
+{"run":"profile","type":"phase","name":"Save","ms":29.788,"bytes":3346128,"calls":167,"checkpointMs":6745.504}
+{"run":"profile","type":"phase","name":"Recent","ms":9.271,"bytes":3410284,"calls":167,"checkpointMs":16.537}
+{"run":"profile","type":"phase","name":"Walk","ms":68.515,"bytes":44351706,"calls":428746,"checkpointMs":45.314}
+{"run":"profile","type":"phase","name":"BuildTrail","ms":40.588,"bytes":42880392,"calls":52239,"cells":127101704,"checkpointMs":17.735}
+{"run":"profile","type":"phase","name":"QueueSearch","ms":25.579,"bytes":1456544,"calls":306085,"checkpointMs":25.075}
+{"run":"profile","type":"checkpoint","tick":94080,"writeWeeklyStateMs":6230.722,"rememberMs":3991.333}
