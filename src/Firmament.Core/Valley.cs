@@ -40,6 +40,22 @@ public record Goal(Act Code, string Reason, int Since, int? PatchId = null)
 public partial record Person(int Id, string Name, Cell Home, Cell At, int Hunger, int Thirst, int Fatigue,
     Sighting[] Memory, Goal Goal, int Detour)
 {
+    private Lazy<Sighting[]>? MemoryCopy { get; init; }
+
+    public Sighting[] Memory
+    {
+        get => MemoryCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            MemoryCopy = null;
+        }
+    } = Memory;
+
+    // Keep the positional fields in their original checkpoint order.
+    public Goal Goal { get; init; } = Goal;
+    public int Detour { get; init; } = Detour;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Encounter[]? Encounters { get; init; }
 
@@ -101,19 +117,24 @@ public partial record Person(int Id, string Name, Cell Home, Cell At, int Hunger
         }
     }
 
-    // A discovery replaces the live trail. Hold that hour's array privately
-    // until a reader needs its own editable coordinates. Restores always
-    // detach immediately because their input belongs to the caller.
-    internal Person Copy(bool forSnapshot) => this with
+    // Discoveries replace the live arrays. Readers get their own editable
+    // copies on demand. Restores detach immediately from caller-owned input.
+    internal Person Copy(bool forSnapshot)
     {
-        Memory = [.. Memory],
-        Encounters = Encounters?.ToArray(),
-        Trail = forSnapshot ? null : Trail?.ToArray(),
-        TrailCopy = forSnapshot && Trail is { } cells ? new(cells) : null,
-        Sites = Sites?.ToArray(),
-        Trip = Trip?.Copy(),
-        Directions = Directions?.Copy()
-    };
+        // For short lists the lazy wrapper costs more than the copy.
+        bool deferMemory = forSnapshot && Memory.Length > 16;
+        return this with
+        {
+            Memory = deferMemory ? [] : [.. Memory],
+            MemoryCopy = deferMemory ? new(Memory.ToArray) : null,
+            Encounters = Encounters?.ToArray(),
+            Trail = forSnapshot ? null : Trail?.ToArray(),
+            TrailCopy = forSnapshot && Trail is { } cells ? new(cells) : null,
+            Sites = Sites?.ToArray(),
+            Trip = Trip?.Copy(),
+            Directions = Directions?.Copy()
+        };
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Lead? Lead { get; init; }

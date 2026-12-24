@@ -9,6 +9,36 @@ namespace Firmament.Tests;
 public class RecentJournalTests
 {
     [Fact]
+    public void PublishingTheRosterDefersLongFoodMemoriesUntilRead()
+    {
+        var state = new World().Observe();
+        var sight = state.People[1].Memory[0];
+        state.People[1] = state.People[1] with { Memory = [.. Enumerable.Repeat(sight, 300_000)] };
+        var world = new World();
+        World.ReplayIndex.Resume(world, state);
+        state.People[1].Memory[0] = sight with { Portions = 888 };
+        var feed = new MapFeed();
+        var earlier = world.Observe();
+        _ = feed.Read(earlier, "a", null, 0);
+
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        var current = world.Observe();
+        var update = feed.Read(current, "b", "a", 0);
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.True(bytes < 1024 * 1024, $"Publishing the roster allocated {bytes} bytes.");
+        Assert.Empty(update.People.Edits);
+
+        var selected = feed.Read(current, "b", "b", 1).Detail;
+        Assert.Empty((selected with { Memory = [] }).Memory);
+        Assert.Equal(300_000, selected.Memory.Length);
+        Assert.Equal(sight, selected.Memory[0]);
+        selected.Memory[0] = sight with { Portions = 999 };
+        Assert.Equal(999, current.People[1].Memory[0].Portions);
+        Assert.Equal(sight, earlier.People[1].Memory[0]);
+        Assert.Equal(sight, world.Observe().People[1].Memory[0]);
+    }
+
+    [Fact]
     public void PublishingTheMapDoesNotCopyEveryStepAndReadersCanEditTheirOwnTrails()
     {
         var world = new World();
