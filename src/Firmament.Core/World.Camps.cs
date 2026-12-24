@@ -146,36 +146,34 @@ public sealed partial class World
         if (camps.Count == 0) return;
         IndexCamps();
 
-        List<int> candidates = [];
-        Dictionary<Cell, CampSight> prior = [];
+        // Carry distant sightings through the sort. Only visible camps get a fresh observation.
+        List<(int Index, CampSight? Distant)> candidates = [];
+        List<CampSight> memories = [];
         Span<Cell> neighbors = stackalloc Cell[4];
         foreach (var p in people)
         {
             if (p.Dead) continue;
             candidates.Clear();
-            prior.Clear();
-            if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add(here);
+            memories.Clear();
+            if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add((here, null));
             Valley.FillNeighbors(p.At, Wraps, neighbors);
             foreach (var neighbor in neighbors)
-                if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add(adjacent);
+                if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add((adjacent, null));
             foreach (var sight in p.Sites ?? [])
             {
-                prior.Add(sight.Site, sight);
                 if (RememberCamp(p, sight) && p.At.Distance(sight.Site, Wraps) > 1 &&
                     campIndexes.TryGetValue(sight.Site, out int remembered))
-                    candidates.Add(remembered);
+                    candidates.Add((remembered, sight));
             }
 
             // Both the sightings and the journal use camp founding order.
-            candidates.Sort();
-            List<CampSight>? memories = null;
+            candidates.Sort(static (a, b) => a.Index.CompareTo(b.Index));
             var wells = p.KnownWells;
-            foreach (int index in candidates)
+            foreach (var (index, distant) in candidates)
             {
-                var camp = camps[index];
-                var old = prior.GetValueOrDefault(camp.Site);
-                if (p.At.Distance(camp.Site, Wraps) <= 1)
+                if (distant == null)
                 {
+                    var camp = camps[index];
                     if (camp.Well != null && (wells.IsDefault || !wells.Contains(camp.Site)))
                     {
                         wells = wells.IsDefault ? [camp.Site] : wells.Add(camp.Site);
@@ -183,6 +181,7 @@ public sealed partial class World
                             null, camp.Site);
                     }
                     if (camp.Uses == 0) continue;
+                    var old = PriorSighting(p, camp.Site);
                     bool ruins = camp.IsRuin(tick);
                     if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
@@ -197,14 +196,21 @@ public sealed partial class World
                     bool roofed = camp.Shelter?.Covered == true;
                     if (roofed && old?.Roofed != true)
                         Record(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
-                    (memories ??= []).Add(new(camp.Site, tick, ruins) { Roofed = roofed });
+                    memories.Add(new(camp.Site, tick, ruins) { Roofed = roofed });
                 }
-                else if (old != null && RememberCamp(p, old))
-                    (memories ??= []).Add(old);
+                else memories.Add(distant);
             }
-            if (memories != null || p.Sites != null || wells != p.KnownWells)
-                people[p.Id] = p with { Sites = memories?.ToArray(), KnownWells = wells };
+            if (memories.Count > 0 || p.Sites != null || wells != p.KnownWells)
+                people[p.Id] = p with { Sites = memories.Count == 0 ? null : memories.ToArray(), KnownWells = wells };
         }
+    }
+
+    // Only the current cell and its four neighbors need a prior sighting.
+    private static CampSight? PriorSighting(Person p, Cell site)
+    {
+        foreach (var sight in p.Sites ?? [])
+            if (sight.Site == site) return sight;
+        return null;
     }
 
     private bool RememberCamp(Person p, CampSight sight) =>
