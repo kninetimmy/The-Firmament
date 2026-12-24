@@ -409,7 +409,24 @@ A durable checkpoint compresses 4 MiB at a time. In the first trial the encoder 
 
 In the [separate profiles](docs/engine-encoding.jsonl), writing the 242 state blocks took 6.34 s sequentially, 6.04 s with the replay queue and 3.62 s with one block of space. The historical visit matched, including private roof sightings. All four timed databases matched byte for byte. The first changed copy replayed 170 advances with all 1,485,671 new incidents in order.
 
-**Next:** profile the observer snapshot during ordinary hours. Those 167 hours still account for about 87 seconds of the 96-second week. Historical speed allows seven seconds for the whole week. The first map remains above its ten-second goal.
+### E2 · Copy long food memories when someone reads them
+
+After warm-up, 16,858 people had 5,185,579 sightings of food patches between them. The live map shows one selected person's account. Preparing the roster still copied every person's list each hour, even when nobody was watching.
+
+The simulation replaces a list when a sighting changes. A snapshot can therefore hold the old list privately and make an editable copy on first read. Short lists of up to 16 sightings still copy immediately, as does any list entering the world from a restore. A full checkpoint still reads every memory.
+
+| [Saved week](TECHNICAL.md#profile-ordinary-snapshots) · 14,188 living at the start | `8c273b2` | `d3bdc9b` |
+|---|---:|---:|
+| Snapshot allocations per ordinary hour · profiled | 82.70 MB | 43.00 MB |
+| Of which, people | 54.72 MB | 15.02 MB |
+| Ordinary hour · mean across both runs | 518.60 ms | 462.42 ms |
+| Checkpoint hour · mean across both runs | 8.99 s | 8.83 s |
+| Saved hour · original build first | 566.75 ms | 512.57 ms |
+| Saved hour · changed build first | 571.31 ms | 511.92 ms |
+
+The week took **86.06 seconds**, down from 95.60 seconds. Both orders improved. All four timed databases matched byte for byte. Reopening the first changed copy reproduced all 170 advances, 1,485,671 new incidents in order, recent trails and private roof sightings. These headless runs exclude map requests and drawing.
+
+**Next:** measure the cost of copying camps with the map open and with no readers. Camps now account for 23.90 MB of the 43.00 MB allocated per snapshot. Historical speed allows seven seconds for the whole week.
 
 ### What stays in memory
 
