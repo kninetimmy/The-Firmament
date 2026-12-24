@@ -142,7 +142,7 @@ The same five operations led in both orders. The nearby-person index illustrates
 
 **Keeping the history has a separate cost.** The extra 100,000 people and bare plots added 69.31 MB to the managed heap at the start. After collection, the heap grew by 8.22 MB over the simulated day, compared with 2.51 MB in the control. Those figures cover the whole world, including new incidents. The 25,000-person living population added 56.34 MB during its day. These synthetic worlds have no long journal or generations of memories.
 
-Test whether delaying the allocations until someone qualifies helps a mature saved week. Include the checkpoint and verify replay before drawing conclusions about Historical speed.
+**Check against the saved week.** At `33bf0d1`, searches capture their inputs only when someone qualifies. With 1,000 living and 100,000 former residents, daily allocations fell from 1,115.95 to 572.97 MB. With 25,000 living and no former residents they fell from 1,613.99 to 1,479.59 MB. Net heap growth was unchanged in all four cases. All 12 measured days matched their reference snapshots and ordered journals. The [mature week](#a-saved-week-with-14188-living-residents) had only 2,663 former residents at the start, so the saving there was much smaller.
 
 ### A benchmark for every new capability
 
@@ -229,6 +229,16 @@ The two closed SQLite files were byte-identical, including 242 checkpoint blocks
 **Walking searches · `88cfe2f` → `fe0b1b5`.** A walking search now records the first route to each cell in one table. The next search on that thread can reuse the cleared table and queue. The clock thread allocated **309.5 → 296.4 MB per saved hour** in both comparisons of the same week. Each resident still searches only familiar ground.
 
 The first pair averaged 734.71 → 619.35 ms per saved hour. With the builds run in reverse order, the averages were 619.02 → 612.05 ms and the checkpoint hour took 11.89 → 12.08 s. The baseline varied too much to estimate a reliable speedup. All four saves were byte-identical. Both builds replayed the first pair from hour 93,913 with matching state, clock and ordered incidents. Historical speed still requires 41.67 ms per saved hour.
+
+**Crew and work searches · `fc24794` → `33bf0d1`.** The clock thread allocated **296.45 → 292.64 MB per saved hour** on the same headless week. Both builds replayed from hour 93,913 with matching state, clock, 1,485,671 new incidents in order and recent trails. The closed databases were byte-identical. The small control on `1422` also matched from founding.
+
+| Saved clock | Before | After |
+|---|---:|---:|
+| Mean per hour, including the checkpoint | 679.60 ms | 667.34 ms |
+| Mean for the other 167 hours | 580.93 ms | 597.87 ms |
+| Hour 94,080, including the weekly checkpoint | 17.16 s | 12.27 s |
+
+One run per build. The baseline shared the machine with other checks. The shorter checkpoint outweighed slower ordinary hours, so this comparison cannot establish a speedup. The week still took 112.11 seconds against a seven-second budget. Even the 167 ordinary hours took nearly 100 seconds.
 
 ### What stays in memory
 
