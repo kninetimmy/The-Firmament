@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [Performance as the world grows](#performance-as-the-world-grows). Start by measuring and shortening the time to reopen a mature world. Keep measuring as each new capability ships.
+**Next engineering work:** [The engine study](#the-engine-study). Use disposable populations to find what grows expensive. Check the findings against a mature world before deciding how much of the engine to move to Rust.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -90,6 +90,25 @@ A clock change alone required zero simulated hours. On `frontier-70`, a cache fr
 All three hosts replayed exactly four hours. The map contents and person 0’s journal matched the full audit, with 510 living residents and 2,929,490 incidents recorded. The original file stayed byte-identical. On a separate weekly control, recovery matched headless replay after an abrupt stop with pending SQLite writes. A lost key or damaged cache caused a full audit. A damaged journal stopped startup without changing the save.
 
 The cache is optional. Default opens still audit from founding. A cache refresh adds work to the first opt-in open after another 168 simulated hours. The ten-second result covers this four-hour replay on 2174; larger worlds and longer intervals still need measurements.
+
+### The engine study
+
+Rust is the leading candidate for a future simulation engine. Keep C# as the reference through the decision at E4. Use the cheapest experiment that can answer each question.
+
+| Stage | Work | Evidence before proceeding |
+|---|---|---|
+| E1 · Measure | E1.1 builds repeatable test worlds. E1.2–E1.5 measure CPU time, memory, population and history growth, storage and recovery. | E1.6 ranks the costs of an ordinary hour, a checkpoint and a historical visit separately. Name the workload and the limits of each measurement. |
+| E2 · Improve C# | Test the leading costs one at a time. Candidates include separating living residents from historical identities, sharing unchanged snapshot data, scheduling predictable events and dividing independent work across cores. | Rerun the same cases after each change. Match decisions, causal state and ordered incidents, including after reopening a real save and with different worker counts. |
+| E3 · Try Rust | Compare one expensive workload in the original C#, improved C# and Rust using equivalent algorithms and inputs. Measure native work and the cost of transferring data separately. | Show the effect on the whole saved hour. If promising, reproduce an early headless ruleset and find the first differing decision, if any. |
+| E4 · Decide | Compare retaining C#, moving a measured workload to Rust and building a Rust engine alongside C#. | Weigh throughput, memory, portability, maintenance and the work of preserving existing worlds. A migration needs a separate decision and a reversible handoff. |
+
+#### E1.1 · Start with the workload
+
+For a population question, [place the residents directly](TECHNICAL.md#measure-population-scale) and let the usual rules run. For a question about age, hold the living population steady and vary one cost: former residents, remembered routes, abandoned plots or journal volume. Generate only the records needed for that test. A large clock reading alone creates none of those costs.
+
+Use a [naturally developed week](#a-saved-week-with-14188-living-residents) when a decision depends on accumulated experience, a synthetic result disagrees with a real world, or the claim concerns saving, recovery or replay. Require a longer run only when the missing history could change the answer. Any future policy for consolidating ancient records must first prove exact continuation on a copy. The current audit from founding stays in place.
+
+**First-day evidence · `2326`, `frontier-81`.** Two measured runs per layout started with 25,000 residents. On dispersed banks three children arrived at hour 23; the day ended with 25,003 people and 155,419 incidents. On crowded banks it ended with 25,000 people and 143,080 incidents. Each layout reproduced its own warm-up snapshot and ordered journal. These tests cover the first 24 hours in memory. They establish no sustained population limit or saved-clock speed.
 
 ### A benchmark for every new capability
 

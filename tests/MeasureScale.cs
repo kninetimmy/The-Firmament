@@ -11,7 +11,8 @@ using Firmament.Core;
 const int hours = 24;
 const int coastalFounders = 127;
 const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | blade REPEATS | " +
-    "work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | (30|1000|1800|5000) REPEATS [--dense [--pottery]]";
+    "synthetic REPEATS POPULATION [--dense] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
+    "(30|1000|1800|5000) REPEATS [--dense [--pottery]]";
 bool smoke = args is ["smoke"];
 bool matrix = args is ["matrix", _];
 int repeats = 1;
@@ -30,7 +31,14 @@ if (args is ["work", _, var label, var seedText, var hourText, var action, var c
     int size = founders;
     if (args.Length == 8 && (!int.TryParse(args[7], out size) || size <= founders))
         throw new ArgumentException("The synthetic population must exceed the founding population.");
-    Measure(size, from: from, trial: new(level, seed, act, count, founders));
+    Measure(size, from: from, trial: new(level, seed, founders, (act, count)));
+}
+else if (args is ["synthetic", _, var population, ..])
+{
+    bool dense = args is [_, _, _, "--dense"];
+    if (args.Length != 3 && !dense || !int.TryParse(population, out int size) || size <= coastalFounders)
+        throw new ArgumentException($"Expected a population above {coastalFounders}. {usage}");
+    Measure(size, dense, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders));
 }
 else if (args is ["blade", _])
 {
@@ -60,6 +68,8 @@ else if (smoke || matrix)
         Measure(10000, dense: true);
         Measure(1800, dense: true, pottery: true);
         Measure(5000, dense: true, pottery: true);
+        // This day extends past the original bank search and has three births at H23.
+        Measure(25_000, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders, (Act.Born, 3)));
     }
 
     // The same unmodified coastal village before and during Tavi's first pot.
@@ -121,11 +131,11 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
         // The warm-up also supplies the reference snapshot, including the journal in emission order.
         var state = world.Observe();
         Check(state, size, from + hours, trial != null);
-        if (trial != null)
+        if (trial?.Expected is { } check)
         {
-            int actual = state.Events.Skip(startState.Events.Count).Count(e => e.Code == trial.Action);
-            if (actual != trial.Count)
-                throw new InvalidDataException($"Expected {trial.Count} {trial.Action} after H{from}, observed {actual}.");
+            int actual = state.Events.Skip(startState.Events.Count).Count(e => e.Code == check.Action);
+            if (actual != check.Count)
+                throw new InvalidDataException($"Expected {check.Count} {check.Action} after H{from}, observed {actual}.");
         }
         string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state)));
         if (repeat < 0)
@@ -144,7 +154,8 @@ double Measure(int size, bool dense = false, bool pottery = false, int from = 0,
         if (trial != null)
         {
             int plots = state.People.Select(p => p.Home).Distinct().Count();
-            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {trial.Count} {trial.Action}, " +
+            string activity = trial.Expected is { } work ? $"{work.Count} {work.Action}" : $"{state.People.Length - size} births";
+            Console.Write($"{layout} {size} founders, H{from + 1}-{from + hours}, {activity}, " +
                 $"{plots} home sites, {state.People.Length - plots} reused, ");
         }
         else if (blade != null)
@@ -225,11 +236,12 @@ static void AddResidents(World world, int size, bool dense)
         throw new InvalidDataException("Unexpected founding population.");
     var people = founders.People.ToList();
     var shelters = founders.Shelters!.ToList();
+    var occupied = people.Select(p => p.Home).Concat(founders.Patches.Select(p => p.Site)).ToHashSet();
 
     foreach (var trail in Plots(land, dense))
     {
         var home = trail[0];
-        if (fruit(home, 0, true, true, true) != null) continue;
+        if (occupied.Contains(home) || fruit(home, 0, true, true, true) != null) continue;
         int id = people.Count;
         people.Add(aspire(new(id, $"Resident {id}", home, home, id % World.Hungry, 0, 0, [], people[0].Goal, id % 3 * 2)
         {
@@ -239,6 +251,8 @@ static void AddResidents(World world, int size, bool dense)
         shelters.Add(bed(home));
         if (people.Count == size) break;
     }
+    if (people.Count != size)
+        throw new InvalidDataException($"Only found plots for {people.Count} of {size} residents on seed {founders.Seed}.");
     Field("people").SetValue(world, people.ToArray());
     Field("shelters").SetValue(world, shelters.ToArray());
 }
@@ -266,16 +280,21 @@ static IEnumerable<Cell[]> Plots(Frontier land, bool dense)
 
 static IEnumerable<Cell> Banks(Frontier land)
 {
-    for (int y = -512; y < 512; y++)
-        for (int x = -512; x < 512; x++)
-        {
-            var water = new Cell(x, y);
-            if (!Frontier.Fresh(land.Terrain(water))) continue;
-            foreach (var home in land.Neighbors(water))
-                if (!Frontier.InVale(home) && !Frontier.Water(land.Terrain(home)) &&
-                    land.Neighbors(home).Any(c => !Frontier.Water(land.Terrain(c))))
-                    yield return home;
-        }
+    // Visit the original square first so larger studies keep the same first residents.
+    for (int inner = 0, radius = 512; radius <= Frontier.Radius; inner = radius, radius *= 2)
+    {
+        for (int y = -radius; y < radius; y++)
+            for (int x = -radius; x < radius; x++)
+            {
+                if (y >= -inner && y < inner && x >= -inner && x < inner) continue;
+                var water = new Cell(x, y);
+                if (!Frontier.Fresh(land.Terrain(water))) continue;
+                foreach (var home in land.Neighbors(water))
+                    if (!Frontier.InVale(home) && !Frontier.Water(land.Terrain(home)) &&
+                        land.Neighbors(home).Any(c => !Frontier.Water(land.Terrain(c))))
+                        yield return home;
+            }
+    }
 }
 
 static void Check(Snapshot state, int size, int hour, bool custom)
@@ -292,8 +311,15 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     int start = custom ? hour : state.Level == RuleSet.DurableTools ? 1443 : 1342;
     if (!custom && state.Level == RuleSet.Copper && (state.People.Length != 223 || state.Camps?.Length != 136))
         throw new InvalidDataException("The matched copper population or camp count changed.");
-    // The coastal village can welcome children after the first day.
-    if (hour > hours) size += state.Events.Count(e => e.Code == Act.Born);
+    // The original fixed trials have no births on day one. Larger populations can.
+    foreach (var birth in state.Events.Where(e => e.Code == Act.Born))
+    {
+        if (birth.Tick <= (custom ? 0 : hours) || birth.PersonId != size || size >= state.People.Length ||
+            state.People[size].BornAt != birth.Tick || state.People[size].ParentId is not int parent ||
+            parent < 0 || parent >= size)
+            throw new InvalidDataException($"Invalid birth for person {birth.PersonId} at hour {birth.Tick}.");
+        size++;
+    }
     if (state.Tick != hour || state.People.Length != size || state.Shelters?.Length != size)
         throw new InvalidDataException($"Expected {size} people and plots at hour {hour}.");
     var owners = new Dictionary<Cell, Person>();
@@ -317,11 +343,10 @@ static void Check(Snapshot state, int size, int hour, bool custom)
     foreach (var e in state.Events)
     {
         if (e.Tick < previous || e.Tick > hour || e.PersonId < 0 || e.PersonId >= size ||
-            e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)) ||
-            e.Code == Act.Born && e.Tick <= hours)
+            e.Code is Act.Died or Act.Starved && (e.Tick > start || !departed.Contains(e.PersonId)))
             throw new InvalidDataException($"Unexpected {e.Code} for person {e.PersonId} at hour {e.Tick}.");
         previous = e.Tick;
     }
 }
 
-record Workload(RuleSet Level, int Seed, Act Action, int Count, int Founders);
+record Workload(RuleSet Level, int Seed, int Founders, (Act Action, int Count)? Expected = null);
