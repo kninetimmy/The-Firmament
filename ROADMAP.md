@@ -93,7 +93,7 @@ The cache is optional. Default opens still audit from founding. A cache refresh 
 
 ### The engine study
 
-Rust is the leading candidate for a future simulation engine. Keep C# as the reference through the decision at E4. Use the cheapest experiment that can answer each question.
+Rust is the leading candidate for a future simulation engine. Keep C# as the reference through the decision at E4. Use the cheapest experiment that can answer each question. See the [E1.6 rankings by workload](#e16--rank-engine-costs-by-workload).
 
 | Stage | Work | Evidence before proceeding |
 |---|---|---|
@@ -239,6 +239,36 @@ The first pair averaged 734.71 → 619.35 ms per saved hour. With the builds run
 | Hour 94,080, including the weekly checkpoint | 17.16 s | 12.27 s |
 
 One run per build. The baseline shared the machine with other checks. The shorter checkpoint outweighed slower ordinary hours, so this comparison cannot establish a speedup. The week still took 112.11 seconds against a seven-second budget. Even the 167 ordinary hours took nearly 100 seconds.
+
+### E1.6 · Rank engine costs by workload
+
+**Two journal scans caused the longest wait. Individual decisions led the ordinary hour.** On the [14,188-resident save](#a-saved-week-with-14188-living-residents), the first boat material and fishing lookups took eleven minutes. The [saved week](TECHNICAL.md#measure-the-saved-clock) excludes that delay in its two warm-up hours. At `33bf0d1`, the 167 ordinary hours took 99.84 of the week's 112.11 seconds (89%). Historical speed allows seven seconds for the entire week.
+
+The mature studies started from hour 93,913 on `72486251`, `frontier-81`. Each row ranks elapsed time within one headless workload. The builds and sample lengths differ.
+
+| Workload | Largest measured costs, in descending order | Scope |
+|---|---|---|
+| Ordinary saved hour | Individual decisions 275 ms, observer snapshot 80 ms, camp visits 71 ms, saving 43 ms | Means over 24 hours at `88cfe2f`, before the walking and crew changes. Walking searches took 90 ms across the hour and overlap other work. |
+| Checkpoint hour | Durable save 6.95 s, replay shortcut 3.85 s. Within the save: JSON and staging 3.53 s, compression 2.39 s, SQLite 1.02 s. | Hour 94,080 took 11.74 s in one run at `85aaed1` and wrote both snapshots. Other weeks can skip the shortcut. |
+| First verified map | Decode cached state 16.13 s, check cache 6.08 s, check earlier history 3.19 s | Medians of three [cached opens](https://github.com/kninetimmy/The-Firmament/blob/3637bedad9ff3ede1730f6aff9a8be3c9dc9bf6b/docs/engine-recovery.jsonl) at `105f627`: 29.43 s to the decoded map, with no hours to replay. |
+| First saved hour after that map | Rebuild boat material records 331.93 s, fishing records 328.67 s | One continuation at `105f627`. Each scan decoded 53,520 pages. Together they took 99.82% of 661.81 s. The next 25 hours had a median of 540 ms. |
+
+**What scales.** On the [synthetic first day with 100,000 living residents](https://github.com/kninetimmy/The-Firmament/blob/80372c85609d585d17062725c042c3f9d7a13b09/docs/engine-scaling.jsonl) at `105f627`, median time over three runs was 10.77 s for decisions, 1.20 s for revealing patches and 1.07 s for arrivals. Appending patches allocated 1.62 GB but took only 0.28 s within discovery. With 1,000 living and 100,000 former residents, [travel and work planning](#e12--cpu-cost-of-a-simulation-day) led the added CPU cycles. Neither synthetic day includes saving. Track [allocation and retained memory](#e13--temporary-allocations-and-retained-memory) separately: the clock allocated 3.81 MB less per saved hour on the mature week, but timing varied too much to establish a speedup.
+
+**Visiting a past hour.** A full audit built shortcuts every 336 hours on the [ten-year control](TECHNICAL.md#measure-a-historical-visit). A cached reopen restored the present without those shortcuts. With the live clock paused at 6,720, even going back one hour then required replay from founding.
+
+| Visit on `1422`, `frontier-48` | Replay starts at | Leading costs | Total | Thread allocations |
+|---|---:|---|---:|---:|
+| Hour 6,384 after audit | 6,384 | Setup 71 ms, recent trails 18 ms, journal check 7 ms | 103 ms | 36.6 MB |
+| Hour 6,385 after audit | 6,384 | Setup 68 ms, recent trails 17 ms, replay and checks 7 ms | 108 ms | 36.9 MB |
+| Hour 6,719 after audit | 6,384 | Replay and checks 340 ms, setup 71 ms, recent trails 19 ms | 439 ms | 195.3 MB |
+| Hour 6,384 after cached open | 0 | Replay and checks 1,141 ms, setup 57 ms, recent trails 18 ms | 1,223 ms | 909.2 MB |
+| Hour 6,385 after cached open | 0 | Replay and checks 1,142 ms, setup 57 ms, recent trails 19 ms | 1,227 ms | 909.4 MB |
+| Hour 6,719 after cached open | 0 | Replay and checks 1,224 ms, setup 53 ms, recent trails 18 ms | 1,299 ms | 953.5 MB |
+
+Medians of three visits per case after warm-up at `105f627`, through local JSON decoding. Setup includes creating a private world and restoring any shortcut. [All 18 visits](docs/engine-visits.jsonl) matched uninterrupted play, including the full ordered journal and the observer response. The mature world still needs a visit timed with a large shortcut on disk and one without a shortcut. The control excludes live clock contention, network and drawing.
+
+**First E2 experiment.** Test whether the verified recovery cache can retain the last withdrawal hour for each resource at each site. Count decoded pages and time both the map and the first saved hour. Compare the combined wait too, so moving the scans into startup cannot count as a win. Check the next catch and boat, the clock, state, recent trails and all 244,721 new incidents through hour 93,939 against the audited continuation. Keep full verification and the fallback to an audit. Repeat the saved week to detect regressions. For sustained speed, profile decisions again on the current build before choosing a search to change.
 
 ### What stays in memory
 
