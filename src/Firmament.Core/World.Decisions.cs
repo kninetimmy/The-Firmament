@@ -34,21 +34,14 @@ public sealed partial class World
             Fatigue = Math.Min(100, previous.Fatigue + 1)
         };
         if (rules.HasWeather) person = FeelWeather(person, ref observations);
-        foreach (int id in VisiblePatches(person.At, stackalloc int[5]))
+        var visible = VisiblePatches(person.At, stackalloc int[5]);
+        if (visible.Length == 1)
         {
-            var patch = patches[id];
+            var patch = patches[visible[0]];
             person = RememberSight(person, patch, out var old);
-            bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
-            if (old?.Portions != patch.Portions || revisited)
-            {
-                string detail = patch.Portions == 0 && old is not null
-                    ? old.Portions == 0
-                        ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
-                        : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
-                    : Evidence(patch, new(patch.Id, patch.Portions, tick));
-                (observations ??= []).Add(new(tick, person.Id, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
-            }
+            NoteSighting(person.Id, patch, old, ref observations);
         }
+        else if (visible.Length > 1) person = RememberSights(person, visible, ref observations);
 
         if (fires.Count > 0 && NoticeFire(person) is { } fire)
         {
@@ -61,6 +54,51 @@ public sealed partial class World
             person = person with { Base = null };
         }
         return (person, observations);
+    }
+
+    private Person RememberSights(Person person, ReadOnlySpan<int> ids, ref List<Incident>? observations)
+    {
+        // Visible IDs are distinct and sorted. Locate them all in the original
+        // memory so an insertion never shifts the next lookup or its evidence.
+        var known = person.Memory;
+        Span<(int Index, bool Replace)> edits = stackalloc (int, bool)[5];
+        int length = known.Length;
+        for (int i = 0; i < ids.Length; i++)
+        {
+            int index = SightIndex(known, ids[i]);
+            bool replace = index < known.Length && known[index].PatchId == ids[i];
+            edits[i] = (index, replace);
+            if (!replace) length++;
+        }
+
+        var updated = new Sighting[length];
+        int read = 0, written = 0;
+        for (int i = 0; i < ids.Length; i++)
+        {
+            var (index, replace) = edits[i];
+            int keep = index - read;
+            known.AsSpan(read, keep).CopyTo(updated.AsSpan(written));
+            written += keep;
+
+            var patch = patches[ids[i]];
+            updated[written++] = new(patch.Id, patch.Portions, tick);
+            NoteSighting(person.Id, patch, replace ? known[index] : null, ref observations);
+            read = replace ? index + 1 : index;
+        }
+        known.AsSpan(read).CopyTo(updated.AsSpan(written));
+        return person with { Memory = updated };
+    }
+
+    private void NoteSighting(int personId, Patch patch, Sighting? old, ref List<Incident>? observations)
+    {
+        bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
+        if (old?.Portions == patch.Portions && !revisited) return;
+        string detail = patch.Portions == 0 && old is not null
+            ? old.Portions == 0
+                ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
+                : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
+            : Evidence(patch, new(patch.Id, patch.Portions, tick));
+        (observations ??= []).Add(new(tick, personId, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
     }
 
     private Decision? Commitment(Person person, Person? partner, Person? guardian, int thirstCost,
