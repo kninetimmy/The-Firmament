@@ -511,9 +511,7 @@ internal static class Valley
         List<Cell>? course = null, ImmutableArray<Cell> wells = default)
     {
         if (arrived(person.At)) return (person.At, 0);
-        // The set constructor uses the trail length to avoid growing the index in stages.
-        var trail = person.Trail is { Length: > 32 } knownTrail
-            ? Trails.GetValue(knownTrail, static cells => new(cells)) : null;
+        var trail = new TrailLookup(person.Trail, buildIndex: true);
         using var buffers = WalkBuffers.Rent();
         var frontier = buffers.Frontier;
         var previous = buffers.Previous;
@@ -538,7 +536,7 @@ internal static class Valley
             {
                 // A well seen from the trail permits the last step, not a map beyond it.
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
-                    (trail?.Contains(next) ?? person.Trail?.Contains(next)) == true ||
+                    trail.Contains(next) ||
                     !wells.IsDefault && wells.Contains(next);
                 if (known && previous.TryAdd(next, here))
                     frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
@@ -547,12 +545,7 @@ internal static class Valley
         return null;
     }
 
-    // Arrive replaces trail arrays on discovery. Reuse a membership index
-    // until that happens, without keeping old journeys or worlds alive.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], HashSet<Cell>> Trails = new();
-
     // A walk has usually indexed this trail already. Avoid building a set just to take one step.
     internal static bool OnTrail(Person person, Cell site) =>
-        person.Trail is { } trail && (trail.Length > 32 && Trails.TryGetValue(trail, out var sites)
-            ? sites.Contains(site) : trail.Contains(site));
+        new TrailLookup(person.Trail, buildIndex: false).Contains(site);
 }

@@ -146,28 +146,34 @@ public sealed partial class World
         if (camps.Count == 0) return;
         IndexCamps();
 
-        if (ParallelCampSightings ?? (people.Length >= 2048 && Environment.ProcessorCount >= 2))
-            ObserveCampsInParallel();
+        int groups = CampSightingGroups ?? CampGroupCount(people.Length, Environment.ProcessorCount);
+        if (groups > 1)
+            ObserveCampsInParallel(groups);
         else
             ObserveCamps(people, events);
     }
 
-    // Short replay fixtures can exercise both paths without changing the process-wide CPU limit.
-    internal bool? ParallelCampSightings { get; init; }
+    // Short replay fixtures can exercise each partition without changing the process-wide CPU limit.
+    internal int? CampSightingGroups { get; init; }
 
-    private void ObserveCampsInParallel()
+    internal static int CampGroupCount(int residents, int processors) =>
+        Math.Clamp(residents / 1024, 1, Math.Min(processors, 8));
+
+    private void ObserveCampsInParallel(int groups)
     {
-        // Camps and their index are settled. Each half reads and replaces only its own residents.
-        int middle = people.Length / 2;
-        var first = new List<Incident>();
-        var second = new List<Incident>();
-        Parallel.Invoke(
-            () => ObserveCamps(people.AsSpan(0, middle), first),
-            () => ObserveCamps(people.AsSpan(middle), second));
+        // Camps and their index are settled. Each group replaces only its own residents.
+        var sightings = new List<Incident>[groups];
+        Parallel.For(0, groups, group =>
+        {
+            int start = (int)((long)people.Length * group / groups);
+            int end = (int)((long)people.Length * (group + 1) / groups);
+            var notices = new List<Incident>();
+            ObserveCamps(people.AsSpan(start, end - start), notices);
+            sightings[group] = notices;
+        });
 
-        // Preserve resident order even when the second half finishes first.
-        events.AddRange(first);
-        events.AddRange(second);
+        // Append in resident order, regardless of which group finished first.
+        foreach (var notices in sightings) events.AddRange(notices);
     }
 
     private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents)

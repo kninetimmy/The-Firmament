@@ -29,6 +29,39 @@ public class ValleyTests
     }
 
     [Fact]
+    public void ExtendingOneWalkKeepsEarlierTrailsPrivateAndReusesTheirIndex()
+    {
+        var state = new World(1427).Observe();
+        var trail = Enumerable.Range(0, 2048).Select(i => new Cell(30720 + i, 100)).ToArray();
+        var original = state.People[0] with { Home = trail[0], At = trail[^1], Trail = trail };
+        Assert.Equal((trail[^2], 20), Valley.Route(state.Terrain, original, trail[^21], 0, true));
+
+        // Two walks diverge at the date line. Only the first traveller heads east.
+        var south = new Cell(32767, 101);
+        var other = original with { Trail = TrailLookup.Append(trail, south) };
+        var walker = original;
+        var east = new Cell(-32768, 100);
+        long allocated = 0;
+        for (int i = 0; i < 18; i++)
+        {
+            var next = new Cell(east.X + i, east.Y);
+            walker = walker with { Trail = TrailLookup.Append(walker.Trail, next) };
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            var route = Valley.Route(state.Terrain, walker, next, 0, true);
+            if (i < 16) allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.Equal((east, i + 1), route);
+            Assert.True(Valley.OnTrail(walker, trail[0]));
+            Assert.True(Valley.OnTrail(walker, next));
+            Assert.False(Valley.OnTrail(original, next));
+            Assert.False(Valley.OnTrail(other, next));
+            Assert.False(Valley.OnTrail(walker, south));
+        }
+        Assert.Equal((south, 1), Valley.Route(state.Terrain, other, south, 0, true));
+        Assert.True(allocated < trail.Length * 8L, $"Walks after 16 discoveries allocated {allocated} bytes.");
+    }
+
+    [Fact]
     public void RepeatedWalksKeepSearchesSeparateWithoutAllocatingPerVisitedCell()
     {
         var state = new World(1427).Observe();
