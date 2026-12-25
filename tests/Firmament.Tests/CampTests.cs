@@ -91,10 +91,22 @@ public class CampTests
         Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(replay));
     }
 
-    [Fact]
-    public void PartitionedSightingsMatchTheUninterruptedJournalAndPeopleAfterAShortcut()
+    [Theory]
+    [InlineData(2047, 8, 1)]
+    [InlineData(2048, 8, 2)]
+    [InlineData(8192, 1, 1)]
+    [InlineData(8192, 4, 4)]
+    [InlineData(14188, 16, 8)]
+    public void CampGroupsRespectPopulationAndProcessorLimits(int residents, int processors, int expected) =>
+        Assert.Equal(expected, World.CampGroupCount(residents, processors));
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void PartitionedSightingsMatchTheUninterruptedJournalAndPeopleAfterAShortcut(int groups)
     {
-        var serial = new World(2326, rules: RuleSet.Pottery) { ParallelCampSightings = false };
+        var serial = new World(2326, rules: RuleSet.Pottery) { CampSightingGroups = 1 };
         for (int i = 0; i < 62; i++) serial.Advance();
         var shortcut = serial.Observe();
         for (int i = shortcut.Tick; i < 96; i++) serial.Advance();
@@ -106,7 +118,7 @@ public class CampTests
             hour => hour.Any(e => e.PersonId < middle) && hour.Any(e => e.PersonId >= middle));
         Assert.Contains(expected.People, p => p.Sites?.Any(s => s.Tick == expected.Tick) == true);
 
-        var replay = new World(shortcut.Seed, rules: shortcut.Level) { ParallelCampSightings = true };
+        var replay = new World(shortcut.Seed, rules: shortcut.Level) { CampSightingGroups = groups };
         World.ReplayIndex.Resume(replay, shortcut);
         for (int i = shortcut.Tick; i < expected.Tick; i++) replay.Advance();
         var actual = replay.Observe();
