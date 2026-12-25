@@ -143,7 +143,7 @@ public sealed partial class World
             if (after.Trek?.Exploration is { } trip && (after.Trail?.Length ?? 0) == trip.TrailAtDeparture)
                 Record(after, Act.BeyondTrail,
                     $"I've never walked here before. At ({after.At.X}, {after.At.Y}) I'm {Steps(after.At.Distance(trip.Home, Wraps))} from my bed.", null);
-            after = after with { Trail = [.. after.Trail ?? [], after.At] };
+            after = after with { Trail = TrailLookup.Append(after.Trail, after.At) };
             if (Wraps && !Frontier.InVale(after.At) && land.Shore(after.At) is { } water &&
                 before.Trail?.Any(c => c.Distance(water.Site, true) <= 1) != true)
             {
