@@ -7,6 +7,73 @@ namespace Firmament.Tests;
 public class FoodMemoryTests
 {
     [Fact]
+    public void NewAndChangedSightingsKeepDiscoveryOrder()
+    {
+        var world = new World(1551, regrowth: false, rules: RuleSet.CoastalFounders);
+        world.Advance();
+        var first = world.Observe();
+        var esme = first.People.Single(p => p.Name == "Esme Ash");
+        Assert.Equal(new Sighting[] { new(32, 6, 1), new(37, 6, 1), new(53, 4, 1) }, esme.Memory);
+        Assert.Equal([37, 53], first.Events.Where(e => e.Tick == 1 && e.PersonId == esme.Id && e.Code == Act.Saw)
+            .Select(e => e.PatchId!.Value));
+
+        for (int hour = 2; hour <= 22; hour++) world.Advance();
+        var tavi = world.Observe().People.Single(p => p.Name == "Tavi Brook");
+        world.Advance();
+        var next = world.Observe();
+
+        // A new grove and a changed count at the bush share the same old array position.
+        Assert.Equal(new Sighting[] { new(15, 3, 21), new(16, 2, 16), new(46, 3, 22), new(49, 4, 14) }, tavi.Memory);
+        Assert.Equal(new Sighting[] { tavi.Memory[0], tavi.Memory[1], new(17, 6, 23), new(46, 2, 23), tavi.Memory[3] },
+            next.People[tavi.Id].Memory);
+        Assert.Equal([(Act.Saw, (int?)17), (Act.Saw, 46), (Act.Drank, null)],
+            next.Events.Where(e => e.Tick == 23 && e.PersonId == tavi.Id).Select(e => (e.Code, e.PatchId)));
+    }
+
+    [Fact]
+    public void AQuietRecountLeavesAnUnreadSnapshotAlone()
+    {
+        var world = new World(1551, regrowth: false, rules: RuleSet.CoastalFounders);
+        for (int i = 0; i < 58; i++) world.Advance();
+        var gwen = world.Observe().People.Single(p => p.Name == "Gwen Dell");
+        world.Advance();
+        var next = world.Observe();
+        var refreshed = next.People[gwen.Id].Memory;
+
+        // Long memories are copied on first read, deliberately after the recount.
+        Assert.Equal(new Sighting[] { new(101, 4, 58), new(102, 4, 58) }, gwen.Memory[^2..]);
+        Assert.Equal(new Sighting[] { new(101, 4, 59), new(102, 4, 59) }, refreshed[^2..]);
+        Assert.Equal(gwen.Memory[..^2], refreshed[..^2]);
+        Assert.DoesNotContain(next.Events, e => e.Tick == 59 && e.PersonId == gwen.Id && e.Code is Act.Saw or Act.Empty);
+    }
+
+    [Fact]
+    public void StillEmptyPatchesAreOnlyReportedAgainAfterAFullDay()
+    {
+        var world = new World(1551, regrowth: false, rules: RuleSet.CoastalFounders);
+        for (int i = 0; i < 59; i++) world.Advance();
+        var bram = world.Observe().People.Single(p => p.Name == "Bram Pike");
+        Assert.Equal(new Sighting[] { new(1, 0, 36), new(10, 0, 36) }, bram.Memory);
+        world.Advance();
+        var day = world.Observe();
+        Assert.Equal(new Sighting[] { new(1, 0, 60), new(10, 0, 60) }, day.People[bram.Id].Memory);
+        Assert.Equal(new Incident[]
+        {
+            new(60, bram.Id, Act.Empty, "Shore pears (5653, -1259) is still empty. Last checked at hour 36.", 1),
+            new(60, bram.Id, Act.Empty, "Shore pears (5654, -1260) is still empty. Last checked at hour 36.", 10)
+        }, day.Events.Where(e => e.Tick == 60 && e.PersonId == bram.Id && e.Code is Act.Saw or Act.Empty));
+
+        for (int hour = 61; hour <= 81; hour++) world.Advance();
+        var ena = world.Observe().People.Single(p => p.Name == "Ena Pike");
+        Assert.Contains(new Sighting(8, 0, 59), ena.Memory);
+        world.Advance();
+        var recheck = world.Observe();
+        Assert.Contains(new Sighting(8, 0, 82), recheck.People[ena.Id].Memory);
+        Assert.Contains(new Sighting(14, 0, 82), recheck.People[ena.Id].Memory);
+        Assert.DoesNotContain(recheck.Events, e => e.Tick == 82 && e.PersonId == ena.Id && e.Code is Act.Saw or Act.Empty);
+    }
+
+    [Fact]
     public void ZevCanSeeTheGroveSoAnOlderCountCannotChangeHisWalk()
     {
         var world = new World(1427, rules: RuleSet.FoodAndWater);

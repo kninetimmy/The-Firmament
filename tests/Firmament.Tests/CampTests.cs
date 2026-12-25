@@ -92,6 +92,29 @@ public class CampTests
     }
 
     [Fact]
+    public void PartitionedSightingsMatchTheUninterruptedJournalAndPeopleAfterAShortcut()
+    {
+        var serial = new World(2326, rules: RuleSet.Pottery) { ParallelCampSightings = false };
+        for (int i = 0; i < 62; i++) serial.Advance();
+        var shortcut = serial.Observe();
+        for (int i = shortcut.Tick; i < 96; i++) serial.Advance();
+        var expected = serial.Observe();
+        var sightings = expected.IncidentsFrom(shortcut.IncidentCount)
+            .Where(e => e.Code is Act.FoundWater or Act.SawCamp or Act.SawRoof or Act.FoundRuins);
+        int middle = shortcut.People.Length / 2;
+        Assert.Contains(sightings.GroupBy(e => e.Tick),
+            hour => hour.Any(e => e.PersonId < middle) && hour.Any(e => e.PersonId >= middle));
+        Assert.Contains(expected.People, p => p.Sites?.Any(s => s.Tick == expected.Tick) == true);
+
+        var replay = new World(shortcut.Seed, rules: shortcut.Level) { ParallelCampSightings = true };
+        World.ReplayIndex.Resume(replay, shortcut);
+        for (int i = shortcut.Tick; i < expected.Tick; i++) replay.Advance();
+        var actual = replay.Observe();
+        Assert.Equal(expected.Events, actual.Events);
+        Assert.Equal(JsonSerializer.Serialize(expected.People), JsonSerializer.Serialize(actual.People));
+    }
+
+    [Fact]
     public void RestoreRejectsInventedBuildersAndUnwitnessedSites()
     {
         var world = new World(1407, rules: RuleSet.Camps);

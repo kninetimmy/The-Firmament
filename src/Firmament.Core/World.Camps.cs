@@ -146,11 +146,40 @@ public sealed partial class World
         if (camps.Count == 0) return;
         IndexCamps();
 
+        if (ParallelCampSightings ?? (people.Length >= 2048 && Environment.ProcessorCount >= 2))
+            ObserveCampsInParallel();
+        else
+            ObserveCamps(people, events);
+    }
+
+    // Short replay fixtures can exercise both paths without changing the process-wide CPU limit.
+    internal bool? ParallelCampSightings { get; init; }
+
+    private void ObserveCampsInParallel()
+    {
+        // Camps and their index are settled. Each half reads and replaces only its own residents.
+        int middle = people.Length / 2;
+        var first = new List<Incident>();
+        var second = new List<Incident>();
+        Parallel.Invoke(
+            () => ObserveCamps(people.AsSpan(0, middle), first),
+            () => ObserveCamps(people.AsSpan(middle), second));
+
+        // Preserve resident order even when the second half finishes first.
+        events.AddRange(first);
+        events.AddRange(second);
+    }
+
+    private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents)
+    {
+        void Notice(Person person, Act kind, string detail, Cell? site = null) =>
+            incidents.Add(new(tick, person.Id, kind, detail) { CampSite = site });
+
         // Carry distant sightings through the sort. Only visible camps get a fresh observation.
         List<(int Index, CampSight? Distant)> candidates = [];
         List<CampSight> memories = [];
         Span<Cell> neighbors = stackalloc Cell[4];
-        foreach (var p in people)
+        foreach (ref var p in residents)
         {
             if (p.Dead) continue;
             candidates.Clear();
@@ -177,8 +206,8 @@ public sealed partial class World
                     if (camp.Well != null && (wells.IsDefault || !wells.Contains(camp.Site)))
                     {
                         wells = wells.IsDefault ? [camp.Site] : wells.Add(camp.Site);
-                        Record(p, Act.FoundWater, $"Saw fresh water in the well at ({camp.Site.X}, {camp.Site.Y}).",
-                            null, camp.Site);
+                        Notice(p, Act.FoundWater, $"Saw fresh water in the well at ({camp.Site.X}, {camp.Site.Y}).",
+                            camp.Site);
                     }
                     if (camp.Uses == 0) continue;
                     var old = PriorSighting(p, camp.Site);
@@ -187,21 +216,21 @@ public sealed partial class World
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
                         if (ruins && camp.Debris != null)
-                            Record(p, Act.FoundRuins, $"A fallen frame lies among the stones at {place}.", null, camp.Site);
+                            Notice(p, Act.FoundRuins, $"A fallen frame lies among the stones at {place}.", camp.Site);
                         else if (ruins)
-                            Record(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?", null);
+                            Notice(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?");
                         else
-                            Record(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.", null);
+                            Notice(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.");
                     }
                     bool roofed = camp.Shelter?.Covered == true;
                     if (roofed && old?.Roofed != true)
-                        Record(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).", null);
+                        Notice(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).");
                     memories.Add(new(camp.Site, tick, ruins) { Roofed = roofed });
                 }
                 else memories.Add(distant);
             }
             if (memories.Count > 0 || p.Sites != null || wells != p.KnownWells)
-                people[p.Id] = p with { Sites = memories.Count == 0 ? null : memories.ToArray(), KnownWells = wells };
+                p = p with { Sites = memories.Count == 0 ? null : memories.ToArray(), KnownWells = wells };
         }
     }
 
