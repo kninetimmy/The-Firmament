@@ -141,6 +141,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         {
             Mode = next;
             ResetRate();
+            if (next == ClockMode.Suspended) store?.Settle(world);
         }
     }
 
@@ -149,11 +150,12 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     {
         if (store == null) return true;
         var status = store.Storage();
-        if (status.Message != StorageWarning)
+        var message = status.Message ?? store.KeyframeWarning;
+        if (message != StorageWarning)
         {
-            StorageWarning = status.Message;
+            StorageWarning = message;
             warningRevision++;
-            if (StorageWarning != null) Console.Error.WriteLine(StorageWarning);
+            if (status.Message != null) Console.Error.WriteLine(status.Message);
         }
         if (!status.Pause) return true;
         Set(ClockMode.Paused);

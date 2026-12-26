@@ -25,4 +25,10 @@ public sealed partial class World
         // Ask through the properties: a missing index means "not built yet", never "nothing taken".
         Withdrawals = rules.HasBoats ? new([.. BoatMaterials], [.. Fish]) : null
     };
+
+    // Reads new incidents before paging moves them to disk.
+    internal void VisitSince(long start, Action<Incident> visit)
+    {
+        foreach (var e in PagedJournal.Since(Journal(), start)) visit(e);
+    }
 }

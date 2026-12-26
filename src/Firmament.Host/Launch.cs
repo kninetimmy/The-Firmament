@@ -15,9 +15,11 @@ internal sealed class Launch
     public string? UpgradeCopy { get; private set; }
     public bool Weekly { get; private set; }
     public bool Compressed { get; private set; }
+    public bool BackgroundCheckpoints { get; private set; }
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
     public bool RecoveryCache { get; private set; }
+    public bool FullAudit { get; private set; }
 
     public static Launch Parse(string[] args)
     {
@@ -41,6 +43,9 @@ internal sealed class Launch
                     options.Compressed = true;
                     options.Weekly = true;
                     break;
+                case "--background-checkpoints" when !options.Weekly:
+                    options.BackgroundCheckpoints = options.Compressed = options.Weekly = true;
+                    break;
                 case "--weekly-checkpoints" when !options.Weekly:
                     options.Weekly = true;
                     break;
@@ -58,6 +63,9 @@ internal sealed class Launch
                     break;
                 case "--recovery-cache" when !options.RecoveryCache:
                     options.RecoveryCache = true;
+                    break;
+                case "--full-audit" when !options.FullAudit:
+                    options.FullAudit = true;
                     break;
                 case "--watch-from" when options.WatchFrom == null && i + 1 < args.Length &&
                     int.TryParse(args[i + 1], out int hour) && hour >= 0:
@@ -159,8 +167,8 @@ internal sealed class Launch
                         "--fertility" => RuleSet.Fertility,
                         "--crop-storage" => RuleSet.CropStorage,
                         "--grower-first" => RuleSet.GrowerFirst,
-                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache] | --open NAME --upgrade-copy NEWNAME] " +
-                            "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                        _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
+                            "[--weekly-checkpoints | --compressed-save | --background-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
@@ -168,6 +176,10 @@ internal sealed class Launch
         bool opening = options.Name != null && !options.Create;
         if (options.RecoveryCache && (!opening || options.UpgradeCopy != null))
             throw new ArgumentException("--recovery-cache requires --open without --upgrade-copy.");
+        if (options.FullAudit && (!opening || options.UpgradeCopy != null || options.RecoveryCache))
+            throw new ArgumentException("--full-audit requires --open without --upgrade-copy or --recovery-cache.");
+        if (options.BackgroundCheckpoints && !options.Create)
+            throw new ArgumentException("--background-checkpoints requires --new. An existing world cannot be converted yet.");
         if (options.WatchFrom != null && (options.Name != null || options.Ticks != null))
             throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");

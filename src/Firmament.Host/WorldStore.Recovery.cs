@@ -73,16 +73,19 @@ public sealed partial class WorldStore
         using var command = db.CreateCommand();
         command.CommandText = "PRAGMA user_version";
         var version = command.ExecuteScalar();
-        compressed = version is 4L;
-        weekly = version is 3L or 4L;
+        keyed = version is 5L;
+        compressed = version is 4L or 5L;
+        weekly = version is 3L or 4L or 5L;
+        if (keyed && (Keyframes == null || Archive == null)) throw new InvalidOperationException("Format 5 needs a checkpoint folder.");
         format = version switch
         {
             1L => Json,
-            2L or 3L or 4L => Facts,
-            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1, 2, 3 or 4.")
+            2L or 3L or 4L or 5L => Facts,
+            _ => throw new InvalidDataException("Missing or unsupported save format. Expected version 1, 2, 3, 4 or 5.")
         };
         if (copy != null && (compressed || !copy.compressed && (weekly || format == Facts && !copy.weekly)))
-            throw new InvalidDataException("Choose a newer format with --weekly-checkpoints or --compressed-save.");
+            throw new InvalidDataException(keyed ? "This world already uses the newest save format."
+                : "Choose a newer format with --weekly-checkpoints or --compressed-save.");
         command.CommandText = "PRAGMA quick_check";
         if (command.ExecuteScalar() is not "ok")
             throw new InvalidDataException("SQLite integrity check failed.");
@@ -110,7 +113,7 @@ public sealed partial class WorldStore
         }
         var header = JsonSerializer.Deserialize<Header>(state) ?? throw new InvalidDataException("Empty checkpoint.");
         if (!weekly) through = header.Tick;
-        if (through < header.Tick || through >= int.MaxValue || through / Week != header.Tick / Week)
+        if (through < header.Tick || through >= int.MaxValue || !keyed && through / Week != header.Tick / Week)
             throw new InvalidDataException("Checkpoint does not cover the committed week.");
         var level = RuleSets.Parse(header.Rules);
         if (header.Tick is < 0 or int.MaxValue || header.Seed < 0 || header.Patches is not [not null, ..] ||
@@ -140,7 +143,8 @@ public sealed partial class WorldStore
                 prefix.Hour > through || prefix.InputId > cursor || earlier.Level != level || earlier.Seed != header.Seed ||
                 earlier.Patches[0].RegrowHours != header.Patches[0].RegrowHours ||
                 !ages.AsSpan().StartsWith(earlier.NewAges ?? []) ||
-                prefix.History != HistoryHash(prefix.Hour, prefix.InputId, level.HasAges))
+                prefix.History != (keyed ? RereadHistory(prefix.Hour, prefix.InputId, level.HasAges)
+                    : HistoryHash(prefix.Hour, prefix.InputId, level.HasAges)))
                 throw new InvalidDataException("Saved history no longer extends the audited world.");
             // A weekly checkpoint may predate the cached hour. Only the exact
             // previously audited checkpoint can be skipped; compare newer ones below.
@@ -184,6 +188,24 @@ public sealed partial class WorldStore
         progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         Archive?.Bind(world.History, RequireStorage);
+        var receipts = new Dictionary<int, byte[]>();
+        string? rebuiltLog = null;
+        if (keyed)
+        {
+            world.History!.HostKeepsPoints = true;
+            foreach (var receipt in Receipts())
+            {
+                if (receipt.Hour > through) throw new InvalidDataException("A checkpoint receipt is newer than the save.");
+                // The seal on the starting keyframe covers the receipts before it.
+                if (receipt.Codec == KeyframeCodec.Version && (start == null || receipt.Hour > start.Prefix.Hour))
+                    receipts.Add(receipt.Hour, receipt.Digest);
+            }
+            if (start == null)
+            {
+                rebuiltLog = Keyframes!.BeginLog(Archive!);
+                ring.Seed(0, []);
+            }
+        }
         using var archives = db.CreateCommand();
         archives.CommandText = """
             SELECT hour, founded, state, event_count, input_id,
@@ -232,6 +254,7 @@ public sealed partial class WorldStore
                     copy?.RequireStorage();
                 }
                 progress?.Matching.Start();
+                if (keyed) world.VisitSince(recorded, ring.Add);
                 Archive?.Trim(world);
                 var (tick, events) = world.ReadJournal();
                 if (reader.GetInt64(0) != tick || tick > through)
@@ -240,6 +263,9 @@ public sealed partial class WorldStore
                 if (compressed) CheckBlocks(tick, batch, history: true);
                 else if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
+                if (receipts.Remove(tick, out var digest) && !digest.AsSpan().SequenceEqual(
+                    KeyframeCodec.Encode(world.CaptureKeyframe(), ring.Detach().InOrder(), Keyframes!.Lanes, null)))
+                    throw new InvalidDataException($"Replay disagrees with the checkpoint receipt at hour {tick}.");
                 progress?.Matching.Stop();
                 if (tick == header.Tick)
                 {
@@ -257,6 +283,7 @@ public sealed partial class WorldStore
             }
         }
         progress?.Begin("Checking journal totals and archives");
+        if (receipts.Count > 0) throw new InvalidDataException("A checkpoint receipt has no recorded hour.");
         if (!verified || transition != ages.Length || archive?.Read() == true || previous != through || recorded != count)
             throw new InvalidDataException("Incomplete or inconsistent history at the checkpoint.");
         copy?.InsertCheckpoint(transaction!, identity, previous, count, cursor, world.Observe());
@@ -268,6 +295,7 @@ public sealed partial class WorldStore
         }
         hour = previous;
         eventCount = recorded;
+        if (keyed) CompleteKeyedLoad(world, start?.Prefix.Hour, rebuiltLog);
         progress?.Complete(previous);
         return (world, mode);
     }

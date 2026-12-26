@@ -57,10 +57,10 @@ internal sealed class RecoveryCache(string directory)
         type.Properties.Add(sighting);
     }
 
-    private static void CheckLink(FileSystemInfo item)
+    internal static void CheckLink(FileSystemInfo item)
     {
         if (item.LinkTarget != null)
-            throw new IOException("Recovery cache paths cannot be symbolic links.");
+            throw new IOException("Recovery files cannot be symbolic links.");
     }
 
     private void CheckPaths()
@@ -71,13 +71,15 @@ internal sealed class RecoveryCache(string directory)
         CheckLink(new FileInfo(PathName));
     }
 
-    private static void CreatePrivateDirectory(string path)
+    internal static void CreatePrivateDirectory(string path)
     {
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(path);
         else Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    private IDataProtector Protector()
+    private IDataProtector Protector() => ProtectorFor(directory, "Firmament.RecoveryCache.v2");
+
+    internal static IDataProtector ProtectorFor(string directory, string purpose)
     {
         var keys = new DirectoryInfo(Path.Combine(directory, "keys"));
         CheckLink(keys);
@@ -87,11 +89,11 @@ internal sealed class RecoveryCache(string directory)
         {
             if (OperatingSystem.IsWindows()) builder.ProtectKeysWithDpapi();
         });
-        return provider.CreateProtector("Firmament.RecoveryCache.v2", typeof(World).Module.ModuleVersionId.ToString(),
+        return provider.CreateProtector(purpose, typeof(World).Module.ModuleVersionId.ToString(),
             typeof(WorldStore).Module.ModuleVersionId.ToString(), $"culture={CultureInfo.CurrentCulture.Name}");
     }
 
-    private static bool CacheError(Exception error) => error is CryptographicException or InvalidDataException
+    internal static bool CacheError(Exception error) => error is CryptographicException or InvalidDataException
         or IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
         or NotSupportedException or ArgumentException or SqliteException or System.Xml.XmlException;
 

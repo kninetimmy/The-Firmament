@@ -7,7 +7,7 @@ namespace Firmament.Host;
 
 // New pages go to a private temporary file. Verified pages stay in the
 // cache file that was opened, even if a refresh replaces its directory entry.
-internal sealed class IncidentArchive : IDisposable
+internal sealed partial class IncidentArchive : IDisposable
 {
     internal ReplayArchive Replay { get; init; } = new();
     internal Func<FileStream> Open { get; init; } = TemporaryStorage.Open;
@@ -45,7 +45,9 @@ internal sealed class IncidentArchive : IDisposable
     internal IIncidentPage Store(byte[] bytes, Incident[] entries)
     {
         var index = Append(PeopleIndex(entries));
-        return new Page(this, file!, index, Append(bytes));
+        var page = new Page(this, file!, index, Append(bytes));
+        logged++;
+        return page;
     }
 
     private static ReadOnlySpan<byte> PeopleIndex(Incident[] entries) =>
@@ -60,6 +62,7 @@ internal sealed class IncidentArchive : IDisposable
             file ??= Open();
             long offset = file.Length;
             file.Position = offset;
+            if (chain != null) offset = WriteFrame(file, raw.Length, bytes.Length, digest);
             file.Write(bytes);
             return new(offset, bytes.Length, raw.Length, digest);
         }
@@ -74,7 +77,8 @@ internal sealed class IncidentArchive : IDisposable
             source.ReadExactly(bytes);
         }
         if (!SHA256.HashData(bytes).AsSpan().SequenceEqual(block.Digest))
-            throw new InvalidDataException("The journal page changed. Reopen the saved world.");
+            throw new InvalidDataException(chain == null ? "The journal page changed. Reopen the saved world."
+                : "The journal page changed. Reopen the saved world with --full-audit to rebuild it.");
         return bytes;
     }
 
@@ -175,6 +179,6 @@ internal sealed class IncidentArchive : IDisposable
     {
         Replay.Dispose();
         cache?.Dispose();
-        file?.Dispose();
+        CloseLog();
     }
 }
