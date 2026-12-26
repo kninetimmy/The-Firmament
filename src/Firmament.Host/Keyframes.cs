@@ -195,9 +195,9 @@ internal sealed class Keyframes(string directory) : IDisposable
     // A deleted world can leave its files to a new one with the same name.
     internal void RemoveUnrecorded(IEnumerable<Receipt> receipts)
     {
-        var known = receipts.Select(r => PathFor(r.Hour)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var known = receipts.Select(r => Path.GetFileName(PathFor(r.Hour))).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var file in Files())
-            if (!known.Contains(file.FullName)) Remove(file.FullName);
+            if (!known.Contains(file.Name)) Remove(file.FullName);
     }
 
     // Try the newest two keyframes, then audit from founding. Every hour after the
