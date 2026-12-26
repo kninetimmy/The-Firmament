@@ -116,6 +116,9 @@ static async Task MeasureRecovery(string? source)
         {
             foreach (var suffix in sidecars) File.Delete(path + suffix);
             File.Delete(path);
+            // Opening a copy with background checkpoints rebuilds them in a folder of its own.
+            string folder = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(path))!, "Keyframes", Path.GetFileNameWithoutExtension(path));
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
     }
 }

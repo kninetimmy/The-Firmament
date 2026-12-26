@@ -15,7 +15,8 @@ internal sealed class Launch
     public string? UpgradeCopy { get; private set; }
     public bool Weekly { get; private set; }
     public bool Compressed { get; private set; }
-    public bool BackgroundCheckpoints { get; private set; }
+    // The default for a new world. Naming either older format turns it off.
+    public bool BackgroundCheckpoints => Create && !Weekly;
     public bool Create { get; private set; }
     public bool Boot { get; private set; }
     public bool RecoveryCache { get; private set; }
@@ -42,9 +43,6 @@ internal sealed class Launch
                 case "--compressed-save" when !options.Weekly:
                     options.Compressed = true;
                     options.Weekly = true;
-                    break;
-                case "--background-checkpoints" when !options.Weekly:
-                    options.BackgroundCheckpoints = options.Compressed = options.Weekly = true;
                     break;
                 case "--weekly-checkpoints" when !options.Weekly:
                     options.Weekly = true;
@@ -168,7 +166,7 @@ internal sealed class Launch
                         "--crop-storage" => RuleSet.CropStorage,
                         "--grower-first" => RuleSet.GrowerFirst,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
-                            "[--weekly-checkpoints | --compressed-save | --background-checkpoints] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                            "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
                     break;
             }
@@ -178,8 +176,6 @@ internal sealed class Launch
             throw new ArgumentException("--recovery-cache requires --open without --upgrade-copy.");
         if (options.FullAudit && (!opening || options.UpgradeCopy != null || options.RecoveryCache))
             throw new ArgumentException("--full-audit requires --open without --upgrade-copy or --recovery-cache.");
-        if (options.BackgroundCheckpoints && !options.Create)
-            throw new ArgumentException("--background-checkpoints requires --new. An existing world cannot be converted yet.");
         if (options.WatchFrom != null && (options.Name != null || options.Ticks != null))
             throw new ArgumentException("--watch-from requires a temporary world and cannot be combined with --ticks.");
         if (options.Port is < 1 or > 65535) throw new ArgumentException("Port must be 1–65535.");

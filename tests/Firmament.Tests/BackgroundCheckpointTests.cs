@@ -92,17 +92,18 @@ public sealed class BackgroundCheckpointTests : IDisposable
     }
 
     [Fact]
-    public void ChoosingTheFormatAndTheAuditIsExplicit()
+    public void NewWorldsUseBackgroundCheckpointsUnlessAnOlderFormatIsNamed()
     {
-        var options = Launch.Parse(["--new", "demo", "--background-checkpoints"]);
-        Assert.True(options is { BackgroundCheckpoints: true, Compressed: true, Weekly: true });
-        Assert.False(Launch.Parse(["--new", "demo", "--compressed-save"]).BackgroundCheckpoints);
+        Assert.True(Launch.Parse(["--new", "demo"]).BackgroundCheckpoints);
+        foreach (string[] older in new string[][]
+        {
+            [], ["--open", "demo"], ["--open", "old", "--upgrade-copy", "new"],
+            ["--new", "demo", "--compressed-save"], ["--new", "demo", "--weekly-checkpoints"]
+        })
+            Assert.False(Launch.Parse(older).BackgroundCheckpoints);
         Assert.True(Launch.Parse(["--open", "demo", "--full-audit", "--paused"]).FullAudit);
         foreach (string[] args in new string[][]
         {
-            ["--background-checkpoints"], ["--open", "demo", "--background-checkpoints"],
-            ["--open", "old", "--upgrade-copy", "new", "--background-checkpoints"],
-            ["--new", "demo", "--background-checkpoints", "--compressed-save"],
             ["--full-audit"], ["--new", "demo", "--full-audit"], ["--open", "demo", "--full-audit", "--recovery-cache"],
             ["--open", "old", "--upgrade-copy", "new", "--full-audit"]
         })
