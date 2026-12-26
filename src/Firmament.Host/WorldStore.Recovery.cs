@@ -206,7 +206,7 @@ public sealed partial class WorldStore
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         Archive?.Bind(world.History, RequireStorage);
         var receipts = new Dictionary<int, Keyframes.Receipt>();
-        var upgrades = new List<Keyframes.Receipt>();
+        using var upgrades = keyed ? new Keyframes.VisitRepairs(Keyframes!, RequireStorage) : null;
         string? rebuiltLog = null;
         if (keyed)
         {
@@ -215,7 +215,8 @@ public sealed partial class WorldStore
             {
                 if (receipt.Hour > through) throw new InvalidDataException("A checkpoint receipt is newer than the save.");
                 // The seal on the starting keyframe covers the receipts before it.
-                if (receipt.Codec is 1 or Keyframes.ReceiptVersion && (start == null || receipt.Hour > start.Prefix.Hour))
+                if ((Keyframes.NeedsUpgrade(receipt) || receipt.Codec == Keyframes.ReceiptVersion) &&
+                    (start == null || receipt.Hour > start.Prefix.Hour))
                     receipts.Add(receipt.Hour, receipt);
             }
             if (start == null)
@@ -282,7 +283,7 @@ public sealed partial class WorldStore
                 else if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
                 if (receipts.Remove(tick, out var receipt))
-                    VerifyReceipt(receipt, world.CaptureKeyframe(), ring.Detach().InOrder(), upgrades);
+                    VerifyReceipt(receipt, world.CaptureKeyframe(), ring.Detach().InOrder(), upgrades!);
                 progress?.Matching.Stop();
                 if (tick == header.Tick)
                 {
@@ -313,11 +314,13 @@ public sealed partial class WorldStore
         hour = previous;
         eventCount = recorded;
         if (keyed) CompleteKeyedLoad(world, level.HasAges, start?.Prefix.Hour, rebuiltLog);
-        if (upgrades.Count > 0)
+        if (upgrades?.Receipts.Count > 0)
         {
             using var upgrade = BeginWrite();
-            foreach (var receipt in upgrades) InsertReceipt(upgrade, receipt);
+            foreach (var receipt in upgrades.Receipts) InsertReceipt(upgrade, receipt);
             upgrade.Commit();
+            upgrades.Publish();
+            CacheBytes = Keyframes!.DiskBytes;
         }
         progress?.Complete(previous);
         return (world, mode);

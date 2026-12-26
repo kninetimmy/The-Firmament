@@ -150,7 +150,7 @@ public sealed partial class WorldStore
             throw new IOException("Could not record the checkpoint receipt.");
     }
 
-    private void VerifyReceipt(Keyframes.Receipt receipt, Snapshot state, Incident[] recent, List<Keyframes.Receipt> upgrades)
+    private void VerifyReceipt(Keyframes.Receipt receipt, Snapshot state, Incident[] recent, Keyframes.VisitRepairs upgrades)
     {
         int lanes = Keyframes!.Lanes;
         var digest = KeyframeCodec.ReplayDigest(state, recent, lanes);
@@ -159,9 +159,7 @@ public sealed partial class WorldStore
             (original == null || !CheckpointText.MatchesOriginal(receipt.Digest, state, recent, lanes)))
             throw new InvalidDataException($"Replay disagrees with the checkpoint receipt at hour {receipt.Hour}.");
 
-        var visit = Keyframes.ForVisits(receipt, state, recent, digest, original);
-        if (visit != null) upgrades.Add(visit);
-        else if (original != null) upgrades.Add(new(receipt.Hour, Keyframes.ReceiptVersion, digest, []));
+        upgrades.Check(receipt, state, recent, digest);
     }
 
     // The receipt is already committed. Trouble with old files must not look like a failed save.

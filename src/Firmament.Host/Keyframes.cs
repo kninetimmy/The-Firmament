@@ -8,7 +8,7 @@ namespace Firmament.Host;
 // Keyframes sit beside the save and can always be rebuilt from it. The journal in
 // SQLite stays the only record a world depends on: losing every file here costs
 // a longer open, never an hour of history. One is written at a time.
-internal sealed class Keyframes(string directory) : IDisposable
+internal sealed partial class Keyframes(string directory) : IDisposable
 {
     // The newest two can each start a recovery.
     private const int Kept = 2;
@@ -23,9 +23,9 @@ internal sealed class Keyframes(string directory) : IDisposable
     private volatile string? warning;
     internal string? Warning => warning;
 
-    // Receipt 1 used the file digest for both purposes. Receipt 2 keeps
-    // replay evidence in SQLite and the exact file digest inside the seal.
+    // Receipt 1 included prose. Receipt 2 separated replay from file verification.
     internal const int ReceiptVersion = 2;
+    internal static bool NeedsUpgrade(Receipt receipt) => receipt.Codec == 1;
     internal sealed record Receipt(int Hour, int Codec, byte[] Digest, byte[] Seal);
     internal sealed record Job(Snapshot State, RecentRing.Copy Recent, WorldStore.JournalPrefix Prefix, string Chain,
         IncidentArchive Archive, Action<long> CheckSpace);
@@ -34,7 +34,7 @@ internal sealed class Keyframes(string directory) : IDisposable
     private readonly CancellationTokenSource stop = new();
     private Task<Receipt?>? pending;
     private IDataProtector? protector;
-    private IDataProtector Protector => protector ??= RecoveryCache.ProtectorFor(directory, "Firmament.Keyframe.v2");
+    private IDataProtector Protector => protector ??= RecoveryCache.ProtectorFor(directory, $"Firmament.Keyframe.v{ReceiptVersion}");
 
     internal static Keyframes ForWorld(string name, long diskBudget)
     {
@@ -93,25 +93,28 @@ internal sealed class Keyframes(string directory) : IDisposable
         Console.Error.WriteLine(warning);
     }
 
+    private byte[] WriteFile(string temp, Snapshot state, Incident[] recent, Action<long> checkSpace)
+    {
+        checkSpace(0);
+        using var file = Create(temp);
+        int writes = 0;
+        var fileDigest = KeyframeCodec.Encode(state, recent, Lanes, bytes =>
+        {
+            if (++writes % 32 == 0) checkSpace(file.Position + bytes.Length);
+            file.Write(bytes.Span);
+        }, stop.Token);
+        file.Flush(flushToDisk: true);
+        return fileDigest;
+    }
+
     private Receipt? Write(Job job)
     {
         int hour = job.State.Tick;
         string temp = Unfinished();
         try
         {
-            job.CheckSpace(0);
             var recent = job.Recent.InOrder();
-            byte[] fileDigest;
-            using (var file = Create(temp))
-            {
-                int writes = 0;
-                fileDigest = KeyframeCodec.Encode(job.State, recent, Lanes, bytes =>
-                {
-                    if (++writes % 32 == 0) job.CheckSpace(file.Position + bytes.Length);
-                    file.Write(bytes.Span);
-                }, stop.Token);
-                file.Flush(flushToDisk: true);
-            }
+            var fileDigest = WriteFile(temp, job.State, recent, job.CheckSpace);
             var digest = KeyframeCodec.ReplayDigest(job.State, recent, Lanes, stop.Token);
             // The keyframe refers to journal pages by count. Make those durable first.
             job.Archive.SyncLog();
@@ -149,36 +152,6 @@ internal sealed class Keyframes(string directory) : IDisposable
     }
 
     private bool Usable(Receipt receipt) => receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0 && File.Exists(PathFor(receipt.Hour));
-
-    // After a build change, keep historical shortcuts whose complete contents
-    // still match replay. They cannot start recovery without a journal prefix.
-    internal Receipt? ForVisits(Receipt receipt, Snapshot state, Incident[] recent, byte[] digest, byte[]? original)
-    {
-        if (!File.Exists(PathFor(receipt.Hour))) return null;
-        if (receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0)
-        {
-            try
-            {
-                Unseal(receipt);
-                return null;
-            }
-            catch (Exception error) when (RecoveryCache.CacheError(error))
-            {
-                // Rebuild the seal from the audited world below.
-            }
-        }
-        var fileDigest = original ?? KeyframeCodec.Encode(state, recent, Lanes, null);
-        var contents = new Contents(null, Convert.ToHexString(digest), 0, "", fileDigest);
-        try
-        {
-            return new(receipt.Hour, ReceiptVersion, digest, Protector.Protect(JsonSerializer.SerializeToUtf8Bytes(contents)));
-        }
-        catch (Exception error) when (RecoveryCache.CacheError(error))
-        {
-            Console.Error.WriteLine($"Cannot restore the shortcut at hour {receipt.Hour}: {error.Message}");
-            return null;
-        }
-    }
 
     // A historical visit borrows the published journal's pages and never touches the save.
     internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, published =>
@@ -246,7 +219,7 @@ internal sealed class Keyframes(string directory) : IDisposable
         var progress = new RecoveryProgress(log, TimeProvider.System);
         var receipts = store.Receipts();
         // An old receipt must be checked at its own hour, including ones before a newer shortcut.
-        audit |= receipts.Any(r => r.Codec == 1);
+        audit |= receipts.Any(NeedsUpgrade);
         foreach (var receipt in receipts.Where(r => !audit && Usable(r)).OrderByDescending(r => r.Hour).Take(Kept))
         {
             try

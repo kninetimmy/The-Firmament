@@ -73,4 +73,51 @@ public sealed partial class BackgroundCheckpointTests
         }
         finally { CultureInfo.CurrentCulture = original; }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAuditRebuildsAVisitWithOldWording(bool failLater)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            using (var session = Found(1407, RuleSet.Branches))
+            {
+                session.Run(350);
+                session.Clock.Set(ClockMode.Suspended);
+            }
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
+            if (failLater)
+            {
+                var path = Path.Combine(Folder, "0000000336.keyframe");
+                var before = File.ReadAllBytes(path);
+                Edit("UPDATE keyframes SET digest = zeroblob(32) WHERE hour = 350");
+                Assert.Throws<InvalidDataException>(() => Reopen(audit: true));
+                Assert.Equal(before, File.ReadAllBytes(path));
+                Assert.Empty(Directory.EnumerateFiles(Folder, "*.tmp"));
+                return;
+            }
+            var expected = DeepState.Control(1407, RuleSet.Branches, 336).Observe();
+            using (var audit = Reopen(audit: true)) Check(audit);
+            using var next = Reopen();
+            Assert.Equal(0, next.Replayed);
+            Check(next);
+
+            void Check(Session session)
+            {
+                var receipt = session.Store.Receipts().Single(r => r.Hour == 336);
+                var point = session.Store.Keyframes!.Point(receipt);
+                // Direct read proves we did not silently replay from founding.
+                var saved = Assert.IsType<Snapshot>(point.Read(session.Clock.Published));
+                Assert.Equal(expected.Events, saved.Events);
+                Assert.Equal(expected.Patches, saved.Patches);
+                var visit = World.Revisit(session.Clock.Published, 336, TestContext.Current.CancellationToken);
+                Assert.Equal(expected.Events, visit.Events);
+                Assert.Equal(350, session.Clock.Published.Tick);
+            }
+        }
+        finally { CultureInfo.CurrentCulture = original; }
+    }
 }

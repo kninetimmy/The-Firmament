@@ -144,6 +144,19 @@ internal static class KeyframeCodec
 
     private readonly record struct Located(Chunk Chunk, long Offset, int Length);
 
+    // A stale index is enough to require a rewrite. Decode still verifies
+    // every chunk before a visit can use the file.
+    internal static bool MatchesIndex(string path, byte[] digest)
+    {
+        using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        try
+        {
+            Survey(file, digest);
+            return true;
+        }
+        catch (InvalidDataException) { return false; }
+    }
+
     // Check the whole list of contents before trusting any of it.
     private static List<Located> Survey(SafeFileHandle file, ReadOnlySpan<byte> expected)
     {
