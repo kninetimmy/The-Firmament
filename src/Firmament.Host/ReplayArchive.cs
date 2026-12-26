@@ -70,7 +70,7 @@ internal sealed class ReplayArchive : IDisposable
             entries.Add(entry);
             DiskBytes += entry.Length;
             file = null; // ownership transferred
-            return new(state.Tick, entry.Read, () => Remove(entry));
+            return new(state.Tick, _ => entry.Read(), () => Remove(entry));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

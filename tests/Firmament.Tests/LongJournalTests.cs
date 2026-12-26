@@ -97,8 +97,8 @@ public sealed class LongJournalTests
         var next = archive.Store(state);
         Assert.NotNull(old);
         Assert.NotNull(next);
-        Assert.Null(old.Read());
-        Assert.NotNull(next.Read());
+        Assert.Null(old.Read(state));
+        Assert.NotNull(next.Read(state));
         old.Release!();
         Assert.Equal(one, archive.DiskBytes);
         next.Release!();
