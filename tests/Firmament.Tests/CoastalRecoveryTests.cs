@@ -53,13 +53,17 @@ public class CoastalRecoveryTests : IDisposable
         }
     }
 
-    [Fact]
-    public void NewestRulesStillSpendAnHourDrinkingFreshWater()
+    // Keep the first drink on frontier-81. Wren still drinks at the bank
+    // under newer rules even when somebody at a well drinks first.
+    [Theory]
+    [InlineData(RuleSet.GrowerFirst, null)]
+    [InlineData(null, 82)]
+    public void NewestRulesStillSpendAnHourDrinkingFreshWater(RuleSet? rules, int? resident)
     {
-        var world = new World(1432, regrowth: true, rules: Enum.GetValues<RuleSet>().Max());
+        var world = new World(1432, regrowth: true, rules: rules ?? Enum.GetValues<RuleSet>().Max());
         for (int i = 0; i < 48; i++) world.Advance();
         var state = world.Observe();
-        var drink = state.Events.FirstOrDefault(e => e.Code == Act.Drank);
+        var drink = state.Events.FirstOrDefault(e => e.Code == Act.Drank && (resident == null || e.PersonId == resident));
         Assert.NotNull(drink);
 
         var token = TestContext.Current.CancellationToken;
