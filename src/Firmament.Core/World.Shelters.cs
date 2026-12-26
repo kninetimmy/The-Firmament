@@ -23,14 +23,59 @@ public record ShelterLesson(int Tick, int? TeacherId)
 // hangs from a high edge and slopes to the ground on the opposite side.
 public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered, ShelterPart[] Parts)
 {
+    // Work out the covering only when the frame changes. It follows from the
+    // supports and parts, so equal plots stay equal.
+    private readonly bool covered = Roofed(Forks, Parts);
+
+    // Keep the positional properties in their original checkpoint order.
+    public Corner[] Forks
+    {
+        get;
+        init
+        {
+            field = value;
+            covered = Roofed(value, Parts);
+        }
+    } = Forks;
+    public int Branches { get; init; } = Branches;
+    public bool Gathered { get; init; } = Gathered;
+    public ShelterPart[] Parts
+    {
+        get;
+        init
+        {
+            field = value;
+            covered = Roofed(Forks, value);
+        }
+    } = Parts;
+
+    public bool Covered => covered;
+
+    // A damaged save can be missing a list or a part. Leave that for Restore to report.
+    private static bool Roofed(Corner[]? forks, ShelterPart?[]? parts)
+    {
+        if (forks == null || parts == null) return false;
+        foreach (var roof in parts)
+        {
+            if (roof is not { Kind: PartKind.Roof } || roof.To != Next(roof.From) ||
+                !Supports(forks, parts, roof.From) || !Supports(forks, parts, roof.To)) continue;
+            foreach (var beam in parts)
+                if (beam is { Kind: PartKind.Beam } && beam.From == roof.From && beam.To == roof.To) return true;
+        }
+        return false;
+    }
+
     private static Corner Next(Corner c) => (Corner)(((int)c + 1) % 4);
 
-    private bool Supports(Corner corner) => Forks.Contains(corner) ||
-        Parts.Any(p => p.Kind == PartKind.Post && p.From == corner && p.To == corner);
+    private static bool Supports(Corner[] forks, ShelterPart?[] parts, Corner corner)
+    {
+        if (forks.Contains(corner)) return true;
+        foreach (var post in parts)
+            if (post is { Kind: PartKind.Post } && post.From == corner && post.To == corner) return true;
+        return false;
+    }
 
-    public bool Covered => Parts.Any(roof => roof.Kind == PartKind.Roof && roof.To == Next(roof.From) &&
-        Supports(roof.From) && Supports(roof.To) &&
-        Parts.Any(b => b.Kind == PartKind.Beam && b.From == roof.From && b.To == roof.To));
+    private bool Supports(Corner corner) => Supports(Forks, Parts, corner);
 
     internal ShelterPlot Copy() => this with { Forks = [.. Forks], Parts = [.. Parts] };
 

@@ -151,4 +151,82 @@ public class ShelterTests
         Assert.Throws<InvalidDataException>(() => World.Restore(world.Observe() with { Rules = RuleSet.Seasonal.Label() }));
         Assert.True(World.Restore(world.Observe()).Observe().Shelters![id].Covered);
     }
+
+    // The check before plots remembered it, read from the forks and parts each time.
+    private static bool Roofed(ShelterPlot bed)
+    {
+        static Corner Next(Corner c) => (Corner)(((int)c + 1) % 4);
+        bool Supports(Corner corner) => bed.Forks.Contains(corner) ||
+            bed.Parts.Any(p => p.Kind == PartKind.Post && p.From == corner && p.To == corner);
+        return bed.Parts.Any(roof => roof.Kind == PartKind.Roof && roof.To == Next(roof.From) &&
+            Supports(roof.From) && Supports(roof.To) &&
+            bed.Parts.Any(b => b.Kind == PartKind.Beam && b.From == roof.From && b.To == roof.To));
+    }
+
+    [Fact]
+    public void APlotRemembersItsRoofThroughEveryChangeOfFrame()
+    {
+        var corners = Enum.GetValues<Corner>();
+        Corner[][] supports = [.. Enumerable.Range(0, 16).Select(set => corners.Where(c => (set >> (int)c & 1) != 0).ToArray())];
+        ShelterPart[][] spans = [[], .. from kind in new[] { PartKind.Beam, PartKind.Roof }
+                                       from first in corners
+                                       from second in corners
+                                       select new[] { new ShelterPart(kind, first, second, 0, 3) }];
+        var site = new Cell(700, 100);
+        var bare = new ShelterPlot(site, [], 2, false, []);
+        Assert.False(bare.Covered);
+        int roofs = 0, frames = 0;
+        foreach (var forks in supports)
+            foreach (var posts in supports)
+                foreach (var beam in spans)
+                    foreach (var roof in spans)
+                    {
+                        ShelterPart[] parts = [.. posts.Select(c => new ShelterPart(PartKind.Post, c, c, 0, 1)), .. beam, .. roof];
+                        var bed = new ShelterPlot(site, forks, 2, false, parts);
+                        bool expected = Roofed(bed);
+                        frames++;
+                        if (expected) roofs++;
+                        if (bed.Covered != expected || (bare with { Forks = forks, Parts = parts }).Covered != expected ||
+                            (bare with { Parts = parts }).Covered != Roofed(bare with { Parts = parts }) ||
+                            (bed with { Forks = [] }).Covered != Roofed(bed with { Forks = [] }) ||
+                            (bed with { Parts = parts[..^Math.Min(1, parts.Length)] }).Covered !=
+                                Roofed(bed with { Parts = parts[..^Math.Min(1, parts.Length)] }) ||
+                            (bed with { Branches = 0, Gathered = true }).Covered != expected || bed.Copy().Covered != expected)
+                            Assert.Fail($"{string.Join(", ", forks)}: {string.Join<ShelterPart>(", ", parts)}");
+                    }
+        Assert.InRange(roofs, 1, frames - 1);
+    }
+
+    [Fact]
+    public void ARememberedRoofChangesNeitherEqualityNorTheSavedPlot()
+    {
+        var bed = new ShelterPlot(new(1, 2), [Corner.NW, Corner.NE], 2, false,
+            [new(PartKind.Beam, Corner.NW, Corner.NE, 4, 5), new(PartKind.Roof, Corner.NW, Corner.NE, 4, 6)]);
+        var bare = bed with { Parts = [] };
+        Assert.Equal(bed, bare with { Parts = bed.Parts });
+        Assert.Equal(bed.GetHashCode(), (bare with { Parts = bed.Parts }).GetHashCode());
+        Assert.NotEqual(bed, bare);
+
+        const string saved = """{"Site":{"X":1,"Y":2},"Forks":["NW","NE"],"Branches":2,"Gathered":false,"Parts":[""" +
+            """{"Kind":"Beam","From":"NW","To":"NE","BuilderId":4,"Tick":5},""" +
+            """{"Kind":"Roof","From":"NW","To":"NE","BuilderId":4,"Tick":6}],"Covered":true}""";
+        Assert.Equal(saved, JsonSerializer.Serialize(bed));
+        // Read the parts, never the label beside them.
+        foreach (var text in new[] { saved, saved.Replace("\"Covered\":true", "\"Covered\":false") })
+            Assert.True(JsonSerializer.Deserialize<ShelterPlot>(text)!.Covered);
+    }
+
+    [Fact]
+    public void ACheckpointWithMissingPartsIsStillRejected()
+    {
+        var world = Run(1429, 60);
+        int id = world.Observe().People.Single(p => p.Name == "Zev").Id;
+        foreach (var damage in new Func<ShelterPlot, ShelterPlot>[]
+            { bed => bed with { Parts = null! }, bed => bed with { Forks = null! }, bed => bed with { Parts = [null!] } })
+        {
+            var state = world.Observe();
+            state.Shelters![id] = damage(state.Shelters[id]);
+            Assert.Throws<InvalidDataException>(() => World.Restore(state));
+        }
+    }
 }
