@@ -59,13 +59,18 @@ export function receive(update: Update, previous?: View): View {
 
 type LiveFrame = Frame & View & { tag: string | null };
 
+// A fresh ID per page load. getRandomValues also works on private HTTP links.
+const viewer = Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) =>
+  word.toString(16).padStart(8, "0"),
+).join("");
+
 export async function read(
   person?: number,
   previous?: LiveFrame,
   meter?: Monitor,
   signal?: AbortSignal,
 ): Promise<LiveFrame> {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ viewer });
   if (person !== undefined) params.set("person", String(person));
   if (previous) params.set("from", previous.revision);
   const tag = previous?.focus === person ? previous?.tag : null;

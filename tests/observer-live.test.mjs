@@ -41,6 +41,21 @@ test("reject an unrelated delta, accept a replacement host's complete frame", ()
   assert.equal(receive(start, old).world.people.length, 2);
 });
 
+test("each tab sends its own stable viewer ID even without the meter", async (t) => {
+  const other = await import("../src/observer/live.ts?second-tab");
+  const viewers = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    viewers.push(new URL(url, "http://localhost").searchParams.get("viewer"));
+    return mapReply();
+  });
+  const first = await read(0);
+  await other.read(0);
+  await read(1, first);
+  assert.match(viewers[0], /^[0-9a-f]{32}$/);
+  assert.notEqual(viewers[1], viewers[0]);
+  assert.equal(viewers[2], viewers[0]);
+});
+
 test("the optional meter reports complete and incremental maps without changing the live view", async (t) => {
   const panel = { textContent: "" };
   const meter = monitor(panel);

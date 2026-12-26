@@ -37,8 +37,12 @@ internal sealed class MapFeed
     private readonly Lock gate = new();
     private Tables? latest;
     private Tables? previous;
+    // Pin one existing table per recent tab. A fast desktop can publish many
+    // revisions while another tab is still downloading its last response.
+    private const int ViewerLimit = 4;
+    private readonly List<(Guid Viewer, Tables Last)> viewers = [];
 
-    internal MapUpdate Read(Snapshot view, string revision, string? from, int? person)
+    internal MapUpdate Read(Snapshot view, string revision, string? from, int? person, Guid? viewer = null)
     {
         Tables? prior;
         Tables current;
@@ -51,6 +55,20 @@ internal sealed class MapFeed
                 Array.ConvertAll(view.People, p => p.Sites == null ? [] : Array.ConvertAll(p.Sites, s => s.Site)));
             if (latest != current && (latest == null || view.Tick >= latest.Tick))
                 (previous, latest) = (latest, current);
+
+            if (viewer is Guid tab)
+            {
+                int index = viewers.FindIndex(entry => entry.Viewer == tab);
+                var last = index < 0 ? null : viewers[index].Last;
+                // Requests can reach this lock out of order after leaving the clock lock.
+                if (last == null || last.Tick <= view.Tick)
+                {
+                    if (last?.Revision == from) prior = last;
+                    if (index >= 0) viewers.RemoveAt(index);
+                    else if (viewers.Count == ViewerLimit) viewers.RemoveAt(0);
+                    viewers.Add((tab, current));
+                }
+            }
         }
 
         int id = person is >= 0 && person < view.People.Length ? person.Value : view.NewAges?.LastOrDefault()?.FirstId ?? 0;
