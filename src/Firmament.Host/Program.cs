@@ -123,7 +123,7 @@ static async Task Run(Launch options, ValleyClock clock)
     }
 
     var map = new MapFeed();
-    app.MapGet("/api/map", (HttpContext context, string? from, int? person) =>
+    app.MapGet("/api/map", (HttpContext context, string? from, int? person, Guid? viewer) =>
     {
         Snapshot view;
         string revision;
@@ -148,7 +148,7 @@ static async Task Run(Launch options, ValleyClock clock)
             secondsPerDay = clock.SecondsPerDay;
             hoursPerSecond = clock.HoursPerSecond;
         }
-        var update = map.Read(view, revision, from, person);
+        var update = map.Read(view, revision, from, person, viewer);
         return Results.Json(new { paused, tickMs, secondsPerDay, hoursPerSecond, saveName = options.Name, failure, storageWarning, update },
             MapFeed.Options);
     });

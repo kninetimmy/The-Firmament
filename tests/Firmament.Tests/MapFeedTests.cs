@@ -103,6 +103,64 @@ public class MapFeedTests
     }
 
     [Fact]
+    public void SlowViewerKeepsItsMapAcrossRepeatedDesktopUpdates()
+    {
+        var world = new World(1427, rules: RuleSet.CampFamilies);
+        var feed = new MapFeed();
+        Guid tablet = new(1, 0, 0, new byte[8]), desktop = new(2, 0, 0, new byte[8]);
+        var start = world.Observe();
+        feed.Read(start, "a", null, 0, tablet);
+        feed.Read(start, "a", null, 1, desktop);
+        string last = "a";
+        for (int i = 1; i <= 12; i++)
+        {
+            world.Advance();
+            var update = feed.Read(world.Observe(), i.ToString(), last, 1, desktop);
+            Assert.Equal(last, update.From);
+            last = update.Revision;
+        }
+
+        var state = world.Observe();
+        Assert.Null(feed.Read(state, last, "a", 0).From);
+        var delta = feed.Read(state, last, "a", 0, tablet);
+        Assert.Equal("a", delta.From);
+        var alone = new MapFeed();
+        alone.Read(start, "a", null, 0);
+        Assert.Equal(JsonSerializer.Serialize(alone.Read(state, last, "a", 0), MapFeed.Options),
+            JsonSerializer.Serialize(delta, MapFeed.Options));
+    }
+
+    [Fact]
+    public void LateRequestCannotUseOrReplaceANewerMap()
+    {
+        var feed = new MapFeed();
+        var start = new World().Observe();
+        var viewer = Guid.Empty;
+        feed.Read(start with { Tick = 1 }, "a", null, 0, viewer);
+        feed.Read(start with { Tick = 2 }, "b", "a", 1);
+        var current = start with { Tick = 3 };
+        feed.Read(current, "c", "b", 1);
+        Assert.Null(feed.Read(start, "late", "a", 0, viewer).From);
+        Assert.Equal("a", feed.Read(current, "c", "a", 0, viewer).From);
+    }
+
+    [Fact]
+    public void LeastRecentlyUpdatedViewerFallsBackToAFullMap()
+    {
+        var feed = new MapFeed();
+        var start = new World().Observe();
+        var tabs = Enumerable.Range(0, 5).Select(i => new Guid(i, 0, 0, new byte[8])).ToArray();
+        for (int i = 0; i < 4; i++)
+            feed.Read(start with { Tick = i }, i.ToString(), null, 0, tabs[i]);
+        Assert.Equal("0", feed.Read(start with { Tick = 4 }, "4", "0", 0, tabs[0]).From);
+        var current = start with { Tick = 5 };
+        feed.Read(current, "5", null, 0, tabs[4]);
+        Assert.Equal("2", feed.Read(current, "5", "2", 0, tabs[2]).From);
+        Assert.Null(feed.Read(current, "5", "1", 0, tabs[1]).From);
+        Assert.Null(feed.Read(current, "5", "unknown", 0, tabs[0]).From);
+    }
+
+    [Fact]
     public void SkippedHoursBirthsAndTwoReadersReconstructTheSameMap()
     {
         var world = new World(1427, rules: RuleSet.CampFamilies);

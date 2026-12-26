@@ -18,12 +18,41 @@ export function monitor(panel: HTMLElement) {
   let frames = 0;
   let gap = 0;
   let lastMap: number | undefined;
+  let drawing = "";
+  let pending: { stage: string; since: number } | undefined;
   let update = "Waiting for map";
   let request = "";
   let apply = "";
   let tiles = "";
   const ms = (value: number) => `${Math.round(value)} ms`;
+  function display(now: number) {
+    panel.textContent = [
+      drawing,
+      update,
+      [apply, request].filter(Boolean).join(" · "),
+      pending && `Now · ${pending.stage} · ${ms(now - pending.since)}`,
+      tiles,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   return {
+    async wait<T>(stage: "Waiting for headers" | "Downloading body", response: Promise<T>) {
+      const current = { stage, since: performance.now() };
+      pending = current;
+      // The drawing loop starts only after the first map has arrived.
+      const timer =
+        lastMap === undefined ? setInterval(() => display(performance.now()), 500) : undefined;
+      try {
+        return await response;
+      } finally {
+        clearInterval(timer);
+        if (pending === current) {
+          pending = undefined;
+          if (timer !== undefined) display(performance.now());
+        }
+      }
+    },
     unchanged(start: number) {
       request = `unchanged · ${ms(performance.now() - start)}`;
     },
@@ -58,14 +87,8 @@ export function monitor(panel: HTMLElement) {
       lastFrame = now;
       if (now - since < 500) return;
       const fps = Math.round((frames * 1000) / (now - since));
-      panel.textContent = [
-        `${fps} FPS · longest gap ${ms(gap)}`,
-        update,
-        [apply, request].filter(Boolean).join(" · "),
-        tiles,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      drawing = `${fps} FPS · longest gap ${ms(gap)}`;
+      display(now);
       since = now;
       frames = gap = 0;
     },
