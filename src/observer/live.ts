@@ -75,20 +75,23 @@ export async function read(
   if (previous) params.set("from", previous.revision);
   const tag = previous?.focus === person ? previous?.tag : null;
   const start = meter ? performance.now() : 0;
-  const reply = await fetch(`/api/map?${params}`, {
+  const response = fetch(`/api/map?${params}`, {
     signal,
     cache: "no-store",
     headers: tag ? { "If-None-Match": tag } : {},
   });
+  const reply = await (meter ? meter.wait("Waiting for headers", response) : response);
+  signal?.throwIfAborted();
   if (reply.status === 304 && previous && tag) {
     meter?.unchanged(start);
     return previous;
   }
   if (!reply.ok) throw new Error(`World unavailable (${reply.status})`);
   const headers = meter ? performance.now() : 0;
-  const text = meter ? await reply.text() : undefined;
+  const text = meter ? await meter.wait("Downloading body", reply.text()) : undefined;
   const body = meter ? performance.now() : 0;
   const { update, ...clock } = text === undefined ? await reply.json() : JSON.parse(text);
+  signal?.throwIfAborted();
   const parsed = meter ? performance.now() : 0;
   const view = receive(update, previous);
   meter?.map(reply.url, {

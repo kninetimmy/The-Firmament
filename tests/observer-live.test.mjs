@@ -92,10 +92,78 @@ function mapReply(clock = {}) {
   );
 }
 
+test("the meter times the first wait before drawing starts, then clears it on failure", async (t) => {
+  const panel = { textContent: "" };
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const headers = Promise.withResolvers();
+  t.mock.method(globalThis, "fetch", () => headers.promise);
+  const first = read(0, undefined, monitor(panel));
+  now = 5000;
+  t.mock.timers.tick(now);
+  assert.match(panel.textContent, /Waiting for headers · 5000 ms/);
+  headers.reject(new TypeError("offline"));
+  await assert.rejects(first, /offline/);
+  assert.doesNotMatch(panel.textContent, /Waiting for headers/);
+});
+
+test("a slow request shows its current stage beside the last completed map", async (t) => {
+  const panel = { textContent: "" };
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const meter = monitor(panel);
+  const headers = Promise.withResolvers();
+  const body = Promise.withResolvers();
+  const replies = [mapReply(), headers.promise, unchanged()];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const first = await read(0, undefined, meter);
+  const next = read(0, first, meter);
+  meter.frame(now = 800);
+  assert.match(panel.textContent, /Full/);
+  assert.match(panel.textContent, /Waiting for headers · 800 ms/);
+  headers.resolve({ ok: true, headers: new Headers(), text: () => body.promise });
+  await setImmediate();
+  meter.frame(now = 6000);
+  assert.match(panel.textContent, /Downloading body · 5200 ms/);
+  assert.doesNotMatch(panel.textContent, /Waiting for headers/);
+  body.resolve(await mapReply().text());
+  await next;
+  meter.frame(now = 6600);
+  assert.doesNotMatch(panel.textContent, /Downloading body/);
+  await read(0, first, meter);
+  meter.frame(now = 7300);
+  assert.match(panel.textContent, /unchanged/);
+  assert.doesNotMatch(panel.textContent, /Waiting for headers|Downloading body/);
+});
+
 const unchanged = () => new Response(null, { status: 304 });
 const offline = () => { throw new TypeError("Failed to fetch"); };
 const stalled = (signal) => new Promise((_, reject) => {
   signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+});
+
+test("a cancelled poll finishing late cannot hide the new download", async (t) => {
+  const panel = { textContent: "" };
+  const meter = monitor(panel);
+  const old = new AbortController();
+  const late = Promise.withResolvers();
+  const body = Promise.withResolvers();
+  const replies = [mapReply(), late.promise, { ok: true, text: () => body.promise }];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  const first = await read(0, undefined, meter);
+  const previous = read(0, first, meter, old.signal);
+  old.abort();
+  const current = read(0, first, meter);
+  await setImmediate();
+  late.resolve(unchanged());
+  await assert.rejects(previous, { name: "AbortError" });
+  meter.frame(performance.now() + 1000);
+  assert.match(panel.textContent, /Downloading body/);
+  body.reject(new TypeError("connection lost"));
+  await assert.rejects(current, /connection lost/);
+  meter.frame(performance.now() + 2000);
+  assert.doesNotMatch(panel.textContent, /Downloading body|unchanged/);
 });
 
 // Run the real observer poll loop and controls without a browser, GPU or server.

@@ -57,6 +57,7 @@ Open [the observer with timings](http://127.0.0.1:5080/?perf=1) or append `&perf
 
 - **FPS** counts map drawing callbacks, capped at 30 per second. **Longest gap** covers the latest half-second sample. **Terrain** counts outstanding region requests and tiles reused since opening the map.
 - **Full** or **Delta** identifies the latest map payload, its size and the simulated hours between arrivals. KiB is the encoded body size when the browser reports it. The fallback counts thousands of decoded characters. An unchanged poll keeps the previous payload timings visible.
+- **Now** times the current request stage: **Waiting for headers** or **Downloading body**. If the map goes stale, read this line alongside the timings for the last completed update.
 - **Headers** includes waiting for the host and the connection. **Body** includes receiving and decoding text. **JSON**, **merge** and **View** time parsing, assembling the map and updating the interface. GPU rendering happens separately. These measurements alone cannot isolate network latency.
 
 Each page load gives `/api/map` a temporary `viewer` ID. The host keeps the two latest map revisions and a reference to the last one sent to each of the four most recently updated tabs. This lets a slow tab catch up after several desktop updates. A missing revision still triggers a full map. The stale warning still appears after five seconds without confirmation.
