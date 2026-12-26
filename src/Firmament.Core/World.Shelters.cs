@@ -23,33 +23,8 @@ public record ShelterLesson(int Tick, int? TeacherId)
 // hangs from a high edge and slopes to the ground on the opposite side.
 public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered, ShelterPart[] Parts)
 {
-    // Work out the covering only when the frame changes. It follows from the
-    // supports and parts, so equal plots stay equal.
-    private readonly bool covered = Roofed(Forks, Parts);
-
-    // Keep the positional properties in their original checkpoint order.
-    public Corner[] Forks
-    {
-        get;
-        init
-        {
-            field = value;
-            covered = Roofed(value, Parts);
-        }
-    } = Forks;
-    public int Branches { get; init; } = Branches;
-    public bool Gathered { get; init; } = Gathered;
-    public ShelterPart[] Parts
-    {
-        get;
-        init
-        {
-            field = value;
-            covered = Roofed(Forks, value);
-        }
-    } = Parts;
-
-    public bool Covered => covered;
+    // Published plots expose both arrays, so a single element can change in place.
+    public bool Covered => Roofed(Forks, Parts);
 
     // A damaged save can be missing a list or a part. Leave that for Restore to report.
     private static bool Roofed(Corner[]? forks, ShelterPart?[]? parts)

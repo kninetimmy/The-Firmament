@@ -23,9 +23,7 @@ public sealed partial class World
         var kin = people[CarerId(person)];
         if (kin.Dead || kin.Base?.Site != kin.At || kin.At.Distance(person.At, Wraps) > 1) return null;
 
-        // A replay fork rebuilds the site index at the end of its first hour.
-        var camp = campIndexes.TryGetValue(kin.At, out int index) ? camps[index] :
-            camps.Single(c => c.Site == kin.At);
+        var camp = RequiredCamp(kin.At);
         if (camp.IsRuin(tick) || camp.Shelter?.Covered != true) return null;
 
         // Waking up next door is a reason to go and look. Food on the far

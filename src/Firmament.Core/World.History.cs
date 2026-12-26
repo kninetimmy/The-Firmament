@@ -87,7 +87,12 @@ public sealed partial class World
             replay.patches = [.. saved.Patches];
             if (saved.Ecology != null) replay.biosphere!.Resume(saved.Ecology);
             replay.shelters = saved.Shelters?.Select(s => s.Copy()).ToArray();
-            if (saved.Camps != null) replay.camps.AddRange(saved.Camps.Select(c => c.Copy()));
+            if (saved.Camps != null)
+            {
+                replay.camps.AddRange(saved.Camps.Select(c => c.Copy()));
+                // A trader can check for a roof before the first visit updates the index.
+                replay.IndexCamps();
+            }
             if (saved.Fire != null) replay.fires.Add(saved.Fire);
             if (saved.Kindled != null) replay.fires.AddRange(saved.Kindled);
             if (saved.NewAges != null) replay.newAges.AddRange(saved.NewAges);
