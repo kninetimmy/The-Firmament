@@ -96,11 +96,13 @@ public sealed partial class WorldStore
     }
 
     // Replay has now checked every hour. Leave the next seal ready to extend.
-    private void CompleteKeyedLoad(World world, int? start, string? rebuiltLog)
+    private void CompleteKeyedLoad(World world, bool ages, int? start, string? rebuiltLog)
     {
         if (start == null) RestartJournalHash();
         HashHistory(start ?? -1, hour);
+        // Read the stored starting states now. The clock should never wait for them.
         agesHash = baseHash = null;
+        CurrentPrefix(ages);
         points = world.History;
         RecoveredTrail = (eventCount, ring.Detach().InOrder());
         if (rebuiltLog != null) Keyframes!.KeepLog(rebuiltLog);

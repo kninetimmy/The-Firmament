@@ -295,7 +295,7 @@ public sealed partial class WorldStore
         }
         hour = previous;
         eventCount = recorded;
-        if (keyed) CompleteKeyedLoad(world, start?.Prefix.Hour, rebuiltLog);
+        if (keyed) CompleteKeyedLoad(world, level.HasAges, start?.Prefix.Hour, rebuiltLog);
         progress?.Complete(previous);
         return (world, mode);
     }
