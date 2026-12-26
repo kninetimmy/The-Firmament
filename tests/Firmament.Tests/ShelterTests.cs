@@ -152,7 +152,28 @@ public class ShelterTests
         Assert.True(World.Restore(world.Observe()).Observe().Shelters![id].Covered);
     }
 
-    // The check before plots remembered it, read from the forks and parts each time.
+    [Fact]
+    public void CoverFollowsEditsToTheForksAndPartsOfAPublishedPlot()
+    {
+        var world = Run(1429, 35);
+        var state = world.Observe();
+        int id = state.People.Single(p => p.Name == "Yara").Id;
+        var bed = state.Shelters![id];
+        Assert.True(bed.Covered);
+
+        var fork = bed.Forks[0];
+        bed.Forks[0] = bed.Forks[1];
+        Assert.False(bed.Covered);
+        bed.Forks[0] = fork;
+        Assert.True(bed.Covered);
+
+        bed.Parts[1] = bed.Parts[0];
+        Assert.False(bed.Covered);
+        Assert.False(JsonSerializer.Deserialize<ShelterPlot>(JsonSerializer.Serialize(bed))!.Covered);
+        Assert.True(world.Observe().Shelters![id].Covered);
+    }
+
+    // Independent reference for the allocation-free frame check.
     private static bool Roofed(ShelterPlot bed)
     {
         static Corner Next(Corner c) => (Corner)(((int)c + 1) % 4);
@@ -164,7 +185,7 @@ public class ShelterTests
     }
 
     [Fact]
-    public void APlotRemembersItsRoofThroughEveryChangeOfFrame()
+    public void CoverMatchesTheSupportsAndSpanThroughEveryChangeOfFrame()
     {
         var corners = Enum.GetValues<Corner>();
         Corner[][] supports = [.. Enumerable.Range(0, 16).Select(set => corners.Where(c => (set >> (int)c & 1) != 0).ToArray())];
@@ -198,7 +219,7 @@ public class ShelterTests
     }
 
     [Fact]
-    public void ARememberedRoofChangesNeitherEqualityNorTheSavedPlot()
+    public void RoofChecksPreservePlotEqualityAndCheckpointFormat()
     {
         var bed = new ShelterPlot(new(1, 2), [Corner.NW, Corner.NE], 2, false,
             [new(PartKind.Beam, Corner.NW, Corner.NE, 4, 5), new(PartKind.Roof, Corner.NW, Corner.NE, 4, 6)]);
