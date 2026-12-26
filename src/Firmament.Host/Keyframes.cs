@@ -24,8 +24,9 @@ internal sealed partial class Keyframes(string directory) : IDisposable
     internal string? Warning => warning;
 
     // Receipt 1 included prose. Receipt 2 separated replay from file verification.
-    internal const int ReceiptVersion = 2;
-    internal static bool NeedsUpgrade(Receipt receipt) => receipt.Codec == 1;
+    // Receipt 3 also verifies the window seal recorded at the start of sleep.
+    internal const int ReceiptVersion = 3;
+    internal static bool NeedsUpgrade(Receipt receipt) => receipt.Codec is 1 or 2;
     internal sealed record Receipt(int Hour, int Codec, byte[] Digest, byte[] Seal);
     internal sealed record Job(Snapshot State, RecentRing.Copy Recent, WorldStore.JournalPrefix Prefix, string Chain,
         IncidentArchive Archive, Action<long> CheckSpace);

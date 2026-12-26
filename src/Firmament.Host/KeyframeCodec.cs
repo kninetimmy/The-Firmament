@@ -11,12 +11,16 @@ namespace Firmament.Host;
 // One hour of the whole world: everything a resident knows, including what the
 // public account leaves out. The digest covers the contents before compression,
 // so a replay can check it without writing a file or matching a compressor.
-// Raise the version whenever the same world would encode differently.
+// Version describes the disposable file. Keep the original receipt projection
+// frozen. Changing replay evidence requires a new Keyframes.ReceiptVersion
+// and a verified upgrade path for the previous receipts.
 internal static class KeyframeCodec
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
     private const int FrameSize = 1 + 4 * sizeof(int) + SHA256.HashSizeInBytes;
     private static readonly byte[] Magic = System.Text.Encoding.ASCII.GetBytes($"FIRMKEY{Version}");
+    // Keep the existing receipt prefix independent of the disposable file header.
+    private static readonly byte[] ReceiptPrefix = "FIRMKEY1"u8.ToArray();
 
     private enum Part : byte { World = 1, People, Patches, Camps, Shelters, Fellings, Tail, Recent }
 
@@ -31,13 +35,34 @@ internal static class KeyframeCodec
         Converters = { new CellColumn(), new CellListColumn(), new CellArrayColumn(), new SightingColumn() }
     };
 
+    // The original check included every word and predated the structured sleep record.
+    internal static readonly JsonSerializerOptions Original = new(Json)
+    {
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(type =>
+        {
+            if (type.Type == typeof(Goal))
+                type.Properties.Single(p => p.Name == nameof(Goal.GlazedAt)).ShouldSerialize = (_, _) => false;
+        })
+    };
+
     private static readonly JsonSerializerOptions Decisions = new(Json)
     {
         TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
     };
 
+    private static readonly JsonSerializerOptions PreviousDecisions = new(Original)
+    {
+        TypeInfoResolver = Original.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
+    };
+
+    internal static byte[] OriginalDigest(Snapshot state, Incident[] recent, int lanes, JsonSerializerOptions? options = null) =>
+        EncodeParts(state, recent, lanes, null, default, options ?? Original, ReceiptPrefix);
+
+    internal static byte[] Version2Digest(Snapshot state, Incident[] recent, int lanes) =>
+        EncodeParts(state, recent, lanes, null, default, PreviousDecisions, ReceiptPrefix);
+
     internal static byte[] ReplayDigest(Snapshot state, Incident[] recent, int lanes, CancellationToken cancellation = default) =>
-        Encode(state, recent, lanes, null, cancellation, Decisions);
+        EncodeParts(state, recent, lanes, null, cancellation, Decisions, ReceiptPrefix);
 
     private sealed class Scratch
     {
@@ -52,9 +77,12 @@ internal static class KeyframeCodec
     // Returns the digest. Without a writer nothing is compressed. The recent trail is
     // the last six incidents per person, which reopening shows before reading old pages.
     internal static byte[] Encode(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
-        CancellationToken cancellation = default, JsonSerializerOptions? options = null)
+        CancellationToken cancellation = default) =>
+        EncodeParts(state, recent, lanes, write, cancellation, Json, Magic);
+
+    private static byte[] EncodeParts(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
+        CancellationToken cancellation, JsonSerializerOptions options, byte[] prefix)
     {
-        options ??= Json;
         long incidents = state.IncidentCount;
         int pages = PagesBefore(incidents);
         var tail = state.Events is PagedJournal journal && journal.Pages.Count == pages
@@ -89,8 +117,8 @@ internal static class KeyframeCodec
         Rows(Part.Recent, recent, 16384);
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(Magic);
-        write?.Invoke(Magic);
+        hash.AppendData(prefix);
+        write?.Invoke(prefix);
         InOrder(plan.Count, lanes, (scratch, i) => plan[i](scratch), chunk =>
         {
             Absorb(hash, chunk);

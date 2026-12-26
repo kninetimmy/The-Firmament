@@ -374,13 +374,13 @@ public sealed partial class World
     }
 
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null,
-        CropSource? crop = null)
+        CropSource? crop = null, int? glazedAt = null)
     {
         // Camping needs the actual hour of a meal. Likewise, a second road
         // lesson or invitation must still reserve this hour before rack study.
         if (crop == null && person.Goal.Code == action && person.Goal.PatchId == patchId &&
             !(rules.HasCamps && action == Act.Ate) &&
-            !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.Reason != reason) &&
+            !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.GlazedAt != glazedAt) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
             action != Act.TaughtSmelting &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
@@ -390,7 +390,7 @@ public sealed partial class World
         string label = action is Act.SeekFood or Act.CheckFood
             ? $"{action.Label()} {patches[patchId!.Value].Name}" : action.Label();
         events.Add(new Incident(tick, person.Id, action, reason, patchId) { Kind = label, CampSite = campSite, Crop = crop });
-        return person with { Goal = new(action, reason, tick, patchId) { Action = label } };
+        return person with { Goal = new(action, reason, tick, patchId) { Action = label, GlazedAt = glazedAt } };
     }
 
     private void Record(Person person, Act kind, string detail, int? patchId, Cell? campSite = null, CropSource? crop = null) =>

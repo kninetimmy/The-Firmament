@@ -121,7 +121,7 @@ public sealed partial class BackgroundCheckpointTests
         {
             Assert.Null(upgraded.Replayed);
             DeepState.Same(DeepState.Control(1407, RuleSet.Branches, 169), upgraded.World);
-            Assert.All(upgraded.Store.Receipts(), receipt => Assert.Equal(2, receipt.Codec));
+            Assert.All(upgraded.Store.Receipts(), receipt => Assert.Equal(3, receipt.Codec));
             Assert.Equal("9FEE150AA243B214CE3C11E39D0B4C271D6BDF4D6C62F3C4B726F207A0A4B5D8",
                 Convert.ToHexString(upgraded.Store.Receipts().Single(r => r.Hour == 167).Digest));
         }
@@ -155,7 +155,7 @@ public sealed partial class BackgroundCheckpointTests
             return;
         }
         using var upgraded = Reopen();
-        Assert.Equal(2, Assert.Single(upgraded.Store.Receipts()).Codec);
+        Assert.Equal(3, Assert.Single(upgraded.Store.Receipts()).Codec);
         DeepState.Same(DeepState.Control(1407, RuleSet.Branches, 167), upgraded.World);
     }
 
@@ -180,9 +180,42 @@ public sealed partial class BackgroundCheckpointTests
         Edit("DROP TRIGGER reject_second");
         using var restored = Reopen();
         var receipt = restored.Store.Receipts().Single(r => r.Hour == 336);
-        Assert.Equal(2, receipt.Codec);
+        Assert.Equal(3, receipt.Codec);
         var visit = restored.Store.Keyframes!.Point(receipt).Read(restored.Clock.Published);
         Assert.Equal(336, Assert.IsType<Snapshot>(visit).Tick);
         Assert.Equal(350, restored.Clock.Published.Tick);
+    }
+
+    [Theory]
+    [InlineData("en-US", "DDFCC9AA207AB1FF6EAF945FA0B0F7C53840502CB74BA45A461EEEC34464F593")]
+    [InlineData("sv-SE", "64023BD3A4DEA76686A4BADBFE913697B6E37A158545CD5E92BA9286A2A99F75")]
+    public void UpgradingEarlierReceiptsRestoresTheSealThatWasInEffectDuringSleep(string region, string original)
+    {
+        using var culture = new CheckpointCulture(region);
+        using (var session = Found(2326, RuleSet.Construction))
+        {
+            session.Run(707);
+            session.Clock.Set(ClockMode.Suspended);
+        }
+        // Both earlier projections were recorded at hour 707 before Goal carried the seal.
+        var control = DeepState.Control(2326, RuleSet.Construction, 707);
+        var state = control.CaptureKeyframe();
+        Incident[] recent = [.. ValleyClock.Recent(control.Observe()).Events];
+        Assert.Equal(original, Convert.ToHexString(KeyframeCodec.OriginalDigest(state, recent, 1)));
+        Edit("""
+            UPDATE keyframes SET codec = 2,
+                digest = X'279980A98AA5CF392BBC4B263E260834AB4105B156FF1FCC88339F57B209EE4B' WHERE hour = 707
+            """);
+        using (var audit = Reopen())
+        {
+            Assert.Null(audit.Replayed);
+            var upgraded = audit.Store.Receipts().Single(r => r.Hour == 707);
+            Assert.Equal(3, upgraded.Codec);
+            Assert.NotEqual(KeyframeCodec.Version2Digest(state, recent, 1), upgraded.Digest);
+        }
+        using var next = Reopen();
+        Assert.Equal(0, next.Replayed);
+        Assert.Equal(706, next.Clock.Published.People[89].Goal.GlazedAt);
+        DeepState.SameAhead(control, next.World, 12);
     }
 }

@@ -1,10 +1,20 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Firmament.Core;
 using Firmament.Host;
 using Xunit;
 
 namespace Firmament.Tests;
+
+// Exact file references include regional formatting. Replay receipts after
+// version 1 must agree even when those bytes differ.
+internal sealed class CheckpointCulture : IDisposable
+{
+    private readonly CultureInfo previous = CultureInfo.CurrentCulture;
+    internal CheckpointCulture(string name) => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+    public void Dispose() => CultureInfo.CurrentCulture = previous;
+}
 
 public sealed class KeyframeTests : IDisposable
 {
@@ -109,14 +119,36 @@ public sealed class KeyframeTests : IDisposable
         Assert.NotEqual(Digest(world), Convert.ToHexString(Encode(state with { People = people }, Recent(world))));
     }
 
-    // Existing keyframes stop matching when these change. If that is deliberate,
-    // raise KeyframeCodec.Version and record the new digests here.
+    // A file layout change can raise KeyframeCodec.Version alone. Never update
+    // the receipt references to fit a new encoding: keep the old verifier and
+    // add a new Keyframes.ReceiptVersion with a verified upgrade path.
     [Theory]
-    [InlineData(2326, RuleSet.GrowerFirst, 217, "CC29BD220F7EE440A35332EE3827711A0568ACB4080FF05E765F33CF5409AC0F")]
-    [InlineData(72486251, RuleSet.GrowerFirst, 672, "004B1E53B73C9BEE2EAB12F7EE0F90C0E7A3F9B394B4ACFA16DBEDE26A830BBE")]
-    [InlineData(1407, RuleSet.Camps, 336, "527B2934B6B57A368C9EA55F24CAFE0D9A3510E4FC4E3D49BF2FC4922790E808")]
-    public void TheSameWorldAlwaysEncodesToTheSameDigest(int seed, RuleSet rules, int hours, string digest) =>
-        Assert.Equal(digest, Digest(DeepState.Control(seed, rules, hours)));
+    [InlineData(2326, RuleSet.GrowerFirst, 217,
+        "CC29BD220F7EE440A35332EE3827711A0568ACB4080FF05E765F33CF5409AC0F",
+        "03D43CA85F656F0C613BB8FFD8C8EFDCEBCD25DA23BF8A18CEA187B4406055B5",
+        "450BFCC5D7D22798BA0A849212FCE76C82555EE8522901CB5E1B4AC7A7538FD2")]
+    [InlineData(72486251, RuleSet.GrowerFirst, 672,
+        "004B1E53B73C9BEE2EAB12F7EE0F90C0E7A3F9B394B4ACFA16DBEDE26A830BBE",
+        "052C0D3A97281F7A017832504BC92306A3C8093D3F56D598ABDF2D14D8BFCCC6",
+        "53D042FADCDE3E84A33920079A3ABA5A06199D32E8A4DB59CDF3419794686CF8")]
+    [InlineData(1407, RuleSet.Camps, 336,
+        "527B2934B6B57A368C9EA55F24CAFE0D9A3510E4FC4E3D49BF2FC4922790E808",
+        "AE84AA1B1B7A3E919AC038CF5F1BE26A4C3F77A0D1E7F39DD4F1E9B6A75D65F4",
+        "9939DA69D5A3863A3208F10A3B84FB1D61350A3EACE91766825BB43D370A9D75")]
+    public void TheSameWorldAlwaysEncodesToTheSameDigest(int seed, RuleSet rules, int hours,
+        string original, string decisions, string file)
+    {
+        using var culture = new CheckpointCulture("en-US");
+        var world = DeepState.Control(seed, rules, hours);
+        var state = world.CaptureKeyframe();
+        var recent = Recent(world);
+        Assert.Equal(original, Convert.ToHexString(KeyframeCodec.OriginalDigest(state, recent, 1)));
+        Assert.Equal(decisions, Convert.ToHexString(KeyframeCodec.Version2Digest(state, recent, 1)));
+        // None of these hours have a sleeper behind glass. Receipt 3 adds
+        // that evidence without changing any other decision.
+        Assert.Equal(decisions, Convert.ToHexString(KeyframeCodec.ReplayDigest(state, recent, 1, TestContext.Current.CancellationToken)));
+        Assert.Equal(file, Digest(world));
+    }
 
     [Fact]
     public void ACaptureStaysStillWhileTheWorldAndAnObserverMoveOn()

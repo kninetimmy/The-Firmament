@@ -128,7 +128,7 @@ public sealed partial class World
             return sheltered.Fatigue == 0
                 ? SetGoal(sheltered, Act.Rested, "Woke behind the glazed brick wall with no fatigue.")
                 : SetGoal(sheltered, Act.SleepUnderRoof, $"Behind the brick wall glazed at hour {seal.Tick}. " +
-                    "Recovering sixteen fatigue per hour.", camp.PatchId, site);
+                    "Recovering sixteen fatigue per hour.", camp.PatchId, site, glazedAt: seal.Tick);
         }
         int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };

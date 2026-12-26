@@ -45,9 +45,9 @@ internal static class CheckpointText
         foreach (string sign in Signs.Value)
         {
             if (sign == from) continue;
-            var options = new JsonSerializerOptions(KeyframeCodec.Json)
+            var options = new JsonSerializerOptions(KeyframeCodec.Original)
             {
-                TypeInfoResolver = KeyframeCodec.Json.TypeInfoResolver!.WithAddedModifier(type =>
+                TypeInfoResolver = KeyframeCodec.Original.TypeInfoResolver!.WithAddedModifier(type =>
                 {
                     if (type.Type != typeof(Goal) && type.Type != typeof(Incident) && type.Type != typeof(Patch) &&
                         type.Type != typeof(Encounter) && type.Type != typeof(Caravan)) return;
@@ -56,7 +56,7 @@ internal static class CheckpointText
                             property.Get = obj => get(obj) is string text ? minus.Replace(text, sign) : null;
                 })
             };
-            if (digest.AsSpan().SequenceEqual(KeyframeCodec.Encode(state, recent, lanes, null, options: options))) return true;
+            if (digest.AsSpan().SequenceEqual(KeyframeCodec.OriginalDigest(state, recent, lanes, options))) return true;
         }
         return false;
     }

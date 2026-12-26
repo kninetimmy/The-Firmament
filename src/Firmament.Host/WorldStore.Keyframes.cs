@@ -154,9 +154,15 @@ public sealed partial class WorldStore
     {
         int lanes = Keyframes!.Lanes;
         var digest = KeyframeCodec.ReplayDigest(state, recent, lanes);
-        var original = receipt.Codec == 1 ? KeyframeCodec.Encode(state, recent, lanes, null) : null;
-        if (!receipt.Digest.AsSpan().SequenceEqual(original ?? digest) &&
-            (original == null || !CheckpointText.MatchesOriginal(receipt.Digest, state, recent, lanes)))
+        var expected = receipt.Codec switch
+        {
+            1 => KeyframeCodec.OriginalDigest(state, recent, lanes),
+            2 => KeyframeCodec.Version2Digest(state, recent, lanes),
+            Keyframes.ReceiptVersion => digest,
+            _ => throw new InvalidDataException("Unsupported checkpoint receipt.")
+        };
+        if (!receipt.Digest.AsSpan().SequenceEqual(expected) &&
+            (receipt.Codec != 1 || !CheckpointText.MatchesOriginal(receipt.Digest, state, recent, lanes)))
             throw new InvalidDataException($"Replay disagrees with the checkpoint receipt at hour {receipt.Hour}.");
 
         upgrades.Check(receipt, state, recent, digest);
