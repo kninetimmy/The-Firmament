@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Firmament.Core;
 using Xunit;
 
@@ -8,6 +9,23 @@ public class TradeWaitTests
 {
     private static readonly Cell Market = new(-50, 20);
     private const int Visit = 14 * 24 + 2;
+
+    [Fact]
+    public void AVisitorStillWaitsForASleepingSellerImmediatelyAfterAReplayShortcut()
+    {
+        var live = AtMarket();
+        var shortcut = live.Observe();
+        var replay = new World(shortcut.Seed, rules: shortcut.Level);
+        World.ReplayIndex.Resume(replay, shortcut);
+
+        live.Advance();
+        replay.Advance();
+        var expected = live.Observe();
+        var actual = replay.Observe();
+        Assert.Equal(Act.WaitedForTrade, expected.People[0].Goal.Code);
+        Assert.Equal(Act.WaitedForTrade, actual.People[0].Goal.Code);
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(actual));
+    }
 
     [Theory]
     [InlineData(24, Act.SleepUnderRoof, Act.MissedTrade)]
