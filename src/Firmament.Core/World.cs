@@ -109,6 +109,7 @@ public sealed partial class World
         if (rules.HasSharedCare) ArrangeCare();
         if (rules.HasFamilies) IndexCareForDecisions();
         indexedLocations = false;
+        indexedHomes = 0;
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = rules.CanTeach ? PairForLessons() : null;
@@ -145,6 +146,7 @@ public sealed partial class World
         foreach (var plan in plans)
         {
             int id = plan.Person.Id;
+            if (plan.Person.Home != people[id].Home) indexedHomes = 0;
             // A paddled course never becomes a route that someone can walk.
             people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
                 people[id].Crossing != null || plan.Person.Crossing != null

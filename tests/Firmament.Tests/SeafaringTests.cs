@@ -13,7 +13,7 @@ public class SeafaringTests
 
     // Stage a full orchard at a real river mouth. Nothing on the other shore
     // is known to the crew or added to the world before the crossing.
-    private static (World World, Person[] People, int Fruit) AtCoast(bool regrowth = true,
+    internal static (World World, Person[] People, int Fruit) AtCoast(bool regrowth = true,
         RuleSet rules = RuleSet.Seafaring, int portions = 4, int adults = 2)
     {
         var world = new World(1422, regrowth, rules);

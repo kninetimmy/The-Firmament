@@ -105,6 +105,14 @@ public sealed partial class World
         return spare;
     }
 
-    private bool NewCampSite(Person p) =>
-        !camps.Any(c => c.Site.Distance(p.At, Wraps) <= 1) && !people.Any(q => q.Home == p.At);
+    // Ruined camps and the homes of the dead still count.
+    private bool NewCampSite(Person p)
+    {
+        if (CampIndex(p.At) >= 0 || LastHomeAt(p.At) >= 0) return false;
+        Span<Cell> neighbors = stackalloc Cell[4];
+        Valley.FillNeighbors(p.At, Wraps, neighbors);
+        foreach (var site in neighbors)
+            if (CampIndex(site) >= 0) return false;
+        return true;
+    }
 }

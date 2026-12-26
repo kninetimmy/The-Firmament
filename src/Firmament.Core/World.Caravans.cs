@@ -245,6 +245,7 @@ public sealed partial class World
                 Home = site,
                 Trail = trail.Contains(site) ? trail : [.. trail, site]
             };
+            indexedHomes = 0;
             shelters![child.Id] = frontier.Bed(site);
             Record(child, Act.MovedPlot, $"{parent.Name} found a bed. My plot is now next door at " +
                 $"({site.X}, {site.Y}), replacing ({child.Home.X}, {child.Home.Y}).", null, parent.At);
