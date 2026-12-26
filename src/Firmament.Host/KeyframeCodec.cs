@@ -31,19 +31,9 @@ internal static class KeyframeCodec
         Converters = { new CellColumn(), new CellListColumn(), new CellArrayColumn(), new SightingColumn() }
     };
 
-    // Use the same private fields and packed columns as the file. Only the
-    // retelling of a decision and generated fruit labels can vary on replay.
     private static readonly JsonSerializerOptions Decisions = new(Json)
     {
-        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectActions)
-            .WithAddedModifier(type =>
-            {
-                if (type.Type == typeof(Caravan) || type.Type == typeof(Patch))
-                {
-                    string label = type.Type == typeof(Caravan) ? nameof(Caravan.Reason) : nameof(Patch.Name);
-                    type.Properties.Single(p => p.Name == label).ShouldSerialize = (_, _) => false;
-                }
-            })
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
     };
 
     internal static byte[] ReplayDigest(Snapshot state, Incident[] recent, int lanes, CancellationToken cancellation = default) =>

@@ -16,9 +16,8 @@ internal static class CheckpointText
 
     private static string LocalSign => CultureInfo.CurrentCulture.NumberFormat.NegativeSign;
 
-    // The starting state and age archives include patch names. Write the
-    // invariant spelling, preserving the original on-screen name in the world.
-    internal static Snapshot PatchNames(Snapshot state, string sign = "-")
+    // Only the old starting states and age archives included patch names.
+    private static Snapshot PatchNames(Snapshot state, string sign = "-")
     {
         string from = LocalSign;
         if (from == sign) return state;

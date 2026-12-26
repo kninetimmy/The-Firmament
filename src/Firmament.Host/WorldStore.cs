@@ -196,13 +196,12 @@ public sealed partial class WorldStore : IDisposable
 
     private void WriteWeeklyState(SqliteTransaction transaction, Snapshot state)
     {
-        if (keyed) state = CheckpointText.PatchNames(state);
         if (compressed)
         {
             Execute(transaction, "DELETE FROM state_parts WHERE hour = $slot", ("$slot", Current));
             WriteBlocks(transaction, Current, state with { Events = [] }, history: false);
             if (Execute(transaction, "UPDATE weekly_state SET state = $header WHERE id = 1",
-                ("$header", StartingConditions(state))) != 1)
+                ("$header", StartingConditions(state, omitLabels: keyed))) != 1)
                 throw new IOException("Could not store the checkpoint header.");
             return;
         }

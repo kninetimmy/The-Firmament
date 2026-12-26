@@ -13,8 +13,9 @@ public sealed partial class WorldStore
     // Archived states use the nonnegative hour just before a new age begins.
     private const int Current = -1;
 
-    private static byte[] StartingConditions(Snapshot state) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Header(state.Rules, state.Seed, state.Tick, [state.Patches[0]], state.NewAges));
+    private static byte[] StartingConditions(Snapshot state, bool omitLabels = false) =>
+        JsonSerializer.SerializeToUtf8Bytes(new Header(state.Rules, state.Seed, state.Tick, [state.Patches[0]], state.NewAges),
+            omitLabels ? StartingFacts : null);
 
     private void WriteBlocks<T>(SqliteTransaction transaction, int hour, T value, bool history)
     {
@@ -37,12 +38,12 @@ public sealed partial class WorldStore
             if (command.ExecuteNonQuery() != 1) throw new IOException($"Could not store block {index} at hour {hour}.");
             if (keyed && history) HashHistoryRow(hour, index, block.Length, (byte[])bytes.Value);
         });
-        if (value is Snapshot state) SnapshotWriter.Write(output, state, Facts);
+        if (value is Snapshot state) SnapshotWriter.Write(output, state, keyed ? StartingFacts : Facts);
         else JsonSerializer.Serialize(output, value, Facts);
         output.Finish();
     }
 
-    private void CheckBlocks<T>(int hour, T expected, bool history)
+    private void CheckBlocks<T>(int hour, T expected, bool history, JsonSerializerOptions? options = null)
     {
         using var command = db.CreateCommand();
         command.CommandText = history
@@ -67,7 +68,7 @@ public sealed partial class WorldStore
                 ArrayPool<byte>.Shared.Return(raw);
             }
         });
-        JsonSerializer.Serialize(output, expected, Facts);
+        JsonSerializer.Serialize(output, expected, options ?? Facts);
         output.Finish();
         if (reader.Read()) throw new InvalidDataException($"Extra block at hour {hour}.");
     }
@@ -83,6 +84,11 @@ public sealed partial class WorldStore
     private bool MatchesState(int slot, Snapshot expected, byte[] state)
     {
         if (!compressed) return Matches(state, Checkpoint(expected));
+        if (keyed && state.AsSpan().SequenceEqual(StartingConditions(expected, omitLabels: true)))
+        {
+            CheckBlocks(slot, expected with { Events = [] }, history: false, StartingFacts);
+            return true;
+        }
         foreach (var candidate in keyed ? CheckpointText.StartingStates(expected) : [expected])
         {
             if (!state.AsSpan().SequenceEqual(StartingConditions(candidate))) continue;
@@ -102,8 +108,7 @@ public sealed partial class WorldStore
     private byte[] StoreAge(SqliteTransaction transaction, Snapshot before)
     {
         if (!compressed) return Checkpoint(before);
-        if (keyed) before = CheckpointText.PatchNames(before);
         WriteBlocks(transaction, before.Tick, before with { Events = [] }, history: false);
-        return StartingConditions(before);
+        return StartingConditions(before, omitLabels: keyed);
     }
 }

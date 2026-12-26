@@ -16,7 +16,24 @@ public sealed partial class WorldStore
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { ProjectActions } }
     };
 
-    internal static void ProjectActions(JsonTypeInfo type)
+    // Format 5 starting states and replay receipts share the same rules for
+    // generated labels. A sleeper's seal hour remains part of the decision.
+    private static readonly JsonSerializerOptions StartingFacts = new(Facts)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { ProjectDecisions } }
+    };
+
+    internal static void ProjectDecisions(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(Caravan) || type.Type == typeof(Patch))
+        {
+            string label = type.Type == typeof(Caravan) ? nameof(Caravan.Reason) : nameof(Patch.Name);
+            type.Properties.Single(p => p.Name == label).ShouldSerialize = (_, _) => false;
+        }
+        else ProjectActions(type);
+    }
+
+    private static void ProjectActions(JsonTypeInfo type)
     {
         if (type.Type != typeof(Incident) && type.Type != typeof(Goal) && type.Type != typeof(Encounter)) return;
         foreach (var property in type.Properties)
