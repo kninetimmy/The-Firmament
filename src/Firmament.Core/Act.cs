@@ -347,7 +347,24 @@ public enum Act
     CrossedBridge = 372,
     BuiltWaystation = 373,
     UsedWaystation = 374,
-    RepairedCart = 375
+    RepairedCart = 375,
+    ReportedLand = 376,
+    JoinedFounders = 377,
+    LedParty = 378,
+    Marching = 379,
+    Disbanded = 380,
+    FoundedTown = 381,
+    OpenedCommons = 382,
+    VisitedCommons = 383,
+    CrowdedCommons = 384,
+    FellIll = 385,
+    CleanedCommons = 386,
+    RecoveredFromIllness = 387,
+    AwaitedRepair = 388,
+    LoadedFoundingCart = 389,
+    DeliveredFoundingCart = 390,
+    LostFoundingCart = 391,
+    VisitedRuin = 392
 }
 
 internal static class ActLabels
@@ -694,6 +711,23 @@ internal static class ActLabels
         Act.BuiltWaystation => "Built a waystation",
         Act.UsedWaystation => "Used a waystation",
         Act.RepairedCart => "Repaired a cart",
+        Act.ReportedLand => "Reported a distant settlement site",
+        Act.JoinedFounders => "Joined a founding party",
+        Act.LedParty => "Led a founding party",
+        Act.Marching => "Travelled with a founding party",
+        Act.Disbanded => "Left a founding party",
+        Act.FoundedTown => "Founded a settlement together",
+        Act.OpenedCommons => "Opened a meeting place",
+        Act.VisitedCommons => "Visited a meeting place",
+        Act.CrowdedCommons => "Noticed waste by the water",
+        Act.FellIll => "Fell ill",
+        Act.CleanedCommons => "Cleared waste from the drinking place",
+        Act.RecoveredFromIllness => "Recovered from sickness",
+        Act.AwaitedRepair => "Gave the settlement time to repair",
+        Act.LoadedFoundingCart => "Packed a cart for the founding party",
+        Act.DeliveredFoundingCart => "Unloaded the founding cart",
+        Act.LostFoundingCart => "Lost the founding cart",
+        Act.VisitedRuin => "Inspected a neighboring ruin",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

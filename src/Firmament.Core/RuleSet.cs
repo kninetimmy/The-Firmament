@@ -90,7 +90,9 @@ public enum RuleSet
     Granaries = 83,
     BulkPreservation = 84,
     Freight = 85,
-    Roadworks = 86
+    Roadworks = 86,
+    FoundingParties = 87,
+    Towns = 88
 }
 
 public static class RuleSets
@@ -198,5 +200,7 @@ public static class RuleSets
         public bool HasBulkPreservation => level >= RuleSet.BulkPreservation;
         public bool HasFreight => level >= RuleSet.Freight;
         public bool HasRoadworks => level >= RuleSet.Roadworks;
+        public bool HasFoundingParties => level >= RuleSet.FoundingParties;
+        public bool HasTowns => level >= RuleSet.Towns;
     }
 }

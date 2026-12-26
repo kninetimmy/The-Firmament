@@ -40,7 +40,7 @@ public sealed partial class World
                 ? shelters![previous.PlotId].Covered : previous.SawHomeRoof,
             Hunger = Math.Min(100, previous.Hunger + (guardian == null || (tick - previous.BornAt) % 3 == 0 ? 1 : 0)),
             Thirst = Math.Min(100, previous.Thirst + thirstCost),
-            Fatigue = Math.Min(100, previous.Fatigue + 1)
+            Fatigue = Math.Min(100, previous.Fatigue + FatigueCost(previous))
         };
         if (rules.HasWeather) person = FeelWeather(person, ref observations);
         var visible = VisiblePatches(person.At, stackalloc int[5]);
@@ -57,10 +57,26 @@ public sealed partial class World
             (observations ??= []).Add(fire);
             person = person with { SawFireAt = tick };
         }
-        if (person.Base is { } camp && ReconsiderCamp(person, camp) is { } leave)
+        if (person.Base is { } camp)
         {
-            (observations ??= []).Add(leave);
-            person = person with { Base = null };
+            if (ReconsiderCamp(person, camp) is { } leave)
+            {
+                if (rules.HasTowns && WaitForRepairs(person, camp) is { } repair)
+                {
+                    if (camp.RepairBy == null)
+                        (observations ??= []).Add(new(tick, person.Id, Act.AwaitedRepair,
+                            $"Our roof is open and I last saw the tree empty. I'll give the neighbors until hour {repair.RepairBy} to put things right.",
+                            camp.PatchId)
+                        { CampSite = camp.Site });
+                    person = person with { Base = repair };
+                }
+                else
+                {
+                    (observations ??= []).Add(leave);
+                    person = person with { Base = null };
+                }
+            }
+            else if (camp.RepairBy != null) person = person with { Base = camp with { RepairBy = null } };
         }
         return (person, observations);
     }
@@ -113,6 +129,8 @@ public sealed partial class World
     private Choice? Commitment(Person person, Person? partner, Person? guardian, int thirstCost,
         List<(int Id, int Patch)> packers)
     {
+        if (person.Trek is { March: { } march } forming)
+            return new(() => (TravelToSettle(person, forming, march), null));
         if (person.Goal.Since == tick && rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary)
             return new(() => (person, null), true);
         if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)
@@ -183,6 +201,7 @@ public sealed partial class World
         if (person.Ember is { } ember) return new(() => (BringEmber(person, ember), null));
         if (person.Rock is { } rock) return new(() => (BringRock(person, rock), null));
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return new(shelter, true);
+        if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return new(join, true);
         if (rules.HasReclamation && ReclaimSite(person) is { } reclaim) return new(reclaim);
         if (rules.HasHomesteads && SettleAfterMeal(person) is { } settle) return new(settle, true);

@@ -126,6 +126,7 @@ public sealed partial class World
             BargainOnRoad(partners!);
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
+        if (rules.HasTowns) ArrangeCommons(partners!);
         if (rules.HasGranaries) ArrangeGranaries(partners!);
         if (rules.HasFreight) ArrangeFreight(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
@@ -177,6 +178,7 @@ public sealed partial class World
         if (rules.HasMigrationPressure) FinishTrekHour();
         if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();
+        if (rules.HasTowns) CheckTownHealth();
         if (rules.HasHomelands) RememberHomelands();
         indexedCareNextHour = null;
         if (rules.HasFamilies) WelcomeChildren();
@@ -393,7 +395,7 @@ public sealed partial class World
             !(rules.HasCamps && action == Act.Ate) &&
             !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.GlazedAt != glazedAt) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
-            action != Act.TaughtSmelting && action < Act.BuiltGranary &&
+            action != Act.TaughtSmelting && (action < Act.BuiltGranary || action == Act.Marching) &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
                 Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
             !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))

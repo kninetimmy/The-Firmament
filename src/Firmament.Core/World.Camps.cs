@@ -139,8 +139,15 @@ public sealed partial class World
 
         // Commit in person order. Two sleepers on the same ground leave one ring.
         foreach (var p in people)
-            if (UsesCamp(p.Goal.Code) && p.Goal.Since == tick)
-                UseCamp(p.At, p.Id, tick);
+        {
+            if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
+            UseCamp(p.At, p.Id, tick);
+            if (p.Goal.Code == Act.Adopt && p.Trek?.March?.Cart is { } load)
+            {
+                UnloadFoundingCart(p, load);
+                people[p.Id] = p with { Trek = null };
+            }
+        }
         origins.Clear();
 
         if (camps.Count == 0) return;
