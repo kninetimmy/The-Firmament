@@ -500,6 +500,18 @@ A small world gains more, because the old default wrote its full state every hou
 
 **Limits.** The first open after a host update audits from founding. That took 71 to 78 minutes at this age in the earlier study. A visit to a stored hour on the mature world took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
 
+#### Independent decisions
+
+Two people up to two steps apart can reach the same tree. Group them together, keep dependents with their carers, and link travellers who can reserve food back home. Workers can plan walks, lessons and rest together. At the first action that might change shared stock, the rest of that group waits for the ordinary turn in resident order. A region with no wild goats need not put every hungry traveller in the same queue. Actual withdrawals still happen one at a time.
+
+| Mature week · two alternating runs per setting | One decision worker | Eight decision workers |
+|---|---:|---:|
+| Saved week, including unfinished checkpoint work | 42.12, 42.02 s | 36.52, 33.18 s |
+| Mean ordinary hour | 242.4 ms | 199.9 ms |
+| Mean CPU time for the week | 81.75 s | 91.73 s |
+
+The week took 17.2% less elapsed time on average and used 12.2% more CPU time. Historical speed still asks for seven seconds. These [measurements](docs/engine-decisions-parallel.jsonl) cover one machine and one week on `frontier-81`. All four runs matched `912614b` on private state, the recent trail and 1,485,636 ordered incidents, including warm-up. The earlier background checkpoint study used a different build.
+
 ### What stays in memory
 
 The `frontier-68` preview on seed 2496 occupied 30.45 GiB of resident memory at hour 76,205. Its journal already held 58,607,276 incidents at hour 72,501. An offline allocation check on .NET 10 x64 measured 136 bytes per incident and 48 per immutable list node. Those objects alone account for about 10.04 GiB at the earlier count, before text and optional details.

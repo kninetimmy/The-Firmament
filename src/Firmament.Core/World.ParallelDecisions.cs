@@ -1,0 +1,112 @@
+using System.Collections.Immutable;
+
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    // As with camp sightings, short replay fixtures can force a partition count.
+    internal int? DecisionWorkers { get; init; }
+
+    // Two residents can reach the same site from opposite sides. Check each
+    // pair of cells once, including across the date line.
+    private static readonly (int X, int Y)[] WithinTwo = [(1, 0), (2, 0), (0, 1), (0, 2), (1, 1), (-1, 1)];
+
+    private (int[] First, int[] Next) DecisionGroups()
+    {
+        var parent = new int[people.Length];
+        int Root(int id)
+        {
+            while (parent[id] != id)
+            {
+                parent[id] = parent[parent[id]];
+                id = parent[id];
+            }
+            return id;
+        }
+        void Join(int left, int right)
+        {
+            int a = Root(left), b = Root(right);
+            parent[Math.Max(a, b)] = Math.Min(a, b);
+        }
+
+        var occupied = new Dictionary<Cell, int>(people.Length);
+        foreach (var p in people)
+        {
+            parent[p.Id] = p.Id;
+            if (p.Dead) continue;
+            if (!occupied.TryAdd(p.At, p.Id)) Join(p.Id, occupied[p.At]);
+        }
+        foreach (var (at, id) in occupied)
+            foreach (var (x, y) in WithinTwo)
+                if (occupied.TryGetValue(new(Frontier.Longitude(at.X + x), at.Y + y), out int other))
+                    Join(id, other);
+
+        foreach (var p in people)
+        {
+            if (p.Dead) continue;
+            if (Dependent(p, tick)) Join(p.Id, CarerId(p));
+            // A traveller can reserve a portion on behalf of a distant camp.
+            if ((p.Voyage != null || p.Trek != null || p.Expedition != null) &&
+                p.Base is { } home && occupied.TryGetValue(home.Site, out int host)) Join(p.Id, host);
+        }
+
+        // Link from youngest to oldest, so each group runs in birth order.
+        var first = new int[people.Length];
+        var next = new int[people.Length];
+        Array.Fill(first, -1);
+        for (int i = people.Length - 1; i >= 0; i--)
+        {
+            if (people[i].Dead) continue;
+            int root = Root(i);
+            next[i] = first[root];
+            first[root] = i;
+        }
+        return (first, next);
+    }
+
+    private Incident[]?[] PlanIndependent(Person?[] partners, (Person Person, int? Claim)[] plans, int workers)
+    {
+        IndexCamps();
+        IndexLocations();
+        // Boat material lookups can otherwise read the journal lazily during selection.
+        _ = BoatMaterials;
+        // Regional stocks only decrease during decisions. A failed grazing
+        // or browse check stays false. Any action relying on a positive check
+        // runs in order, without linking an entire region's residents.
+        var (first, next) = DecisionGroups();
+        var notes = new Incident[]?[people.Length];
+        foreach (var p in people)
+            if (p.Dead) plans[p.Id] = (p, null);
+
+        // Only the journal builder is private. Selection reads the settled indexes;
+        // an independent action may replace its own resident and emit incidents.
+        var options = new ParallelOptions { MaxDegreeOfParallelism = workers };
+        Parallel.For(0, first.Length, options, () =>
+        {
+            var reader = (World)MemberwiseClone();
+            reader.events = ImmutableList.CreateBuilder<Incident>();
+            List<(int Id, int Patch)> packers = [];
+            List<int> requests = [];
+            return (reader, packers, requests);
+        }, (group, _, local) =>
+        {
+            var (reader, packers, requests) = local;
+            for (int id = first[group]; id >= 0; id = next[id])
+            {
+                var p = people[id];
+                var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
+                var choice = reader.SelectDecision(p, partners[id], guardian, packers, requests, out var observations);
+                // From the first shared action on, this group's later readers
+                // must see its effects. Leave the entire suffix for resident order.
+                if (!choice.Independent) break;
+                if (observations != null) reader.events.AddRange(observations);
+                plans[id] = choice.Execute();
+                if (reader.events.Count == 0) continue;
+                notes[id] = [.. reader.events];
+                reader.events.Clear();
+            }
+            return local;
+        }, _ => { });
+        return notes;
+    }
+}

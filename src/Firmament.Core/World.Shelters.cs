@@ -59,10 +59,12 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
+    internal bool CanWork => !Covered && (Gathered || Branches != 0);
+
     internal (ShelterPlot After, Act Action, string Detail)? Work(int builder, int hour,
         bool shared = false, CampPole? pole = null)
     {
-        if (Covered || (!Gathered && Branches == 0 && pole == null)) return null;
+        if (pole == null ? !CanWork : Covered) return null;
 
         // Prefer an edge with the fewest missing supports. Clockwise order breaks ties.
         var from = Enum.GetValues<Corner>().MaxBy(c =>

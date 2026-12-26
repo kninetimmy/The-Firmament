@@ -22,7 +22,7 @@ public sealed partial class World
         if (p.Hunger == 100)
         {
             Record(p, Act.StoppedExploring, "I'm too hungry to keep walking.", null);
-            return ChooseFoodSource(p with { Trek = null })();
+            return ChooseFoodSource(p with { Trek = null }).Execute();
         }
         if (fresh && p.Fatigue >= Tired) return (RestOnTrail(p), null);
 
