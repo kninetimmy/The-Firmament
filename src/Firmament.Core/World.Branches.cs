@@ -27,7 +27,7 @@ public sealed partial class World
         foreach (var sight in p.Sites)
         {
             if (!sight.Roofed || sight.Ruins || sight.Site.Distance(p.At, Wraps) != 1 ||
-                !people.Any(q => !q.Dead && q.Base?.Site == sight.Site && q.At == sight.Site)) continue;
+                !PeopleAt(sight.Site).Any(q => !q.Dead && q.Base?.Site == sight.Site)) continue;
             return () => (SetGoal(p with { At = sight.Site }, Act.CheckSupplies,
                 "There's a resident at the roof next door. I'll check for spare food for a journey.",
                 campSite: sight.Site), null);
@@ -96,7 +96,7 @@ public sealed partial class World
     // Called after meals and earlier claims. Leave at least one portion under the roof.
     private CampPortion? TakeSpareRation(Cell site)
     {
-        int index = camps.FindIndex(c => c.Site == site);
+        int index = CampIndex(site);
         var camp = camps[index];
         if (SpareRation(camp) is not { } spare) return null;
         var stock = camp.Reserve!;
@@ -105,6 +105,14 @@ public sealed partial class World
         return spare;
     }
 
-    private bool NewCampSite(Person p) =>
-        !camps.Any(c => c.Site.Distance(p.At, Wraps) <= 1) && !people.Any(q => q.Home == p.At);
+    // Ruined camps and the homes of the dead still count.
+    private bool NewCampSite(Person p)
+    {
+        if (CampIndex(p.At) >= 0 || LastHomeAt(p.At) >= 0) return false;
+        Span<Cell> neighbors = stackalloc Cell[4];
+        Valley.FillNeighbors(p.At, Wraps, neighbors);
+        foreach (var site in neighbors)
+            if (CampIndex(site) >= 0) return false;
+        return true;
+    }
 }

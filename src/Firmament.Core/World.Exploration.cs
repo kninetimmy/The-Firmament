@@ -29,18 +29,27 @@ public sealed partial class World
         return ids[..count];
     }
 
+    private void IndexPatches()
+    {
+        // Restore and history forks replace the array; stock changes keep the sites.
+        if (indexedPatches == patches) return;
+        surveyed.Clear();
+        patchSites.Clear();
+        foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
+        indexedPatches = patches;
+    }
+
+    private bool FruitAt(Cell site)
+    {
+        IndexPatches();
+        return patchSites.ContainsKey(site);
+    }
+
     // Only a forager's sight can bring a wild patch into mutable state. All
     // people still decide from the same stocks and update their own sightings.
     private void RevealPatches(Frontier land)
     {
-        // Restore and history forks replace the array; stock changes keep the sites.
-        if (indexedPatches != patches)
-        {
-            surveyed.Clear();
-            patchSites.Clear();
-            foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
-            indexedPatches = patches;
-        }
+        IndexPatches();
 
         // Whether fruit grows at a site is fixed by geography. Reuse surveys
         // across overlapping views for one hour; Perceive still reads current stock.

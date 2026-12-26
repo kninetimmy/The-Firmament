@@ -29,7 +29,7 @@ public sealed partial class World
             foreach (var sight in p.Sites)
             {
                 if (sight.Site.Distance(p.At, Wraps) != 1) continue;
-                int nearby = camps.FindIndex(c => c.Site == sight.Site);
+                int nearby = CampIndex(sight.Site);
                 if (HasSpare(nearby))
                     return () => (BuildNextDoor(p, bed, sight.Site, RemoveSpare(nearby)), null);
             }

@@ -37,14 +37,22 @@ public sealed partial class World
 
         // Capture the crew only after a navigator finds a launch. Capturing
         // loop variables would allocate even for people who cannot sail.
-        Person? FindMate(Person p) => people.FirstOrDefault(q =>
-            q.Id != p.Id && q.At.Distance(p.At, Wraps) <= 1 && Ready(q) &&
-            Recall(p, q.Id)?.Refused != true && Recall(q, p.Id)?.Refused != true &&
-            (q.Pressure != null || q.Road != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
-                q.Pursuit.WillTry(Ambition.Build)));
+        List<int> nearby = [];
+        Person? FindMate(Person p)
+        {
+            FindPeopleWithinStep(p.At, nearby);
+            foreach (int id in nearby)
+            {
+                var q = people[id];
+                if (q.Id != p.Id && Ready(q) && Recall(p, q.Id)?.Refused != true && Recall(q, p.Id)?.Refused != true &&
+                    (q.Pressure != null || q.Road != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
+                        q.Pursuit.WillTry(Ambition.Build))) return q;
+            }
+            return null;
+        }
 
-        bool ThirdAdultAtLaunch(Person p, Person mate) => people.Any(q =>
-            q.Id != p.Id && q.Id != mate.Id && q.At == p.At && !q.Dead && Adult(q, tick));
+        bool ThirdAdultAtLaunch(Person p, Person mate) => PeopleAt(p.At).Any(q =>
+            q.Id != p.Id && q.Id != mate.Id && !q.Dead && Adult(q, tick));
 
         var land = frontier!;
         Span<int> visible = stackalloc int[5];

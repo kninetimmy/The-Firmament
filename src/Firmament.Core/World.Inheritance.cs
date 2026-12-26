@@ -12,7 +12,7 @@ public sealed partial class World
     // work stay with their plot, where the existing inheritance rules apply.
     private bool AbandonedPlot(Cell site)
     {
-        if (CampIndex(site) >= 0 || patches.Any(p => p.Site == site) ||
+        if (CampIndex(site) >= 0 || FruitAt(site) ||
             fires.Any(f => f.OutAt > tick && FireSite(f) == site)) return false;
         foreach (var p in people)
         {
@@ -31,7 +31,7 @@ public sealed partial class World
         // Rotate simultaneous claims. A move reserves the original plot before
         // the next person looks, even if both were standing beside the same beam.
         int first = (int)(((long)seed + tick) % people.Length);
-        Person[]? formerResidents = null;
+        ILookup<Cell, Person>? emptyBeds = null;
         for (int i = 0; i < people.Length; i++)
         {
             var p = people[(first + i) % people.Length];
@@ -43,9 +43,10 @@ public sealed partial class World
                 ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
 
             // The beams stay put during this round. Occupancy can change after every claim.
-            formerResidents ??= people.Where(former => former.Dead &&
-                shelters[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam)).ToArray();
-            var previous = VacantBed(p, formerResidents);
+            emptyBeds ??= people.Where(former => former.Dead &&
+                shelters[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam))
+                .ToLookup(former => shelters[former.PlotId].Site);
+            var previous = VacantBed(p, emptyBeds);
             if (previous == null) continue;
             var bed = shelters[previous.PlotId];
             string remains = bed.Covered ? "a roof" : "a supported beam";
@@ -56,14 +57,20 @@ public sealed partial class World
         }
     }
 
-    private Person? VacantBed(Person p, Person[] formerResidents)
+    private Person? VacantBed(Person p, ILookup<Cell, Person> emptyBeds)
     {
+        Span<Cell> reach = stackalloc Cell[5];
+        Valley.FillNeighbors(p.At, Wraps, reach);
+        reach[4] = p.At;
+        List<Person> nearby = [];
+        foreach (var site in reach) nearby.AddRange(emptyBeds[site]);
+        nearby.Sort((a, b) => a.Id.CompareTo(b.Id));
+
         Person? best = null;
-        foreach (var former in formerResidents)
+        foreach (var former in nearby)
         {
             var bed = shelters![former.PlotId];
-            if (p.At.Distance(bed.Site, Wraps) > 1 ||
-                !bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
+            if (!bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
                 CampIndex(bed.Site) >= 0 ||
                 rules.HasReclamation && (fires.Any(f => f.OutAt > tick && FireSite(f) == bed.Site) ||
                     people.Any(other => !other.Dead && other.Home == bed.Site)) ||

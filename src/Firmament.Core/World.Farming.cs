@@ -111,8 +111,7 @@ public sealed partial class World
 
     // Leave food for anyone here who could need a meal, regardless of decision order.
     private bool MealDueAtCamp(Person p, Camp camp) =>
-        people.Any(other => other.Id != p.Id && !other.Dead && other.At == camp.Site &&
-            other.Base?.Site == camp.Site &&
+        PeopleAt(camp.Site).Any(other => other.Id != p.Id && !other.Dead && other.Base?.Site == camp.Site &&
             (other.Hunger + 1 >= Hungry || ChildOf(other.Id, tick) is { Hunger: >= Hungry }));
 
     private Person SowRow(Person p, int index, Camp camp, int patchId, Act action, string source, CropSource? crop = null)

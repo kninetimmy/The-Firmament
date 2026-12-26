@@ -89,8 +89,8 @@ public sealed partial class World
         (int Id, Cell? Via)? fallback = null;
         bool Free(Cell site, Cell? via = null)
         {
-            int former = Array.FindLastIndex(people, p => p.Home == site);
-            if (former < 0) return !patches.Any(p => p.Site == site);
+            int former = LastHomeAt(site);
+            if (former < 0) return !FruitAt(site);
             if (rules.HasVacantPlots && fallback == null && people[former].Dead && AbandonedPlot(site))
                 fallback = (former, via);
             return false;
