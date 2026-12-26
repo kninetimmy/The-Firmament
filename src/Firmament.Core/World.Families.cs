@@ -127,9 +127,7 @@ public sealed partial class World
         (Person, int?) ChildAt(Cell site, Cell? via = null, int? former = null)
         {
             int id = people.Length;
-            int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
-            string name = Names[index % Names.Length];
-            if (index >= Names.Length) name += $" {1 + index / Names.Length}";
+            string name = ChildName(parent, site, hour);
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
             if (former != null || via != null)

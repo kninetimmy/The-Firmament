@@ -1227,6 +1227,18 @@ The fields and accounting are the same as in [A crop on the shelf](#a-crop-on-th
 
 For Cora Cove’s row on `2339`, see the test `CoraKeepsTheSeedThatAnEarlyDepositCostHer`. It restores H280 under `frontier-80` and changes only the rule. For a row that rots while it waits, see `AGrowerWhoNeverEatsFromTheRowCanLoseTheWholeCrop`.
 
+### Local identities
+
+Use `--rules frontier-82` or `--local-identities` for a new world. A resident's original plot and birth hour now determine the personal variation in ambitions, curiosity, caravan bearings, hunting, lashings on a first boat and the daily check for crowding. Claimants for an empty bed draw priority for the hour from the same information. The location of a tree sets the rotation for its last portion. A child draws a given name at the reserved plot and takes the parent's family name. Names may repeat. The observer, family links and journal still use numeric IDs.
+
+After [building the observer and host](#run-alder-vale), open the village at the hour of the births:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --local-identities --seed 2326 --watch-from 72
+```
+
+On seed `2326` at hour 72, two families have children more than thirty steps apart. `LocalIdentityTests` makes the first parent too hungry to have a child that hour. On `frontier-81` the other child changes from Roan, who wants to explore, to Mina, who wants to build. On `frontier-82` the families have different histories, but Sela Briar's child is Dev Briar and wants to explore in both trials. The record number still changes. Opening an earlier world keeps its original rules.
+
 ### The last portion and the vote
 
 `--reserves` selects `frontier-23`, including [new ages](#begin-a-new-age). `--councils` selects `frontier-24` and adds elected keepers. To compare the same hungry resident with and without a vote, use two new worlds. Keep regrowth on. Start the council run at the decision:

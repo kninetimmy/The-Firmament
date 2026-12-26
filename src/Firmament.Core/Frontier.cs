@@ -243,14 +243,16 @@ public sealed class Frontier
 
     internal int Sample(int x, int y, int layer) => Sample(seed, x, y, layer);
 
-    internal static int Sample(int seed, int x, int y, int layer)
+    internal static int Sample(int seed, int x, int y, int layer) => SampleNumber(seed, x, y, layer) & 255;
+
+    internal static int SampleNumber(int seed, int x, int y, int layer)
     {
         unchecked
         {
             uint n = (uint)seed ^ (uint)x * 0x9e3779b1u ^ (uint)y * 0x85ebca77u ^ (uint)layer * 0xc2b2ae3du;
             n = (n ^ (n >> 16)) * 0x7feb352du;
             n = (n ^ (n >> 15)) * 0x846ca68bu;
-            return (int)((n ^ (n >> 16)) & 255);
+            return (int)((n ^ (n >> 16)) & int.MaxValue);
         }
     }
 }

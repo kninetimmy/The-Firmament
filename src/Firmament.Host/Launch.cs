@@ -165,6 +165,7 @@ internal sealed class Launch
                         "--fertility" => RuleSet.Fertility,
                         "--crop-storage" => RuleSet.CropStorage,
                         "--grower-first" => RuleSet.GrowerFirst,
+                        "--local-identities" => RuleSet.LocalIdentities,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

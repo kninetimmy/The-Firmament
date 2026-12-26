@@ -58,7 +58,11 @@ public sealed partial class World
         bool lost = p.Goal.Since == tick && p.Goal.Code is Act.MissedOut or Act.Refused;
         // Once a day at the bed, or immediately after losing a claim. Nobody
         // sees through a distant roof or counts people beyond one step.
-        if (!lost && ((tick + p.Id) % 24 != 0 || p.At != (p.Base?.Site ?? Residence(p)))) return;
+        if (!lost)
+        {
+            long hour = rules.HasLocalIdentities ? (long)tick + DecisionKey(p) : tick + p.Id;
+            if (hour % 24 != 0 || p.At != (p.Base?.Site ?? Residence(p))) return;
+        }
         // Everyone has moved. Count independent people once, on the first
         // observation this hour, and leave the observer out of their own count.
         if (occupancy.Count == 0)

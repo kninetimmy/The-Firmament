@@ -62,7 +62,7 @@ public sealed partial class World
 
     private Person GiveAspiration(Person p)
     {
-        var aim = (Ambition)(frontier!.Sample(p.Id, p.BornAt!.Value, 83) % 4);
+        var aim = (Ambition)(frontier!.Sample(DecisionKey(p), p.BornAt!.Value, 83) % 4);
         Record(p, Act.ChoseAim, $"{aim}: {Purpose(aim)}.", null);
         return p with { Pursuit = new(aim, tick) };
     }
@@ -73,7 +73,7 @@ public sealed partial class World
     {
         if (p.BornAt is not > 0 || Adult(p, tick) || !CanLearn(p, tick) ||
             p.Pursuit is not { Navigation: null, Curiosity: null } pursuit ||
-            pursuit.Aim != Ambition.Explore && frontier!.Sample(p.Id, p.BornAt.Value, 92) >= 64 ||
+            pursuit.Aim != Ambition.Explore && frontier!.Sample(DecisionKey(p), p.BornAt.Value, 92) >= 64 ||
             frontier!.Shore(p.At) is not { } bank || !Frontier.Fresh(bank.Code)) return;
         people[p.Id] = p with { Pursuit = pursuit with { Curiosity = new(bank.Site, tick) } };
         Record(p, Act.WonderedAboutRiver,

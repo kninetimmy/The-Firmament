@@ -131,12 +131,18 @@ public sealed partial class World
         List<int> requests = [];
         List<int>? wages = null;
         var plans = new (Person Person, int? Claim)[people.Length];
+        int workers = DecisionWorkers ?? CampGroupCount(people.Length, Environment.ProcessorCount);
+        var notes = workers > 1 && rules.HasCoastalFounders ? PlanIndependent(partners!, plans, workers) : null;
         foreach (var p in people)
         {
             // Adults precede dependents in birth order. A child follows the
             // planned step but cannot eat a portion the adult hasn't won yet.
-            var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
-            plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
+            if (plans[p.Id].Person == null)
+            {
+                var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
+                plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
+            }
+            else if (notes?[p.Id] is { } incidents) events.AddRange(incidents);
             if (p.Wage != null && p.Goal.Since < tick) (wages ??= []).Add(p.Id);
         }
         if (rules.CanWatch) WatchDepartures(plans);
@@ -292,8 +298,9 @@ public sealed partial class World
 
     private void Resolve(Patch patch, Person[] claims)
     {
-        // Rotate priority in stable ID order; record the result even for an unsuccessful claim.
-        int first = (int)(((long)seed + tick + patch.Id) % claims.Length);
+        // Rotate among the people here. A distant discovery must not move the first claim.
+        int offset = rules.HasLocalIdentities ? frontier!.Sample(patch.Site.X, patch.Site.Y, 105) : patch.Id;
+        int first = (int)(((long)seed + tick + offset) % claims.Length);
         int taken = Math.Min(claims.Length, patch.Portions);
         var after = patch with { Portions = patch.Portions - taken };
         patches[patch.Id] = after;

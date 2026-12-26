@@ -154,7 +154,7 @@ public sealed partial class World
         string site = $"({p.At.X}, {p.At.Y})";
         if (tick % 24 == 0 || !Grazing(p.At, horse: false))
             return SetGoal(p, Act.MissedHunt, $"The goat at {site} was gone before I could catch it.");
-        if (frontier!.Sample(p.At.X, p.At.Y, unchecked(300 + tick + p.Id)) % 4 == 0)
+        if (frontier!.Sample(p.At.X, p.At.Y, unchecked(300 + tick + DecisionKey(p))) % 4 == 0)
             return SetGoal(p, Act.MissedHunt, $"The goat at {site} broke away. Two hours spent and nothing to eat.");
         if (!TakeWild(p.At, horse: false))
             return SetGoal(p, Act.MissedHunt, $"The goat at {site} was taken before I reached it.");
