@@ -22,6 +22,14 @@ function inspect({ world }: Frame, id: number) {
   const person = world.people[id];
   const outdoors = element("outdoors");
   const details = [];
+  if (person.illness) details.push(`Ill since H${person.illness.since} · Tires faster`);
+  if (person.trek?.march) {
+    const { step, drinks, adults } = person.trek.march;
+    const role = adults
+      ? `Leading ${adults.length} adults`
+      : `With ${world.people[person.trek.leaderId].name}`;
+    details.push(`${role} · ${step} steps · ${drinks} drinks`);
+  }
   if (person.localWeather) details.push(`Local conditions: ${person.localWeather}`);
   if (person.farming) {
     const { harvests, avoidAutumn } = person.farming;

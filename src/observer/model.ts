@@ -113,8 +113,44 @@ export type Mandate = {
 };
 type FallenTimber = { tick: number; pieces: number; frame: ShelterPlot["parts"][number] | null };
 type SoilWork = { tick: number; personId: number };
+type BranchOrigin = {
+  from: Cell;
+  departedAt: number;
+  settledAt: number;
+  leaderId: number;
+  partnerId: number | null;
+  founders?: number[];
+};
+type LandReport = {
+  scoutId: number;
+  reportedAt: number;
+  patchId: number;
+  seenAt: number;
+  course: Cell[];
+};
 export type Camp = {
   site: Cell;
+  proposal?: LandReport;
+  granary?: { builderId: number; builtAt: number; pole: CampPole; stock: CampPortion[] };
+  freight?: {
+    trips: number;
+    wheelAt: number | null;
+    builtAt: number | null;
+    loads: number;
+    repairedAt: number | null;
+  };
+  roadworks?: {
+    gradedAt: number;
+    bridge: { deck: Cell; landing: Cell; builtAt: number } | null;
+    stationAt: number | null;
+  };
+  commons?: {
+    organizerId: number;
+    openedAt: number;
+    crowdedAt: number | null;
+    sickAt: number | null;
+    cleanedAt: number | null;
+  };
   soil?: {
     fertility: number;
     bareSince: number | null;
@@ -127,15 +163,9 @@ export type Camp = {
     } | null;
   };
   debris?: FallenTimber;
-  lastClearance?: { personId: number; tick: number; ruin: FallenTimber };
+  lastClearance?: { personId: number; tick: number; ruin: FallenTimber; party?: BranchOrigin };
   well?: { diggerId: number; dugAt: number };
-  origin?: {
-    from: Cell;
-    departedAt: number;
-    settledAt: number;
-    leaderId: number;
-    partnerId: number | null;
-  } | null;
+  origin?: BranchOrigin | null;
   twinSeed?: SeedLot;
   lastSeedLoss?: Incident;
   field?: {
@@ -221,6 +251,7 @@ export type Person = {
     teaching?: Skill | null;
   };
   pressure?: { since: number; site: Cell; witnesses: number; portions: number };
+  illness?: { site: Cell; since: number; until: number };
   trail?: Cell[];
   trailLength?: number;
   knownWells?: Cell[];
@@ -236,6 +267,7 @@ export type Person = {
   trek?: {
     since: number;
     from: Cell;
+    march?: { step: number; drinks: number; guide: LandReport | null; adults: number[] | null };
     fromCamp?: boolean;
     caravan?: {
       course: Cell[];
@@ -518,7 +550,10 @@ export function campConnections(world: World, camp: Camp) {
   const from = camp.origin?.from;
   const source = from && camps.find((c) => c.site.x === from.x && c.site.y === from.y);
   const branches = camps.filter(
-    (c) => c.origin?.from.x === camp.site.x && c.origin.from.y === camp.site.y,
+    (c) =>
+      (c.origin?.from.x === camp.site.x && c.origin.from.y === camp.site.y) ||
+      (c.lastClearance?.party?.from.x === camp.site.x &&
+        c.lastClearance.party.from.y === camp.site.y),
   );
   return { source, branches };
 }
