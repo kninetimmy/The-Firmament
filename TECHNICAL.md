@@ -74,7 +74,7 @@ Set-Location $install
 
 **Pause** holds the hour and leaves the observer available. **Save & exit** commits a deliberate suspension and stops the host. Close the browser tab to release the viewer too. From the published folder, relaunch with `.\Firmament.Host.exe --open alder` and reopen <http://127.0.0.1:5080/>. Add `--paused` to inspect the restored hour before time advances.
 
-During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. By default the host checks the database, checkpoint header and clock inputs, then replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
+During `--open`, the launch terminal shows elapsed time and the current recovery phase on standard error. A world with [background checkpoints](#checkpoints-in-the-background) opens from its newest verified checkpoint. For older formats the host checks the database, checkpoint header and clock inputs, then replays from founding. It reports the last verified hour against the committed hour about every five seconds as batches pass. A dash means no hour has passed yet. A weekly save can have more hours to replay after the checkpoint. The final hour appears as verified only after the journal totals and age archives agree. Wait for **Observer ready** before opening the map.
 
 | Last state | Manual `--open alder` | Windows `--open alder --boot` |
 |---|---|---|
@@ -88,7 +88,7 @@ To carry a **temporary** valley into a save, pause it and record its exact seed,
 
 #### Temporary disk space during play
 
-For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. The host compresses each page and its list of people separately. It can check who appears on a page without decoding the full text. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save.
+For a named world the host keeps recent incidents in memory and writes older ones in pages of 4,096 to a private file in `%LOCALAPPDATA%\The Firmament\Temp`, on the same drive as the saves. The host compresses each page and its list of people separately. It can check who appears on a page without decoding the full text. Each page preserves the wording and order used by the observer. Historical views share those pages. Reading a long history takes disk I/O, and the temporary file can grow larger than the SQLite save. A world with [background checkpoints](#checkpoints-in-the-background) keeps these pages in its own folder instead, and its checkpoints replace the replay snapshots below.
 
 Named worlds also keep private, compressed replay snapshots there. When you revisit an hour, the host checks the nearest snapshot and replays the remaining hours against the journal. The snapshots share archived incident pages. Recent compressed snapshots up to 32 MiB each can stay in memory, together using at most 512 MiB or one eighth of the available managed heap, whichever is smaller. Larger snapshots stream from disk. This budget covers cached bytes; the living world, journal index and active reads need additional memory.
 
@@ -104,7 +104,7 @@ Set these environment variables in the shell that starts the host. Values are wh
 
 | Variable | Default | What it controls |
 |---|---:|---|
-| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, temporary journal, replay files and active recovery cache reach this total. |
+| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, readable journal pages, replay files, checkpoints and active recovery cache reach this total. |
 | `FIRMAMENT_RESERVE_GB` | 50 | Pause when the drive containing the save has this much free space left. |
 | `FIRMAMENT_REPLAY_GB` | 4 | Retire the oldest replay shortcuts to make room for new ones. Zero disables shortcuts on disk. |
 
@@ -114,7 +114,7 @@ The host never deletes saved history to meet a budget. The total journal and liv
 
 #### Opt in to cached recovery
 
-From the published host folder, add `--recovery-cache` each time you open a named world:
+This applies to save formats 1 to 4. Worlds with [background checkpoints](#checkpoints-in-the-background) don't need it. From the published host folder, add `--recovery-cache` each time you open a named world:
 
 ```powershell
 .\Firmament.Host.exe --open alder --recovery-cache --paused
@@ -129,6 +129,29 @@ The first open audits from founding and writes a local snapshot before serving t
 - **Storage:** `%LOCALAPPDATA%\The Firmament\Recovery\world-alder` holds a readable snapshot and private authentication keys. Windows protects those keys for the current user. Keep the directory private and local. Never import or share it. Use the [closed SQLite save for backups](#restore-a-separate-backup). The cache is disposable and can exceed the size of the save. An open world reads old pages directly from the verified file. After a refresh those pages can keep the previous file on disk until the host closes. The storage budget counts both files during that time.
 
 See [the recovery study](#test-a-local-recovery-cache) for the verification process, costs and limits.
+
+#### Checkpoints in the background
+
+**New worlds use save format 5.** The host writes the weekly checkpoint while the clock keeps going, and a later open starts from it. No option is needed:
+
+```powershell
+.\Firmament.Host.exe --new background-trial --grower-first --seed 2473 --paused
+.\Firmament.Host.exe --open background-trial --paused
+```
+
+To create a world in an older format, add `--compressed-save` or `--weekly-checkpoints`. Existing worlds keep their format and behave as before.
+
+Each hour, its incidents and the clock setting still commit to the save before anyone sees them. Once a week the host holds that hour still, writes it to a separate file and records a receipt in the save with a later hour. If the next checkpoint falls due first, the clock waits for the earlier one. **Save & exit** and Ctrl+C leave a checkpoint at the last hour, so the next open has nothing to replay.
+
+- **Opening:** the host checks the newest checkpoint, all earlier history and the page index. It then decides every later hour again and compares it with the journal. The terminal reports **Verified checkpoint at hour …** and how many hours ran. If that checkpoint fails, the host tries the one before it, then audits from founding.
+- **After a host update:** checkpoints open only with the exact build that wrote them. The first open with a new build audits from founding and leaves a new checkpoint before it serves the map. Allow for this in an old world: a large one can take more than an hour.
+- **Full audit:** add `--full-audit` to `--open` to decide every hour again from founding, check every receipt and rebuild the readable journal pages. Use it when you want fresh proof, or if the host reports a changed journal page. A quick open checks the index of old pages but not their text.
+- **Files:** `%LOCALAPPDATA%\The Firmament\Keyframes\world-background-trial` holds the checkpoints, the readable pages and private keys. Windows protects the keys for the current user. Keep the folder private and local. The pages stay between sessions and grow with the journal; they can be larger than the save.
+- **Failures:** if a checkpoint cannot be written, the observer shows a warning and the clock continues. The next week tries again. If the save itself cannot be written, the clock stops as it does in other formats.
+- **Backups:** the [closed SQLite save](#restore-a-separate-backup) is a complete backup. Opened without its folder, it needs one full audit.
+- **Older builds and worlds:** older hosts refuse format 5. An existing world cannot be converted to it yet.
+
+The host keeps the two newest checkpoints for recovery and spreads older ones back to founding for historical views. `FIRMAMENT_REPLAY_GB` limits the older ones. Zero keeps only the newest two.
 
 #### Restore a separate backup
 
@@ -166,7 +189,7 @@ Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.
 
 #### Recovery contract
 
-New worlds default to **save format 2**. Each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.
+New worlds use **[save format 5](#checkpoints-in-the-background)**. Formats 1 to 4 remain readable and writable. From format 2 on, each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.
 
 **Format 1 stays readable and writable.** Its original wording must still match replay. To upgrade, close the world, keep a [separate backup](#restore-a-separate-backup), and choose an unused name. From the published host folder:
 
@@ -198,7 +221,9 @@ Opening a world detects its format. The copy procedure keeps the original intact
 .\Firmament.Host.exe --open alder-v4 --paused
 ```
 
-All four formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
+**Format 5 is the default.** It keeps format 4's hourly records and moves the weekly state into [background files](#checkpoints-in-the-background).
+
+Formats 1 to 4 check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 

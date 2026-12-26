@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
+using Xunit;
 
 namespace Firmament.Tests;
 
@@ -81,6 +82,41 @@ internal static class DeepState
 
     internal static string[] Residents(World world) =>
         [.. ((Person[])Value(world, "people")!).Select(p => Hash(w => Walk(w, p)))];
+
+    internal static World Control(int seed, RuleSet rules, int hours)
+    {
+        var world = new World(seed, rules: rules);
+        for (int i = 0; i < hours; i++) world.Advance();
+        return world;
+    }
+
+    internal static void Same(World expected, World actual)
+    {
+        var (a, b) = (Read(expected), Read(actual));
+        foreach (var (part, digest) in a)
+            if (b[part] != digest)
+            {
+                var (p, q) = (Residents(expected), Residents(actual));
+                int first = Enumerable.Range(0, Math.Min(p.Length, q.Length)).FirstOrDefault(i => p[i] != q[i], -1);
+                Assert.Fail($"{part} differs at hour {expected.ReadJournal().Tick}; first resident {first}.");
+            }
+        Assert.Equal(PagedJournal.LengthOf(expected.ReadJournal().Events), PagedJournal.LengthOf(actual.ReadJournal().Events));
+    }
+
+    internal static void SameAhead(World expected, World actual, int hours)
+    {
+        long from = PagedJournal.LengthOf(expected.ReadJournal().Events);
+        Same(expected, actual);
+        for (int i = 0; i < hours; i++)
+        {
+            expected.Advance();
+            actual.Advance();
+            var (a, b) = (expected.ReadJournal().Events, actual.ReadJournal().Events);
+            Assert.Equal(PagedJournal.Since(a, from), PagedJournal.Since(b, from));
+            from = PagedJournal.LengthOf(a);
+        }
+        Same(expected, actual);
+    }
 
     private static string Hash(Action<BinaryWriter> body)
     {

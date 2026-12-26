@@ -11,13 +11,6 @@ public sealed class KeyframeTests : IDisposable
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("firmament-keyframes-");
     public void Dispose() => directory.Delete(recursive: true);
 
-    private static World Control(int seed, RuleSet rules, int hours)
-    {
-        var world = new World(seed, rules: rules);
-        for (int i = 0; i < hours; i++) world.Advance();
-        return world;
-    }
-
     private static Incident[] Recent(World world) => [.. ValleyClock.Recent(world.Observe()).Events];
 
     private static byte[] Encode(Snapshot state, Incident[] recent, int lanes = 1, Action<ReadOnlyMemory<byte>>? write = null) =>
@@ -55,34 +48,6 @@ public sealed class KeyframeTests : IDisposable
         return resumed;
     }
 
-    private static void Same(World expected, World actual)
-    {
-        var (a, b) = (DeepState.Read(expected), DeepState.Read(actual));
-        foreach (var (part, digest) in a)
-            if (b[part] != digest)
-            {
-                var (p, q) = (DeepState.Residents(expected), DeepState.Residents(actual));
-                int first = Enumerable.Range(0, Math.Min(p.Length, q.Length)).FirstOrDefault(i => p[i] != q[i], -1);
-                Assert.Fail($"{part} differs at hour {expected.ReadJournal().Tick}; first resident {first}.");
-            }
-        Assert.Equal(expected.ReadJournal().Events.Count, actual.ReadJournal().Events.Count);
-    }
-
-    private static void SameAhead(World expected, World actual, int hours)
-    {
-        int from = expected.ReadJournal().Events.Count;
-        Same(expected, actual);
-        for (int i = 0; i < hours; i++)
-        {
-            expected.Advance();
-            actual.Advance();
-            var (a, b) = (expected.ReadJournal().Events, actual.ReadJournal().Events);
-            Assert.Equal(a.Skip(from), b.Skip(from));
-            from = a.Count;
-        }
-        Same(expected, actual);
-    }
-
     public static TheoryData<RuleSet> EveryRuleset => [.. Enum.GetValues<RuleSet>()];
 
     [Theory]
@@ -91,10 +56,10 @@ public sealed class KeyframeTests : IDisposable
     {
         foreach (int hour in new[] { 64, 217 })
         {
-            var world = Control(2326, rules, hour);
+            var world = DeepState.Control(2326, rules, hour);
             var resumed = Through(world);
             Assert.Equal(Digest(world), Digest(resumed));
-            SameAhead(world, resumed, 48);
+            DeepState.SameAhead(world, resumed, 48);
         }
     }
 
@@ -110,7 +75,7 @@ public sealed class KeyframeTests : IDisposable
         while (world.ReadJournal().Tick < 700)
         {
             for (int i = 0; i < 97; i++) world.Advance();
-            SameAhead(world, Through(world), 24);
+            DeepState.SameAhead(world, Through(world), 24);
         }
         Assert.True(KeyframeCodec.PagesBefore(world.ReadJournal().Events.Count) > 0);
     }
@@ -136,7 +101,7 @@ public sealed class KeyframeTests : IDisposable
     [Fact]
     public void AForgottenRoofChangesTheDigest()
     {
-        var world = Control(2326, RuleSet.GrowerFirst, 64);
+        var world = DeepState.Control(2326, RuleSet.GrowerFirst, 64);
         var state = world.CaptureKeyframe();
         Assert.True(state.People[35].SawHomeRoof);
         var people = state.People.ToArray();
@@ -145,20 +110,20 @@ public sealed class KeyframeTests : IDisposable
     }
 
     // Existing keyframes stop matching when these change. If that is deliberate,
-    // raise the number in KeyframeCodec.Magic and record the new digests here.
+    // raise KeyframeCodec.Version and record the new digests here.
     [Theory]
     [InlineData(2326, RuleSet.GrowerFirst, 217, "CC29BD220F7EE440A35332EE3827711A0568ACB4080FF05E765F33CF5409AC0F")]
     [InlineData(72486251, RuleSet.GrowerFirst, 672, "004B1E53B73C9BEE2EAB12F7EE0F90C0E7A3F9B394B4ACFA16DBEDE26A830BBE")]
     [InlineData(1407, RuleSet.Camps, 336, "527B2934B6B57A368C9EA55F24CAFE0D9A3510E4FC4E3D49BF2FC4922790E808")]
     public void TheSameWorldAlwaysEncodesToTheSameDigest(int seed, RuleSet rules, int hours, string digest) =>
-        Assert.Equal(digest, Digest(Control(seed, rules, hours)));
+        Assert.Equal(digest, Digest(DeepState.Control(seed, rules, hours)));
 
     [Fact]
     public void ACaptureStaysStillWhileTheWorldAndAnObserverMoveOn()
     {
         foreach (var (seed, hours) in new[] { (2326, 168), (2473, 336), (72486251, 504) })
         {
-            var world = Control(seed, RuleSet.GrowerFirst, hours);
+            var world = DeepState.Control(seed, RuleSet.GrowerFirst, hours);
             var captured = world.CaptureKeyframe();
             var recent = Recent(world);
             var before = Encode(captured, recent);
@@ -183,7 +148,7 @@ public sealed class KeyframeTests : IDisposable
     [Fact]
     public void MovingTheJournalToDiskDoesNotChangeTheDigest()
     {
-        var world = Control(2326, RuleSet.GrowerFirst, 217);
+        var world = DeepState.Control(2326, RuleSet.GrowerFirst, 217);
         var expected = Digest(world);
         using var archive = new IncidentArchive();
         archive.Trim(world);
@@ -218,7 +183,7 @@ public sealed class KeyframeTests : IDisposable
     [Fact]
     public void ADamagedKeyframeNeverYieldsADifferentWorld()
     {
-        var world = Control(2326, RuleSet.GrowerFirst, 64);
+        var world = DeepState.Control(2326, RuleSet.GrowerFirst, 64);
         var (path, digest) = Write(world.CaptureKeyframe(), Recent(world));
         var good = File.ReadAllBytes(path);
         Assert.Equal(digest, Reencoded(good));
@@ -259,7 +224,7 @@ public sealed class KeyframeTests : IDisposable
     [Fact]
     public void AFailedOrCancelledWriteReturnsPromptlyWithItsOwnError()
     {
-        var world = Control(2326, RuleSet.GrowerFirst, 64);
+        var world = DeepState.Control(2326, RuleSet.GrowerFirst, 64);
         var (state, recent) = (world.CaptureKeyframe(), Recent(world));
         int writes = 0;
         var error = Assert.Throws<IOException>(() => Encode(state, recent, 4, _ =>

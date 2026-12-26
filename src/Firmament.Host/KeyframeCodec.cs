@@ -10,11 +10,12 @@ namespace Firmament.Host;
 // One hour of the whole world: everything a resident knows, including what the
 // public account leaves out. The digest covers the contents before compression,
 // so a replay can check it without writing a file or matching a compressor.
-// Raise the number in Magic whenever the same world would encode differently.
+// Raise the version whenever the same world would encode differently.
 internal static class KeyframeCodec
 {
+    internal const int Version = 1;
     private const int FrameSize = 1 + 4 * sizeof(int) + SHA256.HashSizeInBytes;
-    private static ReadOnlySpan<byte> Magic => "FIRMKEY1"u8;
+    private static readonly byte[] Magic = System.Text.Encoding.ASCII.GetBytes($"FIRMKEY{Version}");
 
     private enum Part : byte { World = 1, People, Patches, Camps, Shelters, Fellings, Tail, Recent }
 
@@ -79,7 +80,7 @@ internal static class KeyframeCodec
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(Magic);
-        write?.Invoke(Magic.ToArray());
+        write?.Invoke(Magic);
         InOrder(plan.Count, lanes, (scratch, i) => plan[i](scratch), chunk =>
         {
             Absorb(hash, chunk);

@@ -35,6 +35,7 @@ public sealed partial class WorldStore
             size.Value = block.Length;
             bytes.Value = JournalCompression.Pack(block.Span);
             if (command.ExecuteNonQuery() != 1) throw new IOException($"Could not store block {index} at hour {hour}.");
+            if (keyed && history) HashHistoryRow(hour, index, block.Length, (byte[])bytes.Value);
         });
         if (value is Snapshot state) SnapshotWriter.Write(output, state, Facts);
         else JsonSerializer.Serialize(output, value, Facts);

@@ -7,9 +7,10 @@ public sealed partial class World
     private ReplayIndex? history;
     internal ReplayIndex? History => history;
 
-    internal sealed record ReplayPoint(int Tick, Func<Snapshot?> Read, Action? Release = null)
+    // Read receives the published world being revisited. A keyframe borrows its journal pages.
+    internal sealed record ReplayPoint(int Tick, Func<Snapshot, Snapshot?> Read, Action? Release = null)
     {
-        internal static ReplayPoint InMemory(Snapshot state) => new(state.Tick, () => state);
+        internal static ReplayPoint InMemory(Snapshot state) => new(state.Tick, _ => state);
     }
 
     // Only a fresh run or a complete, verified replay can supply starting points.
@@ -22,9 +23,26 @@ public sealed partial class World
         internal Func<Snapshot, ReplayPoint?>? StoreDetached { get; set; }
         private int spacing = Frontier.HoursPerYear / 2;
 
+        // The host adds its keyframes here once they are durable. The clock captures nothing extra.
+        internal bool HostKeepsPoints { get; set; }
+
+        internal void Add(ReplayPoint point)
+        {
+            lock (gate)
+            {
+                points.RemoveAll(p => p.Tick == point.Tick);
+                points.Insert(points.FindLastIndex(p => p.Tick < point.Tick) + 1, point);
+            }
+        }
+
+        internal void Drop(int hour)
+        {
+            lock (gate) points.RemoveAll(p => p.Tick == hour);
+        }
+
         internal Snapshot? Remember(World live)
         {
-            if (live.tick % spacing != 0) return null;
+            if (HostKeepsPoints || live.tick % spacing != 0) return null;
             var snapshot = live.Capture();
             var store = StoreDetached;
             var point = store == null ? ReplayPoint.InMemory(snapshot) : store(snapshot);
@@ -60,7 +78,7 @@ public sealed partial class World
 
             // A slow historical read must not hold the live index lock. A
             // retired or unavailable shortcut just means replaying from founding.
-            var saved = point.Read();
+            var saved = point.Read(published);
             if (saved == null || saved.Tick != point.Tick || saved.Seed != replay.seed || saved.Level != replay.rules ||
                 saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
                 !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])

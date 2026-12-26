@@ -11,7 +11,12 @@ try
     var path = options.Name == null ? null : options.SavePath();
     if (path != null && budget!.Check(path, 0) is { Pause: true } status) throw new IOException(status.Message);
     using var archive = budget == null ? null : new IncidentArchive { Replay = new(diskBudget: budget.ReplayBytes) };
-    using var store = path == null ? null : new WorldStore(path, options.Create) { Archive = archive, Budget = budget };
+    using var store = path == null ? null : new WorldStore(path, options.Create)
+    {
+        Archive = archive,
+        Budget = budget,
+        Keyframes = Keyframes.ForWorld(options.Name!, budget!.ReplayBytes)
+    };
     var mode = options.Paused ? ClockMode.Paused : ClockMode.Running;
     World world;
     if (store != null && !options.Create)
@@ -22,7 +27,12 @@ try
             Console.WriteLine($"Verified format {(options.Compressed ? 4 : options.Weekly ? 3 : 2)} copy: {options.UpgradeCopy}.");
             return 0;
         }
-        if (options.RecoveryCache)
+        if (store.IsKeyed())
+        {
+            if (options.RecoveryCache) Console.Error.WriteLine("This world opens from its own checkpoints. Ignoring --recovery-cache.");
+            (world, mode, _) = store.Keyframes!.Open(store, Console.Error, options.FullAudit);
+        }
+        else if (options.RecoveryCache)
             (world, mode, _) = RecoveryCache.ForWorld(options.Name!).Open(store, Console.Error);
         else
             (world, mode) = store.Load(new RecoveryProgress(Console.Error, TimeProvider.System));
@@ -35,7 +45,8 @@ try
     else
     {
         world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
-        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly, compressed: options.Compressed);
+        store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly, compressed: options.Compressed,
+            keyed: options.BackgroundCheckpoints);
     }
 
     if ((options.Ticks ?? options.WatchFrom) is int count)
@@ -48,6 +59,7 @@ try
         }
         if (options.Ticks != null)
         {
+            store?.Settle(world);
             using var output = Console.OpenStandardOutput();
             JsonSerializer.Serialize(output, world.Observe(), JsonSerializerOptions.Web);
             Console.WriteLine();
@@ -55,7 +67,10 @@ try
         }
     }
 
-    await Run(options, new ValleyClock(world, store, mode));
+    var clock = new ValleyClock(world, store, mode);
+    await Run(options, clock);
+    // After a failed save the working world is ahead of its journal.
+    store?.Settle(clock.Failure == null ? world : null);
     return 0;
 }
 catch (SqliteException ex) when (ex.SqliteErrorCode is 5 or 6)

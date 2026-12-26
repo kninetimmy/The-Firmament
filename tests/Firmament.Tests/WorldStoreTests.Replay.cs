@@ -59,7 +59,7 @@ public partial class WorldStoreTests
         using var archive = new ReplayArchive();
         var point = Assert.IsType<World.ReplayPoint>(archive.Store(state));
         var resumed = new World(state.Seed, rules: state.Level);
-        World.ReplayIndex.Resume(resumed, Assert.IsType<Snapshot>(point.Read()));
+        World.ReplayIndex.Resume(resumed, Assert.IsType<Snapshot>(point.Read(state)));
         for (int i = 0; i < 2; i++)
         {
             control.Advance();
@@ -93,7 +93,7 @@ public partial class WorldStoreTests
 
         archive.CheckSpace = null;
         var point = Assert.IsType<World.ReplayPoint>(archive.Store(state));
-        Assert.Equal(JsonSerializer.Serialize(state), JsonSerializer.Serialize(point.Read()));
+        Assert.Equal(JsonSerializer.Serialize(state), JsonSerializer.Serialize(point.Read(state)));
     }
 
     [Fact]

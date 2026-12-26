@@ -90,7 +90,12 @@ public sealed partial class WorldStore : IDisposable
         }
     }
 
-    public void Dispose() => db.Dispose();
+    public void Dispose()
+    {
+        Keyframes?.Dispose();
+        journalHash?.Dispose();
+        db.Dispose();
+    }
 
     private SqliteTransaction BeginWrite()
     {
@@ -109,7 +114,7 @@ public sealed partial class WorldStore : IDisposable
 
     private void CreateSchema(SqliteTransaction transaction, bool ages)
     {
-        Execute(transaction, compressed ? "PRAGMA user_version = 4" : weekly ? "PRAGMA user_version = 3" :
+        Execute(transaction, keyed ? "PRAGMA user_version = 5" : compressed ? "PRAGMA user_version = 4" : weekly ? "PRAGMA user_version = 3" :
             format == Facts ? "PRAGMA user_version = 2" : "PRAGMA user_version = 1");
         // Keep the large blob on separate pages so advancing the clock never rewrites it.
         Execute(transaction, weekly ? """
@@ -137,6 +142,7 @@ public sealed partial class WorldStore : IDisposable
         Execute(transaction, """
             CREATE TABLE inputs (id INTEGER PRIMARY KEY, hour INTEGER NOT NULL, mode INTEGER NOT NULL) STRICT;
             """);
+        if (keyed) Execute(transaction, KeyframeTable);
         if (ages)
             Execute(transaction, """
                 CREATE TABLE age_checkpoints (
@@ -148,9 +154,21 @@ public sealed partial class WorldStore : IDisposable
 
     public void Initialize(Snapshot start, ClockMode mode) => Initialize(start, mode, legacy: false);
 
-    internal void Initialize(Snapshot start, ClockMode mode, bool legacy, bool weekly = false, bool compressed = false)
+    internal void Initialize(Snapshot start, ClockMode mode, bool legacy, bool weekly = false, bool compressed = false,
+        bool keyed = false)
     {
         if (start.Tick != 0) throw new ArgumentException("A new world must start at hour zero.");
+        this.keyed = keyed;
+        compressed |= keyed;
+        if (keyed)
+        {
+            Keyframes!.Prepare();
+            Keyframes.RemoveUnrecorded([]);
+            Archive!.OpenLog(Keyframes.LogPath, 0, null);
+            start.History!.HostKeepsPoints = true;
+            ring.Seed(start.IncidentCount, start.Events);
+            RestartJournalHash();
+        }
         this.compressed = compressed;
         weekly |= compressed;
         if (legacy && weekly) throw new ArgumentException("Weekly checkpoints require numeric actions.");
@@ -206,12 +224,16 @@ public sealed partial class WorldStore : IDisposable
 
     internal Snapshot Save(World world, Snapshot? captured = null)
     {
+        int last = hour;
+        if (keyed) world.VisitSince(ring.Count, ring.Add);
         Archive?.Trim(world);
         // The shortcut predates trimming. Publish the new page boundaries
         // and the live history index with the same detached state.
         var next = captured == null ? world.Observe() :
             captured with { Events = world.ReadJournal().Events, History = world.History };
         Save(next);
+        // The hour is durable. Its keyframe can take as long as it needs.
+        if (keyed && (next.Tick % Week == 0 || next.Tick != last + 1)) OfferKeyframe(world);
         return next;
     }
 
@@ -251,11 +273,17 @@ public sealed partial class WorldStore : IDisposable
             : "UPDATE checkpoint SET state = $value, event_count = $count WHERE id = 1",
             ("$value", weekly ? next.Tick : Checkpoint(next)), ("$count", next.IncidentCount));
         if (written != 1) throw new IOException("Could not commit both history and checkpoint.");
-        if (weekly && (founding || next.Tick % Week == 0)) WriteWeeklyState(transaction, next);
+        bool due = founding || next.Tick % Week == 0;
+        // Format 5 keeps just the starting state here. Its keyframes hold the rest.
+        if (weekly && due && (!keyed || founding || next.Tick == 0)) WriteWeeklyState(transaction, next);
+        var receipt = keyed ? Keyframes!.Take(wait: due) : null;
+        if (receipt != null) InsertReceipt(transaction, receipt);
         transaction.Commit();
         extinct = weekly && next.ExtinctAt != null ? next : null;
         hour = next.Tick;
         eventCount = next.IncidentCount;
+        if (founding) agesHash = baseHash = null;
+        if (receipt != null) Received(receipt);
     }
 
     public void Record(ClockMode mode)

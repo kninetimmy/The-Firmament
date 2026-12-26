@@ -89,7 +89,7 @@ A clock change alone required zero simulated hours. On `frontier-70`, a cache fr
 
 All three hosts replayed exactly four hours. The map contents and person 0’s journal matched the full audit, with 510 living residents and 2,929,490 incidents recorded. The original file stayed byte-identical. On a separate weekly control, recovery matched headless replay after an abrupt stop with pending SQLite writes. A lost key or damaged cache caused a full audit. A damaged journal stopped startup without changing the save.
 
-The cache is optional. Default opens still audit from founding. A cache refresh adds work to the first opt-in open after another 168 simulated hours. The ten-second result covers this four-hour replay on 2174; larger worlds and longer intervals still need measurements.
+The cache is optional. Worlds in formats 1 to 4 still audit from founding by default. [New worlds](#e2--write-the-checkpoint-behind-the-clock) open from a checkpoint. A cache refresh adds work to the first opt-in open after another 168 simulated hours. The ten-second result covers this four-hour replay on 2174; larger worlds and longer intervals still need measurements.
 
 #### E1.5 · Storage and recovery
 
@@ -479,6 +479,26 @@ A resident can see a fruit patch underfoot and one on each of four neighboring c
 Of 2,381,862 observations, 309,788 covered more than one food patch. Updating the person's array once per patch copied 87,217,660 references into intermediate arrays. Batching each person's simultaneous sightings could avoid about 5.13 MB of allocations per hour, including the intermediate person records. This estimate leaves every sighting and its date intact.
 
 Only 3.68% of the 12,618,686 camp inspections found stock or a pot. Collecting those sites during roof wear would save a second scan, but even removing the entire spoilage pass would save about 0.45% of an ordinary hour. Keep the simpler scan.
+
+### E2 · Write the checkpoint behind the clock
+
+The weekly checkpoint used to stop the clock while the host encoded the whole world twice: once for the save and once as a shortcut for browsing history. The clock now holds that hour's references for a moment and carries on. A background worker writes one smaller file that serves recovery, historical visits and the audit. Every hour still commits to SQLite before anyone sees it. New worlds use this [save format](TECHNICAL.md#checkpoints-in-the-background) by default.
+
+| Mature week on `72486251` · mean of three alternating runs | `391f5a2` | `360342a` |
+|---|---:|---:|
+| 168 saved hours, including background work left at the end | 51.30 s | 42.67 s |
+| Checkpoint hour | 10.05 s | 0.28 s |
+| Ordinary hour | 247.0 ms | 253.3 ms |
+| CPU for the week | 95.0 s | 81.0 s |
+| Peak working set | 4.11 GB | 4.24 GB |
+
+The week took 16.8% less time. Ordinary hours took 2.5% longer. Eight logical processors, an 8 GiB heap limit, tiered compilation off. Both arms started at hour 93,913 from the same audited world with 14,188 living residents. The first arm is `391f5a2` plus the code needed to load that start. A cold process reached its first map in 7.83 seconds (median of three) with nothing to replay. After a kill during the checkpoint, replaying 170 hours took 47.2 seconds.
+
+A small world gains more, because the old default wrote its full state every hour. On seed `2473` with `frontier-81`, 3,000 hours took 40.8 → 13.3 seconds and reopening took 8.3 → 1.3 seconds, with identical output.
+
+**Nobody's history changed.** Every run matched private state and all 1,485,671 new incidents in order, including after reopening and after the kill. All 83 rulesets resumed from a checkpoint and matched uninterrupted play. On an overloaded PC, 400 process kills across eight worlds lost no committed hour and all eight audits passed. [Results](docs/engine-background.jsonl).
+
+**Limits.** The first open after a host update audits from founding. That took 71 to 78 minutes at this age in the earlier study. A visit to a stored hour on the mature world took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
 
 ### What stays in memory
 
