@@ -118,6 +118,26 @@ public class ConstructionTests
     }
 
     [Fact]
+    public void RewordingSleepDoesNotCreateAnotherCampVisit()
+    {
+        var world = new World(2326, rules: RuleSet.Construction);
+        var before = Reach(world, 713);
+        var people = (Person[])typeof(World).GetField("people", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(world)!;
+        var sleeper = people[42];
+        Assert.Equal(Act.SleepUnderRoof, sleeper.Goal.Code);
+        Assert.Equal(706, sleeper.Goal.GlazedAt);
+        people[42] = sleeper with { Fatigue = 65, Goal = sleeper.Goal with { Reason = "Sleeping behind glass." } };
+        var after = Reach(world, 714);
+        Assert.Equal(sleeper.Goal.Since, after.People[42].Goal.Since);
+        Assert.DoesNotContain(after.IncidentsFrom(before.IncidentCount), e => e.PersonId == 42 && e.Code == Act.SleepUnderRoof);
+        var changed = Reach(world, 717);
+        Assert.Equal(717, changed.People[42].Goal.Since);
+        Assert.Null(changed.People[42].Goal.GlazedAt);
+        Assert.Equal(5, changed.People[42].Fatigue);
+    }
+
+    [Fact]
     public void AChangedSealUpdatesTheRateDuringOneLongSleep()
     {
         var world = new World(2326, rules: RuleSet.Construction);

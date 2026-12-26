@@ -145,6 +145,8 @@ Each hour, its incidents and the clock setting still commit to the save before a
 
 - **Opening:** the host checks the newest checkpoint, all earlier history and the page index. It then decides every later hour again and compares it with the journal. The terminal reports **Verified checkpoint at hour …** and how many hours ran. If that checkpoint fails, the host tries the one before it, then audits from founding.
 - **After a host update:** checkpoints open only with the exact build that wrote them. The first open with a new build audits from founding and leaves a new checkpoint before it serves the map. Allow for this in an old world: a large one can take more than an hour.
+- **First open of an older format 5 save:** keep a [closed backup](#restore-a-separate-backup). The host replays from founding and checks each receipt using its original version. The earliest receipts check wording too. The host can reproduce regional differences in minus signs. Only after the entire history passes does it replace the receipts in one transaction. The world stays in format 5. If verification fails, keep the backup and the original host.
+- **Historical visits:** an audit rebuilds retained shortcuts whose wording or file layout has changed. Allow temporary space for the replacements alongside the old files. The host installs them after the receipt transaction succeeds. If a shortcut is unavailable, a visit can replay from founding.
 - **Full audit:** add `--full-audit` to `--open` to decide every hour again from founding, check every receipt and rebuild the readable journal pages. Use it when you want fresh proof, or if the host reports a changed journal page. A quick open checks the index of old pages but not their text.
 - **Files:** `%LOCALAPPDATA%\The Firmament\Keyframes\world-background-trial` holds the checkpoints, the readable pages and private keys. Windows protects the keys for the current user. Keep the folder private and local. The pages stay between sessions and grow with the journal; they can be larger than the save.
 - **Failures:** if a checkpoint cannot be written, the observer shows a warning and the clock continues. The next week tries again. If the save itself cannot be written, the clock stops as it does in other formats.
@@ -222,6 +224,12 @@ Opening a world detects its format. The copy procedure keeps the original intact
 ```
 
 **Format 5 is the default.** It keeps format 4's hourly records and moves the weekly state into [background files](#checkpoints-in-the-background).
+
+The SQLite save format, checkpoint files and receipts have separate versions. File version 2 carries the hour when a sleeper's window was sealed. Receipt version 3 checks that hour along with the actions, ordered incidents and private state verified by version 2. A change in the seal can start a new sleep entry. Editing the description alone leaves the entry in place.
+
+New format 5 starting states and age archives omit generated fruit names. Replay reconstructs them from the world. Earlier records that stored names still require the original labels. The host checks the full contents of each checkpoint file, including every word, before using it. A historical visit can borrow the live journal; recovery also requires a verified record of the preceding journal.
+
+When changing checkpoint files, preserve the receipt encodings and their reference digests. A change to the facts checked during replay needs its own receipt version and a verified upgrade from each supported predecessor.
 
 Formats 1 to 4 check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 

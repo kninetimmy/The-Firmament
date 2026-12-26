@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Firmament.Core;
 using Microsoft.Win32.SafeHandles;
 
@@ -10,12 +11,16 @@ namespace Firmament.Host;
 // One hour of the whole world: everything a resident knows, including what the
 // public account leaves out. The digest covers the contents before compression,
 // so a replay can check it without writing a file or matching a compressor.
-// Raise the version whenever the same world would encode differently.
+// Version describes the disposable file. Keep the original receipt projection
+// frozen. Changing replay evidence requires a new Keyframes.ReceiptVersion
+// and a verified upgrade path for the previous receipts.
 internal static class KeyframeCodec
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
     private const int FrameSize = 1 + 4 * sizeof(int) + SHA256.HashSizeInBytes;
     private static readonly byte[] Magic = System.Text.Encoding.ASCII.GetBytes($"FIRMKEY{Version}");
+    // Keep the existing receipt prefix independent of the disposable file header.
+    private static readonly byte[] ReceiptPrefix = "FIRMKEY1"u8.ToArray();
 
     private enum Part : byte { World = 1, People, Patches, Camps, Shelters, Fellings, Tail, Recent }
 
@@ -30,6 +35,35 @@ internal static class KeyframeCodec
         Converters = { new CellColumn(), new CellListColumn(), new CellArrayColumn(), new SightingColumn() }
     };
 
+    // The original check included every word and predated the structured sleep record.
+    internal static readonly JsonSerializerOptions Original = new(Json)
+    {
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(type =>
+        {
+            if (type.Type == typeof(Goal))
+                type.Properties.Single(p => p.Name == nameof(Goal.GlazedAt)).ShouldSerialize = (_, _) => false;
+        })
+    };
+
+    private static readonly JsonSerializerOptions Decisions = new(Json)
+    {
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
+    };
+
+    private static readonly JsonSerializerOptions PreviousDecisions = new(Original)
+    {
+        TypeInfoResolver = Original.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
+    };
+
+    internal static byte[] OriginalDigest(Snapshot state, Incident[] recent, int lanes, JsonSerializerOptions? options = null) =>
+        EncodeParts(state, recent, lanes, null, default, options ?? Original, ReceiptPrefix);
+
+    internal static byte[] Version2Digest(Snapshot state, Incident[] recent, int lanes) =>
+        EncodeParts(state, recent, lanes, null, default, PreviousDecisions, ReceiptPrefix);
+
+    internal static byte[] ReplayDigest(Snapshot state, Incident[] recent, int lanes, CancellationToken cancellation = default) =>
+        EncodeParts(state, recent, lanes, null, cancellation, Decisions, ReceiptPrefix);
+
     private sealed class Scratch
     {
         internal readonly ArrayBufferWriter<byte> Text = new(1 << 20);
@@ -43,7 +77,11 @@ internal static class KeyframeCodec
     // Returns the digest. Without a writer nothing is compressed. The recent trail is
     // the last six incidents per person, which reopening shows before reading old pages.
     internal static byte[] Encode(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) =>
+        EncodeParts(state, recent, lanes, write, cancellation, Json, Magic);
+
+    private static byte[] EncodeParts(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
+        CancellationToken cancellation, JsonSerializerOptions options, byte[] prefix)
     {
         long incidents = state.IncidentCount;
         int pages = PagesBefore(incidents);
@@ -55,7 +93,7 @@ internal static class KeyframeCodec
             recent.Length, state.Fire, state.Kindled, state.NewAges, state.Excavations, state.Ecology,
             taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)));
 
-        var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, Json), write != null) };
+        var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, options), write != null) };
         void Rows<T>(Part part, T[]? rows, int size)
         {
             for (int start = 0; start < rows?.Length; start += size)
@@ -64,7 +102,7 @@ internal static class KeyframeCodec
                 plan.Add(s => Pack(s, part, count, w =>
                 {
                     w.WriteStartArray();
-                    foreach (var row in rows.AsSpan(from, count)) JsonSerializer.Serialize(w, row, Json);
+                    foreach (var row in rows.AsSpan(from, count)) JsonSerializer.Serialize(w, row, options);
                     w.WriteEndArray();
                 }, write != null));
             }
@@ -79,8 +117,8 @@ internal static class KeyframeCodec
         Rows(Part.Recent, recent, 16384);
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(Magic);
-        write?.Invoke(Magic);
+        hash.AppendData(prefix);
+        write?.Invoke(prefix);
         InOrder(plan.Count, lanes, (scratch, i) => plan[i](scratch), chunk =>
         {
             Absorb(hash, chunk);
@@ -133,6 +171,19 @@ internal static class KeyframeCodec
     }
 
     private readonly record struct Located(Chunk Chunk, long Offset, int Length);
+
+    // A stale index is enough to require a rewrite. Decode still verifies
+    // every chunk before a visit can use the file.
+    internal static bool MatchesIndex(string path, byte[] digest)
+    {
+        using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        try
+        {
+            Survey(file, digest);
+            return true;
+        }
+        catch (InvalidDataException) { return false; }
+    }
 
     // Check the whole list of contents before trusting any of it.
     private static List<Located> Survey(SafeFileHandle file, ReadOnlySpan<byte> expected)

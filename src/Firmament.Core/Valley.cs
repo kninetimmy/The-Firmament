@@ -34,6 +34,10 @@ public record Goal(Act Code, string Reason, int Since, int? PatchId = null)
     public Act Code { get; } = Code;
     public string Action { get; init; } = Code.Label();
 
+    // Seal in effect when this sleep began. A fresh roof can disturb it before the sleeper wakes.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? GlazedAt { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? MealPartnerId { get; init; }
 }
