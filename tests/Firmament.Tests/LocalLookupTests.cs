@@ -232,4 +232,175 @@ public class LocalLookupTests
             Assert.Same(ChildInCare(residents, p.Id, hours + 1), childOf(p.Id, hours + 1));
         }
     }
+
+    private static void CheckPeopleFruitAndCamps(World world)
+    {
+        // Between hours everyone has moved. Look at where they stand now.
+        typeof(World).GetField("indexedLocations", Private)!.SetValue(world, false);
+        var people = Field<Person[]>(world, "people");
+        var patches = Field<Patch[]>(world, "patches");
+        var camps = Field<List<Camp>>(world, "camps");
+        bool wraps = Field<RuleSet>(world, "rules").Wraps;
+        var peopleAt = Lookup<Func<Cell, IEnumerable<Person>>>(world, "PeopleAt");
+        var withinStep = Lookup<Action<Cell, List<int>>>(world, "FindPeopleWithinStep");
+        var fruitAt = Lookup<Func<Cell, bool>>(world, "FruitAt");
+        var campIndex = Lookup<Func<Cell, int>>(world, "CampIndex");
+        List<int> nearby = [];
+        foreach (var site in WithinTwoSteps(people.Select(p => p.At).Concat(patches.Select(p => p.Site))
+            .Concat(camps.Select(c => c.Site)), wraps))
+        {
+            Assert.Equal(people.Where(p => p.At == site), peopleAt(site), ReferenceEqualityComparer.Instance);
+            withinStep(site, nearby);
+            Assert.Equal(people.Where(p => p.At.Distance(site, wraps) <= 1).Select(p => p.Id), nearby);
+            Assert.Equal(patches.Any(p => p.Site == site), fruitAt(site));
+            Assert.Equal(camps.FindIndex(c => c.Site == site), campIndex(site));
+        }
+    }
+
+    [Theory]
+    [InlineData(1407, RuleSet.Camps, 520)]
+    [InlineData(1430, RuleSet.SharedCare, 600)]
+    [InlineData(2573, RuleSet.VacantPlots, 983)]
+    [InlineData(2339, RuleSet.GrowerFirst, 700)]
+    public void PeopleFruitAndCampsMatchAFullSearch(int seed, RuleSet rules, int hours)
+    {
+        var world = new World(seed, rules: rules);
+        CheckPeopleFruitAndCamps(world);
+        for (int hour = 97; hour < hours; hour += 97) CheckPeopleFruitAndCamps(Through(world, hour));
+        var state = Through(world, hours).Observe();
+        Assert.Contains(state.People.GroupBy(p => p.At), group => group.Count() > 1);
+        CheckPeopleFruitAndCamps(world);
+        CheckPeopleFruitAndCamps(World.Restore(state));
+        var replay = new World(seed, rules: rules);
+        World.ReplayIndex.Resume(replay, state);
+        CheckPeopleFruitAndCamps(replay);
+        replay.Advance();
+        CheckPeopleFruitAndCamps(replay);
+    }
+
+    [Fact]
+    public void NeighborsAcrossTheDateLineAreFoundInPersonOrder()
+    {
+        var world = new World(2339, rules: RuleSet.GrowerFirst);
+        int half = Frontier.Circumference / 2;
+        var people = Field<Person[]>(world, "people");
+        foreach (var (id, x) in new[] { (9, half - 1), (3, -half), (7, half - 1), (5, half - 2), (1, -half + 1) })
+            people[id] = people[id] with { At = new(x, 40) };
+        List<int> nearby = [];
+        Lookup<Action<Cell, List<int>>>(world, "FindPeopleWithinStep")(new(half - 1, 40), nearby);
+        Assert.Equal([3, 5, 7, 9], nearby);
+        CheckPeopleFruitAndCamps(world);
+    }
+
+    [Fact]
+    public void ANewAgeAndANewOrchardJoinTheirIndexes()
+    {
+        var world = Through(new World(1427, regrowth: false, rules: RuleSet.Ages), 368);
+        CheckPeopleFruitAndCamps(world);
+        Assert.Null(world.BeginNewAge(1));
+        CheckPeopleFruitAndCamps(world);
+
+        var (coast, crew, fruit) = SeafaringTests.AtCoast();
+        do coast.Advance();
+        while (crew[0].Crossing != null);
+        Assert.True(coast.Observe().Patches.Length > fruit + 1);
+        CheckPeopleFruitAndCamps(coast);
+    }
+
+    // Launches ask the first willing adult in person order, even one step away.
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 1)]
+    public void TheFirstWillingAdultJoinsTheCrewEvenFromTheNextCell(int away, int beside)
+    {
+        var (world, people, _) = SeafaringTests.AtCoast(adults: 3);
+        people[away] = people[away] with { At = people[0].At with { Y = people[0].At.Y - 1 } };
+        world.Advance();
+        Assert.Equal(people[0].At, people[beside].At);
+        if (away < beside)
+        {
+            Assert.Equal(Act.SharedChart, people[away].Goal.Code);
+            Assert.Null(people[beside].Crossing);
+        }
+        else Assert.Equal(beside, people[0].Crossing!.MateId);
+    }
+
+    // The search before plots were indexed by location. It reads every former
+    // resident's bed and every other claim on it.
+    private static Person? VacantBed(Snapshot state, Person p)
+    {
+        Person? best = null;
+        foreach (var former in state.People.Where(q => q.Dead &&
+            state.Shelters![q.PlotId].Parts.Any(part => part.Kind == PartKind.Beam)))
+        {
+            var bed = state.Shelters![former.PlotId];
+            if (p.At.Distance(bed.Site, state.Wraps) > 1 ||
+                !bed.Covered && state.Shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
+                state.Camps!.Any(c => c.Site == bed.Site) ||
+                state.People.Any(other => !other.Dead && other.Home == bed.Site) ||
+                state.People.Any(other => other.PlotId == former.PlotId &&
+                    (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
+            if (former.Id == p.ParentId || former.Id == p.Caregiver?.PersonId) return former;
+            if (best == null || bed.Covered && !state.Shelters[best.PlotId].Covered) best = former;
+        }
+        return best;
+    }
+
+    [Theory]
+    [InlineData("open", 3)]
+    [InlineData("covered", 9)]
+    [InlineData("parent", 7)]
+    [InlineData("camp", 5)]
+    [InlineData("claimed", 5)]
+    [InlineData("resident", 5)]
+    [InlineData("own beam", 9)]
+    public void AnHeirPicksTheSameEmptyBedAsAFullSearch(string scene, int expected)
+    {
+        var world = new World(2339, rules: RuleSet.GrowerFirst);
+        var people = Field<Person[]>(world, "people");
+        var beds = Field<ShelterPlot[]>(world, "shelters");
+        // Four empty beds around an heir at the date line, plus one two steps away.
+        int half = Frontier.Circumference / 2;
+        var at = new Cell(half - 1, 40);
+        foreach (var (id, site) in new[] { (9, new Cell(-half, 40)), (3, at with { Y = 41 }), (7, at with { X = half - 2 }),
+            (5, at with { Y = 39 }), (1, new Cell(-half + 1, 40)) })
+        {
+            people[id] = people[id] with { Home = site, At = site, Goal = new(Act.Died, "Died of old age.", 0) };
+            bool roof = id == 1 || id == 9 && scene is "covered" or "own beam";
+            beds[id] = new(site, [Corner.NW, Corner.NE], 2, false, [new(PartKind.Beam, Corner.NW, Corner.NE, id, 0),
+                .. roof ? new[] { new ShelterPart(PartKind.Roof, Corner.NW, Corner.NE, id, 0) } : []]);
+        }
+        people[20] = people[20] with { At = at, ParentId = scene == "parent" ? 7 : null };
+        if (scene == "camp") Field<List<Camp>>(world, "camps").Add(new(beds[3].Site, 0, 0, 0, 1, 72));
+        if (scene == "claimed") people[21] = people[21] with { Claim = new(3, 3, 0) };
+        if (scene == "resident") people[21] = people[21] with { Home = beds[3].Site };
+        if (scene == "own beam") beds[20] = beds[20] with { Parts = beds[3].Parts };
+
+        var empty = people.Where(p => p.Dead).ToLookup(p => beds[p.PlotId].Site);
+        var found = Lookup<Func<Person, ILookup<Cell, Person>, Person?>>(world, "VacantBed")(people[20], empty);
+        Assert.Equal(expected, found?.Id);
+        Assert.Equal(VacantBed(world.Observe(), people[20])?.Id, found?.Id);
+    }
+
+    [Fact]
+    public void EveryClaimOfAnEmptyBedMatchesAFullSearch()
+    {
+        var world = new World(2339, rules: RuleSet.Reclamation);
+        int claims = 0;
+        while (world.ReadJournal().Tick < 1986)
+        {
+            var before = world.Observe();
+            world.Advance();
+            foreach (var p in Field<Person[]>(world, "people"))
+            {
+                if (p.Claim?.Since != before.Tick + 1) continue;
+                claims++;
+                // Someone who died in the same hour can leave the bed that is claimed.
+                var people = Field<Person[]>(world, "people");
+                var state = before with { People = [.. before.People.Select(q => people[q.Id].Dead ? people[q.Id] : q)] };
+                Assert.Equal(VacantBed(state, before.People[p.Id])?.Id, p.Claim.PreviousId);
+            }
+        }
+        Assert.True(claims > 1);
+    }
 }

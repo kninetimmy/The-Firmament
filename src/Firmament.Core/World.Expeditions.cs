@@ -23,7 +23,7 @@ public sealed partial class World
         var trip = new TimberExpedition(tick, p.At);
         if (stockCamp != null)
         {
-            if (rules.HasTimberReturn && !people.Any(other => other.Id != p.Id && !other.Dead && other.At == p.At))
+            if (rules.HasTimberReturn && !PeopleAt(p.At).Any(other => other.Id != p.Id && !other.Dead))
                 trip = trip with { CampDecayHours = stockCamp.DecayHours };
             Record(p, Act.StockRun, $"The roof at ({p.At.X}, {p.At.Y}) still holds. I'll fetch a spare pole.", null, p.At);
         }

@@ -19,6 +19,7 @@ public sealed partial class World
     private void ArrangeCaravans(Func<Person, bool> ready, ref HashSet<int>? staying)
     {
         Span<int> visible = stackalloc int[5];
+        List<int> nearby = [];
         foreach (var p in people)
         {
             if (p.Dead || p.Trek != null || p.Goal.Code is not
@@ -50,8 +51,9 @@ public sealed partial class World
                 if (patches[id].Portions > (fruit?.Portions ?? 1)) fruit = patches[id];
             if (fruit == null || child != null && fruit.Portions < 3) continue;
 
-            var resident = camp ? people.FirstOrDefault(q => q.Id != p.Id && !q.Dead && q.Base?.Site == p.At &&
-                q.Trek == null && q.Crossing == null && q.At.Distance(p.At, Wraps) <= 1 && Adult(q, tick)) : null;
+            if (camp) FindPeopleWithinStep(p.At, nearby);
+            var resident = camp ? nearby.Select(id => people[id]).FirstOrDefault(q => q.Id != p.Id && !q.Dead &&
+                q.Base?.Site == p.At && q.Trek == null && q.Crossing == null && Adult(q, tick)) : null;
             if (resident != null) (staying ??= []).Add(resident.Id);
             int heading = CaravanHeading(p);
             string reason = merchant != null ? $"I'll try the route mapped at hour {p.Road!.MappedAt} for trade.{StopReport(p.Road)}" :
@@ -164,7 +166,7 @@ public sealed partial class World
             foreach (var sight in p.Sites)
             {
                 if (!sight.Roofed || sight.Ruins || p.At.Distance(sight.Site, Wraps) != 1 ||
-                    !people.Any(q => !q.Dead && q.Base?.Site == sight.Site && q.At == sight.Site) ||
+                    !PeopleAt(sight.Site).Any(q => !q.Dead && q.Base?.Site == sight.Site) ||
                     trip.Course.Contains(sight.Site)) continue;
                 var arriving = Carry(ExtendRoad(p, trip, sight.Site));
                 return (SetGoal(arriving with { At = sight.Site }, Act.JoinedHarbour,
