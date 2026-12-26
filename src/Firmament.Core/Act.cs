@@ -329,7 +329,14 @@ public enum Act
     SowedClover = 352,
     TurnedClover = 353,
     LostClover = 354,
-    StoredCrop = 355
+    StoredCrop = 355,
+    BuiltGranary = 356,
+    StockedGranary = 357,
+    GranaryMeal = 358,
+    LostGranaryFood = 359,
+    DriedBatch = 360,
+    LearnedBatch = 361,
+    LostGranary = 362
 }
 
 internal static class ActLabels
@@ -658,6 +665,13 @@ internal static class ActLabels
         Act.TurnedClover => "Dug clover into the soil",
         Act.LostClover => "Lost the clover",
         Act.StoredCrop => "Stored a crop",
+        Act.BuiltGranary => "Built a communal granary",
+        Act.StockedGranary => "Contributed food to the granary",
+        Act.GranaryMeal => "Ate from the granary",
+        Act.LostGranaryFood => "Lost food from the granary",
+        Act.DriedBatch => "Dried a batch of provisions",
+        Act.LearnedBatch => "Learned to preserve a batch",
+        Act.LostGranary => "Lost a granary",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

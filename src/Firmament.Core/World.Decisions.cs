@@ -113,6 +113,8 @@ public sealed partial class World
     private Choice? Commitment(Person person, Person? partner, Person? guardian, int thirstCost,
         List<(int Id, int Patch)> packers)
     {
+        if (person.Goal.Since == tick && rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary)
+            return new(() => (person, null), true);
         if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)
             return new(() => (person with { At = invitations.GetValueOrDefault(person.Id, person.At) }, null), true);
         if (person.Goal.Code == Act.WaitedForTrade && person.Goal.Since == tick)
@@ -234,6 +236,7 @@ public sealed partial class World
     private Choice ChooseFoodSource(Person person)
     {
         if (rules.HasCampStores && CampMealDecision(person) is { } meal) return new(meal);
+        if (rules.HasGranaries && GranaryMealDecision(person) is { } granary) return new(granary);
         if (rules.HasFarming && HarvestDecision(person) is { } harvest) return new(harvest);
         if (rules.HasHusbandry && HuntDecision(person) is { } hunt) return new(hunt);
         if (person.Provision is { StoredAt: not null } food && (person.At == Residence(person) || person.Hunger < 100))

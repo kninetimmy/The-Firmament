@@ -88,6 +88,7 @@ public sealed partial class World
         if (rules.HasHusbandry) AdvanceRegions();
         if (rules.HasFoodStorage) SpoilFood();
         if (rules.HasCampStores) SpoilCampStores();
+        if (rules.HasGranaries) AgeGranaries();
         if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
         if (rules.HasEmbers) CoolEmbers();
@@ -125,6 +126,7 @@ public sealed partial class World
             BargainOnRoad(partners!);
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
+        if (rules.HasGranaries) ArrangeGranaries(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         if (rules.HasLivelihoods) ArrangeDrying(partners!);
         List<(int Id, int Patch)> packers = [];
@@ -389,7 +391,7 @@ public sealed partial class World
             !(rules.HasCamps && action == Act.Ate) &&
             !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.GlazedAt != glazedAt) &&
             !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
-            action != Act.TaughtSmelting &&
+            action != Act.TaughtSmelting && action < Act.BuiltGranary &&
             action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
                 Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
             !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))

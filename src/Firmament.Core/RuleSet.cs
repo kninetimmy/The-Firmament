@@ -86,7 +86,9 @@ public enum RuleSet
     Fertility = 79,
     CropStorage = 80,
     GrowerFirst = 81,
-    LocalIdentities = 82
+    LocalIdentities = 82,
+    Granaries = 83,
+    BulkPreservation = 84
 }
 
 public static class RuleSets
@@ -190,5 +192,7 @@ public static class RuleSets
         public bool HasCropStorage => level >= RuleSet.CropStorage;
         public bool HasGrowerFirst => level >= RuleSet.GrowerFirst;
         public bool HasLocalIdentities => level >= RuleSet.LocalIdentities;
+        public bool HasGranaries => level >= RuleSet.Granaries;
+        public bool HasBulkPreservation => level >= RuleSet.BulkPreservation;
     }
 }
