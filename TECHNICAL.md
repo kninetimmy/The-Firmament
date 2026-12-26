@@ -104,7 +104,7 @@ Set these environment variables in the shell that starts the host. Values are wh
 
 | Variable | Default | What it controls |
 |---|---:|---|
-| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, temporary journal, replay files and active recovery cache reach this total. |
+| `FIRMAMENT_WORLD_GB` | 200 | Pause when the database, SQLite sidecars, readable journal pages, replay files, checkpoints and active recovery cache reach this total. |
 | `FIRMAMENT_RESERVE_GB` | 50 | Pause when the drive containing the save has this much free space left. |
 | `FIRMAMENT_REPLAY_GB` | 4 | Retire the oldest replay shortcuts to make room for new ones. Zero disables shortcuts on disk. |
 
@@ -129,6 +129,27 @@ The first open audits from founding and writes a local snapshot before serving t
 - **Storage:** `%LOCALAPPDATA%\The Firmament\Recovery\world-alder` holds a readable snapshot and private authentication keys. Windows protects those keys for the current user. Keep the directory private and local. Never import or share it. Use the [closed SQLite save for backups](#restore-a-separate-backup). The cache is disposable and can exceed the size of the save. An open world reads old pages directly from the verified file. After a refresh those pages can keep the previous file on disk until the host closes. The storage budget counts both files during that time.
 
 See [the recovery study](#test-a-local-recovery-cache) for the verification process, costs and limits.
+
+#### Checkpoints in the background
+
+**Format 5 is opt-in, for new worlds.** A large world writes its weekly checkpoint while the clock keeps going, and a later open starts from it. Give the world a fresh name:
+
+```powershell
+.\Firmament.Host.exe --new background-trial --grower-first --seed 2473 --background-checkpoints --paused
+.\Firmament.Host.exe --open background-trial --paused
+```
+
+Each hour, its incidents and the clock setting still commit to the save before anyone sees them. Once a week the host holds that hour still, writes it to a separate file and records a receipt in the save with a later hour. If the next checkpoint falls due first, the clock waits for the earlier one. **Save & exit** and Ctrl+C leave a checkpoint at the last hour, so the next open has nothing to replay.
+
+- **Opening:** the host checks the newest checkpoint, all earlier history and the page index. It then decides every later hour again and compares it with the journal. The terminal reports **Verified checkpoint at hour …** and how many hours ran. If that checkpoint fails, the host tries the one before it, then audits from founding.
+- **After a host update:** checkpoints open only with the exact build that wrote them. The first open with a new build audits from founding and leaves a new checkpoint before it serves the map. Allow for this in an old world: a large one can take more than an hour.
+- **Full audit:** add `--full-audit` to `--open` to decide every hour again from founding, check every receipt and rebuild the readable journal pages. Use it when you want fresh proof, or if the host reports a changed journal page. A quick open checks the index of old pages but not their text.
+- **Files:** `%LOCALAPPDATA%\The Firmament\Keyframes\world-background-trial` holds the checkpoints, the readable pages and private keys. Windows protects the keys for the current user. Keep the folder private and local. The pages stay between sessions and grow with the journal; they can be larger than the save.
+- **Failures:** if a checkpoint cannot be written, the observer shows a warning and the clock continues. The next week tries again. If the save itself cannot be written, the clock stops as it does in other formats.
+- **Backups:** the [closed SQLite save](#restore-a-separate-backup) is a complete backup. Opened without its folder, it needs one full audit.
+- **Older builds and worlds:** older hosts refuse format 5. An existing world cannot be converted yet.
+
+The host keeps the two newest checkpoints for recovery and spreads older ones back to founding for historical views. `FIRMAMENT_REPLAY_GB` limits the older ones. Zero keeps only the newest two.
 
 #### Restore a separate backup
 
@@ -198,7 +219,9 @@ Opening a world detects its format. The copy procedure keeps the original intact
 .\Firmament.Host.exe --open alder-v4 --paused
 ```
 
-All four formats check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
+**[Format 5](#checkpoints-in-the-background)** keeps format 4's hourly records and moves the weekly state into background files.
+
+Formats 1 to 4 check every recorded batch from founding. The optional [recovery cache](#opt-in-to-cached-recovery) can verify previously audited batches without repeating those decisions. Formats 3 and 4 check the full state at its recorded hour, then check each subsequent hour through the committed clock position. [New ages](#begin-a-new-age) preserve the state immediately before each founding request, even between weekly checkpoints. The clock journal records pause, resume and suspension at their actual hours. A failed write stops the clock at the last published state. A rejected save is preserved.
 
 The first write enables SQLite's [write-ahead log](https://www.sqlite.org/wal.html). The host keeps exclusive ownership and `synchronous=FULL`: each hour reaches durable storage before the observer can see it. Opening an older world for inspection leaves its journal mode alone. After an interruption, keep the `-wal` and any `-shm` beside the database. The log may hold the newest committed hours. Reopen the original and close it cleanly before [copying a backup](#restore-a-separate-backup).
 
