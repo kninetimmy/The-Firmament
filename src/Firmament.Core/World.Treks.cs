@@ -144,7 +144,8 @@ public sealed partial class World
         for (int i = 0; i < adjacent.Length; i++)
         {
             var at = adjacent[i];
-            if (!Frontier.Contains(at, Wraps) || Frontier.Water(frontier!.Terrain(at)) || at == trek.Previous) continue;
+            if (!Frontier.Contains(at, Wraps) || Frontier.Water(frontier!.Terrain(at)) || at == trek.Previous ||
+                !guide.AllowsBridgeStep(here, at)) continue;
             int score = at.Distance(trek.From, Wraps) * 2 + (i == trek.Heading ? 1 : 0);
             if (trek.Exploration is { } trip)
             {

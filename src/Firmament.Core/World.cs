@@ -127,6 +127,7 @@ public sealed partial class World
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasGranaries) ArrangeGranaries(partners!);
+        if (rules.HasFreight) ArrangeFreight(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         if (rules.HasLivelihoods) ArrangeDrying(partners!);
         List<(int Id, int Patch)> packers = [];
@@ -172,6 +173,7 @@ public sealed partial class World
             }
         if (requests.Count > 0) ResolveRequests(requests);
         foreach (var (id, patch) in packers) PackSurplus(people[id], patch);
+        if (rules.HasFreight) FinishFreight();
         if (rules.HasMigrationPressure) FinishTrekHour();
         if (rules.HasSeafaring) FinishCrossings();
         if (rules.HasCamps) VisitCamps();

@@ -88,7 +88,9 @@ public enum RuleSet
     GrowerFirst = 81,
     LocalIdentities = 82,
     Granaries = 83,
-    BulkPreservation = 84
+    BulkPreservation = 84,
+    Freight = 85,
+    Roadworks = 86
 }
 
 public static class RuleSets
@@ -194,5 +196,7 @@ public static class RuleSets
         public bool HasLocalIdentities => level >= RuleSet.LocalIdentities;
         public bool HasGranaries => level >= RuleSet.Granaries;
         public bool HasBulkPreservation => level >= RuleSet.BulkPreservation;
+        public bool HasFreight => level >= RuleSet.Freight;
+        public bool HasRoadworks => level >= RuleSet.Roadworks;
     }
 }

@@ -336,7 +336,18 @@ public enum Act
     LostGranaryFood = 359,
     DriedBatch = 360,
     LearnedBatch = 361,
-    LostGranary = 362
+    LostGranary = 362,
+    MadeWheel = 365,
+    BuiltCart = 366,
+    HitchedCart = 367,
+    HauledFreight = 368,
+    WornCart = 369,
+    ImprovedRoad = 370,
+    BuiltBridge = 371,
+    CrossedBridge = 372,
+    BuiltWaystation = 373,
+    UsedWaystation = 374,
+    RepairedCart = 375
 }
 
 internal static class ActLabels
@@ -672,6 +683,17 @@ internal static class ActLabels
         Act.DriedBatch => "Dried a batch of provisions",
         Act.LearnedBatch => "Learned to preserve a batch",
         Act.LostGranary => "Lost a granary",
+        Act.MadeWheel => "Made a wheel",
+        Act.BuiltCart => "Built a cart",
+        Act.HitchedCart => "Hitched a cart",
+        Act.HauledFreight => "Hauled freight",
+        Act.WornCart => "Wore out a cart",
+        Act.ImprovedRoad => "Improved the road",
+        Act.BuiltBridge => "Built a bridge",
+        Act.CrossedBridge => "Crossed a bridge",
+        Act.BuiltWaystation => "Built a waystation",
+        Act.UsedWaystation => "Used a waystation",
+        Act.RepairedCart => "Repaired a cart",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

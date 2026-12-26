@@ -94,6 +94,8 @@ public class RuleSetTests
     [InlineData(RuleSet.LocalIdentities, "frontier-82", "--local-identities")]
     [InlineData(RuleSet.Granaries, "frontier-83", "--granaries")]
     [InlineData(RuleSet.BulkPreservation, "frontier-84", "--bulk-preservation")]
+    [InlineData(RuleSet.Freight, "frontier-85", "--freight")]
+    [InlineData(RuleSet.Roadworks, "frontier-86", "--roadworks")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -192,6 +194,8 @@ public class RuleSetTests
         Assert.Equal(version >= 82, level.HasLocalIdentities);
         Assert.Equal(version >= 83, level.HasGranaries);
         Assert.Equal(version >= 84, level.HasBulkPreservation);
+        Assert.Equal(version >= 85, level.HasFreight);
+        Assert.Equal(version >= 86, level.HasRoadworks);
     }
 
     [Fact]
@@ -289,7 +293,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-85")]
+    [InlineData("frontier-87")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -360,7 +364,9 @@ public class RuleSetTests
     [InlineData(RuleSet.GrowerFirst, 47, 46, true, "2326", "Dara Briar", "Zev Pike")]
     [InlineData(RuleSet.LocalIdentities, 136, 94, true, "2326", "Cora Pike", "Nell Reed")]
     [InlineData(RuleSet.Granaries, 136, 94, true, "2326", "Cora Pike", "Nell Reed")]
-    [InlineData(null, 136, 94, true, "2326", "Cora Pike", "Nell Reed")]
+    [InlineData(RuleSet.BulkPreservation, 136, 94, true, "2326", "Cora Pike", "Nell Reed")]
+    [InlineData(RuleSet.Freight, 133, 94, true, "2326", "Cora Pike", "Nell Reed")]
+    [InlineData(null, 141, 94, true, "2326", "Cora Pike", "Nell Reed")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {
