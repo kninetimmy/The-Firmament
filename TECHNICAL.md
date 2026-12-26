@@ -1230,6 +1230,36 @@ The fields and accounting are the same as in [A crop on the shelf](#a-crop-on-th
 
 For Cora Cove’s row on `2339`, see the test `CoraKeepsTheSeedThatAnEarlyDepositCostHer`. It restores H280 under `frontier-80` and changes only the rule. For a row that rots while it waits, see `AGrowerWhoNeverEatsFromTheRowCanLoseTheWholeCrop`.
 
+### Founding parties and towns
+
+After [building the observer and host](#run-alder-vale), start a temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --towns --seed 2339 --watch-from 1295
+```
+
+Open [Ari Pike’s journal](http://127.0.0.1:5080/?person=85). **Migration journal** records departures, setbacks and arrivals. **Settlements** links the source, the founders and the new address. Select a transport entry for the site’s own records, then select the worker to revisit the hour. On the local map, a stone apron marks the graded approach to a roof, timber spans mark actual crossings and a raised bin marks a granary.
+
+Each selector includes the previous rows. The number is the saved rules version. A new world still has to discover, build and maintain its equipment. An existing save keeps its original rules.
+
+| Selector | What people can do |
+|---|---|
+| `--granaries` · 83 | With a full shelf, a spare pole and provisioning experience, build a bin for twelve portions. Neighbors can contribute surplus and take meals. Food keeps its original age. Roof loss costs the contents. |
+| `--bulk-preservation` · 84 | Spend an hour and one use of a drying rack on two to four portions. A practiced worker can teach another resident. Dried fruit lasts fourteen days from harvest. |
+| `--freight` · 85 | Repeated deliveries give a practiced builder a reason to make wheels and fit an axle. A cart can bring two portions back from a nearby tree. A trained horse with feed can pull three. Hungry residents have first claim. The axle wears out after three loads. |
+| `--roadworks` · 86 | Grade a busy approach, bridge a narrow channel with timber or build a sheltered waystation. A traveler crosses the deck and leaves it in separate hours. |
+| `--founding-parties` · 87 | Report a bank reached on a known trail. At least three willing adults, including a builder, can pool dried food from neighboring bins. Leave a resident and a portion from each contributing bin behind. Caregivers bring dependents. Each newcomer walks the route and checks conditions on arrival. A party can disband, try a well or reclaim a vacant ruin. |
+| `--towns` · 88 | Open meeting places, inspect nearby ruins, settle near stores, reserve plots along familiar paths and give neighbors time to repair a roof. Waste near a crowded drinking place can cost residents a day of extra fatigue. Clearing the site costs work and protects it for a week. |
+
+**Reading the counts.** Residents belong to a particular shared bed. The nearby count estimates the population around a meeting place: assign each living person to the nearest active center within 24 grid steps of their home, breaking ties by founding date. Use the current base or claimed plot, and count dependents with a living caregiver. This is an observer convention. It gives nobody a census or a reason to migrate. Use the [recorded trials](ROADMAP.md#the-second-bank) to distinguish a founding journey from sustained town growth.
+
+To repeat the founding-day measurement, run the following from the checkout. Replace `frontier-88` with `frontier-82` and the expected count `1` with `0` for the older rules. For the first day with twice as many synthetic founders, change `256` to `512`.
+
+```powershell
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-88 2339 972 FoundedTown 1
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-88 2326 0 FoundedTown 0 256
+```
+
 ### Local identities
 
 Use `--rules frontier-82` or `--local-identities` for a new world. A resident's original plot and birth hour now determine the personal variation in ambitions, curiosity, caravan bearings, hunting, lashings on a first boat and the daily check for crowding. Claimants for an empty bed draw priority for the hour from the same information. The location of a tree sets the rotation for its last portion. A child draws a given name at the reserved plot and takes the parent's family name. Names may repeat. The observer, family links and journal still use numeric IDs.

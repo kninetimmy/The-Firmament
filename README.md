@@ -16,7 +16,9 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest rules (`--local-identities`, `frontier-82`) start with a coastal village. [Meet Dev Briar on seed `2326`](TECHNICAL.md#local-identities). At hour 72 two children are born more than thirty steps apart. If the other family has to wait, Dev moves up one line in the register. Dev still wants to explore.
+The latest rules (`--towns`, `frontier-88`) start with a coastal village. [Follow a founding party](TECHNICAL.md#founding-parties-and-towns) from the granary to a distant bank. A scout can be right about the water and wrong about the vacancy. Look for the first roof, the first birth and the people who went back.
+
+Under `--local-identities` (`frontier-82`), [meet Dev Briar on seed `2326`](TECHNICAL.md#local-identities). At hour 72 two children are born more than thirty steps apart. If the other family has to wait, Dev moves up one line in the register. Dev still wants to explore.
 
 With `--grower-first` (`frontier-81`), [follow Cai Reed on seed `2473`](TECHNICAL.md#cai-eats-first). Her neighbours leave the last three portions off the shelf until she tastes the crop. Cai finds two fruits on one stem and saves seed. Lio Reed plants it. Three people eat from the next row.
 

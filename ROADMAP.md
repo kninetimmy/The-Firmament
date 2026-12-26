@@ -1889,6 +1889,22 @@ Other checks ran concurrently and earlier decisions can change the rest of the d
 | 5.16 | Sanitation, medicine and public health | Follow a household's water, a suspected illness, the evidence for an intervention and who can obtain care. |
 | 5.17 | Disease and resilience | Trace the effects of an epidemic on households, caregivers, trades and recovery as a settlement grows. |
 
+#### The second bank
+
+[Granaries through towns](TECHNICAL.md#founding-parties-and-towns) connect food processing, hauling, roads, sanitation and household migration. A full shelf can prompt a local builder to make a communal bin. A report of a riverbank can outlive the fruit that prompted it. The decision to go depends on what the people present know and can carry.
+
+**An unassisted journey · `2339`, `frontier-88`.** Kira Marsh saw fruit at H142. At H522 she marked a route from the granary at `(-30925, -5694)`. At H918 Ari Pike led three adults and two children away, each adult carrying a portion contributed by Tavi Cove. One portion remained. In a comparison from H917, emptying just that bin prevented the departure.
+
+The party rested at a waystation at H937. The reported bank failed inspection at H977. At H983 Ari dug a well farther along. They settled at `(-30957, -5713)` at H986, 51 steps from the granary. Ari completed the roof at H991. A meeting place opened at H996. Brin Hill was born there at H1295. Search the settlement list for `-30957, -5713` and follow [Founding journeys](docs/founding-party.png) back to the source. The council put the last portion to a vote at H993, two hours after the roof went up. The vote was unanimous.
+
+**A larger departure under controlled conditions.** `AnEstablishedBranchCanPoolThreeGranariesForThirtyNewFounders` supplies three full bins, an earlier founding record, a report, a cart and willing residents. Thirty adults cross 42 cells. Six portions remain behind. The founders deliver the cart and a pole. The starting settlement and the supplies in this test are arranged.
+
+**Cost.** `tests/MeasureScale.cs` timed three Release days after a warm-up, with tiered compilation off and two logical processors available to each run. On seed `2326` with 256 and 512 synthetic founders, the median first day took 16.6 and 39.4 ms on `frontier-82` (2.37×), and 22.7 and 37.7 ms on `frontier-88` (1.66×). On the natural `2339` at H973–996, the medians were 68.9 and 67.0 ms. Only the latter included a founding. Other measurements ran concurrently. Each repeat matched its own warm-up; different histories preclude an isolated speedup claim.
+
+**What to watch.** Compare the number of parties leaving, beds established, new households, addresses still occupied a generation later and groups leaving those settlements in turn. Count a cleared ruin separately from a new site. A town of 500–1,000 people is a scale to investigate. The population clock never orders a departure.
+
+**Limits.** A graded approach is local to a camp. Public health currently covers a crowded drinking place, illness, cleanup and recovery. Street networks, masonry houses, walls enclosing several plots, drainage networks and epidemic spread remain open. The builder’s next choice is whether an old structure is worth repairing, extending or taking apart given the material, skills and routes they know.
+
 #### 5B · Transport, energy and industry
 
 A port needs inland customers. A furnace needs fuel. A railway needs enough freight to pay the people who keep the track in repair. Follow the return journey too: an empty wagon still needs a driver.
@@ -1998,6 +2014,12 @@ Introduce these pressures wherever people first encounter them. Each can alter t
 ### 6 · Cities and nations
 
 **Question:** Why did a suburb grow across the river when there was room beside the market?
+
+**First building decision to test.** An experienced builder needs another room. Next door is a vacant foundation. Compare repairing it, salvaging it, extending an occupied house with consent and starting on fresh ground. Price each choice in work the household can actually do: carry stone, cut a beam, clear debris, get water and keep a doorway accessible. A mason may know how to reuse the footing. A neighbor may see only a pile of stones. Keep each wall, opening, support and roof section at its own position, with its maker, material and condition.
+
+**From a doorway to a street.** A short walk to a well can make an old address valuable. The same address may be a poor bargain if a new wall blocks a cart or runoff collects at the door. Let residents notice the detours and repair costs. Compare what happens when they leave an access lane, agree on a brick size or share a drain. Can the next builder extend the block without closing the lane?
+
+Historical starting points: [Dholavira](https://whc.unesco.org/en/decisions/7954/) combined stone masonry, reservoirs, drains and fortifications in a place with seasonal water. [Moenjodaro](https://whc.unesco.org/en/list/138/) had a carefully laid out lower town and raised defenses. Treat these as examples of choices worth explaining. The inhabitants have to find their own reasons to make them.
 
 - Derive streets, markets, neighborhoods and industrial districts from repeated trips, land use, housing costs and access to work. A bridge can make a distant home practical. Its loss can leave a street empty.
 - Let households demolish and replace obsolete houses on the same plots. Keep the address, builders, occupants, materials recovered and reasons for each rebuilding visible in the settlement history.
