@@ -50,10 +50,12 @@ public class ParallelDecisionTests
     [InlineData(2326, 2)]
     [InlineData(2473, 3)]
     [InlineData(1430, 8)]
-    public void WorkerCountPreservesPrivateStateAndEveryIncidentAcrossAReopen(int seed, int workers)
+    [InlineData(2326, 4, RuleSet.LocalIdentities)]
+    public void WorkerCountPreservesPrivateStateAndEveryIncidentAcrossAReopen(int seed, int workers,
+        RuleSet rules = RuleSet.GrowerFirst)
     {
-        var control = new World(seed, rules: RuleSet.GrowerFirst) { DecisionWorkers = 1 };
-        var parallel = new World(seed, rules: RuleSet.GrowerFirst) { DecisionWorkers = workers };
+        var control = new World(seed, rules: rules) { DecisionWorkers = 1 };
+        var parallel = new World(seed, rules: rules) { DecisionWorkers = workers };
         DeepState.SameAhead(control, parallel, 168);
 
         var saved = parallel.CaptureKeyframe();

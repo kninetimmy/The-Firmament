@@ -84,7 +84,7 @@ public sealed partial class World
             int y = p.At.Y - road.Course[0].Y;
             return Math.Abs(x) >= Math.Abs(y) ? x > 0 ? 0 : 2 : y > 0 ? 1 : 3;
         }
-        return frontier!.Sample(p.Id, tick / 24, 96) % 4;
+        return frontier!.Sample(DecisionKey(p), tick / 24, 96) % 4;
     }
 
     private static Person RestOnRoad(Person p) => p with { Fatigue = Math.Max(0, p.Fatigue - 13) };

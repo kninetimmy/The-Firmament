@@ -26,12 +26,9 @@ public sealed partial class World
         e.Code is Act.Reclaimed or Act.Repaired or Act.PrepareForFamily or Act.ReturnForFamily or
             Act.FamilyHour or Act.NoFamilyPlot or Act.VisitFamily || e.Code == Act.Born && e.CampSite != null;
 
-    private void ClaimHomes(Person?[] partners)
+    private IEnumerable<Person> HomeSeekers(Person?[] partners)
     {
-        // Rotate simultaneous claims. A move reserves the original plot before
-        // the next person looks, even if both were standing beside the same beam.
-        int first = (int)(((long)seed + tick) % people.Length);
-        ILookup<Cell, Person>? emptyBeds = null;
+        int first = rules.HasLocalIdentities ? 0 : (int)(((long)seed + tick) % people.Length);
         for (int i = 0; i < people.Length; i++)
         {
             var p = people[(first + i) % people.Length];
@@ -41,14 +38,29 @@ public sealed partial class World
                 p.Claim != null || p.Base != null || p.Provision != null || p.Ember != null || p.TimberFrom != null ||
                 p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
                 ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
+            yield return p;
+        }
+    }
 
+    private void ClaimHomes(Person?[] partners)
+    {
+        // Each applicant draws priority for this hour. Inserting a distant
+        // birth cannot change the relative order of two neighbors.
+        var seekers = HomeSeekers(partners);
+        if (rules.HasLocalIdentities)
+            seekers = seekers.OrderBy(p => Frontier.SampleNumber(seed, DecisionKey(p), tick, 106));
+
+        var plots = shelters!;
+        ILookup<Cell, Person>? emptyBeds = null;
+        foreach (var p in seekers)
+        {
             // The beams stay put during this round. Occupancy can change after every claim.
             emptyBeds ??= people.Where(former => former.Dead &&
-                shelters[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam))
-                .ToLookup(former => shelters[former.PlotId].Site);
+                plots[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam))
+                .ToLookup(former => plots[former.PlotId].Site);
             var previous = VacantBed(p, emptyBeds);
             if (previous == null) continue;
-            var bed = shelters[previous.PlotId];
+            var bed = plots[previous.PlotId];
             string remains = bed.Covered ? "a roof" : "a supported beam";
             string detail = $"The empty bed at ({bed.Site.X}, {bed.Site.Y}) still has {remains}. " +
                 "Spent an hour taking up residence here.";

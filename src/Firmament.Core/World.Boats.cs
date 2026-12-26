@@ -245,7 +245,7 @@ public sealed partial class World
         p.LocalWeather == WeatherKind.Hurricane ||
         p.LocalWeather == WeatherKind.Storm && frontier!.Sample(p.At.X, p.At.Y, unchecked(730 + tick)) < 64 ||
         !boat.Timber && boat.LastCourse.IsEmpty && p.Seamanship == 0 && tick - trip.Since == 1 &&
-        frontier!.Sample(p.At.X, p.At.Y, unchecked(691 + p.Id + trip.Since)) < 48;
+        frontier!.Sample(p.At.X, p.At.Y, unchecked(691 + DecisionKey(p) + trip.Since)) < 48;
 
     private bool BoatTimeLeft(Person p, BoatVoyage trip, int hours, int extraThirst = 0) =>
         p.Hunger + hours < Hungry + 5 && p.Fatigue + 2 * hours < 57 &&

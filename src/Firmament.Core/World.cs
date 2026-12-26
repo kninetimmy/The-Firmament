@@ -298,8 +298,9 @@ public sealed partial class World
 
     private void Resolve(Patch patch, Person[] claims)
     {
-        // Rotate priority in stable ID order; record the result even for an unsuccessful claim.
-        int first = (int)(((long)seed + tick + patch.Id) % claims.Length);
+        // Rotate among the people here. A distant discovery must not move the first claim.
+        int offset = rules.HasLocalIdentities ? frontier!.Sample(patch.Site.X, patch.Site.Y, 105) : patch.Id;
+        int first = (int)(((long)seed + tick + offset) % claims.Length);
         int taken = Math.Min(claims.Length, patch.Portions);
         var after = patch with { Portions = patch.Portions - taken };
         patches[patch.Id] = after;
