@@ -1899,6 +1899,16 @@ The party rested at a waystation at H937. The reported bank failed inspection at
 
 **A larger departure under controlled conditions.** `AnEstablishedBranchCanPoolThreeGranariesForThirtyNewFounders` supplies three full bins, an earlier founding record, a report, a cart and willing residents. Thirty adults cross 42 cells. Six portions remain behind. The founders deliver the cart and a pole. The starting settlement and the supplies in this test are arranged.
 
+**Sixty years without intervention.** Three `frontier-88` coastal worlds, one decision worker each, through H40320. Count `LedParty` once per departure and `FoundedTown` once per arrival. Count a new generation only when a successful party's source is the exact address of an earlier group settlement.
+
+| Seed | Living at year 60 | Departures | Successful arrivals | Distinct sites | Largest group of adults |
+|---|---:|---:|---:|---:|---:|
+| 1432 | 1,171 | 171 | 16 | 15 | 4 |
+| 2326 | 907 | 43 | 9 | 9 | 5 |
+| 2339 | 1,577 | 50 | 13 | 13 | 5 |
+
+At the last census six of those 37 addresses still appeared as a living person's base or home plot. Two successful parties left within ten steps of an earlier group settlement. None left from the same address. Proximity alone cannot establish who inspired a journey. No founding party took a cart in these runs. Across the three histories, 68,830 of 75,064 granary deposits were lost to age, loss of cover or ruin. The next questions are why stores are going unused and what makes a household stay through a shortage.
+
 **Cost.** `tests/MeasureScale.cs` timed three Release days after a warm-up, with tiered compilation off and two logical processors available to each run. On seed `2326` with 256 and 512 synthetic founders, the median first day took 16.6 and 39.4 ms on `frontier-82` (2.37×), and 22.7 and 37.7 ms on `frontier-88` (1.66×). On the natural `2339` at H973–996, the medians were 68.9 and 67.0 ms. Only the latter included a founding. Other measurements ran concurrently. Each repeat matched its own warm-up; different histories preclude an isolated speedup claim.
 
 **What to watch.** Compare the number of parties leaving, beds established, new households, addresses still occupied a generation later and groups leaving those settlements in turn. Count a cleared ruin separately from a new site. A town of 500–1,000 people is a scale to investigate. The population clock never orders a departure.
@@ -2019,7 +2029,7 @@ Introduce these pressures wherever people first encounter them. Each can alter t
 
 **From a doorway to a street.** A short walk to a well can make an old address valuable. The same address may be a poor bargain if a new wall blocks a cart or runoff collects at the door. Let residents notice the detours and repair costs. Compare what happens when they leave an access lane, agree on a brick size or share a drain. Can the next builder extend the block without closing the lane?
 
-Historical starting points: [Dholavira](https://whc.unesco.org/en/decisions/7954/) combined stone masonry, reservoirs, drains and fortifications in a place with seasonal water. [Moenjodaro](https://whc.unesco.org/en/list/138/) had a carefully laid out lower town and raised defenses. Treat these as examples of choices worth explaining. The inhabitants have to find their own reasons to make them.
+Historical starting points: [Dholavira](https://whc.unesco.org/en/decisions/7954/) combined stone masonry, reservoirs, drains and fortifications in a place with seasonal water. [Moenjodaro](https://whc.unesco.org/en/list/138/) had a carefully laid out lower town and raised defenses. At [Çatalhöyük](https://www.catalhoyuk.com/site/architecture), inhabitants repeatedly rebuilt tightly clustered houses with no streets between them. Treat these as examples of choices worth explaining. The inhabitants have to find their own reasons to make them.
 
 - Derive streets, markets, neighborhoods and industrial districts from repeated trips, land use, housing costs and access to work. A bridge can make a distant home practical. Its loss can leave a street empty.
 - Let households demolish and replace obsolete houses on the same plots. Keep the address, builders, occupants, materials recovered and reasons for each rebuilding visible in the settlement history.
