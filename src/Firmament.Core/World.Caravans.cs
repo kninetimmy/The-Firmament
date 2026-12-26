@@ -114,6 +114,10 @@ public sealed partial class World
             trip = trip with { Stores = trip.Stores.RemoveAt(0) };
         }
         p = Carry(trip);
+        // Only stepping onto the deck starts a crossing. A new caravan may
+        // already be on water, with no previous step on its course or map.
+        if (rules.HasRoadworks && trek.Previous is { } from && BridgeExit(from, p.At) is { } landing)
+            return (LeaveBridge(p, trek, trip, landing), null);
         if (trip.SeekingBed && p.Goal is { Code: Act.Ate or Act.Feed, PatchId: int patch })
         {
             var settled = ChooseBase(p, patch, $"After {Steps(trip.Course.Count - 1)} on the road from " +
@@ -155,6 +159,8 @@ public sealed partial class World
             return (SetGoal(Carry(trip with { Drinks = trip.Drinks - 1 }) with { Thirst = 0 },
                 Act.UsedSkin, $"Drank from a skin. {trip.Drinks - 1} drinks left."), null);
         if (p.Thirst >= 90) return (Stop("I'll retrace my steps to water."), null);
+        if (rules.HasRoadworks && (p.Fatigue >= Tired / 2 || p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane) &&
+            RestAtWaystation(Carry(trip)) is { } rested) return (rested, null);
         if (p.Fatigue >= Tired || p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane)
             return (SetGoal(RestOnRoad(Carry(trip)), Act.MadeWaystation,
                 $"Stopped to rest on the trail at ({p.At.X}, {p.At.Y})."), null);
@@ -166,6 +172,7 @@ public sealed partial class World
             foreach (var sight in p.Sites)
             {
                 if (!sight.Roofed || sight.Ruins || p.At.Distance(sight.Site, Wraps) != 1 ||
+                    rules.HasRoadworks && (Frontier.Water(land.Terrain(sight.Site)) || !p.AllowsBridgeStep(p.At, sight.Site)) ||
                     !PeopleAt(sight.Site).Any(q => !q.Dead && q.Base?.Site == sight.Site) ||
                     trip.Course.Contains(sight.Site)) continue;
                 var arriving = Carry(ExtendRoad(p, trip, sight.Site));
@@ -213,11 +220,19 @@ public sealed partial class World
             return (Carry(trip), null);
         }
 
-        if (trip.Trade != null) return (FollowTradeRoute(Carry(trip), trek, trip), null);
+        if (trip.Trade != null)
+        {
+            if (rules.HasRoadworks && TradeBridgeStep(p, trek, trip) is { } crossing) return (crossing, null);
+            var trader = FollowTradeRoute(Carry(trip), trek, trip);
+            if (trader.At != p.At && ImprovedRoad(p.At)) trader = trader with { Fatigue = Math.Max(0, trader.Fatigue - 1) };
+            return (trader, null);
+        }
         if (tick - trek.Since >= 21 * 24) return (Stop("Three weeks out. I'm giving up this search."), null);
         if (OverlandStep(p, trek, trip) is not { } next) return (Stop("No way forward here."), null);
         var step = ExtendRoad(p, trip, next);
+        if (rules.HasRoadworks && Frontier.Water(land.Terrain(next))) trek = trek with { Previous = p.At };
         var moving = Carry(step) with { At = next };
+        if (ImprovedRoad(p.At)) moving = moving with { Fatigue = Math.Max(0, moving.Fatigue - 1) };
         return (SetGoal(moving, length == 0 ? Act.TookRoad : Act.FollowedRoad,
             $"Heading {new[] { "east", "south", "west", "north" }[trek.Heading]} from ({trek.From.X}, {trek.From.Y}). " +
             (mounted ? "My horse carries the stores." : "I'm carrying my own stores.")), null);
@@ -264,8 +279,14 @@ public sealed partial class World
         for (int i = 0; i < around.Length; i++)
         {
             var step = around[i];
-            if (!Frontier.Contains(step, Wraps) || Frontier.Water(frontier!.Terrain(step))) continue;
+            if (!Frontier.Contains(step, Wraps) || !p.AllowsBridgeStep(p.At, step)) continue;
             int score = i == trek.Heading ? 6 : i == (trek.Heading + 2) % 4 ? -4 : 0;
+            if (Frontier.Water(frontier!.Terrain(step)))
+            {
+                if (BridgeExit(p.At, step) is not { } landing || trip.Course.Contains(landing)) continue;
+                score += 7;
+            }
+            else if (ImprovedRoad(step)) score += 3;
             if (trip.Course.Contains(step)) score -= 24;
             if (p.Trail?.Contains(step) != true && !Valley.Familiar(p.Home, step)) score += 2;
             if (score <= highest) continue;

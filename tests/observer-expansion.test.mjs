@@ -20,7 +20,187 @@ const { motionDuration, motionOrigin } = await import("../src/observer/motion.ts
 const { openNameTags } = await import("../src/observer/name-tags.ts");
 const { doorways, representative } = await import("../src/observer/shelters.ts");
 const { visibleCells, visibleHomes } = await import("../src/observer/sites.ts");
+const { townPopulation, townTrace } = await import("../src/observer/towns.ts");
+const { masonryStage, spanMask } = await import("../src/observer/public-works.ts");
+const { settlementList } = await import("../src/observer/settlements.ts");
+const { openJournal } = await import("../src/observer/history.ts");
 hooks.deregister();
+
+test("a deck joins only the two built arms, including a bend across the seam", () => {
+  const deck = { x: 32767, y: 1 };
+  const across = { x: -32768, y: 1 };
+  assert.equal(spanMask({ x: 32766, y: 1 }, deck, across), 1 | 4);
+  assert.equal(spanMask({ x: 32767, y: 0 }, deck, across), 1 | 8);
+  assert.equal(spanMask(across, deck, { x: 32767, y: 2 }), 1 | 2);
+});
+
+test("the visible wall follows construction, fitting the pane and its loss", () => {
+  const windbreak = {cement:{tick:10}};
+  const camp = {windbreak};
+  assert.equal(masonryStage(camp), undefined);
+  windbreak.footing = {tick:11};
+  assert.equal(masonryStage(camp), "footing");
+  windbreak.wall = {tick:35};
+  windbreak.glass = {tick:37};
+  assert.equal(masonryStage(camp), "brick");
+  windbreak.fitted = {tick:49};
+  assert.equal(masonryStage(camp), "glazed");
+  windbreak.glass = windbreak.fitted = null;
+  assert.equal(masonryStage(camp), "brick");
+});
+
+test("towns count homes once across the date line, including children away from home", () => {
+  const site = (x) => ({ x, y: 0 });
+  const town = (x, founded) => ({
+    site: site(x), commons: { organizerId: 0, openedAt: 5 }, founded, lastUsed: 99, decayHours: 10,
+  });
+  const west = town(-32768, 0), east = town(32762, 1), empty = town(32690, 2);
+  const resident = { goal: { code: "Ate" }, home: site(0), at: site(0) };
+  const world = {
+    wraps: true, tick: 100, careHours: 50, camps: [east, west, empty],
+    people: [
+      { ...resident, id: 0, base: { site: site(32767) } },
+      { ...resident, id: 1, parentId: 0, bornAt: 60 },
+      { ...resident, id: 2, claim: { plotId: 0 } },
+      { ...resident, id: 3, at: empty.site },
+      { ...resident, id: 4, home: west.site, goal: { code: "Died" } },
+      { ...resident, id: 5, home: site(32765) },
+    ],
+    shelters: [{ site: east.site }],
+  };
+  const counts = townPopulation(world);
+  assert.equal(counts.get(west), 3);
+  assert.equal(counts.get(east), 1);
+  assert.equal(counts.get(empty) ?? 0, 0);
+});
+
+test("a proposal links to its witness and the guide can show the planned journey", () => {
+  const from = { x: 2, y: 4 }, to = { x: 3, y: 4 };
+  const proposal = { course: [to], reportedAt: 90, seenAt: 35, scoutId: 1 };
+  const granary = { builderId: 0, builtAt: 20, stock: [{ food: { driedAt: 42, spoilsAt: 360 } }] };
+  const camp = { site: from, proposal, granary, builderId: 0, founded: 5, lastUsed: 90, decayHours: 100,
+    origin: { from: to, leaderId: 0, partnerId: null, settledAt: 5, founders: [0, 1, 2] } };
+  const people = ["Mina", "Vale", "Rae"].map((name, id) => ({ id, name, goal: {code:"Rested"} }));
+  const world = { camps: [camp], tick: 90, people, patches: [] };
+  const links = [];
+  townTrace(world, camp, (...args) => links.push(args));
+  assert.match(links[0][0], /Granary.*1 stored.*1 dried/);
+  assert.deepEqual(links[1].slice(1, 3), [90, 1]);
+  assert.match(links[1][3], /Vale.*H35/);
+  assert.match(settlementList(world, () => {})[0].detail, /Mina and 2 other adults/);
+  assert.deepEqual(travelCourse({ trek: { from, march: { guide: proposal } } }), [from, to]);
+});
+
+test("the drinking place replays the actual cleaner even if someone else opened it", () => {
+  const site = { x: 1, y: 2 };
+  const camp = { site, lastUsed: 26, decayHours: 48, commons: {organizerId: 0, openedAt: 11, sickAt: 24, cleanedAt: 26} };
+  const people = ["Tavi", "Bea"].map((name, id) => ({id, name, home: site, goal: {code:"Rested"}}));
+  const world = {tick: 26, people, camps: [camp], events: [
+    {tick: 26, personId: 1, code: "CleanedCommons", campSite: site},
+  ]};
+  const links = [];
+  townTrace(world, camp, (...args) => links.push(args));
+  assert.deepEqual(links[1].slice(0, 3), ["Drinking place · Bea · H26",26,1]);
+});
+
+test("freight records load on demand and revisit the worker, not the settlement founder", async (t) => {
+  function node() {
+    return {
+      children: [], append(...items) { this.children.push(...items); },
+      replaceChildren() { this.children = []; }, setAttribute() {}, focus() {},
+      showModal() { this.open = true; }, close() { this.open = false; },
+    };
+  }
+  const elements = {};
+  globalThis.document = { createElement: node, getElementById: (id) => elements[id] ??= node() };
+  t.after(() => delete globalThis.document);
+
+  const site = { x: 2, y: -4 };
+  const camp = {
+    site, builderId: 0, founded: 1, lastUsed: 25, decayHours: 48, shelter: { covered: true },
+    freight: { trips: 3, wheelAt: 10, builtAt: 12, loads: 1, repairedAt: 23 },
+  };
+  const people = ["Mina", "Vale", "Rae"].map((name, id) => ({ id, name, goal: { code: "Rested" } }));
+  const world = { tick: 25, people, camps: [camp], events: [], patches: [] };
+  const events = [
+    [5, 1, "StoredPole", "Left a spare pole."],
+    [10, 1, "MadeWheel", "Cut a pair of wheels."],
+    [12, 2, "BuiltCart", "I can pull two portions. A trained horse could pull three."],
+    [23, 1, "RepairedCart", "Replaced the worn axle."],
+    [25, 2, "HitchedCart", "Fed two measures of browse to the horse."],
+    [25, 2, "HauledFreight", "The horse pulled 3 portions."],
+  ].map(([tick, personId, code, detail]) => ({ tick, personId, code, detail, campSite: site }));
+  const requests = [], visits = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requests.push(url);
+    return { ok: true, json: async () => url.startsWith("/api/camps/") ? events : world };
+  });
+  const journal = openJournal((id) => visits.push(id), (past, place) => visits.push([past.tick, place]));
+  journal.settlements(world, camp);
+  const row = (label) => elements.matches.children.find((c) => c.children[0]?.textContent.startsWith(label));
+  assert.deepEqual(requests, []);
+  assert.match(row("Freight").children[1].textContent, /3\+ deliveries.*1\/3 loads/);
+  row("Freight").onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ["/api/camps/2/-4/events?through=25"]);
+  assert.ok(row("Wheels · Vale · H10"));
+  assert.ok(row("Cart · Rae · H12"));
+  assert.ok(row("Axle replaced · Vale · H23"));
+  const haul = row("Freight delivered · Rae · H25");
+  assert.match(haul.children[1].textContent, /browse.*horse pulled 3 portions/);
+  haul.onclick();
+  await new Promise(setImmediate);
+  assert.equal(requests[1], "/api/history/25");
+  assert.deepEqual(visits, [2, [25, site]]);
+});
+
+test("transport distinguishes a lasting bridge from a ruined road, a lost roof and an empty cart", () => {
+  const site = { x: 1, y: 5 };
+  const bridge = { builtAt: 14, deck: { x: 2, y: 5 }, landing: { x: 3, y: 5 } };
+  const camp = {
+    site, builderId: 0, founded: 1, lastUsed: 18, decayHours: 48,
+    freight: { trips: 3, wheelAt: 8, builtAt: 10, loads: 2, repairedAt: null },
+    roadworks: { gradedAt: 12, bridge, stationAt: 15 },
+  };
+  const people = ["Mina", "Vale", "Rae"].map((name, id) => ({ id, name, goal: { code: "Rested" } }));
+  const events = [
+    [12, 1, "ImprovedRoad"], [14, 2, "BuiltBridge"], [15, 1, "BuiltWaystation"],
+    [16, 2, "UsedWaystation"], [18, 2, "HitchedCart", "I’ll take the shafts myself."],
+    [18, 2, "NoSurplus", "The cart came back empty."], [18, 1, "NoSurplus", "No fruit to pack."],
+    [70, 1, "CrossedBridge"],
+  ].map(([tick, personId, code, detail]) => ({ tick, personId, code, detail, campSite: site }));
+  events.unshift({ tick: 14, personId: 0, code: "BuiltBridge", campSite: bridge.landing });
+  const world = { tick: 70, people, camps: [camp], patches: [], events };
+  assert.match(settlementList(world, () => {})[0].detail, /Wheels.*Cart.*Graded road.*Bridge.*Waystation/);
+  const links = [];
+  townTrace(world, camp, (...row) => links.push(row));
+  const row = (label) => links.find(([text]) => text.startsWith(label));
+  assert.match(row("Graded road")[3], /ruins/);
+  assert.deepEqual(row("Bridge").slice(1, 3), [14, 2]);
+  assert.match(row("Bridge")[3], /\(2, 5\).*\(3, 5\).*Both ways from H15/);
+  assert.deepEqual(row("Crossed the bridge").slice(1, 3), [70, 1]);
+  assert.match(row("Waystation")[3], /No rest/);
+  assert.deepEqual(row("Rested at the waystation").slice(1, 3), [16, 2]);
+  assert.deepEqual(row("Empty cart").slice(1, 3), [18, 2]);
+  assert.match(row("Empty cart")[3], /shafts.*back empty/);
+  assert.equal(row("Freight delivered"), undefined);
+  assert.equal(row("Wheels"), undefined, "no invented maker when the event is missing");
+  links.length = 0;
+  const covered = { ...camp, shelter: { covered: true } };
+  townTrace({ ...world, tick: 18 }, covered, (...link) => links.push(link));
+  assert.match(row("Graded road")[3], /save one fatigue from H13/);
+  assert.match(row("Waystation")[3], /rest under cover from H16/);
+  assert.equal(row("Crossed the bridge"), undefined, "do not show a future crossing");
+
+  const broken = { ...covered, freight: { ...camp.freight, loads: 3 } };
+  townTrace({ ...world, tick: 18 }, broken, assert.fail, (label, detail) => {
+    assert.match(label, /Freight.*Wheels.*Cart/);
+    assert.match(detail, /3\/3 loads.*Split axle needs timber/);
+  });
+  const old = { site, builderId: 0, founded: 1, lastUsed: 18, decayHours: 48 };
+  townTrace(world, old, assert.fail, assert.fail);
+  assert.doesNotMatch(settlementList({ ...world, camps: [old] }, () => {})[0].detail, /Freight|Bridge/);
+});
 
 test("the current bed replaces a former resident's tree on the map after independence", () => {
   const site = { x: -9226, y: -4356 };

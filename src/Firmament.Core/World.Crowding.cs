@@ -18,6 +18,9 @@ public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Pr
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Caravan? Caravan { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FoundingMarch? March { get; init; }
 }
 
 public partial record Person
@@ -40,7 +43,8 @@ public sealed partial class World
     public static bool IsExpansionEvent(Act code) =>
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
-            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.WaitedForTrade;
+            >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.WaitedForTrade or
+            >= Act.ReportedLand and <= Act.FoundedTown or >= Act.LoadedFoundingCart and <= Act.VisitedRuin;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
@@ -88,6 +92,7 @@ public sealed partial class World
     private void ArrangeTreks(Person?[] partners)
     {
         HashSet<int>? staying = null;
+        if (rules.HasFoundingParties) ArrangeFoundingParties(partners, ref staying);
         bool Ready(Person p) => p.Goal.Since != tick && partners[p.Id] == null && p.Trek == null && staying?.Contains(p.Id) != true &&
             p.Provision == null && p.TimberFrom == null && p.Ember == null && p.Goal.Code != Act.TrailMeal &&
             !(p.Trip?.EndedAt == tick - 1 && p.Goal.Code == Act.Ate) &&
@@ -224,6 +229,14 @@ public sealed partial class World
             if (p.Trek is not { } trek)
             {
                 NoticeCrowding(p);
+                continue;
+            }
+            if (trek.March != null)
+            {
+                if (p.Goal.Code == Act.Adopt && p.Goal.Since == tick) FinishFounding(p, trek);
+                // Sink the well after every member decided from the same dry ground.
+                if (p.Id == trek.LeaderId && p.Goal.Code == Act.SurveyedSite && p.Goal.Since == tick)
+                    people[p.Id] = DigWell(p);
                 continue;
             }
             if (trek.Since == tick)

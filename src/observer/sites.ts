@@ -3,6 +3,14 @@ import { food, fruitKind, stoneRing, tile, timberTree } from "./art";
 import { circumference, longitude } from "./frontier";
 import type { fruitStock } from "./fruit";
 import { type Cell, campStatus, dependent, type ShelterPlot, type World } from "./model";
+import {
+  bridgeDeck,
+  gradedApproach,
+  grainBin,
+  masonryStage,
+  spanMask,
+  windbreak,
+} from "./public-works";
 import { drawBed, treeCover } from "./shelters";
 
 // Pad by two cells for crowns, roofs and the raised touch target above a tree.
@@ -53,6 +61,14 @@ export function openSites(scene: Container, planet: boolean) {
   const rings = [texture(stoneRing(false)), texture(stoneRing(true))];
   const debris = texture(stoneRing(true, true));
   const stump = texture(timberTree(true));
+  const road = texture(gradedApproach());
+  const bridges = new Map<number, Texture>();
+  const bins = [texture(grainBin(false)), texture(grainBin(true))];
+  const walls = {
+    footing: texture(windbreak("footing")),
+    brick: texture(windbreak("brick")),
+    glazed: texture(windbreak("glazed")),
+  };
   const fruit = new Map<number, Sprite>();
   let beds = new Map<ShelterPlot, Texture>();
   let previous: World | undefined;
@@ -103,10 +119,25 @@ export function openSites(scene: Container, planet: boolean) {
       }
       for (const plot of visibleHomes(world, camera.contains)) bed(plot, true);
       for (const camp of world.camps ?? []) {
+        const span = camp.roadworks?.bridge;
+        if (span && camera.contains(span.deck)) {
+          const mask = spanMask(camp.site, span.deck, span.landing);
+          const image = bridges.get(mask) ?? texture(bridgeDeck(mask));
+          bridges.set(mask, image);
+          place(span.deck, image);
+        }
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
         place(camp.site, camp.debris ? debris : rings[Number(ruined)]);
         if (camp.shelter) bed(camp.shelter, false);
+        if (camp.roadworks && !ruined) place(camp.site, road);
+        const stage = masonryStage(camp);
+        if (stage) place(camp.site, walls[stage]);
+        if (camp.granary && !ruined) {
+          const bin = place(camp.site, bins[Number(camp.granary.stock.length > 0)]);
+          bin.x += 8;
+          bin.y -= 2;
+        }
       }
       for (const patch of world.patches) {
         if (!camera.contains(patch.site)) continue;

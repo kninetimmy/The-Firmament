@@ -2,7 +2,11 @@ namespace Firmament.Core;
 
 // Home anchors the founding map and any roof built there. A base is a
 // commitment to return to a particular bed, not a transfer of those assets.
-public record CampBase(Cell Site, int PatchId, int Since);
+public record CampBase(Cell Site, int PatchId, int Since)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? RepairBy { get; init; }
+}
 
 public sealed partial class World
 {

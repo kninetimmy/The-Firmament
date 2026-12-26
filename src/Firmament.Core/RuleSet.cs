@@ -86,7 +86,13 @@ public enum RuleSet
     Fertility = 79,
     CropStorage = 80,
     GrowerFirst = 81,
-    LocalIdentities = 82
+    LocalIdentities = 82,
+    Granaries = 83,
+    BulkPreservation = 84,
+    Freight = 85,
+    Roadworks = 86,
+    FoundingParties = 87,
+    Towns = 88
 }
 
 public static class RuleSets
@@ -190,5 +196,11 @@ public static class RuleSets
         public bool HasCropStorage => level >= RuleSet.CropStorage;
         public bool HasGrowerFirst => level >= RuleSet.GrowerFirst;
         public bool HasLocalIdentities => level >= RuleSet.LocalIdentities;
+        public bool HasGranaries => level >= RuleSet.Granaries;
+        public bool HasBulkPreservation => level >= RuleSet.BulkPreservation;
+        public bool HasFreight => level >= RuleSet.Freight;
+        public bool HasRoadworks => level >= RuleSet.Roadworks;
+        public bool HasFoundingParties => level >= RuleSet.FoundingParties;
+        public bool HasTowns => level >= RuleSet.Towns;
     }
 }

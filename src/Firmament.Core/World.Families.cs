@@ -122,7 +122,25 @@ public sealed partial class World
                 if (site != birthplace && KnownLand(site) && Free(site, via) && CampIndex(site) < 0)
                     return ChildAt(site, via);
         }
-        return fallback is { } old ? ChildAt(people[old.Id].Home, old.Via, old.Id) : null;
+        if (fallback is { } old) return ChildAt(people[old.Id].Home, old.Via, old.Id);
+        if (!rules.HasTowns || local || campSite == null || RequiredCamp(birthplace).Commons == null)
+            return null;
+
+        // A parent can show the way to a further plot while returning to the
+        // same meeting place. Never give the child the parent's whole map.
+        List<Cell> walk = [];
+        bool TownPlot(Cell site) => site.Distance(birthplace, Wraps) is > 2 and <= 8 &&
+            !Frontier.InVale(site) && Land(site) && LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0;
+        if (Valley.Walk(terrain, parent, Wraps, TownPlot, walk) is not { Distance: <= 8 }) return null;
+        var (resident, _) = ChildAt(walk[^1]);
+        string claim = $" I reserved a plot {Steps(walk.Count)} along the path from the meeting place.";
+        return (resident with
+        {
+            Trail = [birthplace, .. walk],
+            KnownBridges = parent.KnownBridges.IsDefault ? default :
+                [.. parent.KnownBridges.Where(span => walk.Contains(span.Deck))],
+            Goal = resident.Goal with { Reason = resident.Goal.Reason + claim }
+        }, null);
 
         (Person, int?) ChildAt(Cell site, Cell? via = null, int? former = null)
         {

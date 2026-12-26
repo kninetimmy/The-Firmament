@@ -3,7 +3,11 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 public sealed record FallenTimber(int Tick, int Pieces, ShelterPart? Frame);
-public sealed record Clearance(int PersonId, int Tick, FallenTimber Ruin);
+public sealed record Clearance(int PersonId, int Tick, FallenTimber Ruin)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BranchOrigin? Party { get; init; }
+}
 
 public partial record Camp
 {
@@ -24,6 +28,26 @@ public sealed partial class World
 
     private static string Pieces(int count) => count == 1 ? "one piece" : $"{count} pieces";
 
+    // A skilled resident with an open bed can see exposed timber next door.
+    // Check the food, water and competing claims on arrival, just as a visitor would.
+    private Decision? InspectRuinNextDoor(Person p)
+    {
+        if (p.Base != null || p.Lesson == null || p.Goal.Code != Act.Rested || !HasSpareHour(p) ||
+            p.At != Residence(p) || p.Sites == null || shelters![p.PlotId].Parts.Length > 0) return null;
+        foreach (var sight in p.Sites)
+        {
+            if (!sight.Ruins || sight.Site.Distance(p.At, Wraps) != 1 ||
+                FindCamp(sight.Site)?.Debris is not { Pieces: > 0 } ruin) continue;
+            return () => (SetGoal(p with { At = sight.Site }, Act.VisitedRuin,
+                $"My bed is open. I see {Pieces(ruin.Pieces)} of timber next door. I'll check whether I can rebuild there.",
+                campSite: sight.Site), null);
+        }
+        return null;
+    }
+
+    private bool ClaimedGround(Cell at, int except) =>
+        people.Any(q => q.Id != except && !q.Dead && (q.Base?.Site == at || q.Home == at || Residence(q) == at));
+
     private Camp Collapse(Camp camp, ShelterPlot bed, int hour)
     {
         var frame = bed.Parts.LastOrDefault(part => part.Kind != PartKind.Roof);
@@ -40,7 +64,8 @@ public sealed partial class World
         if (p.Base != null && p.Base.Site != p.At || p.Base == null && (p.SawHomeRoof || p.Claim != null) ||
             p.TimberFrom != null || p.Provision != null || !Adult(p, tick)) return null;
         int index = CampIndex(p.At);
-        if (index < 0 || campWork.ContainsKey(index)) return null;
+        if (index < 0) return rules.HasTowns ? InspectRuinNextDoor(p) : null;
+        if (campWork.ContainsKey(index)) return null;
         var camp = camps[index];
         if (camp.Uses == 0 || camp.Debris == null && !camp.IsRuin(tick) || !HasSpareHour(p)) return null;
 
@@ -55,8 +80,7 @@ public sealed partial class World
             // or a site without a credible way to eat, drink and finish a roof.
             if (p.Lesson == null && bed.Forks.Length < 2 || wood + bed.Forks.Length < 4 ||
                 FruitInReach(p) is not { } food || WaterRoute(p) is not { Distance: <= MaxWaterWalk } ||
-                people.Any(q => q.Id != p.Id && !q.Dead &&
-                    (q.Base?.Site == p.At || q.Home == p.At || Residence(q) == p.At))) return null;
+                ClaimedGround(p.At, p.Id)) return null;
             home = new CampBase(p.At, food.PatchId, tick);
         }
 

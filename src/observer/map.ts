@@ -54,6 +54,7 @@ export function coastalView({ coastalFounders, people }: World) {
 }
 
 export function travelCourse(person: Person) {
+  if (person.trek?.march?.guide) return [person.trek.from, ...person.trek.march.guide.course];
   const trip = person.trek?.caravan;
   if (trip?.trade && person.road?.stop) return person.road.course.slice(person.road.stop.index);
   return trip && !trip.trade && trip.course.length > 1 ? trip.course : person.road?.course;

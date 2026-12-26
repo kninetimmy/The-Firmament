@@ -2,7 +2,11 @@ using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
 
-public record BranchOrigin(Cell From, int DepartedAt, int SettledAt, int LeaderId, int? PartnerId);
+public record BranchOrigin(Cell From, int DepartedAt, int SettledAt, int LeaderId, int? PartnerId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Collections.Immutable.ImmutableList<int>? Founders { get; init; }
+}
 
 public partial record Camp
 {

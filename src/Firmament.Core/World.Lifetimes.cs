@@ -56,6 +56,7 @@ public sealed partial class World
             if (p.Dead || CauseOfDeath(p, p.Goal, tick) is not { } cause) continue;
             if (p.Mount != null)
                 Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
+            if (p.Trek?.March?.Cart is { } load) LoseFoundingCart(p, load);
             if (p.Trek?.Food is { } food)
                 Record(p, Act.LostRation, food.Crop == null ? $"Lost the portion {p.Name} packed at hour {food.PackedAt}." :
                     $"Lost the portion picked from the row at hour {food.PackedAt}.",

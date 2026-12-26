@@ -9,7 +9,7 @@ public sealed partial class World
             Act.StoredShare or Act.CampShare or Act.Offer or Act.WaitForShare) &&
         p.Goal.Code != Act.SavedForNeighbor &&
         !(p.Goal.Code is Act.TakeIn or Act.FedNeighbor && p.Goal.Since == tick) &&
-        p.Fatigue + 1 < Tired && p.Hunger + 1 < Hungry &&
+        p.Fatigue + FatigueCost(p) < Tired && p.Hunger + 1 < Hungry &&
         p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
 
     // Match before anyone moves. A lesson takes the whole hour from both

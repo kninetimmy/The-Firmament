@@ -2,12 +2,11 @@ import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
 import { seedTrace } from "./crop-selection";
 import { canalTrace } from "./irrigation";
-import { soilTrace } from "./soil";
 import {
   type Camp,
+  type Cell,
   campConnections,
   campLabel,
-  type Cell,
   dependent,
   households,
   lifeLabel,
@@ -15,6 +14,8 @@ import {
   orchardAt,
   type World,
 } from "./model";
+import { soilTrace } from "./soil";
+import { townPopulation, townTrace, transportTags } from "./towns";
 
 export function address({ x, y }: Cell) {
   return `(${x}, ${y})`;
@@ -145,18 +146,28 @@ function founding(world: World, camp: Camp) {
   return `Settled by ${founders(world, camp.origin)} from ${address(from)} · H${settledAt}`;
 }
 
-function founders(world: World, { leaderId, partnerId }: NonNullable<Camp["origin"]>) {
+function founders(world: World, { leaderId, partnerId, founders }: NonNullable<Camp["origin"]>) {
   const leader = world.people[leaderId].name;
+  if (founders) return `${leader} and ${quantity(founders.length - 1, "other adult")}`;
   return partnerId == null ? leader : `${leader} and ${world.people[partnerId].name}`;
 }
 
 export function settlementList(world: World, open: (camp: Camp) => void) {
+  const population = townPopulation(world);
   return (world.camps ?? [])
     .map((camp) => ({ camp, members: households(world, camp.site) }))
-    .sort((a, b) => b.members.length - a.members.length)
+    .sort(
+      (a, b) =>
+        (population.get(b.camp) ?? 0) - (population.get(a.camp) ?? 0) ||
+        b.members.length - a.members.length,
+    )
     .map(({ camp, members }) => ({
       title: `${campLabel(camp, world.tick)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
       detail:
+        (camp.commons ? `Meeting place · ${population.get(camp) ?? 0} nearby · ` : "") +
+        (camp.granary ? `Granary · ${quantity(camp.granary.stock.length, "portion")} · ` : "") +
+        (camp.proposal ? "Proposed settlement · " : "") +
+        (camp.freight || camp.roadworks ? `${transportTags(camp)} · ` : "") +
         founding(world, camp) +
         (orchardAt(world, camp.site) ? " · Orchard" : "") +
         (camp.tally ? " · Council tally" : "") +
@@ -176,6 +187,7 @@ export function inspectSettlement(
   actions: {
     locate: () => void;
     history: () => void;
+    records?: () => void;
     person: (id: number) => void;
     revisit: (hour: number, id: number, site?: Cell) => void;
     settlement: (camp: Camp) => void;
@@ -213,6 +225,13 @@ export function inspectSettlement(
       ),
     );
   link("Locate on map", actions.locate);
+  const { records } = actions;
+  townTrace(
+    world,
+    camp,
+    (label, hour, id, detail) => link(label, () => actions.revisit(hour, id), detail),
+    records && ((label, detail) => link(label, records, detail)),
+  );
   if (camp.well) {
     const { dugAt, diggerId } = camp.well;
     link(`Well dug by ${world.people[diggerId].name} · H${dugAt}`, () =>
@@ -326,10 +345,13 @@ export function inspectSettlement(
     );
   }
 
-  const { source, branches } = campConnections(world, camp);
-  if (camp.origin || branches.length) root.append(node("h3", "Founding journeys"));
-  if (camp.origin) {
-    const { from, departedAt, settledAt, leaderId } = camp.origin;
+  const { branches } = campConnections(world, camp);
+  if (camp.origin || camp.lastClearance?.party || branches.length)
+    root.append(node("h3", "Founding journeys"));
+  for (const journey of [camp.origin, camp.lastClearance?.party]) {
+    if (!journey) continue;
+    const { from, departedAt, settledAt, leaderId } = journey;
+    const source = world.camps?.find((c) => c.site.x === from.x && c.site.y === from.y);
     if (source)
       link(
         `Source camp ${address(from)}`,
@@ -339,9 +361,11 @@ export function inspectSettlement(
     link(
       `Departed ${address(from)} · H${departedAt}`,
       () => actions.revisit(departedAt, leaderId, from),
-      founders(world, camp.origin),
+      founders(world, journey),
     );
     link(`Settled here · H${settledAt}`, () => actions.revisit(settledAt, leaderId));
+    for (const id of journey.founders ?? [])
+      link(`Founder · ${world.people[id].name}`, () => actions.person(id));
   }
   for (const branch of branches)
     link(

@@ -134,7 +134,7 @@ public sealed partial class World
             return Math.Min(Math.Min(c.Y - 2, 14 - c.Y), person.Home.X < 13 ? x - 4 : 24 - x);
         }
         var step = land.Neighbors(person.At)
-            .Where(c => !Frontier.Water(land.Terrain(c)))
+            .Where(c => !Frontier.Water(land.Terrain(c)) && person.AllowsBridgeStep(person.At, c))
             .OrderBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
@@ -163,6 +163,7 @@ public sealed partial class World
         }
 
         char terrainHere = land.Terrain(after.At);
+        if (rules.HasRoadworks && Frontier.Fresh(terrainHere)) after = RememberBridge(after);
         string place = Frontier.Name(terrainHere);
         if (place != Frontier.Name(land.Terrain(before.At)))
             Record(after, Act.Entered, $"Entered {place} at ({after.At.X}, {after.At.Y}). " +

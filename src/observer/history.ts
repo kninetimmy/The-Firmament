@@ -260,7 +260,8 @@ export function openJournal(
     );
   }
 
-  function settlements(world: World, camp?: Camp) {
+  function settlements(world: World, camp?: Camp, records?: Incident[]) {
+    if (!records) request?.abort();
     if (!camp) {
       show("Settlements", "Coordinates, founder or resident");
       list(
@@ -279,7 +280,15 @@ export function openJournal(
       locate(id);
       jump(hour, place);
     }
-    inspectSettlement(results, world, camp, {
+    function readRecords(display: (events: Incident[]) => void) {
+      if (records) return display(records);
+      void load<Incident[]>(
+        `/api/camps/${site.x}/${site.y}/events?through=${world.tick}`,
+        "Reading settlement records…",
+        display,
+      );
+    }
+    inspectSettlement(results, records ? { ...world, events: records } : world, camp, {
       locate() {
         dialog.close();
         focusSite(site);
@@ -289,26 +298,25 @@ export function openJournal(
         locate(id);
       },
       revisit: visit,
+      records: records
+        ? undefined
+        : () => readRecords((events) => settlements(world, camp, events)),
       settlement: (other) => settlements(world, other),
       back: () => settlements(world),
       history() {
         show(`${label} · History`, "Hour, person or event");
-        void load<Incident[]>(
-          `/api/camps/${site.x}/${site.y}/events?through=${world.tick}`,
-          "Reading settlement records…",
-          (events) => {
-            const cropLinks = cropHistory(world, events);
-            list(
-              events.reverse().map((e) => ({
-                title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
-                detail: e.detail,
-                cropLinks: cropLinks(e),
-                choose: () => visit(e.tick, e.personId),
-              })),
-              world.tick,
-            );
-          },
-        );
+        readRecords((events) => {
+          const cropLinks = cropHistory(world, events);
+          list(
+            events.toReversed().map((e) => ({
+              title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+              detail: e.detail,
+              cropLinks: cropLinks(e),
+              choose: () => visit(e.tick, e.personId),
+            })),
+            world.tick,
+          );
+        });
       },
     });
   }

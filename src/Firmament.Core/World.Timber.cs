@@ -86,7 +86,7 @@ public sealed partial class World
     }
 
     private Cell? TimberStep(Person person) =>
-        frontier!.Neighbors(person.At).Where(c => CanCut(person, c))
+        frontier!.Neighbors(person.At).Where(c => person.AllowsBridgeStep(person.At, c) && CanCut(person, c))
             .Cast<Cell?>().FirstOrDefault() ?? Valley.Explore(terrain, person, frontier);
 
     private Person CutTimber(Person person)
