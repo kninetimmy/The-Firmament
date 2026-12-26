@@ -83,14 +83,26 @@ public sealed partial class WorldStore
     private bool MatchesState(int slot, Snapshot expected, byte[] state)
     {
         if (!compressed) return Matches(state, Checkpoint(expected));
-        if (!state.AsSpan().SequenceEqual(StartingConditions(expected))) return false;
-        CheckBlocks(slot, expected with { Events = [] }, history: false);
-        return true;
+        foreach (var candidate in keyed ? CheckpointText.StartingStates(expected) : [expected])
+        {
+            if (!state.AsSpan().SequenceEqual(StartingConditions(candidate))) continue;
+            try
+            {
+                CheckBlocks(slot, candidate with { Events = [] }, history: false);
+                return true;
+            }
+            catch (InvalidDataException) when (keyed)
+            {
+                // The first patch can be positive while later coordinates need a different minus sign.
+            }
+        }
+        return false;
     }
 
     private byte[] StoreAge(SqliteTransaction transaction, Snapshot before)
     {
         if (!compressed) return Checkpoint(before);
+        if (keyed) before = CheckpointText.PatchNames(before);
         WriteBlocks(transaction, before.Tick, before with { Events = [] }, history: false);
         return StartingConditions(before);
     }

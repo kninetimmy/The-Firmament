@@ -8,7 +8,7 @@ using Xunit;
 namespace Firmament.Tests;
 
 // Save format 5: weekly state in background files, the journal in SQLite.
-public sealed class BackgroundCheckpointTests : IDisposable
+public sealed partial class BackgroundCheckpointTests : IDisposable
 {
     private const RuleSet Newest = RuleSet.GrowerFirst;
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("firmament-checkpoints-");

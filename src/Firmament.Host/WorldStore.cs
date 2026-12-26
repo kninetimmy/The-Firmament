@@ -196,6 +196,7 @@ public sealed partial class WorldStore : IDisposable
 
     private void WriteWeeklyState(SqliteTransaction transaction, Snapshot state)
     {
+        if (keyed) state = CheckpointText.PatchNames(state);
         if (compressed)
         {
             Execute(transaction, "DELETE FROM state_parts WHERE hour = $slot", ("$slot", Current));

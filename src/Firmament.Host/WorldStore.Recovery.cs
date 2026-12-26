@@ -16,7 +16,7 @@ public sealed partial class WorldStore
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { ProjectActions } }
     };
 
-    private static void ProjectActions(JsonTypeInfo type)
+    internal static void ProjectActions(JsonTypeInfo type)
     {
         if (type.Type != typeof(Incident) && type.Type != typeof(Goal) && type.Type != typeof(Encounter)) return;
         foreach (var property in type.Properties)
@@ -188,7 +188,8 @@ public sealed partial class WorldStore
         progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
         var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
         Archive?.Bind(world.History, RequireStorage);
-        var receipts = new Dictionary<int, byte[]>();
+        var receipts = new Dictionary<int, Keyframes.Receipt>();
+        var upgrades = new List<Keyframes.Receipt>();
         string? rebuiltLog = null;
         if (keyed)
         {
@@ -197,8 +198,8 @@ public sealed partial class WorldStore
             {
                 if (receipt.Hour > through) throw new InvalidDataException("A checkpoint receipt is newer than the save.");
                 // The seal on the starting keyframe covers the receipts before it.
-                if (receipt.Codec == KeyframeCodec.Version && (start == null || receipt.Hour > start.Prefix.Hour))
-                    receipts.Add(receipt.Hour, receipt.Digest);
+                if (receipt.Codec is 1 or Keyframes.ReceiptVersion && (start == null || receipt.Hour > start.Prefix.Hour))
+                    receipts.Add(receipt.Hour, receipt);
             }
             if (start == null)
             {
@@ -263,9 +264,8 @@ public sealed partial class WorldStore
                 if (compressed) CheckBlocks(tick, batch, history: true);
                 else if (!Matches((byte[])reader[1], JsonSerializer.SerializeToUtf8Bytes(batch, format)))
                     throw new InvalidDataException($"Replay disagrees with the incidents at hour {tick}.");
-                if (receipts.Remove(tick, out var digest) && !digest.AsSpan().SequenceEqual(
-                    KeyframeCodec.Encode(world.CaptureKeyframe(), ring.Detach().InOrder(), Keyframes!.Lanes, null)))
-                    throw new InvalidDataException($"Replay disagrees with the checkpoint receipt at hour {tick}.");
+                if (receipts.Remove(tick, out var receipt))
+                    VerifyReceipt(receipt, world.CaptureKeyframe(), ring.Detach().InOrder(), upgrades);
                 progress?.Matching.Stop();
                 if (tick == header.Tick)
                 {
@@ -296,6 +296,12 @@ public sealed partial class WorldStore
         hour = previous;
         eventCount = recorded;
         if (keyed) CompleteKeyedLoad(world, level.HasAges, start?.Prefix.Hour, rebuiltLog);
+        if (upgrades.Count > 0)
+        {
+            using var upgrade = BeginWrite();
+            foreach (var receipt in upgrades) InsertReceipt(upgrade, receipt);
+            upgrade.Commit();
+        }
         progress?.Complete(previous);
         return (world, mode);
     }

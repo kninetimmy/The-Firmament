@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Firmament.Core;
 using Microsoft.Win32.SafeHandles;
 
@@ -30,6 +31,24 @@ internal static class KeyframeCodec
         Converters = { new CellColumn(), new CellListColumn(), new CellArrayColumn(), new SightingColumn() }
     };
 
+    // Use the same private fields and packed columns as the file. Only the
+    // retelling of a decision and generated fruit labels can vary on replay.
+    private static readonly JsonSerializerOptions Decisions = new(Json)
+    {
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectActions)
+            .WithAddedModifier(type =>
+            {
+                if (type.Type == typeof(Caravan) || type.Type == typeof(Patch))
+                {
+                    string label = type.Type == typeof(Caravan) ? nameof(Caravan.Reason) : nameof(Patch.Name);
+                    type.Properties.Single(p => p.Name == label).ShouldSerialize = (_, _) => false;
+                }
+            })
+    };
+
+    internal static byte[] ReplayDigest(Snapshot state, Incident[] recent, int lanes, CancellationToken cancellation = default) =>
+        Encode(state, recent, lanes, null, cancellation, Decisions);
+
     private sealed class Scratch
     {
         internal readonly ArrayBufferWriter<byte> Text = new(1 << 20);
@@ -43,8 +62,9 @@ internal static class KeyframeCodec
     // Returns the digest. Without a writer nothing is compressed. The recent trail is
     // the last six incidents per person, which reopening shows before reading old pages.
     internal static byte[] Encode(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default, JsonSerializerOptions? options = null)
     {
+        options ??= Json;
         long incidents = state.IncidentCount;
         int pages = PagesBefore(incidents);
         var tail = state.Events is PagedJournal journal && journal.Pages.Count == pages
@@ -55,7 +75,7 @@ internal static class KeyframeCodec
             recent.Length, state.Fire, state.Kindled, state.NewAges, state.Excavations, state.Ecology,
             taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)));
 
-        var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, Json), write != null) };
+        var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, options), write != null) };
         void Rows<T>(Part part, T[]? rows, int size)
         {
             for (int start = 0; start < rows?.Length; start += size)
@@ -64,7 +84,7 @@ internal static class KeyframeCodec
                 plan.Add(s => Pack(s, part, count, w =>
                 {
                     w.WriteStartArray();
-                    foreach (var row in rows.AsSpan(from, count)) JsonSerializer.Serialize(w, row, Json);
+                    foreach (var row in rows.AsSpan(from, count)) JsonSerializer.Serialize(w, row, options);
                     w.WriteEndArray();
                 }, write != null));
             }

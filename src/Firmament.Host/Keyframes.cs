@@ -23,15 +23,18 @@ internal sealed class Keyframes(string directory) : IDisposable
     private volatile string? warning;
     internal string? Warning => warning;
 
+    // Receipt 1 used the file digest for both purposes. Receipt 2 keeps
+    // replay evidence in SQLite and the exact file digest inside the seal.
+    internal const int ReceiptVersion = 2;
     internal sealed record Receipt(int Hour, int Codec, byte[] Digest, byte[] Seal);
     internal sealed record Job(Snapshot State, RecentRing.Copy Recent, WorldStore.JournalPrefix Prefix, string Chain,
         IncidentArchive Archive, Action<long> CheckSpace);
-    private sealed record Contents(WorldStore.JournalPrefix Prefix, string Digest, int Pages, string Chain);
+    private sealed record Contents(WorldStore.JournalPrefix? Prefix, string Digest, int Pages, string Chain, byte[] FileDigest);
 
     private readonly CancellationTokenSource stop = new();
     private Task<Receipt?>? pending;
     private IDataProtector? protector;
-    private IDataProtector Protector => protector ??= RecoveryCache.ProtectorFor(directory, "Firmament.Keyframe.v1");
+    private IDataProtector Protector => protector ??= RecoveryCache.ProtectorFor(directory, "Firmament.Keyframe.v2");
 
     internal static Keyframes ForWorld(string name, long diskBudget)
     {
@@ -97,23 +100,25 @@ internal sealed class Keyframes(string directory) : IDisposable
         try
         {
             job.CheckSpace(0);
-            byte[] digest;
+            var recent = job.Recent.InOrder();
+            byte[] fileDigest;
             using (var file = Create(temp))
             {
                 int writes = 0;
-                digest = KeyframeCodec.Encode(job.State, job.Recent.InOrder(), Lanes, bytes =>
+                fileDigest = KeyframeCodec.Encode(job.State, recent, Lanes, bytes =>
                 {
                     if (++writes % 32 == 0) job.CheckSpace(file.Position + bytes.Length);
                     file.Write(bytes.Span);
                 }, stop.Token);
                 file.Flush(flushToDisk: true);
             }
+            var digest = KeyframeCodec.ReplayDigest(job.State, recent, Lanes, stop.Token);
             // The keyframe refers to journal pages by count. Make those durable first.
             job.Archive.SyncLog();
             File.Move(temp, PathFor(hour), overwrite: true);
             var contents = new Contents(job.Prefix, Convert.ToHexString(digest),
-                KeyframeCodec.PagesBefore(job.State.IncidentCount), job.Chain);
-            var receipt = new Receipt(hour, KeyframeCodec.Version, digest,
+                KeyframeCodec.PagesBefore(job.State.IncidentCount), job.Chain, fileDigest);
+            var receipt = new Receipt(hour, ReceiptVersion, digest,
                 Protector.Protect(JsonSerializer.SerializeToUtf8Bytes(contents)));
             warning = null;
             return receipt;
@@ -137,24 +142,55 @@ internal sealed class Keyframes(string directory) : IDisposable
     private Contents Unseal(Receipt receipt)
     {
         var contents = JsonSerializer.Deserialize<Contents>(Protector.Unprotect(receipt.Seal));
-        if (contents == null || contents.Digest != Convert.ToHexString(receipt.Digest) || contents.Prefix.Hour != receipt.Hour)
+        if (contents == null || contents.Digest != Convert.ToHexString(receipt.Digest) ||
+            contents.Prefix is { } prefix && prefix.Hour != receipt.Hour)
             throw new InvalidDataException("The checkpoint receipt does not match its seal.");
         return contents;
     }
 
-    private bool Usable(Receipt receipt) => receipt.Codec == KeyframeCodec.Version && File.Exists(PathFor(receipt.Hour));
+    private bool Usable(Receipt receipt) => receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0 && File.Exists(PathFor(receipt.Hour));
+
+    // After a build change, keep historical shortcuts whose complete contents
+    // still match replay. They cannot start recovery without a journal prefix.
+    internal Receipt? ForVisits(Receipt receipt, Snapshot state, Incident[] recent, byte[] digest, byte[]? original)
+    {
+        if (!File.Exists(PathFor(receipt.Hour))) return null;
+        if (receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0)
+        {
+            try
+            {
+                Unseal(receipt);
+                return null;
+            }
+            catch (Exception error) when (RecoveryCache.CacheError(error))
+            {
+                // Rebuild the seal from the audited world below.
+            }
+        }
+        var fileDigest = original ?? KeyframeCodec.Encode(state, recent, Lanes, null);
+        var contents = new Contents(null, Convert.ToHexString(digest), 0, "", fileDigest);
+        try
+        {
+            return new(receipt.Hour, ReceiptVersion, digest, Protector.Protect(JsonSerializer.SerializeToUtf8Bytes(contents)));
+        }
+        catch (Exception error) when (RecoveryCache.CacheError(error))
+        {
+            Console.Error.WriteLine($"Cannot restore the shortcut at hour {receipt.Hour}: {error.Message}");
+            return null;
+        }
+    }
 
     // A historical visit borrows the published journal's pages and never touches the save.
     internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, published =>
     {
         try
         {
-            var (state, pages, _) = KeyframeCodec.Decode(PathFor(receipt.Hour), receipt.Digest, Lanes);
+            var (state, pages, _) = KeyframeCodec.Decode(PathFor(receipt.Hour), Unseal(receipt).FileDigest, Lanes);
             if (pages == 0) return state;
             return published.Events is PagedJournal journal && journal.Pages.Count >= pages
                 ? state with { Events = new PagedJournal(journal.Pages.GetRange(0, pages), [.. state.Events]) } : null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        catch (Exception error) when (RecoveryCache.CacheError(error))
         {
             Console.Error.WriteLine($"Checkpoint {receipt.Hour} unavailable; replaying from founding: {error.Message}");
             return null;
@@ -208,7 +244,10 @@ internal sealed class Keyframes(string directory) : IDisposable
         (World World, ClockMode Mode)? opened = null;
         int? replayed = null;
         var progress = new RecoveryProgress(log, TimeProvider.System);
-        foreach (var receipt in store.Receipts().Where(r => !audit && Usable(r)).OrderByDescending(r => r.Hour).Take(Kept))
+        var receipts = store.Receipts();
+        // An old receipt must be checked at its own hour, including ones before a newer shortcut.
+        audit |= receipts.Any(r => r.Codec == 1);
+        foreach (var receipt in receipts.Where(r => !audit && Usable(r)).OrderByDescending(r => r.Hour).Take(Kept))
         {
             try
             {
@@ -240,9 +279,9 @@ internal sealed class Keyframes(string directory) : IDisposable
         }
 
         var (world, mode) = opened.Value;
-        var receipts = store.Receipts();
+        receipts = store.Receipts();
         RemoveUnrecorded(receipts);
-        // Replay or the newest seal has just vouched for every receipt. Each one guards its own file.
+        // Visits also require this build's exact wording, even after a full audit.
         foreach (var receipt in receipts.Where(Usable)) world.History!.Add(Point(receipt));
         // Never repay a long recovery. Finish this before anything else can stop the host.
         if (replayed is null or >= 24) store.WriteKeyframe(world);
@@ -253,7 +292,8 @@ internal sealed class Keyframes(string directory) : IDisposable
     {
         progress.Begin($"Reading checkpoint at hour {receipt.Hour}");
         var contents = Unseal(receipt);
-        var (state, pages, recent) = KeyframeCodec.Decode(PathFor(receipt.Hour), receipt.Digest, Math.Max(Lanes, 4));
+        if (contents.Prefix == null) throw new InvalidDataException("This checkpoint only supports historical visits.");
+        var (state, pages, recent) = KeyframeCodec.Decode(PathFor(receipt.Hour), contents.FileDigest, Math.Max(Lanes, 4));
         if (pages != contents.Pages) throw new InvalidDataException("The checkpoint's journal position changed.");
         progress.Begin($"Indexing {pages} journal pages");
         var journal = store.Archive!.OpenLog(LogPath, pages, contents.Chain);
