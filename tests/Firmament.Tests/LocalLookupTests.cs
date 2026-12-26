@@ -174,4 +174,62 @@ public class LocalLookupTests
         Assert.NotEqual(dev.Home, after.People[dev.Id].Home);
         CheckHomesAndCampSites(world);
     }
+
+    private delegate bool AtRoof(Person p, out int camp);
+
+    private static Person? ChildInCare(Person[] people, int adult, int hour) => people.FirstOrDefault(c =>
+        c.BornAt > 0 && hour >= c.BornAt && hour - c.BornAt < World.IndependentAge &&
+        (!c.Dead || c.Goal.Since > hour) && (c.Caregiver?.PersonId ?? c.ParentId) == adult);
+
+    [Theory]
+    [InlineData(1430, RuleSet.SharedCare, 900)]
+    [InlineData(2573, RuleSet.VacantPlots, 983)]
+    [InlineData(2339, RuleSet.GrowerFirst, 700)]
+    public void BirthsMatchAFullSearchForChildrenAlreadyInCare(int seed, RuleSet rules, int hours)
+    {
+        var world = new World(seed, rules: rules);
+        var childOf = Lookup<Func<int, int, Person?>>(world, "ChildOf");
+        var atRoof = Lookup<AtRoof>(world, "AtFamilyRoof");
+        var familyDay = Lookup<Func<Person, int, bool>>(world, "FamilyDay");
+        var newChild = Lookup<Func<Person, int, Cell?, (Person, int?)?>>(world, "NewChild");
+        int births = 0, caring = 0;
+        for (int hour = 1; hour <= hours; hour++)
+        {
+            world.Advance();
+            var people = Field<Person[]>(world, "people");
+            foreach (var p in people)
+            {
+                var child = ChildInCare(people, p.Id, hour);
+                if (p.BornAt == hour)
+                {
+                    births++;
+                    Assert.Same(p, ChildInCare(people, p.ParentId!.Value, hour));
+                }
+                // A roof, a meal and the right day lead to a birth unless a child or the lack of a plot prevents it.
+                if (p.Hunger >= 30 || p.Thirst >= 36 || !atRoof(p, out int camp) || !familyDay(p, hour)) continue;
+                if (child != null) caring++;
+                else Assert.Null(newChild(p, hour, camp < 0 ? null : p.At));
+            }
+            if (hour % 24 == 0 || people[^1].BornAt == hour)
+                foreach (var p in people) Assert.Same(ChildInCare(people, p.Id, hour), childOf(p.Id, hour));
+        }
+        Assert.True(births > 0 && caring > 0);
+
+        // Rebuild the index after a death this hour, a death next hour and a change of caregiver.
+        var residents = Field<Person[]>(world, "people");
+        foreach (var (i, child) in residents.Where(p => p.BornAt > 0).Index())
+            residents[child.Id] = (i % 4) switch
+            {
+                0 => child with { Goal = new(Act.Starved, "Died of hunger.", hours) },
+                1 => child with { Goal = new(Act.Starved, "Died of hunger.", hours + 1) },
+                2 => child with { Caregiver = new(0, hours) },
+                _ => child
+            };
+        Lookup<Action>(world, "IndexCareForDecisions")();
+        foreach (var p in residents)
+        {
+            Assert.Same(ChildInCare(residents, p.Id, hours), childOf(p.Id, hours));
+            Assert.Same(ChildInCare(residents, p.Id, hours + 1), childOf(p.Id, hours + 1));
+        }
+    }
 }

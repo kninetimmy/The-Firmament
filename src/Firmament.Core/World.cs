@@ -139,7 +139,6 @@ public sealed partial class World
             plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
             if (p.Wage != null && p.Goal.Since < tick) (wages ??= []).Add(p.Id);
         }
-        indexedCareHour = null;
         if (rules.CanWatch) WatchDepartures(plans);
         if (shelters != null) WatchRoofing(plans);
         indexedLocations = false;
@@ -171,6 +170,8 @@ public sealed partial class World
         if (rules.HasHomelands) RememberHomelands();
         indexedCareNextHour = null;
         if (rules.HasFamilies) WelcomeChildren();
+        // Nobody dies or changes caregiver after the index is built. Newborns are missing from it.
+        indexedCareHour = null;
         if (rules.HasAspirations) ReflectOnExperience();
         return history?.Remember(this);
     }
