@@ -167,6 +167,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         (camp.commons ? `Meeting place · ${population.get(camp) ?? 0} nearby · ` : "") +
         (camp.granary ? `Granary · ${quantity(camp.granary.stock.length, "portion")} · ` : "") +
         (camp.proposal ? "Proposed settlement · " : "") +
+        (camp.origin?.founders || camp.lastClearance?.party ? "Group settlement · " : "") +
         (camp.freight || camp.roadworks ? `${transportTags(camp)} · ` : "") +
         founding(world, camp) +
         (orchardAt(world, camp.site) ? " · Orchard" : "") +
@@ -367,12 +368,21 @@ export function inspectSettlement(
     for (const id of journey.founders ?? [])
       link(`Founder · ${world.people[id].name}`, () => actions.person(id));
   }
-  for (const branch of branches)
-    link(
-      `Founded from here · ${address(branch.site)}`,
-      () => actions.settlement(branch),
-      founding(world, branch),
-    );
+  for (const branch of branches) {
+    for (const journey of [branch.origin, branch.lastClearance?.party]) {
+      if (!journey || journey.from.x !== camp.site.x || journey.from.y !== camp.site.y) continue;
+      const next =
+        journey.founders &&
+        [camp.origin, camp.lastClearance?.party].some(
+          (start) => start?.founders && start.settledAt < journey.departedAt,
+        );
+      link(
+        `${next ? "Second-generation settlement" : "Founded from here"} · ${address(branch.site)}`,
+        () => actions.settlement(branch),
+        `${founders(world, journey)} · Left H${journey.departedAt} · Settled H${journey.settledAt}`,
+      );
+    }
+  }
 
   root.append(
     node("h3", "Stores"),

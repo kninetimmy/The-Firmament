@@ -35,7 +35,7 @@ export function townPopulation(world: World) {
   return counts;
 }
 
-export function transportTags({ freight, roadworks }: Camp) {
+export function transportTags({ freight, roadworks, street }: Camp) {
   return [
     freight && "Freight",
     freight?.wheelAt != null && "Wheels",
@@ -43,9 +43,79 @@ export function transportTags({ freight, roadworks }: Camp) {
     roadworks && "Graded road",
     roadworks?.bridge && "Bridge",
     roadworks?.stationAt != null && "Waystation",
+    street?.pavedAt != null && "Paved lane",
+    street?.drainedAt != null && "Drain",
+    street?.gateAt != null && "Gate",
+    street?.runoffAt != null && "Mud",
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+// The live feed only has recent incidents. Read this address's journal
+// before counting births and departures, including at a reclaimed bed.
+function afterFounding(
+  world: World,
+  camp: Camp,
+  link: (label: string, hour: number, id: number, detail: string) => void,
+  openRecords?: (label: string, detail: string) => void,
+) {
+  const party = camp.lastClearance?.party ?? camp.origin;
+  if (!party?.founders) return;
+  const { site } = camp;
+  const stays = party.founders.filter((id) => {
+    const p = world.people[id];
+    return (
+      alive(p) &&
+      p.base?.site.x === site.x &&
+      p.base.site.y === site.y &&
+      p.base.since === party.settledAt
+    );
+  });
+  const status = `${stays.length} of ${party.founders.length} founders based here continuously since H${party.settledAt}`;
+  if (openRecords) {
+    openRecords("After the founding", status);
+    return;
+  }
+  const local = world.events.filter(
+    (e) =>
+      e.tick >= party.settledAt &&
+      e.tick <= world.tick &&
+      e.campSite?.x === site.x &&
+      e.campSite.y === site.y,
+  );
+  const born = local.filter((e) => e.code === "Born");
+  const localBirths = new Set(born.map((e) => e.personId));
+  const departures = local.filter((e) => e.code === "LedParty" && e.tick > party.settledAt);
+  link(
+    `After the founding · ${born.length} born here · ${departures.length} ${departures.length === 1 ? "party" : "parties"} sent`,
+    party.settledAt,
+    party.leaderId,
+    status,
+  );
+  function visit(label: string, event?: Incident) {
+    if (!event) return;
+    const { tick, personId, detail } = event;
+    link(`${label} · ${world.people[personId].name} · H${tick}`, tick, personId, detail);
+  }
+  visit("First birth", born[0]);
+  visit(
+    "Born here, chose this base",
+    local.find((e) => e.code === "Adopt" && localBirths.has(e.personId)),
+  );
+  visit(
+    "Local shortage",
+    local.findLast((e) => e.code === "FeltCrowded"),
+  );
+  visit(
+    "Granary loss",
+    local.findLast((e) => e.code === "LostGranaryFood"),
+  );
+  visit(
+    "Founder left",
+    local.find((e) => e.code === "Leave" && party.founders?.includes(e.personId)),
+  );
+  visit("Led a new party", departures.at(-1));
 }
 
 export function townTrace(
@@ -111,8 +181,9 @@ export function townTrace(
       `${world.people[scoutId].name} saw food at H${seenAt}. Reported route: ${course.length} steps to (${goal.x}, ${goal.y}).`,
     );
   }
-  const { freight, roadworks, site } = camp;
-  if (!freight && !roadworks) return;
+  afterFounding(world, camp, link, openRecords);
+  const { freight, roadworks, street, site } = camp;
+  if (!freight && !roadworks && !camp.granary) return;
   const ruined = campStatus(camp, world.tick, false) === "ruins";
   const covered = !ruined && camp.shelter?.covered;
   const condition = [];
@@ -133,9 +204,16 @@ export function townTrace(
     else if (trips >= 2) condition.push("Wheels need a practiced builder and timber");
   }
   if (roadworks?.stationAt != null && !covered) condition.push("Waystation has no shelter");
+  if (street) {
+    condition.push(
+      `${street.trips} ${street.trips === 1 ? "trip" : "trips"} from ${coordinates(street.approach)} · Last H${street.lastTripAt}`,
+    );
+    if (street.siltAt != null) condition.push(`Drain silted H${street.siltAt}`);
+    if (street.runoffAt != null) condition.push(`Runoff left mud H${street.runoffAt}`);
+  }
   if (ruined && roadworks) condition.push("Road out of use");
   if (openRecords) {
-    openRecords(transportTags(camp), condition.join(" · "));
+    openRecords(transportTags(camp) || "Granary records", condition.join(" · "));
     return;
   }
 
@@ -159,10 +237,21 @@ export function townTrace(
     const event = events.find((e) => e.tick === hour && e.code === code);
     visit(label, event, detail);
   }
+  visit("Dried a ration", latest("DriedRation"));
+  visit("Stayed for stores", latest("StayedForStores"));
+  if (street?.pavedAt != null) {
+    work("Paved lane", "PavedLane", street.pavedAt);
+    work("Cart detour", "CartDetour", street.detourAt);
+    work("Gate", "OpenedGate", street.gateAt);
+    work("Dug the drain", "DugDrain", street.drainedAt);
+    work("Cleared the drain", "ClearedDrain", street.clearedAt);
+    visit("Used the lane", latest("UsedLane"));
+  }
   if (freight) {
     const { wheelAt, builtAt, repairedAt } = freight;
     visit("Founding cart arrived", latest("DeliveredFoundingCart"));
     visit("Founding cart departed", latest("LoadedFoundingCart"));
+    visit("Founding cart lost", latest("LostFoundingCart"));
     const delivery = events.find((e) => {
       if (e.code === "StoredPole") return true;
       if (e.code !== "StockedCamp" || e.patchId == null) return false;

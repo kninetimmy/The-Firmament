@@ -47,13 +47,52 @@ export function gradedApproach() {
   return g.canvas;
 }
 
+function direction(from: Cell, to: Cell) {
+  const dx = longitude(to.x - from.x, circumference / tile);
+  if (dx !== 0) return dx > 0 ? 0 : 2;
+  return to.y > from.y ? 1 : 3;
+}
+
 export function spanMask(bank: Cell, deck: Cell, landing: Cell) {
-  function arm(site: Cell) {
-    const dx = longitude(site.x - deck.x, circumference / tile);
-    if (dx !== 0) return dx > 0 ? 1 : 4;
-    return site.y > deck.y ? 2 : 8;
+  return (1 << direction(deck, bank)) | (1 << direction(deck, landing));
+}
+
+// Keep a small set of reusable textures, independent of dates and traffic.
+export function laneStyle(site: Cell, lane: NonNullable<Camp["street"]>) {
+  const drain = lane.drainedAt == null ? "none" : lane.siltAt == null ? "clear" : "silt";
+  return {
+    turns: direction(site, lane.approach),
+    drain,
+    muddy: lane.runoffAt != null,
+    gate: lane.gateAt != null,
+  };
+}
+
+export function pavedLane({ turns, drain, muddy, gate }: ReturnType<typeof laneStyle>) {
+  const g = surface(tile * 2, tile * 2);
+  g.translate(tile, tile);
+  g.rotate((turns * Math.PI) / 2);
+  block(g, "#51483d", 5, -4, 16, 8);
+  for (let x = 5; x < 21; x += 4) {
+    block(g, "#e6d4aa", x, -3, 3, 3);
+    block(g, "#bfaa8a", x, 1, 3, 2);
   }
-  return arm(bank) | arm(landing);
+  if (drain !== "none") {
+    block(g, "#373931", 5, 4, 16, 4);
+    block(g, drain === "silt" ? "#b47c44" : "#74cbd2", 5, 5, 16, 2);
+  }
+  if (muddy) {
+    block(g, "#855130", 7, -2, 8, 4);
+    block(g, "#a16a39", 12, 0, 7, 3);
+    block(g, "#95b2a6", 9, -1, 4);
+  }
+  if (gate) {
+    for (const y of [-6, 2]) {
+      block(g, "#4b3229", 10, y, 4, 4);
+      block(g, "#ffd584", 11, y + 1, 2, 2);
+    }
+  }
+  return g.canvas;
 }
 
 export function bridgeDeck(mask: number) {

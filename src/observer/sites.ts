@@ -7,7 +7,9 @@ import {
   bridgeDeck,
   gradedApproach,
   grainBin,
+  laneStyle,
   masonryStage,
+  pavedLane,
   spanMask,
   windbreak,
 } from "./public-works";
@@ -63,6 +65,7 @@ export function openSites(scene: Container, planet: boolean) {
   const stump = texture(timberTree(true));
   const road = texture(gradedApproach());
   const bridges = new Map<number, Texture>();
+  const lanes = new Map<string, Texture>();
   const bins = [texture(grainBin(false)), texture(grainBin(true))];
   const walls = {
     footing: texture(windbreak("footing")),
@@ -131,6 +134,13 @@ export function openSites(scene: Container, planet: boolean) {
         place(camp.site, camp.debris ? debris : rings[Number(ruined)]);
         if (camp.shelter) bed(camp.shelter, false);
         if (camp.roadworks && !ruined) place(camp.site, road);
+        if (camp.street?.pavedAt != null && !ruined) {
+          const style = laneStyle(camp.site, camp.street);
+          const key = `${style.turns}:${style.drain}:${style.muddy}:${style.gate}`;
+          const image = lanes.get(key) ?? texture(pavedLane(style));
+          lanes.set(key, image);
+          place(camp.site, image);
+        }
         const stage = masonryStage(camp);
         if (stage) place(camp.site, walls[stage]);
         if (camp.granary && !ruined) {

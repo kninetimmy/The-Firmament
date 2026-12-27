@@ -53,6 +53,31 @@ const plot = { site: { x: 0, y: 0 }, forks: [], parts: [], covered: false, gathe
 const north = { from: "NW", to: "NE" };
 const east = { from: "NE", to: "SE" };
 
+test("a paved lane crosses the date line toward the tree and shows storms and repairs", () => {
+  const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, true);
+  const site = { x: 32767, y: 0 }, approach = { x: -32768, y: 0 };
+  scene.x = -site.x * 24;
+  function paint(street, tick = 25) {
+    const camp = { site, lastUsed: 22, decayHours: 48, roadworks: { gradedAt: 18 }, street };
+    sites.draw({ tick, camps: [camp], patches: [] }, 100, 100, false);
+    return scene.layer.children.find((sprite) =>
+      sprite.visible && sprite.texture.source.resource.width === 48)?.texture.source.resource.pixels;
+  }
+  const lane = { approach, trips: 4, lastTripAt: 20, pavedAt: 21 };
+  assert.equal(paint({ ...lane, pavedAt: null }), undefined);
+  const dry = paint(lane);
+  assert.ok(dry.has("40,24"));
+  assert.ok(!dry.has("8,24"));
+  const mud = paint({ ...lane, runoffAt: 24 });
+  const drain = paint({ ...lane, drainedAt: 25 });
+  assert.notDeepEqual(dry, mud);
+  assert.notDeepEqual(mud, drain);
+  assert.notDeepEqual(drain, paint({ ...lane, drainedAt: 25, siltAt: 48 }, 49));
+  assert.notDeepEqual(drain, paint({ ...lane, drainedAt: 25, gateAt: 28 }, 29));
+  assert.equal(paint(lane, 71), undefined, "a ruined approach gives no benefit");
+});
+
 test("the map shows earthwork or a borrowed wall before the first post", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
   const sites = openSites(scene, false);
