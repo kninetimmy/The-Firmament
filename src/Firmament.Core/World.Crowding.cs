@@ -80,6 +80,17 @@ public sealed partial class World
         foreach (int id in VisiblePatches(p.At, stackalloc int[5])) portions += patches[id].Portions;
         if (p.Base?.Site == p.At) portions += RequiredCamp(p.At).Reserve?.Length ?? 0;
         if (!lost && portions > nearby) return;
+        if (rules.HasDaughterTowns && p.Base?.Site == p.At && RequiredCamp(p.At).Granary is { Stock.Count: > 0 } bin)
+        {
+            if (!lost && portions + bin.Stock.Count > nearby)
+            {
+                Record(p, Act.StayedForStores, $"I counted {Portions(portions)} outside the bin and " +
+                    $"{Portions(bin.Stock.Count)} in the granary. There's enough for me and {NeighborsSeen(nearby)}.",
+                    null, p.At);
+                return;
+            }
+            portions += bin.Stock.Count;
+        }
 
         people[p.Id] = p with { Pressure = new(p.At, tick, nearby, portions) };
         string reason = lost ? "I came away empty-handed." : "There isn't a portion apiece.";
@@ -99,7 +110,8 @@ public sealed partial class World
             (p.LastTrekAt == null || tick - p.LastTrekAt >= ReconsiderDays * 24) &&
             Adult(p, tick) && p.Hunger < 30 && p.Fatigue < 16 && p.Thirst < 32 && HasSpareHour(p) &&
             p.LocalWeather is not (WeatherKind.Storm or WeatherKind.Hurricane) &&
-            ChildOf(p.Id, tick) is not { Hunger: >= ShareSize };
+            ChildOf(p.Id, tick) is not { Hunger: >= ShareSize } &&
+            !(rules.HasDaughterTowns && KeepingHousehold(p));
 
         if (rules.HasCaravans) ArrangeCaravans(Ready, ref staying);
         if (rules.HasBranches) ArrangeBranches(Ready, ref staying);

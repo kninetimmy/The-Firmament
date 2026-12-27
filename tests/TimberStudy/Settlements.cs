@@ -1,0 +1,128 @@
+namespace Firmament.Core;
+
+public sealed partial class World
+{
+    // Count each address from its first group arrival, including reclaimed
+    // sites. A later arrival at the same bed is a separate party.
+    private object MeasureSettlements(int years)
+    {
+        Dictionary<Cell, int> established = [];
+        Dictionary<(int Adult, Cell Site), int> stays = [];
+        Dictionary<int, Cell> births = [];
+        HashSet<Cell> grownHere = [];
+        Dictionary<Act, int> actions = [];
+        List<object> examples = [], journeys = [], departures = [], exits = [];
+        int expired = 0, roof = 0, ruins = 0, shortages = 0, born = 0;
+        int Count(Act code) => actions.GetValueOrDefault(code);
+
+        // Prime the withdrawal indexes. Like the trade study, keep only
+        // the current hour of journal entries in these disposable worlds.
+        _ = BoatMaterials;
+        _ = Fish;
+        while (tick < years * Year)
+        {
+            events.Clear();
+            Advance();
+            foreach (var e in events)
+            {
+                int id = e.PersonId;
+                actions[e.Code] = Count(e.Code) + 1;
+                if (e.Code > Act.OpenedDoor && Count(e.Code) == 1)
+                    examples.Add(new { tick, e.Code, id, people[id].Name, e.CampSite, e.Detail });
+                if (e.CampSite is not Cell site) continue;
+                switch (e.Code)
+                {
+                    case Act.LostGranaryFood:
+                        if (e.Detail.StartsWith("The food was too old.", StringComparison.Ordinal)) expired++;
+                        else if (e.Detail.StartsWith("The roof gave way.", StringComparison.Ordinal)) roof++;
+                        else if (e.Detail.StartsWith("The camp fell to ruin.", StringComparison.Ordinal)) ruins++;
+                        else throw new InvalidDataException(e.Detail);
+                        break;
+                    case Act.LedParty:
+                        var march = people[id].Trek!.March!;
+                        var source = RequiredCamp(site);
+                        var yard = march.Cart?.Yard ?? source.Freight;
+                        string cart = march.Cart != null ? "loaded" : yard?.BuiltAt == null ? "absent" :
+                            yard.Loads < CartLife ? "ready" : "worn";
+                        departures.Add(new
+                        {
+                            tick,
+                            id,
+                            site,
+                            adults = march.Adults!.Count,
+                            cart,
+                            polesLeft = source.Woodpile?.Length ?? 0,
+                            prior = established.GetValueOrDefault(site),
+                            e.Detail
+                        });
+                        break;
+                    case Act.FoundedTown:
+                        var camp = RequiredCamp(site);
+                        var journey = camp.LastClearance?.Party ?? camp.Origin!;
+                        if (journey.SettledAt != tick || journey.LeaderId != id || journey.Founders == null)
+                            throw new InvalidDataException($"No matching founding roll at H{tick}.");
+                        int prior = established.GetValueOrDefault(journey.From);
+                        journeys.Add(new
+                        {
+                            tick,
+                            id,
+                            site,
+                            journey.From,
+                            journey.DepartedAt,
+                            adults = journey.Founders.Count,
+                            reclaimed = camp.LastClearance?.Party != null,
+                            second = prior > 0 && prior < journey.DepartedAt,
+                            prior,
+                            bornAtSource = journey.Founders.Count(a => births.TryGetValue(a, out var bed) && bed == journey.From)
+                        });
+                        established.TryAdd(site, tick);
+                        foreach (int adult in journey.Founders) stays.Add((adult, site), tick);
+                        break;
+                    case Act.Leave when stays.Remove((id, site), out int since):
+                        exits.Add(new { tick, id, site, since, e.Detail });
+                        break;
+                    case Act.FeltCrowded when established.ContainsKey(site):
+                        shortages++;
+                        break;
+                    case Act.Born when established.ContainsKey(site):
+                        births.Add(id, site);
+                        born++;
+                        break;
+                    case Act.Adopt when births.TryGetValue(id, out var bed) && bed == site && Adult(people[id], tick):
+                        grownHere.Add(site);
+                        break;
+                }
+            }
+        }
+
+        var living = people.Where(p => !p.Dead).ToArray();
+        int occupied = living.Select(p => p.Base?.Site ?? p.Home).Distinct().Count(established.ContainsKey);
+        int remaining = camps.Sum(c => c.Granary?.Stock.Count ?? 0);
+        int packed = Count(Act.LedParty) + Count(Act.JoinedFounders);
+        if (Count(Act.StockedGranary) != expired + roof + ruins + Count(Act.GranaryMeal) + packed + remaining ||
+            Count(Act.FoundedTown) != journeys.Count || Count(Act.LedParty) != departures.Count)
+            throw new InvalidDataException($"Unbalanced stores or journeys at H{tick}.");
+        foreach (var (adult, site) in stays.Keys)
+            if (!people[adult].Dead && people[adult].Base?.Site != site)
+                throw new InvalidDataException($"Missing exit from {site} for {adult}.");
+        return new
+        {
+            seed,
+            rules = rules.Label(),
+            years,
+            living = living.Length,
+            sites = established.Count,
+            occupied,
+            born,
+            adultReturns = grownHere.Count,
+            shortages,
+            stayed = stays.Keys.Count(key => !people[key.Adult].Dead),
+            stores = new { deposits = Count(Act.StockedGranary), expired, roof, ruins, meals = Count(Act.GranaryMeal), packed, remaining },
+            works = actions.Where(pair => pair.Key > Act.OpenedDoor).ToDictionary(),
+            examples,
+            journeys,
+            departures,
+            exits
+        };
+    }
+}

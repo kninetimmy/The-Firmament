@@ -22,7 +22,7 @@ const { doorways, representative } = await import("../src/observer/shelters.ts")
 const { visibleCells, visibleHomes } = await import("../src/observer/sites.ts");
 const { townPopulation, townTrace } = await import("../src/observer/towns.ts");
 const { masonryStage, spanMask } = await import("../src/observer/public-works.ts");
-const { settlementList } = await import("../src/observer/settlements.ts");
+const { inspectSettlement, settlementList } = await import("../src/observer/settlements.ts");
 const { openJournal } = await import("../src/observer/history.ts");
 hooks.deregister();
 
@@ -81,7 +81,7 @@ test("a proposal links to its witness and the guide can show the planned journey
   const camp = { site: from, proposal, granary, builderId: 0, founded: 5, lastUsed: 90, decayHours: 100,
     origin: { from: to, leaderId: 0, partnerId: null, settledAt: 5, founders: [0, 1, 2] } };
   const people = ["Mina", "Vale", "Rae"].map((name, id) => ({ id, name, goal: {code:"Rested"} }));
-  const world = { camps: [camp], tick: 90, people, patches: [] };
+  const world = { camps: [camp], tick: 90, people, patches: [], events: [] };
   const links = [];
   townTrace(world, camp, (...args) => links.push(args));
   assert.match(links[0][0], /Granary.*1 stored.*1 dried/);
@@ -101,6 +101,46 @@ test("the drinking place replays the actual cleaner even if someone else opened 
   const links = [];
   townTrace(world, camp, (...args) => links.push(args));
   assert.deepEqual(links[1].slice(0, 3), ["Drinking place · Bea · H26",26,1]);
+});
+
+test("a reclaimed town traces its own births, departures and successful next settlement", (t) => {
+  const site = { x: 12, y: 9 }, from = { x: 68, y: 9 };
+  const party = { from, departedAt: 90, settledAt: 150, leaderId: 0, founders: [0, 1, 2] };
+  const camp = {
+    site, builderId: 0, founded: 1, lastUsed: 299, decayHours: 48,
+    lastClearance: { personId: 0, tick: 150, ruin: { tick: 49, pieces: 2 }, party },
+  };
+  const people = ["Mina", "Vale", "Rae", "Oak"].map((name, id) => ({
+    id, name, home: from, at: site, goal: { code: "Rested" },
+  }));
+  people[0].base = { site, since: 150 };
+  people[1].base = { site, since: 220 };
+  people[2].goal.code = "Died";
+  const events = [
+    [12, 1, "Born"], [155, 1, "Leave"], [161, 2, "FeltCrowded"], [163, 1, "LostGranaryFood"],
+    [170, 3, "Born"], [215, 1, "Adopt"], [226, 3, "Adopt"], [245, 1, "LedParty"], [320, 3, "Born"],
+  ].map(([tick, personId, code]) => ({ tick, personId, code, campSite: site, detail: code }));
+  events.push({ tick: 250, personId: 2, code: "LedParty", campSite: from });
+  const destination = { site: from, origin: { ...party, from: site, departedAt: 10, settledAt: 75 },
+    lastClearance: { party: { ...party, from: site, departedAt: 245, settledAt: 295, leaderId: 1 } } };
+  const world = { tick: 300, people, camps: [camp, destination], events, patches: [] };
+  const links = [];
+  townTrace(world, camp, (...row) => links.push(row));
+  assert.match(links[0][0], /1 born here.*1 party sent/);
+  assert.match(links[0][3], /1 of 3 founders.*H150/);
+  assert.deepEqual(links.slice(1).map(([, hour, id]) => [hour, id]), [
+    [170, 3], [226, 3], [161, 2], [163, 1], [155, 1], [245, 1],
+  ]);
+  const root = { children: [], append(item) { this.children.push(item); } };
+  globalThis.document = { createElement: () => ({ ...root, children: [] }) };
+  t.after(() => delete globalThis.document);
+  let chosen;
+  inspectSettlement(root, world, camp, { settlement: (target) => { chosen = target; } });
+  const branches = root.children.filter((c) => c.children[0]?.textContent.startsWith("Second-generation"));
+  assert.equal(branches.length, 1);
+  assert.match(branches[0].children[1].textContent, /Vale.*H245.*H295/);
+  branches[0].onclick();
+  assert.equal(chosen, destination);
 });
 
 test("freight records load on demand and revisit the worker, not the settlement founder", async (t) => {
@@ -152,6 +192,32 @@ test("freight records load on demand and revisit the worker, not the settlement 
   await new Promise(setImmediate);
   assert.equal(requests[1], "/api/history/25");
   assert.deepEqual(visits, [2, [25, site]]);
+});
+
+test("the lane record links trips, upkeep and stored food to their own witnesses", () => {
+  const site = { x: -8, y: 3 };
+  const street = {
+    approach: { x: -7, y: 3 }, trips: 7, lastTripAt: 90, pavedAt: 11,
+    drainedAt: 25, clearedAt: 76, detourAt: 75, gateAt: 77, siltAt: 96, runoffAt: 120,
+  };
+  const camp = { site, lastUsed: 90, decayHours: 168, roadworks: { gradedAt: 10 }, street };
+  const people = [{ name: "Tavi" }, { name: "Ana" }];
+  const events = [
+    [11, 0, "PavedLane"], [25, 1, "DugDrain"], [75, 0, "CartDetour"], [76, 1, "ClearedDrain"],
+    [77, 0, "OpenedGate"], [85, 0, "DriedRation"], [89, 1, "StayedForStores"], [90, 1, "UsedLane"],
+    [125, 0, "UsedLane"],
+  ].map(([tick, personId, code]) => ({ tick, personId, code, detail: code, campSite: site }));
+  events.unshift({ tick: 11, personId: 1, code: "PavedLane", campSite: street.approach });
+  const world = { tick: 120, people, events };
+  townTrace(world, camp, assert.fail, (tags, detail) => {
+    assert.match(tags, /Paved lane.*Drain.*Gate.*Mud/);
+    assert.match(detail, /7 trips from \(-7, 3\).*H90.*silted H96.*mud H120/);
+  });
+  const links = [];
+  townTrace(world, camp, (...row) => links.push(row));
+  assert.deepEqual(links.map(([, hour, id]) => [hour, id]), [
+    [85, 0], [89, 1], [11, 0], [75, 0], [77, 0], [25, 1], [76, 1], [90, 1],
+  ]);
 });
 
 test("transport distinguishes a lasting bridge from a ruined road, a lost roof and an empty cart", () => {

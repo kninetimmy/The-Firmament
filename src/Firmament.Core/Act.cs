@@ -369,7 +369,15 @@ public enum Act
     SharedWall = 394,
     LaidFooting = 395,
     RaisedWall = 396,
-    OpenedDoor = 397
+    OpenedDoor = 397,
+    PavedLane = 398,
+    DugDrain = 399,
+    ClearedDrain = 400,
+    CartDetour = 401,
+    UsedLane = 402,
+    OpenedGate = 403,
+    DriedRation = 404,
+    StayedForStores = 405
 }
 
 internal static class ActLabels
@@ -738,6 +746,14 @@ internal static class ActLabels
         Act.LaidFooting => "Laid a foundation",
         Act.RaisedWall => "Raised a wall",
         Act.OpenedDoor => "Framed a doorway",
+        Act.PavedLane => "Paved a lane",
+        Act.DugDrain => "Dug a drain",
+        Act.ClearedDrain => "Cleared a drain",
+        Act.CartDetour => "Took a cart detour",
+        Act.UsedLane => "Used a paved lane",
+        Act.OpenedGate => "Opened a gate",
+        Act.DriedRation => "Dried a travel ration",
+        Act.StayedForStores => "Stayed for food stores",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

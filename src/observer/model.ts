@@ -166,6 +166,18 @@ export type Camp = {
     bridge: { deck: Cell; landing: Cell; builtAt: number } | null;
     stationAt: number | null;
   };
+  street?: {
+    approach: Cell;
+    trips: number;
+    lastTripAt: number;
+    pavedAt: number | null;
+    runoffAt: number | null;
+    siltAt: number | null;
+    drainedAt: number | null;
+    clearedAt: number | null;
+    detourAt: number | null;
+    gateAt: number | null;
+  };
   commons?: {
     organizerId: number;
     openedAt: number;

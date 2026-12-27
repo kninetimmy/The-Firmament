@@ -32,11 +32,14 @@ public sealed partial class World
     {
         var site = camps[index].Site;
         if (camps[index].Freight is not { BuiltAt: int built, Loads: < CartLife } yard ||
-            TakeSpare(index) is not { } pole) return null;
+            TakeTownPole(guide, index) is not { } pole) return null;
         bool horse = guide.Mount?.LearnedAt != null && biosphere!.Browse(site, 2);
         camps[index] = camps[index] with { Freight = new(yard.Trips) };
         string pull = horse ? "Fed two measures of browse and hitched my horse." : "I'll pull it myself.";
-        Record(guide, Act.LoadedFoundingCart, $"Loaded the spare roof pole on the cart built at hour {built}. " +
+        string load = pole.StoredAt == tick ? "Loaded a fallen bough from beside the granary" :
+            camps[index].Woodpile == null ? "The roof can wait for repairs. Loaded the last pole" :
+            "Loaded the spare roof pole";
+        Record(guide, Act.LoadedFoundingCart, $"{load} on the cart built at hour {built}. " +
             $"{Origin(pole)} {pull}", null, site);
         return new(yard with { Trips = 0, Loads = yard.Loads + 1 }, pole, horse);
     }

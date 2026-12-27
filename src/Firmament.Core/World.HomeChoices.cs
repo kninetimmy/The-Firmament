@@ -67,6 +67,16 @@ public sealed partial class World
                 string entrance = former != null && old?.Opening == null ? "I propose a door facing" : "The doorway faces";
                 string reason = $"{option} at {BoatPoint(bed.Site)}. I estimate {hours} h: {costs} " +
                     $"{entrance} {DoorDirection(door)}. I learned to roof at hour {builder.Lesson!.Tick}.";
+                if (rules.HasStreets && bed.Site == builder.At)
+                {
+                    var next = Valley.Neighbors(bed.Site, Wraps)[((int)door + 3) % 4];
+                    if (LaneBetween(bed.Site, next) is { } lane)
+                    {
+                        string destination = WellAt(next) ? " to the well" :
+                            FindCamp(next)?.Commons != null ? " to the meeting place" : "";
+                        reason += $" I kept the lane{destination} paved at hour {lane.PavedAt} open for deliveries.";
+                    }
+                }
                 if (option == HomeMethod.Extend)
                     reason += $" {people[neighbor!.Value].Name} agreed to share the wall from hour {wall!.Tick}.";
                 if (former != null)

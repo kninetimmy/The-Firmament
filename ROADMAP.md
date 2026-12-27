@@ -2078,7 +2078,25 @@ Cai put up two posts at H96 and H98, compacted the footing at H103 and marked th
 
 The earlier `--towns` history still plays the same way. On seed `2339` at H1295, the full headless snapshot matched all 47,528,800 bytes of the output from `9f95120`.
 
-The first private rooms use earth and timber. An adjoining household can share one existing wall with consent. The next test is whether deliveries and runoff give people a reason to leave a lane open.
+The first private rooms use earth and timber. An adjoining household can share one existing wall with consent.
+
+#### Room for a lane
+
+**An unassisted repair · `2339`, `frontier-91`.** Three loads of pears came from the north. Jori Hill graded the approach at `(-30936, -5698)` at H43 and paved it at H44. A storm at H312 left mud across the stones. [Follow the two Joris](TECHNICAL.md#the-two-joris): Jori Brook pulled the cart around the mud at H337. Jori Hill dug a drain at H340. At H350 Jori Brook brought another load along the same lane and saved one fatigue. The next storm at H744 left silt in the drain. [Read their accounts](docs/cart-detour.png).
+
+**What the next builder saw.** At H700 Sela Hill chose to repair the frame at `(-30942, -5703)`. The lane to the east had been paved at H157. Sela put the wall on the south side at H703 and opened the doorway to the east at H707. In a [controlled comparison](tests/Firmament.Tests/StreetTests.cs) a builder passes up a shared wall across a paved approach. Where a wall already stands, a cart detour can persuade a resident to spend timber on a gate. The simulation tracks one delivery edge per bed. A network of drains, rights of way across a whole block and multi-step cart routes remain open.
+
+**One gate in three worlds · `frontier-90`.** Over sixty years, the three villages and their offshoots paved 5,799 lanes, dug 4,842 drains and cleared them 12,866 times. There were 768 cart detours. On `2326` a cart went around a wall at `15081, -7539` at H39976. Hazel Pike brought in a spare pole at H40232 and used it the next hour to frame a gate. The wall had stood since H31021.
+
+**Who stayed · `2339`, `frontier-91`.** At `(-30920, -5695)` Vale Ash reported a bank at H246. Dina Cove dried Rae Pike's fruit at H347. Gwen Pike carried that portion out at H374 with Sela Cove's party. The three adults and two children went beyond the reported bank. Sela dug a well at H440 and they settled at `(-30959, -5710)` at H442. Roan Cove was born under the shared roof at H541. All three original adults still had their base there at H1344.
+
+**What a cart costs.** At another meeting place Cora Briar took the last repair pole and a working cart at H904. At H955 the party found the proposed ground was already a household plot. They disbanded. The cart and pole stayed behind.
+
+**A controlled second departure.** [The river village test](tests/Firmament.Tests/DaughterTownTests.cs) supplies a roof, stores, seven skilled adults, a cart, a scout's memories and a productive bank. Six adults reach the bank. They use the pole for a roof, brace a bin with the remaining bough and dry their own fruit. Children are born. At H443 four of the original settlers leave with four dried rations. Their route leads back to a bank they passed on the first journey. At H497 they have a new bed, with a resident still at the previous one. Emptying the bin just before H443 prevents the departure. The same starting conditions under `--streets` produce only the first settlement.
+
+**Sixty years without intervention.** [Compare the nine histories](docs/settlement-survival.md). Across `1432`, `2326` and `2339`, adding the town rules to streets increased departures from 236 to 507 and successful arrivals from 43 to 66. At year 60, 11 of 62 addresses were occupied, down from 14 of 43. Seven sites had seen a child born there later choose the same bed as an adult. No party left an earlier group settlement under the new rules. Of 196 recorded founder departures from those beds, 155 were moves for food and water.
+
+**Cost and replay.** On seed `2326`, doubling synthetic founders from 256 to 512 raised the median first day from 21.1 to 41.4 ms on 89, 20.5 to 36.8 ms on 90 and 21.7 to 35.2 ms on 91. The natural day H337–360 on `2339` took 54.3, 72.6 and 60.2 ms respectively. All three Release repeats per workload matched their own warm-up. Other studies ran concurrently and the histories diverged, so these timings cannot isolate the cost of a lane. The H1295 `frontier-89` snapshot on `2339` matched all 48,190,302 bytes from `72c46e3`.
 
 ### 7 · Enlightenment and science
 
