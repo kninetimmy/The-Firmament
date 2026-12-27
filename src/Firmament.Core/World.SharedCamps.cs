@@ -37,6 +37,13 @@ public sealed partial class World
             if (rules.HasReclamation && (bed.Gathered || bed.Parts.Length > 0))
                 camp = Collapse(camp, bed, hour);
             if (camp.Woodpile != null) LoseWoodpile(camp);
+            if (camp.Freighter is { } ship)
+            {
+                Record(people[ship.BuilderId], Act.LostFreighter,
+                    $"The port at {BoatPoint(camp.Site)} fell to ruin. Lost the frame started at hour {ship.StartedAt}.",
+                    null, camp.Site);
+                camps[i] = camp = camp with { Freighter = null };
+            }
             if (camp.Windbreak is { } job)
                 Record(people[job.Clay.DiggerId], Act.LostWindbreak,
                     $"The camp fell to ruin. Lost the windbreak work begun at hour {job.Clay.DugAt}.", null, camp.Site);

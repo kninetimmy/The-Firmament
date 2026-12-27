@@ -10,7 +10,7 @@ public class SeaRouteTests
     private static readonly Cell Port = new(3881, -1983);
 
     // The original two sailors must make the crossing and find their own water.
-    private static Snapshot FoundPort(RuleSet level)
+    internal static Snapshot FoundPort(RuleSet level)
     {
         var (world, _, _) = SeafaringTests.AtCoast(rules: level);
         var start = world.Observe();
@@ -35,7 +35,7 @@ public class SeaRouteTests
 
     // Give the port two covered shelves, a spare bough and a local hull.
     // The second sailor now navigates. Only the founding record gives a bearing.
-    private static World Harbour(Snapshot start, int surplus = 6, bool dry = true, int timber = 1, int ready = 96)
+    internal static World Harbour(Snapshot start, int surplus = 6, bool dry = true, int timber = 1, int ready = 96)
     {
         var world = new World(start.Seed, rules: start.Level) { DecisionWorkers = 2 };
         var bed = new ShelterPlot(Port, [Corner.NW, Corner.NE], timber, false,
@@ -78,7 +78,7 @@ public class SeaRouteTests
         return world;
     }
 
-    private static Snapshot Cross(World world)
+    internal static Snapshot Cross(World world)
     {
         for (int i = 0; i < 120; i++)
         {

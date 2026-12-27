@@ -16,7 +16,9 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest rules (`--sea-routes`, `frontier-94`) start with a coastal village. [Follow Nell Ash](TECHNICAL.md#seven-steps-home) on seed `2339`. She picks a pear seven steps from home. Four hours after it reaches the shelf, her neighbors vote on who gets the last portion. Elsewhere, a crew can sail back along a founder's chart to look for food. Nobody on board knows how the harvest went.
+The latest rules (`--port-yards`, `frontier-95`) let a port start building a ship before the crew is ready. [Follow Mara Pike](TECHNICAL.md#the-ship-can-wait) on seed `2339`. She charts the way home and works out that even dried fruit would spoil before she could bring it back.
+
+Under `--sea-routes` (`frontier-94`), [follow Nell Ash](TECHNICAL.md#seven-steps-home) on seed `2339`. She picks a pear seven steps from home. Four hours after it reaches the shelf, her neighbors vote on who gets the last portion. Elsewhere, a crew can sail back along a founder's chart to look for food. Nobody on board knows how the harvest went.
 
 Under `--daughter-towns` (`frontier-91`), [follow the two Joris](TECHNICAL.md#the-two-joris) on seed `2339`. Jori Hill paves the lane. A storm leaves it under mud. Jori Brook gets the cart around it. Three hours later Jori Hill digs a drain.
 

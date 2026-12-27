@@ -473,6 +473,32 @@ test("The return chart links to the founding and only the loaded freighter shows
   vessel.body.destroy({ children: true });
 });
 
+test("A port yard links each stage to the worker who spent the hour", (t) => {
+  const site = { x: 128, y: -31 };
+  const camp = {
+    site, builderId: 0, founded: 1, lastUsed: 20, decayHours: 168,
+    freighter: { builderId: 0, startedAt: 10, hull: null },
+  };
+  const people = ["Uma", "Sol"].map((name, id) => ({
+    id, name, home: site, at: site, goal: { code: "Rested" },
+  }));
+  const world = { tick: 25, people, camps: [camp], events: [], patches: [] };
+  const root = { children: [], append(item) { this.children.push(item); } };
+  globalThis.document = { createElement: () => ({ ...root, children: [] }) };
+  t.after(() => delete globalThis.document);
+  const visits = [];
+  const actions = { revisit: (...target) => visits.push(target) };
+  inspectSettlement(root, world, camp, actions);
+  assert.ok(root.children.some(c => c.textContent?.includes("Waiting for a hull")));
+  assert.match(settlementList(world, () => {})[0].detail, /Shipyard/);
+  root.children = [];
+  camp.freighter.hull = { fitterId: 1, fittedAt: 20 };
+  inspectSettlement(root, world, camp, actions);
+  for (const c of root.children)
+    if (/^(Hold framed|Hull fitted)/.test(c.children[0]?.textContent)) c.onclick();
+  assert.deepEqual(visits, [[10, 0, site], [20, 1, site]]);
+});
+
 test("Two people share one ship; a surviving mate keeps the hull", () => {
   const people = ["Ari", "Uma"].map((name, id) => ({
     id, name, at: water, crossing, goal: { code: "CrewRest" },

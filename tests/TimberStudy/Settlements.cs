@@ -53,7 +53,7 @@ public sealed partial class World
         Dictionary<int, Cell> births = [];
         HashSet<Cell> grownHere = [];
         Dictionary<Act, int> actions = [];
-        List<object> examples = [], journeys = [], departures = [], exits = [];
+        List<object> examples = [], journeys = [], departures = [], exits = [], unloading = [];
         int expired = 0, roof = 0, ruins = 0, shortages = 0, born = 0;
         int Count(Act code) => actions.GetValueOrDefault(code);
 
@@ -76,6 +76,25 @@ public sealed partial class World
                 {
                     case Act.FoundedPort:
                         ports.TryAdd(site, new(tick));
+                        break;
+                    case Act.SuppliedPort:
+                    case Act.LostShipment when people[id].Goal.Code == Act.ReturnedShip:
+                        // A ship can unload next door. Keep the condition of its own landing separately.
+                        var landing = RequiredCamp(people[id].At);
+                        unloading.Add(new
+                        {
+                            tick,
+                            id,
+                            e.Code,
+                            site,
+                            landing = landing.Site,
+                            landing.LastUsed,
+                            landing.DecayHours,
+                            ruin = landing.IsRuin(tick),
+                            covered = landing.Shelter?.Covered == true,
+                            onShelf = landing.Reserve?.Length ?? 0,
+                            e.Detail
+                        });
                         break;
                     case Act.LostGranaryFood:
                         if (e.Detail.StartsWith("The food was too old.", StringComparison.Ordinal)) expired++;
@@ -164,6 +183,7 @@ public sealed partial class World
             born,
             adultReturns = grownHere.Count,
             shortages,
+            unloading,
             ports = ports.Select(pair => new
             {
                 site = pair.Key,

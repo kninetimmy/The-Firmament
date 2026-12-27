@@ -31,12 +31,19 @@ public sealed partial class World
         int index = CampIndex(p.At);
         var port = camps[index];
         if (port.Origin is not { ReturnHeading: int heading } chart || port.LastClearance != null ||
-            port.IsRuin(tick) || port.Shelter?.Covered != true || HasTownStock(port) ||
-            campWork.ContainsKey(index) || port.Shelter.Branches == 0 && !HasSpare(index)) return false;
+            port.IsRuin(tick) || port.Shelter?.Covered != true || campWork.ContainsKey(index)) return false;
+        if (rules.HasPortYards)
+        {
+            int distance = p.At.Distance(chart.From, Wraps);
+            if (!NeedsShipment(port, distance)) return false;
+            if (port.Freighter?.Hull == null) return PrepareFreighter(p, index);
+        }
+        else if (HasTownStock(port) || port.Shelter.Branches == 0 && !HasSpare(index)) return false;
         var mate = PeopleAt(p.At).FirstOrDefault(q => q.Id != p.Id && ready(q) &&
-            q.Provision == null && q.Ember == null && q.Base?.Site == p.At &&
+            q.Base?.Site == p.At &&
+            (!rules.HasPortYards || CanBringCargo(p, q, chart.From)) &&
             Recall(q, p.Id)?.Refused != true && Recall(p, q.Id)?.Refused != true);
-        if (mate == null || LocalHull(p, mate) == null &&
+        if (mate == null || !rules.HasPortYards && LocalHull(p, mate) == null &&
             (!BoatMaterialAt(p.At) || !BoatStockReady(BoatMaterials, p.At, ShoreRecoveryHours))) return false;
 
         Patch? fruit = null;
@@ -48,7 +55,10 @@ public sealed partial class World
         {
             SupplyShore = chart.From
         };
-        string reason = $"Our stores are low. {people[chart.LeaderId].Name} marked the course back to " +
+        if (rules.HasPortYards) campWork.Add(index, port.Shelter);
+        string need = rules.HasPortYards ? "I expect fewer than two portions to keep through the return. " +
+            $"The hull was fitted at hour {port.Freighter!.Hull!.FittedAt}." : "Our stores are low.";
+        string reason = $"{need} {people[chart.LeaderId].Name} marked the course back to " +
             $"{BoatPoint(chart.From)} at hour {chart.SettledAt}. We'll look for surplus fruit there.";
         foreach (var sailor in new[] { p, mate })
             people[sailor.Id] = SetGoal(sailor with { Crossing = ship }, Act.PlannedSupplyRun, reason, fruit.Id, p.At);

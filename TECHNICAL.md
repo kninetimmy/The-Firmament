@@ -1282,6 +1282,22 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### The ship can wait
+
+Build the observer and host as in [Run Alder Vale](#run-alder-vale). Open a temporary world at the founding of a port:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --port-yards --seed 2339 --watch-from 13731
+```
+
+Open [Mara Pike's journal](http://127.0.0.1:5080/?person=72). The reverse bearing covers 1,401 cells. Even with an ocean rig Mara allows 365 hours for the return, including rest. Dried fruit lasts 336 hours from picking. The chart remains useful, but she leaves the timber alone.
+
+On a shorter route, a navigator at a covered port can frame a hold with a bough or spare pole. Another visit costs a local boat or a supply of shore wood. Search **Settlements** for **Shipyard**. **Hold framed** and **Hull fitted** link to the worker and hour for each stage. A finished ship waits for two sailors and two crew meals, with one portion left on the tree after competing claims. An abandoned yard falls to ruin with the camp.
+
+`--port-yards` selects `frontier-95`. Earlier saved worlds retain their recorded rules. To find Ana Reed's shipyard on the same seed, use `--watch-from 27486` and search for `-30702, -5357`. Follow **Hold framed** back to H27474. This temporary run holds its history in memory and exceeded a 2.25 GiB managed heap limit in testing.
+
+For a smaller memory footprint, run the [settlement census](#the-two-joris) with `--settlements frontier-95 --seed 2339 --years 60`. The [port comparison](docs/settlement-survival.md#the-first-unassisted-supply-voyage) reports `unloading` separately. It records the landing's last use, decay interval, roof and shelf contents at the end of the arrival hour. A delivery to a neighbor lists that address as `site`.
+
 ### Seven steps home
 
 Build the observer and host as in [Run Alder Vale](#run-alder-vale). For a temporary world paused at the delivery:
@@ -1326,7 +1342,7 @@ To repeat the [settlement comparison](docs/settlement-survival.md), run the stud
 ```powershell
 dotnet restore tests/TimberStudy --locked-mode
 dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
-foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94') {
+foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94', 'frontier-95') {
     foreach ($seed in 1432, 2326, 2339) {
         dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
     }

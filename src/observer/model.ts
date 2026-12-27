@@ -153,6 +153,11 @@ type LandReport = {
 };
 export type Camp = {
   site: Cell;
+  freighter?: {
+    builderId: number;
+    startedAt: number;
+    hull: { fitterId: number; fittedAt: number } | null;
+  };
   proposal?: LandReport;
   granary?: { builderId: number; builtAt: number; pole: CampPole; stock: CampPortion[] };
   freight?: {
