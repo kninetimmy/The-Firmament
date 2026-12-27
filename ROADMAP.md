@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The engine study](#the-engine-study). Use disposable populations to find what grows expensive. Check the findings against a mature world before deciding how much of the engine to move to Rust.
+**Next engineering work:** [The mature clock](#how-many-residents-can-the-clock-support). At 14,188 residents, even the faster saved week took 33.42 seconds. Historical pace allows seven. Measure the cost of individual decisions and arranging shared work before choosing another optimization.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -524,6 +524,27 @@ Two people up to two steps apart can reach the same tree. Group them together, k
 | Mean CPU time for the week | 81.75 s | 91.73 s |
 
 The week took 17.2% less elapsed time on average and used 12.2% more CPU time. Historical speed still asks for seven seconds. These [measurements](docs/engine-decisions-parallel.jsonl) cover one machine and one week on `frontier-81`. All four runs matched `912614b` on private state, the recent trail and 1,485,636 ordered incidents, including warm-up. The earlier background checkpoint study used a different build.
+
+#### How many residents can the clock support?
+
+**Use Observation for the mature settlement.** Starting with 14,188 living residents on `72486251`, the saved week took **42.97 and 33.42 seconds** at `f32dbe1`. Both runs beat Observation's 70 seconds. Historical allows seven. The population rose to 14,333 by H94083.
+
+The [two fresh trials](docs/engine-capacity.jsonl) at each size used dispersed households on `2326`, `frontier-96`. Each trial includes 48 simulated hours and a completed checkpoint. The table gives the largest starting population that met the total time budget in **both** trials. Individual hours can still run late.
+
+| Pace | Budget for 48 hours | Largest tested population within budget twice | Elapsed time | Next sample |
+|---|---:|---:|---:|---|
+| Historical | 2 s | 3,500 | 1.995 / 1.523 s | 5,000 missed twice |
+| Observation | 20 s | 40,000 | 19.22 / 15.14 s | 50,000 missed once |
+| Intimate | 120 s | 100,000 | 54.80 / 46.10 s | Largest tested |
+| Geological | Uncapped | No fixed limit by pace | 0.88 / 1.04 h/s at 100,000 | 3.91 / 5.03 h/s in the mature week |
+
+The first 3,500-person trial had less than five milliseconds to spare. At 2,500 both trials left at least 0.42 seconds to spare. Prefer that margin when planning a fresh Historical run. These are short, headless measurements on one PC. The [procedure](TECHNICAL.md#measure-capacity-at-each-pace) distinguishes them from the older, more experienced population on `frontier-81`.
+
+**Where the week went.** A separate profile spent 11.76 seconds deciding what individuals would do, 6.97 arranging shared work and 5.07 updating the world and preparing for decisions. Even removing the entire individual decision phase would leave the week over budget. The two uninstrumented runs took 313 and 292 ms for the checkpoint hour, with 1.17 and 0.97 seconds of unfinished saving after the week. Their slowest hours took 584 and 473 ms.
+
+Across 2,396,345 resident-hours, the clock used 43.0 and 37.7 microseconds of CPU time per resident-hour. Even eight fully occupied logical processors have only 23.4 microseconds per resident-hour at Historical pace. More parallel work alone cannot close that gap on this configuration. The next experiment should measure which decisions residents repeat while the evidence they consult stays unchanged.
+
+Both builds and their reopens agreed on private state. All 1,485,636 new incidents in order and the recent trails matched the [earlier saved week](docs/engine-decisions-parallel.jsonl). The first timing shared the machine with the settlement census. The difference between runs does not establish a regression.
 
 ### What stays in memory
 
