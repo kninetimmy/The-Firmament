@@ -172,6 +172,7 @@ internal sealed class Launch
                         "--roadworks" => RuleSet.Roadworks,
                         "--founding-parties" => RuleSet.FoundingParties,
                         "--towns" => RuleSet.Towns,
+                        "--modular-homes" => RuleSet.ModularHomes,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

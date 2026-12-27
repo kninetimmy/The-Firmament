@@ -118,6 +118,7 @@ public sealed partial class World
         if (rules.HasCouncils) Convene(partners!);
         if (rules.HasTraditions) TeachCustoms(partners!);
         if (rules.HasInheritance) ClaimHomes(partners!);
+        if (rules.HasModularHomes) ArrangeHomeWork(partners!);
         if (rules.HasPoleSharing) SharePoles(partners!);
         if (rules.HasAspirations) ArrangeMentoring(partners!);
         if (rules.HasTradeRoutes)
@@ -244,11 +245,13 @@ public sealed partial class World
             WorkOnShelter(person, bed) is { } working) return working;
 
         // Rest offsets this hour's effort before recovering fatigue.
-        int fatigue = Math.Max(0, person.Fatigue - 1 - (covered ? 12 : 8));
+        bool enclosed = rules.HasModularHomes && covered && bed?.Plan?.Enclosed == true;
+        int fatigue = Math.Max(0, person.Fatigue - 1 - (enclosed ? 14 : covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
         if (covered)
             return SetGoal(rested, fatigue == 0 ? Act.Rested : Act.Resting,
-                $"Under the supported roof at home. Recovered {person.Fatigue - 1 - fatigue} fatigue.");
+                (enclosed ? "Out of the wind behind the wall." : "Under the supported roof at home.") +
+                $" Recovered {person.Fatigue - 1 - fatigue} fatigue.");
         return fatigue == 0
             ? SetGoal(rested, Act.Rested, "Woke under the trees with no fatigue.")
             : SetGoal(rested, Act.Resting, $"Fatigue reached {person.Fatigue}. Sleeping at familiar cover.");
