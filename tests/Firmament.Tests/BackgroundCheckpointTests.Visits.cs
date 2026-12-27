@@ -9,6 +9,43 @@ namespace Firmament.Tests;
 public sealed partial class BackgroundCheckpointTests
 {
     [Fact]
+    public void AFullArchiveKeepsRecentWeeksAndSpreadsOlderVisitsAcrossYears()
+    {
+        // One byte stands for a 53 MB checkpoint: 75 fit in the default 4 GB.
+        using var files = new Keyframes(Folder) { DiskBudget = 75 };
+        Directory.CreateDirectory(Folder);
+        var kept = new List<int>();
+        for (int week = 1; week <= 560; week++)
+        {
+            int hour = week * WorldStore.Week;
+            File.WriteAllBytes(files.PathFor(hour), [1]);
+            kept.Add(hour);
+            foreach (int retired in files.Surplus(kept))
+            {
+                File.Delete(files.PathFor(retired));
+                kept.Remove(retired);
+            }
+            Assert.True(kept.Count <= 75);
+            Assert.Equal(Enumerable.Range(Math.Max(1, week - 3), Math.Min(week, 4)).Select(w => w * WorldStore.Week),
+                kept.TakeLast(4));
+        }
+        Assert.Equal(75, kept.Count);
+        Assert.All(kept.Zip(kept.Prepend(0)), pair => Assert.InRange(pair.First - pair.Second, 1, 8 * WorldStore.Week));
+    }
+
+    [Fact]
+    public void TheNextVisitMustFitInBytesAfterReservingBothRecoveryFiles()
+    {
+        Directory.CreateDirectory(Folder);
+        using var files = new Keyframes(Folder) { DiskBudget = 10 };
+        int[] hours = [168, 336, 504, 672, 690];
+        foreach (int hour in hours) File.WriteAllBytes(files.PathFor(hour), new byte[hour == 504 ? 6 : 3]);
+        Assert.Equal([168, 504], files.Surplus(hours).Order());
+        using var recoveryOnly = new Keyframes(Folder) { DiskBudget = 0 };
+        Assert.Equal([168, 336, 504], recoveryOnly.Surplus(hours).Order());
+    }
+
+    [Fact]
     public void ChangingFruitNamesDoesNotChangeTheStartingState()
     {
         var world = new World(2326, rules: Newest);

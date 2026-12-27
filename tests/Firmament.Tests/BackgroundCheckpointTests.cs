@@ -488,14 +488,15 @@ public sealed partial class BackgroundCheckpointTests : IDisposable
     }
 
     [Fact]
-    public void OldCheckpointsThinOutWhileEveryReceiptStaysForTheAudit()
+    public void WeeklyVisitsFitWithoutDiscardingAnyReceipt()
     {
         using (var session = Found(1407, RuleSet.Camps))
         {
             session.Run(9 * WorldStore.Week + 5);
             session.Store.Settle(null);
             Assert.Equal(9, session.Store.Receipts().Count);
-            Assert.Equal([336, 672, 1008, 1344, 1512], Files().Select(f => int.Parse(Path.GetFileNameWithoutExtension(f))));
+            Assert.Equal(Enumerable.Range(1, 9).Select(i => i * WorldStore.Week),
+                Files().Select(f => int.Parse(Path.GetFileNameWithoutExtension(f))));
         }
         using var audit = Reopen(audit: true);
         Assert.Equal(9 * WorldStore.Week + 5, audit.World.ReadJournal().Tick);
