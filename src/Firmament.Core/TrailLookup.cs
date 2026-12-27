@@ -31,6 +31,22 @@ internal readonly ref struct TrailLookup
 
     internal bool Contains(Cell site) => index?.Sites.Contains(site) == true || tail.Contains(site);
 
+    // Water on the round world is visible from its own cell or a neighboring shore.
+    internal bool WithinStep(Cell site)
+    {
+        if (index != null)
+        {
+            if (index.Sites.Contains(site)) return true;
+            Span<Cell> neighbors = stackalloc Cell[4];
+            Valley.FillNeighbors(site, true, neighbors);
+            foreach (var cell in neighbors)
+                if (index.Sites.Contains(cell)) return true;
+        }
+        foreach (var cell in tail)
+            if (cell.Distance(site, true) <= 1) return true;
+        return false;
+    }
+
     internal static Cell[] Append(Cell[]? trail, Cell site)
     {
         Cell[] extended = [.. trail ?? [], site];

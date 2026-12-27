@@ -279,6 +279,28 @@ public class LocalLookupTests
     }
 
     [Fact]
+    public void ARepeatedSurveyStillNoticesFruitOneStepBeyondItsOldView()
+    {
+        var world = new World(2339, rules: RuleSet.GrowerFirst);
+        var land = Field<Frontier>(world, "frontier");
+        var reveal = Lookup<Action<Frontier>>(world, "RevealPatches");
+        var people = Field<Person[]>(world, "people");
+        var tree = Enumerable.Range(100, 1000).Select(x => new Cell(x, 100))
+            .First(c => land.WildFruit(c, 0, true, true, true) != null);
+        var start = tree with { X = tree.X - 2 };
+        for (int i = 0; i < people.Length; i++) people[i] = people[i] with { At = start };
+        reveal(land);
+        Assert.DoesNotContain(world.Observe().Patches, p => p.Site == tree);
+
+        // The next cell was visible yesterday. It is a new vantage point today.
+        people[1] = people[1] with { At = tree with { X = tree.X - 1 } };
+        reveal(land);
+        var fruit = Assert.Single(world.Observe().Patches, p => p.Site == tree);
+        reveal(land);
+        Assert.Equal(fruit, Assert.Single(world.Observe().Patches, p => p.Site == tree));
+    }
+
+    [Fact]
     public void NeighborsAcrossTheDateLineAreFoundInPersonOrder()
     {
         var world = new World(2339, rules: RuleSet.GrowerFirst);

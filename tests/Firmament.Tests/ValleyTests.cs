@@ -29,6 +29,21 @@ public class ValleyTests
     }
 
     [Fact]
+    public void AnIndexedTrailAndItsNewStepsRecognizeTheSameWaterAsAFullWalk()
+    {
+        var coast = Enumerable.Range(0, 128).Select(i => new Cell(32640 + i, 100)).ToArray();
+        var sea = new Cell(-32768, 100);
+        Assert.True(new TrailLookup(coast, buildIndex: false).WithinStep(sea));
+        var known = new TrailLookup(coast, buildIndex: true);
+        var extended = new TrailLookup(TrailLookup.Append(coast, new(32767, 101)), buildIndex: false);
+        Assert.True(known.WithinStep(sea));
+        Assert.True(known.WithinStep(coast[10]));
+        Assert.False(known.WithinStep(new(-32768, 101)));
+        Assert.True(extended.WithinStep(new(-32768, 101)));
+        Assert.False(extended.WithinStep(new(-32768, 102)));
+    }
+
+    [Fact]
     public void ExtendingOneWalkKeepsEarlierTrailsPrivateAndReusesTheirIndex()
     {
         var state = new World(1427).Observe();
