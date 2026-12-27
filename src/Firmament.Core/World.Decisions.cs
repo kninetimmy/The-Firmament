@@ -179,7 +179,10 @@ public sealed partial class World
         if (person.Trip?.EndedAt == tick - 1 && person.Goal.Code == Act.Ate)
             return new(() => (MakeCamp(person, river: true), null), true);
         if (person.Expedition is { } expedition)
-            return new(() => ContinueExpedition(person, expedition, thirstCost), !CanCut(person, person.At));
+        {
+            bool canCut = CanCut(person, person.At);
+            return new(() => ContinueExpedition(person, expedition, thirstCost, canCut), !canCut);
+        }
         return null;
     }
 

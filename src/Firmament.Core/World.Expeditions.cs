@@ -39,7 +39,7 @@ public sealed partial class World
             packers.Add((p.Id, spare.PatchId));
             return traveler;
         }
-        return SearchForTimber(traveler, trip);
+        return SearchForTimber(traveler, trip, CanCut(traveler, traveler.At));
     }
 
     private Person PackForTrail(Person p, TimberExpedition trip, Patch patch)
@@ -49,13 +49,13 @@ public sealed partial class World
             $"Picked a spare portion at {patch.Name} for the timber trail. Eat before hour {food.SpoilsAt}.", patch.Id);
     }
 
-    private (Person Person, int? Claim) ContinueExpedition(Person p, TimberExpedition trip, int thirstCost)
+    private (Person Person, int? Claim) ContinueExpedition(Person p, TimberExpedition trip, int thirstCost, bool canCut)
     {
         if (p.Goal.Code == Act.TrailMeal)
             return (MakeCamp(p with { Expedition = null }, timber: true), null);
 
         // One unprotected portion. Eat before it spoils or before taking a pole.
-        if (trip.Food is { } food && (p.Hunger >= Hungry - 4 || tick + 1 >= food.SpoilsAt || CanCut(p, p.At)))
+        if (trip.Food is { } food && (p.Hunger >= Hungry - 4 || tick + 1 >= food.SpoilsAt || canCut))
             return (EatTrailFood(p, trip, food), null);
         if (p.Hunger >= Hungry)
             return (EndSearch(p, "I'm out of provisions. I need to find food."), null);
@@ -63,7 +63,7 @@ public sealed partial class World
         if (p.Thirst >= Thirsty || p.Fatigue >= Tired || p.Goal.Code == Act.TimberStop && p.Fatigue > 1)
             return (BreakForWater(p, trip, thirstCost), null);
 
-        if (trip.CampDecayHours is int decay && p.Base?.Site == trip.From && !CanCut(p, p.At))
+        if (trip.CampDecayHours is int decay && p.Base?.Site == trip.From && !canCut)
         {
             int away = tick - trip.Since;
             var walk = Valley.Route(terrain, p, trip.From, 0, Wraps)
@@ -86,7 +86,7 @@ public sealed partial class World
             WaterRoute(p) is { Distance: <= MaxWaterWalk })
             return (p, fruit.PatchId);
 
-        var worker = SearchForTimber(p, trip);
+        var worker = SearchForTimber(p, trip, canCut);
         return (rules.HasTextiles ? WinterTimber(p, worker) : worker, null);
     }
 
@@ -119,7 +119,7 @@ public sealed partial class World
             campSite: p.At);
     }
 
-    private Person SearchForTimber(Person p, TimberExpedition trip)
+    private Person SearchForTimber(Person p, TimberExpedition trip, bool canCut)
     {
         if (trip.ResumeAt == p.At)
         {
@@ -127,7 +127,7 @@ public sealed partial class World
             trip = trip with { ResumeAt = null };
             p = p with { Expedition = trip };
         }
-        if (CanCut(p, p.At)) return CutTimber(p);
+        if (canCut) return CutTimber(p);
         if (trip.ResumeAt is { } mark)
         {
             var walk = Valley.Route(terrain, p, mark, 0, Wraps)
