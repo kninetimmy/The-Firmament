@@ -14,6 +14,7 @@ public class StreetTests
 
     [Theory]
     [InlineData(RuleSet.Streets)]
+    [InlineData(RuleSet.DaughterTowns)]
     public void ThreeLoadsFromOneTreeLeaveALaneThatSurvivesReopening(RuleSet rules)
     {
         var world = new World(2339, rules: rules);

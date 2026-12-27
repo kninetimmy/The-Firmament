@@ -100,6 +100,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Towns, "frontier-88", "--towns")]
     [InlineData(RuleSet.ModularHomes, "frontier-89", "--modular-homes")]
     [InlineData(RuleSet.Streets, "frontier-90", "--streets")]
+    [InlineData(RuleSet.DaughterTowns, "frontier-91", "--daughter-towns")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -204,6 +205,7 @@ public class RuleSetTests
         Assert.Equal(version >= 88, level.HasTowns);
         Assert.Equal(version >= 89, level.HasModularHomes);
         Assert.Equal(version >= 90, level.HasStreets);
+        Assert.Equal(version >= 91, level.HasDaughterTowns);
     }
 
     [Fact]
@@ -301,7 +303,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-91")]
+    [InlineData("frontier-92")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -378,6 +380,7 @@ public class RuleSetTests
     [InlineData(RuleSet.FoundingParties, 141, 94, true, "2326", "Cora Pike", "Nell Reed")]
     [InlineData(RuleSet.Towns, 141, 94, true, "2326", "Cora Pike", "Nell Reed")]
     [InlineData(RuleSet.ModularHomes, 109, 108, true, "2339", "Hale Ash", "Tavi Ash")]
+    [InlineData(RuleSet.Streets, 110, 109, true, "2339", "Hale Ash", "Tavi Ash")]
     [InlineData(null, 110, 109, true, "2339", "Hale Ash", "Tavi Ash")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

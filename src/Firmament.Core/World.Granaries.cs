@@ -58,10 +58,12 @@ public sealed partial class World
             var camp = camps[i];
             bool full = camp.Reserve is { Length: ReserveCapacity };
             bool drying = rules.HasBulkPreservation && camp.Granary is { Stock.Count: >= 2 } && camp.Rack != null;
-            if (!full && !drying || !GranaryWorkSpace(i)) continue;
+            bool rations = rules.HasDaughterTowns && camp.Proposal != null && camp.Granary is { Stock.Count: > 0 };
+            if (!full && !drying && !rations || !GranaryWorkSpace(i)) continue;
             var residents = ResidentsAtShelf(camp.Site, nearby);
             if (residents.Any(MealDue)) continue;
             if (drying && DryGranaryBatch(i, camp, residents, Free)) continue;
+            if (rations && DryRation(i, camp, residents, Free)) continue;
             if (!full) continue;
 
             int destination = GranaryInReach(camp.Site, stocking: true);
@@ -71,11 +73,14 @@ public sealed partial class World
                 if (destination < 0)
                 {
                     if (camp.Granary != null || p.Lesson == null || p.Pursuit?.Provisioning is not { Proven: true } ||
-                        TakeSpare(i) is not { } pole) continue;
+                        TakeTownPole(p, i) is not { } pole) continue;
                     camps[i] = camps[i] with { Granary = new(p.Id, tick, pole, []) };
+                    string repair = pole.StoredAt == tick ? "I cut the brace from a fallen bough here." :
+                        camps[i].Woodpile == null ? "We need another pole before the roof wears out." :
+                        "We kept one pole for the roof.";
                     people[p.Id] = PoleWork(p, Act.BuiltGranary,
                         $"Our shelf is full. I braced a bin for {GranaryCapacity} portions against the beam. " +
-                        $"Neighbors can put food in or take a meal. We kept one pole for the roof. {Origin(pole)}",
+                        $"Neighbors can put food in or take a meal. {repair} {Origin(pole)}",
                         camp.Site, pole);
                     break;
                 }

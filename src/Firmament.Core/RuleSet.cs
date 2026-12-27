@@ -94,7 +94,8 @@ public enum RuleSet
     FoundingParties = 87,
     Towns = 88,
     ModularHomes = 89,
-    Streets = 90
+    Streets = 90,
+    DaughterTowns = 91
 }
 
 public static class RuleSets
@@ -206,5 +207,6 @@ public static class RuleSets
         public bool HasTowns => level >= RuleSet.Towns;
         public bool HasModularHomes => level >= RuleSet.ModularHomes;
         public bool HasStreets => level >= RuleSet.Streets;
+        public bool HasDaughterTowns => level >= RuleSet.DaughterTowns;
     }
 }
