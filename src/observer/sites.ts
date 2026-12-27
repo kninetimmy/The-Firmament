@@ -102,11 +102,11 @@ export function openSites(scene: Container, planet: boolean) {
 
     const visible = new Map<ShelterPlot, Texture>();
     function bed(plot: ShelterPlot, home: boolean) {
-      const built = plot.parts.length || plot.gathered;
+      const built = plot.parts.length || plot.gathered || plot.plan?.foundation || plot.plan?.wall;
       if (!built && !home) return;
       const image = beds.get(plot) ?? texture(built ? drawBed(plot) : treeCover(plot));
       visible.set(plot, image);
-      place(plot.site, image, plot.covered || !built ? 2 / 3 : 0.5);
+      place(plot.site, image, (plot.covered && !plot.plan) || !built ? 2 / 3 : 0.5);
     }
 
     fruit.clear();

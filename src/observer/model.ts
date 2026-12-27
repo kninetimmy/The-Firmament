@@ -55,7 +55,29 @@ type Smelt = {
   bead: boolean;
 };
 type DryingRack = { makerId: number; builtAt: number; pole: CampPole; batches: number };
+export type HomePiece = {
+  from: Corner;
+  to: Corner;
+  builderId: number;
+  tick: number;
+  material: string;
+  hours: number;
+};
+export type HomePlan = {
+  method: "Build" | "Repair" | "Salvage" | "Extend";
+  builderId: number;
+  tick: number;
+  doorEdge: Corner;
+  wallEdge: Corner;
+  neighborId: number | null;
+  estimatedHours: number;
+  reason: string;
+  foundation: HomePiece | null;
+  wall: HomePiece | null;
+  opening: HomePiece | null;
+};
 export type ShelterPlot = {
+  plan?: HomePlan;
   site: Cell;
   forks: Corner[];
   branches: number;
