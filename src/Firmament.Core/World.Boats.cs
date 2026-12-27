@@ -43,7 +43,7 @@ public sealed partial class World
         Act.TurnedBoat or Act.LandedBoat or Act.Fished or Act.LearnedSailing or Act.BoatLost or
         Act.WentAshore or Act.LoadedBoat or Act.Reboarded or Act.DeliveredCargo or Act.LostCargo ||
         e.Code is >= Act.PlannedCrossing and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail or
-            >= Act.ChartedPassage and <= Act.LostShipment ||
+            >= Act.ChartedPassage and <= Act.ProvisionedShip ||
         e.Code == Act.TriedSkill && e.Tree != null ||
         e.Code is Act.TriedSkill or Act.Drank or Act.SawWater && e.RiverStep != null;
 
@@ -132,7 +132,7 @@ public sealed partial class World
     {
         var stock = new Dictionary<Cell, int>();
         foreach (var e in Journal())
-            if ((e.Code == act || act == Act.TriedSkill && e.Code is Act.FittedCasks or Act.CutReeds) &&
+            if ((e.Code == act || act == Act.TriedSkill && e.Code is Act.FittedCasks or Act.CutReeds or Act.FittedHull) &&
                 e.RiverStep is Cell site) stock[site] = e.Tick;
         return stock;
     }

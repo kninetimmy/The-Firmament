@@ -9,11 +9,17 @@ public sealed partial class World
     private const int SailingSpeed = 4;
     private readonly HashSet<int> catchesThisHour = [];
 
+    private Cell? CaskTimber(Cell launch)
+    {
+        foreach (var site in frontier!.Neighbors(launch))
+            if (frontier.Terrain(site) == 'b' && BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) return site;
+        return null;
+    }
+
     private void FitCasks(Person leader, Person mate, SeaCrossing ship)
     {
-        foreach (var site in frontier!.Neighbors(ship.Launch))
+        if (CaskTimber(ship.Launch) is { } site)
         {
-            if (frontier.Terrain(site) != 'b' || !BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) continue;
             BoatMaterials[site] = tick;
             var vessel = ship with { OceanRig = true };
             people[leader.Id] = leader with { Crossing = vessel };
@@ -23,7 +29,6 @@ public sealed partial class World
                 (ship.SupplyShore == null ? "We'll keep planting seed dry for two years." : "We can bring supplies back."),
                 ship.Food.PatchId)
             { RiverStep = site });
-            return;
         }
     }
 

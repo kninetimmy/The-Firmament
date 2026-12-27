@@ -11,10 +11,12 @@ public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
     public CropSource? Crop { get; init; }
 
     internal int FreshFrom => Crop?.RipeAt ?? PackedAt;
+    internal const int FreshHours = 24;
+    internal const int DriedHours = 14 * 24;
 
     public long SpoilsAt => (long)FreshFrom +
-        (DriedAt != null ? 14 * 24 :
-            StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : 24);
+        (DriedAt != null ? DriedHours :
+            StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : FreshHours);
 }
 
 public sealed partial class World

@@ -60,6 +60,22 @@ public sealed class KeyframeTests : IDisposable
 
     public static TheoryData<RuleSet> EveryRuleset => [.. Enum.GetValues<RuleSet>()];
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AShipUnderConstructionCanResumeWithoutPayingForTheTimberTwice(int hours)
+    {
+        var world = PortYardTests.AtYard();
+        for (int i = 0; i < hours; i++) world.Advance();
+        var reopened = Through(world);
+        Assert.Equal(Digest(world), Digest(reopened));
+        DeepState.SameAhead(world, reopened, 95);
+        var events = reopened.Observe().Events;
+        Assert.Single(events, e => e.Code == Act.StartedFreighter);
+        Assert.Single(events, e => e.Code == Act.FittedHull);
+        Assert.Contains(events, e => e.Code == Act.SuppliedPort);
+    }
+
     [Fact]
     public void ALoadedShipFinishesTheSameVoyageAfterReopening()
     {

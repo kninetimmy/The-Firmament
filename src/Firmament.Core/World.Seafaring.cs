@@ -128,6 +128,11 @@ public sealed partial class World
                 continue;
             }
             var mate = people[ship.MateId];
+            if (rules.HasPortYards && ship.SupplyShore is { } source)
+            {
+                LaunchFreighter(p, mate, ship, source);
+                continue;
+            }
             var hull = LocalHull(p, mate);
             var fruit = patches[ship.Food.PatchId];
             int meals = ship.SupplyShore == null ? 3 : 2;
@@ -266,7 +271,7 @@ public sealed partial class World
             return BoatGoal(p with { Crossing = ship with { Food = dried } }, Act.PreservedFood,
                 $"Dried our fruit. It will keep until hour {dried.SpoilsAt}.", p.At, patchId: dried.PatchId);
         }
-        int fitting = ShipWorkHours + (ship.SupplyShore == null ? 0 : HoldWorkHours);
+        int fitting = ShipWorkHours + (ship.SupplyShore != null && !rules.HasPortYards ? HoldWorkHours : 0);
         if (work <= fitting)
         {
             bool done = work == fitting;
@@ -347,6 +352,10 @@ public sealed partial class World
                 origin = origin with { ReturnHeading = (ship.Heading + 2) % 4 };
                 Record(p, Act.ChartedPassage, $"I marked the reverse bearing from {BoatPoint(p.At)} to " +
                     $"{BoatPoint(ship.Launch)}. We sailed from there at hour {ship.Since}.", food.PatchId, p.At);
+                int crossingHours = PassageHours(p.At.Distance(ship.Launch, Wraps), SailingSpeed);
+                if (rules.HasPortYards && crossingHours >= Provision.DriedHours)
+                    Record(p, Act.BeyondFoodRange, $"Even with the larger rig I'd allow {crossingHours} hours to bring fruit back. " +
+                        $"It only keeps {Provision.DriedHours} hours dried.", null, p.At);
             }
             origins.TryAdd(p.At, origin);
             Record(p, Act.FoundedPort, $"{people[ship.MateId].Name} and I cleared a bed across the sea at " +

@@ -98,7 +98,8 @@ public enum RuleSet
     DaughterTowns = 91,
     HomeProvisions = 92,
     SettlementPressure = 93,
-    SeaRoutes = 94
+    SeaRoutes = 94,
+    PortYards = 95
 }
 
 public static class RuleSets
@@ -214,5 +215,6 @@ public static class RuleSets
         public bool HasHomeProvisions => level >= RuleSet.HomeProvisions;
         public bool HasSettlementPressure => level >= RuleSet.SettlementPressure;
         public bool HasSeaRoutes => level >= RuleSet.SeaRoutes;
+        public bool HasPortYards => level >= RuleSet.PortYards;
     }
 }
