@@ -24,7 +24,7 @@ public sealed partial class World
 
         int patchId = trips[0].PatchId!.Value;
         Sighting? earlier = null;
-        var trial = Replay(published, hour - 1, cancellation, (trips[0].Tick, people =>
+        var trial = Replay(published, hour - 1, cancellation, out _, (trips[0].Tick, people =>
             earlier = people[personId].Memory.FirstOrDefault(m => m.PatchId == patchId)));
         var person = trial.people[personId];
         int index = Array.FindIndex(person.Memory, m => m.PatchId == patchId);

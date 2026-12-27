@@ -176,8 +176,13 @@ public sealed partial class BackgroundCheckpointTests : IDisposable
         {
             var live = DeepState.Read(session.World);
             foreach (var (hour, state) in expected)
-                Assert.Equal(state, JsonSerializer.Serialize(ValleyClock.Recent(
-                    World.Revisit(session.Clock.Published, hour, TestContext.Current.CancellationToken))));
+            {
+                var token = TestContext.Current.CancellationToken;
+                var past = World.Revisit(session.Clock.Published, hour, token, out var recent);
+                Assert.Equal(state, JsonSerializer.Serialize(ValleyClock.Recent(past)));
+                Assert.Equal(state, JsonSerializer.Serialize(ValleyClock.Recent(past, recent, token)));
+                Assert.Equal(hour >= WorldStore.Week, recent.HasValue);
+            }
             Assert.Equal(live, DeepState.Read(session.World));
         }
     }

@@ -156,19 +156,21 @@ internal sealed partial class Keyframes(string directory) : IDisposable
     private bool Usable(Receipt receipt) => receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0 && File.Exists(PathFor(receipt.Hour));
 
     // A historical visit borrows the published journal's pages and never touches the save.
-    internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, published =>
+    internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, (published, cancellation) =>
     {
         try
         {
-            var (state, pages, _) = KeyframeCodec.Decode(PathFor(receipt.Hour), Unseal(receipt).FileDigest, Lanes);
-            if (pages == 0) return state;
-            return published.Events is PagedJournal journal && journal.Pages.Count >= pages
-                ? state with { Events = new PagedJournal(journal.Pages.GetRange(0, pages), [.. state.Events]) } : null;
+            var (state, pages, recent) = KeyframeCodec.Decode(PathFor(receipt.Hour), Unseal(receipt).FileDigest,
+                Lanes, cancellation);
+            if (pages == 0) return (state, recent);
+            if (published.Events is not PagedJournal journal || journal.Pages.Count < pages) return default;
+            var events = new PagedJournal(journal.Pages.GetRange(0, pages), [.. state.Events]);
+            return (state with { Events = events }, recent);
         }
         catch (Exception error) when (RecoveryCache.CacheError(error))
         {
             Console.Error.WriteLine($"Checkpoint {receipt.Hour} unavailable; replaying from founding: {error.Message}");
-            return null;
+            return default;
         }
     });
 

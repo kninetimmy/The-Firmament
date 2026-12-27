@@ -45,6 +45,58 @@ public sealed partial class BackgroundCheckpointTests
         Assert.Equal([168, 336, 504], recoveryOnly.Surplus(hours).Order());
     }
 
+    private sealed class UnreadablePage : IIncidentPage
+    {
+        public IReadOnlyList<int> People => throw new InvalidOperationException("Inspected a page before the checkpoint.");
+        public IReadOnlyList<Incident> Read() => throw new InvalidOperationException("Decoded a page before the checkpoint.");
+    }
+
+    [Fact]
+    public void TheCheckpointTrailAvoidsScanningEarlierJournalPages()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var session = Found(2326, Newest);
+        session.Run(WorldStore.Week);
+        var at = session.Clock.Published;
+        var first = ValleyClock.Recent(at);
+        session.Run(3);
+        session.Store.Settle(null);
+        var live = session.Clock.Published;
+        var later = ValleyClock.Recent(live);
+        var journal = Assert.IsType<PagedJournal>(live.Events);
+        int count = KeyframeCodec.PagesBefore(at.IncidentCount);
+        Assert.True(count > 0);
+        var pages = journal.Pages.ToBuilder();
+        for (int i = 0; i < count; i++) pages[i] = new UnreadablePage();
+        var guarded = live with { Events = new PagedJournal(pages.ToImmutable(), journal.Tail) };
+        foreach (var expected in new[] { first, later })
+        {
+            var past = World.Revisit(guarded, expected.Tick, token, out var seed);
+            Assert.Equal(at.IncidentCount, seed?.Count);
+            Assert.Equal(expected.Events, ValleyClock.Recent(past, seed, token).Events);
+        }
+    }
+
+    [Fact]
+    public void CancellingTheVisitStopsTheCheckpointReaderAndLeavesThePublicationAlone()
+    {
+        var world = new World();
+        var live = world.Observe();
+        using var interrupted = new CancellationTokenSource();
+        live.History!.Add(new(0, (_, token) =>
+        {
+            Assert.Equal(interrupted.Token, token);
+            interrupted.Cancel();
+            return (live, null);
+        }));
+        Assert.Throws<OperationCanceledException>(() => World.Revisit(live, 0, interrupted.Token));
+        Assert.Throws<OperationCanceledException>(() =>
+            KeyframeCodec.Decode(Path.Combine(Folder, "missing.keyframe"), [], 2, interrupted.Token));
+        Assert.Throws<OperationCanceledException>(() => ValleyClock.Recent(live, null, interrupted.Token));
+        Assert.Equal(0, live.Tick);
+        Assert.Equal(live.Events, world.Observe().Events);
+    }
+
     [Fact]
     public void ChangingFruitNamesDoesNotChangeTheStartingState()
     {

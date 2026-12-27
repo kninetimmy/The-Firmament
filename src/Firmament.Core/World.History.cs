@@ -8,9 +8,11 @@ public sealed partial class World
     internal ReplayIndex? History => history;
 
     // Read receives the published world being revisited. A keyframe borrows its journal pages.
-    internal sealed record ReplayPoint(int Tick, Func<Snapshot, Snapshot?> Read, Action? Release = null)
+    internal sealed record ReplayPoint(int Tick,
+        Func<Snapshot, CancellationToken, (Snapshot? State, Incident[]? Recent)> ReadWithRecent, Action? Release = null)
     {
-        internal static ReplayPoint InMemory(Snapshot state) => new(state.Tick, _ => state);
+        internal Snapshot? Read(Snapshot published) => ReadWithRecent(published, default).State;
+        internal static ReplayPoint InMemory(Snapshot state) => new(state.Tick, (_, _) => (state, null));
     }
 
     // Only a fresh run or a complete, verified replay can supply starting points.
@@ -66,25 +68,28 @@ public sealed partial class World
             return store == null ? null : snapshot;
         }
 
-        internal void Start(World replay, Snapshot published, int through)
+        internal (long Count, Incident[] Events)? Start(World replay, Snapshot published, int through,
+            CancellationToken cancellation)
         {
             ReplayPoint point;
             lock (gate)
             {
                 int i = points.FindLastIndex(p => p.Tick <= through);
-                if (i < 0) return;
+                if (i < 0) return null;
                 point = points[i];
             }
 
             // A slow historical read must not hold the live index lock. A
             // retired or unavailable shortcut just means replaying from founding.
-            var saved = point.Read(published);
+            var (saved, recent) = point.ReadWithRecent(published, cancellation);
+            cancellation.ThrowIfCancellationRequested();
             if (saved == null || saved.Tick != point.Tick || saved.Seed != replay.seed || saved.Level != replay.rules ||
                 saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
                 !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
                     .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))
-                return;
+                return null;
             Resume(replay, saved);
+            return recent == null ? null : (saved.IncidentCount, recent);
         }
 
         // Only for a fresh world with the same founders and an already verified snapshot.

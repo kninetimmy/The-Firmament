@@ -186,7 +186,8 @@ internal static class KeyframeCodec
     }
 
     // Check the whole list of contents before trusting any of it.
-    private static List<Located> Survey(SafeFileHandle file, ReadOnlySpan<byte> expected)
+    private static List<Located> Survey(SafeFileHandle file, ReadOnlySpan<byte> expected,
+        CancellationToken cancellation = default)
     {
         long length = RandomAccess.GetLength(file), at = Magic.Length;
         var frame = new byte[FrameSize];
@@ -197,6 +198,7 @@ internal static class KeyframeCodec
         var found = new List<Located>();
         while (at < length)
         {
+            cancellation.ThrowIfCancellationRequested();
             if (!Read(file, frame, at)) throw new InvalidDataException("A keyframe ends early.");
             at += FrameSize;
             int packed = BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(13));
@@ -230,8 +232,9 @@ internal static class KeyframeCodec
     internal static (Snapshot State, int Pages, Incident[] Recent) Decode(string path, ReadOnlySpan<byte> expected, int lanes,
         CancellationToken cancellation = default)
     {
+        cancellation.ThrowIfCancellationRequested();
         using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        var found = Survey(file, expected);
+        var found = Survey(file, expected, cancellation);
         if (found.Count == 0 || found[0].Chunk.Part != Part.World) throw new InvalidDataException("Missing keyframe summary.");
         var summary = Unpack<Summary>(new(), file, found[0]);
         var people = new Person[summary.People];

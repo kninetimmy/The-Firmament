@@ -5,19 +5,25 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     public static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation = default) =>
-        Replay(published, hour, cancellation).Observe();
+        Revisit(published, hour, cancellation, out _);
+
+    internal static Snapshot Revisit(Snapshot published, int hour, CancellationToken cancellation,
+        out (long Count, Incident[] Events)? recent) =>
+        Replay(published, hour, cancellation, out recent).Observe();
 
     private static World Replay(Snapshot published, int hour, CancellationToken cancellation,
-        (int Hour, Action<Person[]> Read)? inspection = null, bool restoring = false)
+        out (long Count, Incident[] Events)? recent, (int Hour, Action<Person[]> Read)? inspection = null,
+        bool restoring = false)
     {
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
         cancellation.ThrowIfCancellationRequested();
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0,
             published.Level, restoring ? new ReplayIndex() : null);
-        if (!restoring) published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour);
+        recent = restoring ? null : published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour, cancellation);
         var journal = published.Events as PagedJournal;
         IIncidentPage MatchPage(Incident[] batch)
         {
+            cancellation.ThrowIfCancellationRequested();
             var page = journal!.Pages[replay.journalPages.Count];
             if (!page.Read().SequenceEqual(batch))
                 throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
@@ -51,12 +57,18 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid founding at hour {age.FoundedAt}.");
         }
         Reach(hour);
+        cancellation.ThrowIfCancellationRequested();
         // A shortcut shares its immutable pages with the publication. Compare
         // the entire history if the caller supplied a different prefix.
         bool shared = journal != null &&
             journal.Pages.Take(replay.journalPages.Count).SequenceEqual(replay.journalPages);
         long skip = shared ? (long)replay.journalPages.Count * PagedJournal.PageSize : 0;
-        if (!published.IncidentsFrom(skip).TakeWhile(e => e != null && e.Tick <= hour)
+        bool ThroughHour(Incident e)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            return e != null && e.Tick <= hour;
+        }
+        if (!published.IncidentsFrom(skip).TakeWhile(ThroughHour)
                 .SequenceEqual(shared ? replay.events : replay.Journal()) ||
             hour == published.Tick && published.IncidentCount != replay.EventCount)
             throw new InvalidDataException($"Replay disagrees with the recorded history through hour {hour}.");
@@ -86,7 +98,7 @@ public sealed partial class World
         {
             // Verify the entire disposable fixture, including the founder identities,
             // their local trails and stocks on both sides of each recorded input.
-            var replay = Replay(saved, saved.Tick, default, restoring: true);
+            var replay = Replay(saved, saved.Tick, default, out _, restoring: true);
             // Wildlife sightings are derived. Verify the raw grid against replay
             // before using any caller-supplied dimensions or coordinates.
             if (saved.Ecology != null && !replay.biosphere!.Matches(saved.Ecology))
