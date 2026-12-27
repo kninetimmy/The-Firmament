@@ -15,6 +15,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     private int warningRevision;
     private Snapshot? recent;
     private long recentEventCount;
+    private Incident[]? latestBatch;
 
     // A replacement host can serve a different world at the same address and hour.
     private readonly Guid session = Guid.NewGuid();
@@ -58,7 +59,13 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
             // Published history only appends. An incident already outside its
             // person's last six cannot reenter the trail.
             var seed = recent == null ? store?.RecoveredTrail : null;
-            var trail = RecentTrail(state, seed?.Count ?? recentEventCount, recent?.Events ?? seed?.Events ?? []);
+            long start = seed?.Count ?? recentEventCount;
+            var earlier = recent?.Events ?? seed?.Events ?? [];
+            // A skipped poll may need more than the last committed batch.
+            var trail = latestBatch != null && state.IncidentCount - start == latestBatch.Length
+                ? RecentTrail(state with { Events = latestBatch }, 0, earlier)
+                : RecentTrail(state, start, earlier);
+            latestBatch = null;
             if (store != null) store.RecoveredTrail = null;
             recent = state with { Events = trail.ToImmutableArray() };
             recentEventCount = state.IncidentCount;
@@ -130,7 +137,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
 
     private void Publish(Snapshot? captured = null)
     {
-        Write(() => Published = store?.Save(world, captured) ?? world.Observe());
+        Write(() => Published = store?.Save(world, captured, out latestBatch) ?? world.Observe());
     }
 
     public void Set(ClockMode next)
