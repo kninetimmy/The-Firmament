@@ -168,6 +168,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         (camp.granary ? `Granary · ${quantity(camp.granary.stock.length, "portion")} · ` : "") +
         (camp.proposal ? "Proposed settlement · " : "") +
         (camp.origin?.founders || camp.lastClearance?.party ? "Group settlement · " : "") +
+        (camp.origin?.returnHeading != null ? "Charted port · " : "") +
         (camp.freight || camp.roadworks ? `${transportTags(camp)} · ` : "") +
         founding(world, camp) +
         (orchardAt(world, camp.site) ? " · Orchard" : "") +
@@ -365,6 +366,14 @@ export function inspectSettlement(
       founders(world, journey),
     );
     link(`Settled here · H${settledAt}`, () => actions.revisit(settledAt, leaderId));
+    if (journey.returnHeading != null) {
+      const bearing = ["east", "south", "west", "north"][journey.returnHeading];
+      link(
+        `Return chart · ${bearing} to ${address(from)}`,
+        () => actions.revisit(settledAt, leaderId, camp.site),
+        `${world.people[leaderId].name} marked this crossing at H${settledAt}. Supplies depend on the next harvest.`,
+      );
+    }
     for (const id of journey.founders ?? [])
       link(`Founder · ${world.people[id].name}`, () => actions.person(id));
   }

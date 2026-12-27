@@ -10,6 +10,9 @@ public sealed record SeaCrossing(int Since, int LeaderId, int MateId, Cell Launc
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OceanRig { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Cell? SupplyShore { get; init; }
 }
 
 public partial record Person
@@ -62,6 +65,7 @@ public sealed partial class World
             var adjacent = Valley.Neighbors(p.At, Wraps);
             int heading = Array.FindIndex(adjacent, c => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O');
             if (heading < 0 || LaunchWater(p.At) is not Cell source) continue;
+            if (rules.HasSeaRoutes && ArrangeSupplyShip(p, source, Ready)) continue;
 
             // Only people in sight count. The extra hands must be willing to
             // leave independently of the navigator's memory of competition.
@@ -116,13 +120,23 @@ public sealed partial class World
     {
         foreach (var p in people)
         {
-            if (p.Crossing is not { } ship || ship.Since != tick || p.Id != ship.LeaderId) continue;
+            if (p.Crossing == null && p.Cargo is { } cargo) UnloadSupplyShip(p, cargo);
+            if (p.Crossing is not { } ship || p.Id != ship.LeaderId) continue;
+            if (ship.Since != tick)
+            {
+                if (p.Goal.Code == Act.CheckedCargo && p.Goal.Since == tick) LoadSupplyShip(p);
+                continue;
+            }
             var mate = people[ship.MateId];
             var hull = LocalHull(p, mate);
             var fruit = patches[ship.Food.PatchId];
-            if (fruit.Portions <= 3 || hull == null && !BoatStockReady(BoatMaterials, p.At, ShoreRecoveryHours))
+            int meals = ship.SupplyShore == null ? 3 : 2;
+            string? timber = null;
+            if (fruit.Portions <= meals || hull == null && !BoatStockReady(BoatMaterials, p.At, ShoreRecoveryHours) ||
+                ship.SupplyShore != null && (timber = HoldTimber(p.At)) == null)
             {
-                string reason = fruit.Portions <= 3 ? "Not enough fruit left after meal claims." : "The shore wood is gone.";
+                string reason = fruit.Portions <= meals ? "Not enough fruit left after meal claims." :
+                    ship.SupplyShore != null ? "Not enough wood for the hull and hold." : "The shore wood is gone.";
                 Person Stay(Person q) => BoatGoal(Remember(q, fruit) with { Crossing = null },
                     Act.FailedCrossing, reason, p.At, patchId: fruit.Id);
                 people[p.Id] = Stay(p);
@@ -130,7 +144,7 @@ public sealed partial class World
                 continue;
             }
 
-            patches[fruit.Id] = fruit = fruit with { Portions = fruit.Portions - 3 };
+            patches[fruit.Id] = fruit = fruit with { Portions = fruit.Portions - meals };
             if (hull == null) BoatMaterials[p.At] = tick;
             string material = hull == null ? "Gathered wood on this shore." : $"Dismantled {hull.Name}'s boat at this launch.";
             Person Pack(Person q) => Remember(q, fruit) with
@@ -139,8 +153,13 @@ public sealed partial class World
                 Pressure = null,
                 LastTrekAt = tick
             };
-            people[p.Id] = BoatGoal(Pack(p), Act.TriedSkill, $"{material} Packed three portions from {fruit.Name}: " +
-                $"two meals and seed. Left {Portions(fruit.Portions)}.", hull == null ? p.At : null, patchId: fruit.Id);
+            string stores = timber == null ? $"Packed three portions from {fruit.Name}: two meals and seed." :
+                $"Packed two crew meals from {fruit.Name}.";
+            people[p.Id] = BoatGoal(Pack(p), Act.TriedSkill, $"{material} {stores} Left {Portions(fruit.Portions)}.",
+                hull == null ? p.At : null, patchId: fruit.Id);
+            if (timber != null)
+                Record(p, Act.FramedHold, $"{timber} We need {HoldWorkHours} extra hours for a hold of {HoldCapacity} portions.",
+                    null, p.At);
             people[mate.Id] = Pack(mate);
             if (rules.HasOceanPassages && p.Seamanship >= 3 && (p.Lesson != null || mate.Lesson != null))
                 FitCasks(people[p.Id], people[mate.Id], ship);
@@ -174,8 +193,12 @@ public sealed partial class World
                 }
                 return (TurnShip(p, ship, $"{p.LocalWeather} on this coast."), null);
             }
-            if (ship.LandedAt != null) return (InspectShore(p, ship), null);
+            if (ship.LandedAt != null)
+                return (ship.SupplyShore != null ? InspectSupplyShore(p, ship) : InspectShore(p, ship), null);
         }
+
+        if (ship.Returning && together && ship.SupplyShore != null && DrySeaCargo(p, ship, other) is { } drying)
+            return (drying, null);
 
         // Read the same start-of-hour needs for both watches, not the first
         // sailor's updated plan. Every stop delays the entire ship.
@@ -202,7 +225,8 @@ public sealed partial class World
         var next = Valley.Neighbors(p.At, Wraps)[bearing];
         if (next == ship.Launch)
             return (BoatGoal(p with { Crossing = null, At = next }, Act.ReturnedShip,
-                $"Back at {BoatPoint(next)} after {tick - ship.Since} hours. No new home this time.", next), null);
+                $"Back at {BoatPoint(next)} after {tick - ship.Since} hours. " +
+                (ship.SupplyShore == null ? "No new home this time." : "The supply voyage is over."), next), null);
 
         if (!Frontier.Contains(next, Wraps)) return (TurnShip(p, ship, "No navigable water ahead."), null);
         char terrainAhead = frontier!.Terrain(next);
@@ -242,16 +266,17 @@ public sealed partial class World
             return BoatGoal(p with { Crossing = ship with { Food = dried } }, Act.PreservedFood,
                 $"Dried our fruit. It will keep until hour {dried.SpoilsAt}.", p.At, patchId: dried.PatchId);
         }
-        if (work <= ShipWorkHours)
+        int fitting = ShipWorkHours + (ship.SupplyShore == null ? 0 : HoldWorkHours);
+        if (work <= fitting)
         {
-            bool done = work == ShipWorkHours;
+            bool done = work == fitting;
             return BoatGoal(p with { Fatigue = p.Fatigue + 2 }, done ? Act.BuiltShip : Act.TriedSkill,
                 done ? "Stepped the mast and rigged the sail on the lashed hull." :
                     "Spent an hour binding the hull and fitting the crosspieces.", done ? p.At : null);
         }
-        if (ship.OceanRig && work <= ShipWorkHours + CaskHours)
+        if (ship.OceanRig && work <= fitting + CaskHours)
         {
-            int drinks = (work - ShipWorkHours) * CaskLoad;
+            int drinks = (work - fitting) * CaskLoad;
             return BoatGoal(p with { Thirst = 0, Crossing = ship with { Drinks = drinks } }, Act.FilledCasks,
                 $"Filled another cask apiece at {BoatPoint(ship.WaterFrom)}. {drinks} drinks each aboard.", p.At);
         }
@@ -266,7 +291,8 @@ public sealed partial class World
 
     private Person SeaMeal(Person p, SeaCrossing ship) =>
         BoatGoal(p with { Hunger = AfterMeal(p, false), Crossing = ship with { Ate = true } }, Act.SeaMeal,
-            $"Ate my portion dried at hour {ship.Food.DriedAt}. One portion left for seed.", p.At, patchId: ship.Food.PatchId);
+            $"Ate my portion dried at hour {ship.Food.DriedAt}." +
+            (ship.SupplyShore == null ? " One portion left for seed." : ""), p.At, patchId: ship.Food.PatchId);
 
     private Person TurnShip(Person p, SeaCrossing ship, string reason) =>
         BoatGoal(p with { Crossing = ship with { Returning = true } }, Act.TurnedShip,
@@ -315,7 +341,14 @@ public sealed partial class World
 
         if (leader)
         {
-            origins.TryAdd(p.At, new(ship.Launch, ship.Since, tick, ship.LeaderId, ship.MateId));
+            var origin = new BranchOrigin(ship.Launch, ship.Since, tick, ship.LeaderId, ship.MateId);
+            if (rules.HasSeaRoutes)
+            {
+                origin = origin with { ReturnHeading = (ship.Heading + 2) % 4 };
+                Record(p, Act.ChartedPassage, $"I marked the reverse bearing from {BoatPoint(p.At)} to " +
+                    $"{BoatPoint(ship.Launch)}. We sailed from there at hour {ship.Since}.", food.PatchId, p.At);
+            }
+            origins.TryAdd(p.At, origin);
             Record(p, Act.FoundedPort, $"{people[ship.MateId].Name} and I cleared a bed across the sea at " +
                 $"{BoatPoint(p.At)}. We left {BoatPoint(ship.Launch)} at hour {ship.Since}.", food.PatchId, p.At);
         }

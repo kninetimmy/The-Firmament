@@ -142,6 +142,7 @@ type BranchOrigin = {
   leaderId: number;
   partnerId: number | null;
   founders?: number[];
+  returnHeading?: number;
 };
 type LandReport = {
   scoutId: number;
@@ -319,6 +320,7 @@ export type Person = {
     food: Provision | null;
     lastWater: number | null;
   };
+  cargo?: { food: Provision; count: number };
   crossing?: {
     since: number;
     leaderId: number;
@@ -332,6 +334,7 @@ export type Person = {
     landedAt: number | null;
     damaged: boolean;
     oceanRig?: boolean;
+    supplyShore?: Cell;
   };
   boat?: {
     launch: Cell;

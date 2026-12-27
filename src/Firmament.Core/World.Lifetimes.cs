@@ -64,6 +64,7 @@ public sealed partial class World
             if (p.Wage is { } wage)
                 Record(p, Act.LostRation, $"Lost the meal {p.Name} earned drying fruit.", wage.Food.PatchId, p.At, wage.Food.Crop);
             if (p.Voyage?.Cargo is { } cargo) LoseCargo(p, cargo, "The sailor died.");
+            if (p.Cargo is { } shipment) LoseSeaCargo(p, shipment, "The navigator died.");
             if (p.Rock is { } rock)
                 Record(p, Act.LostRock, $"The rock dug at hour {rock.DugAt} fell beside {p.Name}.", null, rock.Camp);
             if (p.Voyage != null)
@@ -85,7 +86,8 @@ public sealed partial class World
                 Pressure = null,
                 Boat = null,
                 Voyage = null,
-                Crossing = null
+                Crossing = null,
+                Cargo = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
         }

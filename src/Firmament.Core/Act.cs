@@ -383,7 +383,15 @@ public enum Act
     SoughtProvisions = 408,
     DeferredFamily = 409,
     SoughtPlot = 410,
-    LeftDirtyWater = 411
+    LeftDirtyWater = 411,
+    ChartedPassage = 412,
+    PlannedSupplyRun = 413,
+    FramedHold = 414,
+    CheckedCargo = 415,
+    LoadedShip = 416,
+    DriedCargo = 417,
+    SuppliedPort = 418,
+    LostShipment = 419
 }
 
 internal static class ActLabels
@@ -766,6 +774,14 @@ internal static class ActLabels
         Act.DeferredFamily => "Postponed starting a family",
         Act.SoughtPlot => "Looked for room for a child",
         Act.LeftDirtyWater => "Sought a safer drinking place",
+        Act.ChartedPassage => "Marked the return bearing",
+        Act.PlannedSupplyRun => "Planned a supply voyage",
+        Act.FramedHold => "Framed a cargo hold",
+        Act.CheckedCargo => "Checked the shore for supplies",
+        Act.LoadedShip => "Loaded the hold",
+        Act.DriedCargo => "Prepared the cargo",
+        Act.SuppliedPort => "Supplied the port",
+        Act.LostShipment => "Lost cargo from the hold",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

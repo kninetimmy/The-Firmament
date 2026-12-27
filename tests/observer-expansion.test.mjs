@@ -438,6 +438,41 @@ test("The crew walks at launch and landfall but sails home even after a failed l
   assert.equal(atSea({ at: water, voyage: { ashore: null } }), false);
 });
 
+test("The return chart links to the founding and only the loaded freighter shows cargo", (t) => {
+  const site = { x: -32760, y: -3 };
+  const port = {
+    site, builderId: 1, founded: 20, lastUsed: 30, decayHours: 168,
+    origin: { from: launch, departedAt: 1, settledAt: 20, leaderId: 1, partnerId: 0, returnHeading: 2 },
+  };
+  const people = ["Ari", "Uma"].map((name, id) => ({
+    id, name, home: site, at: water, goal: { code: "Sailed" },
+  }));
+  const world = { tick: 31, people, camps: [port], events: [], patches: [] };
+  const root = { children: [], append(item) { this.children.push(item); } };
+  globalThis.document = { createElement: () => ({ ...root, children: [] }) };
+  t.after(() => delete globalThis.document);
+  let visit;
+  inspectSettlement(root, world, port, { revisit: (...target) => { visit = target; } });
+  const chart = root.children.find((c) => c.children[0]?.textContent.startsWith("Return chart"));
+  assert.match(chart.children[0].textContent, /west/);
+  chart.onclick();
+  assert.deepEqual(visit, [20, 1, site]);
+  assert.match(settlementList(world, () => {})[0].detail, /Charted port/);
+
+  const voyage = { ...crossing, supplyShore: site, returning: true };
+  assert.equal(atSea({ at: site, crossing: voyage }), false);
+  const vessel = ship(true);
+  const crew = { captainId: 1, paired: true };
+  vessel.update({ ...people[1], crossing: voyage, cargo: { count: 5 } }, crew, 1);
+  assert.equal(vessel.hold.visible, true);
+  assert.equal(vessel.cargo.visible, true);
+  vessel.update({ ...people[1], crossing: voyage }, crew, 1);
+  assert.equal(vessel.cargo.visible, false);
+  vessel.update({ ...people[1], crossing }, crew, 1);
+  assert.equal(vessel.hold.visible, false);
+  vessel.body.destroy({ children: true });
+});
+
 test("Two people share one ship; a surviving mate keeps the hull", () => {
   const people = ["Ari", "Uma"].map((name, id) => ({
     id, name, at: water, crossing, goal: { code: "CrewRest" },

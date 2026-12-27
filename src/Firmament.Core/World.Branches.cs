@@ -6,6 +6,9 @@ public record BranchOrigin(Cell From, int DepartedAt, int SettledAt, int LeaderI
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public System.Collections.Immutable.ImmutableList<int>? Founders { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReturnHeading { get; init; }
 }
 
 public partial record Camp

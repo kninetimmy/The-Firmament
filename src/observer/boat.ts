@@ -5,6 +5,7 @@ import { alive, type Person } from "./model";
 
 export function atSea({ at, crossing }: Person) {
   if (!crossing || (crossing.landedAt != null && !crossing.returning)) return false;
+  if (crossing.supplyShore?.x === at.x && crossing.supplyShore.y === at.y) return false;
   return at.x !== crossing.launch.x || at.y !== crossing.launch.y;
 }
 
@@ -58,6 +59,19 @@ export function boat(timber: boolean) {
 
 export function ship(planet: boolean) {
   const { body, wake, paddler } = boat(true);
+  const hold = new Graphics()
+    .poly([-21, 0, -16, -7, 8, -7, 19, 0, 8, 7, -16, 7])
+    .fill(0xa2613a)
+    .stroke({ color: 0x372929, width: 2 });
+  body.addChildAt(hold, 0);
+  const cargo = body
+    .addChild(new Graphics())
+    .rect(-16, -4, 8, 8)
+    .fill(0xf2c164)
+    .stroke({ color: 0x573722, width: 1 })
+    .moveTo(-12, -4)
+    .lineTo(-12, 4)
+    .stroke({ color: 0x573722, width: 1 });
   paddler.x = -5;
   const mate = body
     .addChild(new Graphics())
@@ -79,6 +93,8 @@ export function ship(planet: boolean) {
       return;
     }
     body.visible = true;
+    hold.visible = !!p.crossing.supplyShore;
+    cargo.visible = !!p.cargo;
     const { launch, returning, damaged, mateId } = p.crossing;
     const dx = p.at.x - launch.x;
     const sign = returning ? -1 : 1;
@@ -91,5 +107,5 @@ export function ship(planet: boolean) {
     mate.visible = crew.paired;
     sail.visible = !damaged && p.goal.code !== "FurledSail";
   }
-  return { body, wake, mate, sail, update };
+  return { body, wake, mate, sail, hold, cargo, update };
 }
