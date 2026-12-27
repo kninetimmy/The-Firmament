@@ -10,6 +10,14 @@ public sealed partial class World
     private static bool DoorOn(HomePlan? plan, Corner side) =>
         plan?.DoorEdge == side || plan?.Opening?.From == side;
 
+    // The strip belongs to the approach, whichever end the builder stands on.
+    private Street? LaneBetween(Cell site, Cell next)
+    {
+        if (!rules.HasStreets) return null;
+        if (FindCamp(site)?.Street is { PavedAt: not null } here && here.Approach == next) return here;
+        return FindCamp(next)?.Street is { PavedAt: not null } there && there.Approach == site ? there : null;
+    }
+
     private (Corner Door, Corner Wall)? HomeEdges(Person p, Cell site, Corner? shared, Corner? keepDoor = null)
     {
         Span<Cell> around = stackalloc Cell[4];
@@ -38,14 +46,21 @@ public sealed partial class World
             int plot = LastHomeAt(next);
             var plan = plot < 0 ? null : shelters![plot].Plan;
             var facing = Opposite(side);
-            bool entrance = DoorOn(plan, facing);
+            var lane = LaneBetween(site, next);
+            bool entrance = DoorOn(plan, facing) || lane != null;
             if (Frontier.Water(frontier!.Terrain(next)) || !p.AllowsBridgeStep(site, next) ||
-                plan?.WallEdge == facing || plan?.Wall?.From == facing)
+                lane?.GateAt == null && (plan?.WallEdge == facing || plan?.Wall?.From == facing))
             {
                 if (!entrance) wall ??= side;
                 continue;
             }
 
+            if (lane != null)
+            {
+                bool publicPlace = FindCamp(next) is { Well: not null } or { Commons: not null };
+                access[i] = lane.RunoffAt != null ? 1 : publicPlace ? 6 : 5;
+                continue;
+            }
             if (!entrance) walls[count++] = side;
             access[i] = ImprovedRoad(next) ? 4 :
                 p.Road?.Course.Contains(next) == true || p.Directions?.Course.Contains(next) == true ? 3 :
@@ -83,7 +98,7 @@ public sealed partial class World
         {
             var site = around[i];
             if (!Frontier.Contains(site, Wraps) || Frontier.Water(frontier!.Terrain(site)) ||
-                !p.AllowsBridgeStep(p.At, site)) continue;
+                !p.AllowsBridgeStep(p.At, site) || LaneBetween(p.At, site) != null) continue;
             var edge = NextCorner(i);
             var facing = Opposite(edge);
             foreach (var owner in PeopleAt(site))

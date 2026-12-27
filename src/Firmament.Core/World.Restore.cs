@@ -76,6 +76,11 @@ public sealed partial class World
             throw new InvalidDataException("New age journal does not match the rules.");
         if (level.HasHusbandry != (saved.Ecology != null))
             throw new InvalidDataException("Regional populations do not match the rules.");
+        foreach (var camp in saved.CampRows ?? [])
+        {
+            if (camp == null) throw new InvalidDataException("Missing camp record.");
+            ValidateStreet(camp, level, saved.Tick);
+        }
         if (saved.NewAges != null)
         {
             // Verify the entire disposable fixture, including the founder identities,

@@ -19,6 +19,7 @@ public sealed partial class World
 
     private void ArrangeFreight(Person?[] partners)
     {
+        if (rules.HasStreets && tick % 24 == 0) StreetRunoff();
         foreach (var p in people)
         {
             if (p.Dead || p.Base?.Site != p.At || p.Goal.Since == tick || partners[p.Id] != null ||
@@ -140,6 +141,8 @@ public sealed partial class World
                 p.Goal.PatchId is int patch && patches[patch].Site == p.At) continue;
             int index = CampIndex(p.At);
             var camp = camps[index];
+            if (rules.HasStreets && p.Goal.PatchId is int source)
+                camps[index] = camp = StreetDelivery(p, camp, patches[source]);
             if (camp.Freight is { Trips: >= 3 }) continue;
             var yard = camp.Freight ?? new FreightYard(0);
             camps[index] = camp with { Freight = yard with { Trips = yard.Trips + 1 } };

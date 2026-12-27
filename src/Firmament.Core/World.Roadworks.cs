@@ -47,6 +47,7 @@ public sealed partial class World
             reason = $"After {yard.Trips} loads came through {BoatPoint(p.At)}, I filled the ruts with stone " +
                 "and leveled the approach. It takes less effort to move a load here.";
         }
+        else if (rules.HasStreets && ImproveStreet(p, index, camp, road)) return true;
         else if (road.Bridge == null && HasSpare(index) && ShortSpan(camp.Site) is { } bridge)
         {
             var pole = RemoveSpare(index);
