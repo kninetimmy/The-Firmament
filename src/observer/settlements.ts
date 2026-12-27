@@ -169,6 +169,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         (camp.proposal ? "Proposed settlement · " : "") +
         (camp.origin?.founders || camp.lastClearance?.party ? "Group settlement · " : "") +
         (camp.origin?.returnHeading != null ? "Charted port · " : "") +
+        (camp.freighter ? "Shipyard · " : "") +
         (camp.freight || camp.roadworks ? `${transportTags(camp)} · ` : "") +
         founding(world, camp) +
         (orchardAt(world, camp.site) ? " · Orchard" : "") +
@@ -227,6 +228,22 @@ export function inspectSettlement(
       ),
     );
   link("Locate on map", actions.locate);
+  if (camp.freighter) {
+    const { builderId, startedAt, hull } = camp.freighter;
+    root.append(node("h3", "Shipyard"));
+    link(
+      `Hold framed · H${startedAt}`,
+      () => actions.revisit(startedAt, builderId, camp.site),
+      `${world.people[builderId].name} set aside timber for a six-portion hold.`,
+    );
+    if (hull)
+      link(
+        `Hull fitted · H${hull.fittedAt}`,
+        () => actions.revisit(hull.fittedAt, hull.fitterId, camp.site),
+        `${world.people[hull.fitterId].name} fitted the hull. The crew still needs two meals.`,
+      );
+    else root.append(node("p", "Waiting for a hull or shore wood."));
+  }
   const { records } = actions;
   townTrace(
     world,
