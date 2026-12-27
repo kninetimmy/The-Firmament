@@ -511,7 +511,21 @@ A small world gains more, because the old default wrote its full state every hou
 
 **Nobody's history changed.** Every run matched private state and all 1,485,671 new incidents in order, including after reopening and after the kill. All 83 rulesets resumed from a checkpoint and matched uninterrupted play. On an overloaded PC, 400 process kills across eight worlds lost no committed hour and all eight audits passed. [Results](docs/engine-background.jsonl).
 
-**Limits.** The first open after a host update audits from founding. That took 71 to 78 minutes at this age in the earlier study. A visit to a stored hour on the mature world took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
+**Limits.** The first open after a host update audits from founding. That took 71 to 78 minutes at this age in the earlier study. A [visit to a stored hour](#visiting-a-saved-week) originally took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
+
+#### Visiting a saved week
+
+Each checkpoint carries the last six incidents for every resident. To visit a later hour the host reads that list and the incidents since the checkpoint. A resident who died eighty years ago still gets the same six entries. The full journal remains available.
+
+| Visit on `72486251` | [Earlier study](docs/engine-background.jsonl) | [Checkpoint trail](docs/engine-checkpoint-visits.jsonl) |
+|---|---:|---:|
+| H94080, at a checkpoint | 74.85 s | 2.29 s |
+| H94083, three hours later | 76.79 s | 3.06 s |
+| H94079, 166 hours after the preceding checkpoint | 111.62 s | 39.12 s |
+
+Each [timed visit](TECHNICAL.md#measure-a-checkpoint-visit) matched uninterrupted play on state, new incidents in order and recent trails. In the slowest case, replay itself took 37.24 seconds. A separate cancellation scheduled for 200 ms returned at 257 ms. These are single headless measurements on different builds, excluding HTTP and display time. The test suite shared the machine during part of the new study.
+
+With the default 4 GB budget, the host gives priority to weekly checkpoints from the last simulated year. A [retention test](tests/Firmament.Tests/BackgroundCheckpointTests.Visits.cs) modeled 560 weeks with room for 75 equal-sized files. The last four weeks each had a checkpoint. The longest gap farther back was eight weeks. Real checkpoint sizes vary. Closing the journal cancels a visit without stopping the live clock.
 
 #### Independent decisions
 

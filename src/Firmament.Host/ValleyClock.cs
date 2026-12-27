@@ -73,9 +73,15 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         return recent;
     }
 
-    public static Snapshot Recent(Snapshot state) => state with { Events = [.. RecentTrail(state, 0, [])] };
+    public static Snapshot Recent(Snapshot state) => Recent(state, null, default);
 
-    internal static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier)
+    // A verified checkpoint already has the last six incidents for every
+    // person, including those who died long before the requested hour.
+    internal static Snapshot Recent(Snapshot state, (long Count, Incident[] Events)? seed, CancellationToken cancellation) =>
+        state with { Events = [.. RecentTrail(state, seed?.Count ?? 0, seed?.Events ?? [], cancellation)] };
+
+    internal static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier,
+        CancellationToken cancellation = default)
     {
         var counts = new int[state.People.Length];
         var trail = new List<Incident>();
@@ -85,6 +91,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         for (long next = state.IncidentCount - 1;
             (next >= tailStart || previous >= 0) && remaining > 0;)
         {
+            cancellation.ThrowIfCancellationRequested();
             // On the first map after recovery, a long-dead person may need a
             // very old page. Skip whole pages that cannot add to anyone's trail.
             if (next >= tailStart && journal != null &&

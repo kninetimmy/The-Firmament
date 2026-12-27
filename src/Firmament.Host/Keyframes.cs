@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Firmament.Core;
@@ -155,36 +156,41 @@ internal sealed partial class Keyframes(string directory) : IDisposable
     private bool Usable(Receipt receipt) => receipt.Codec == ReceiptVersion && receipt.Seal.Length > 0 && File.Exists(PathFor(receipt.Hour));
 
     // A historical visit borrows the published journal's pages and never touches the save.
-    internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, published =>
+    internal World.ReplayPoint Point(Receipt receipt) => new(receipt.Hour, (published, cancellation) =>
     {
         try
         {
-            var (state, pages, _) = KeyframeCodec.Decode(PathFor(receipt.Hour), Unseal(receipt).FileDigest, Lanes);
-            if (pages == 0) return state;
-            return published.Events is PagedJournal journal && journal.Pages.Count >= pages
-                ? state with { Events = new PagedJournal(journal.Pages.GetRange(0, pages), [.. state.Events]) } : null;
+            var (state, pages, recent) = KeyframeCodec.Decode(PathFor(receipt.Hour), Unseal(receipt).FileDigest,
+                Lanes, cancellation);
+            if (pages == 0) return (state, recent);
+            if (published.Events is not PagedJournal journal || journal.Pages.Count < pages) return default;
+            var events = new PagedJournal(journal.Pages.GetRange(0, pages), [.. state.Events]);
+            return (state with { Events = events }, recent);
         }
         catch (Exception error) when (RecoveryCache.CacheError(error))
         {
             Console.Error.WriteLine($"Checkpoint {receipt.Hour} unavailable; replaying from founding: {error.Message}");
-            return null;
+            return default;
         }
     });
 
-    // Keep the newest two for recovery and an even spread back to founding for visits.
+    // Always keep two recovery points. Spend the remaining budget on the last
+    // year first, then favor weeks divisible by larger powers of two. This
+    // thins old coverage evenly as files grow, without moving any checkpoint.
     internal IReadOnlyList<int> Surplus(IEnumerable<int> hours)
     {
-        var kept = hours.Where(h => File.Exists(PathFor(h))).Order().ToList();
-        int spacing = Frontier.HoursPerYear / 2;
-        while (kept.Count(h => h % spacing == 0) >= 128) spacing *= 2;
-        var drop = kept.SkipLast(Kept).Where(h => h % spacing != 0).ToList();
-        kept.RemoveAll(drop.Contains);
-        long used = kept.Sum(h => new FileInfo(PathFor(h)).Length);
-        foreach (int hour in kept.SkipLast(Kept))
+        var files = hours.Where(h => File.Exists(PathFor(h))).OrderDescending().ToArray();
+        if (files.Length <= Kept) return [];
+        long remaining = DiskBudget - files.Take(Kept).Sum(h => new FileInfo(PathFor(h)).Length);
+        int Priority(int hour) => files[0] - hour < Frontier.HoursPerYear
+            ? int.MaxValue : BitOperations.TrailingZeroCount((uint)(hour / WorldStore.Week));
+        List<int> drop = [];
+        foreach (int hour in files.Skip(Kept).OrderByDescending(Priority))
         {
-            if (used <= DiskBudget) break;
-            used -= new FileInfo(PathFor(hour)).Length;
-            drop.Add(hour);
+            // Extra checkpoints on a clean stop need not displace a weekly visit.
+            long size = new FileInfo(PathFor(hour)).Length;
+            if (hour % WorldStore.Week != 0 || size > remaining) drop.Add(hour);
+            else remaining -= size;
         }
         return drop;
     }

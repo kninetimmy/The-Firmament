@@ -242,8 +242,8 @@ static async Task Run(Launch options, ValleyClock clock)
         if (hour < 0 || hour > state.Tick) return Results.NotFound();
         try
         {
-            var past = World.Revisit(state, hour, cancellation);
-            return Results.Ok(ValleyClock.Recent(past));
+            var past = World.Revisit(state, hour, cancellation, out var recent);
+            return Results.Ok(ValleyClock.Recent(past, recent, cancellation));
         }
         catch (InvalidDataException error)
         {
