@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#how-many-residents-can-the-clock-support). At 14,188 residents, even the faster saved week took 33.42 seconds. Historical pace allows seven. Measure the cost of individual decisions and arranging shared work before choosing another optimization.
+**Next engineering work:** [The mature clock](#when-a-resident-makes-the-same-decision). At 14,188 residents the faster saved week took 31.64 seconds. Historical pace allows seven. Measure the cost of retrying decisions in resident order before trying to avoid them.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -545,6 +545,27 @@ The first 3,500-person trial had less than five milliseconds to spare. At 2,500 
 Across 2,396,345 resident-hours, the clock used 43.0 and 37.7 microseconds of CPU time per resident-hour. Even eight fully occupied logical processors have only 23.4 microseconds per resident-hour at Historical pace. More parallel work alone cannot close that gap on this configuration. The next experiment should measure which decisions residents repeat while the evidence they consult stays unchanged.
 
 Both builds and their reopens agreed on private state. All 1,485,636 new incidents in order and the recent trails matched the [earlier saved week](docs/engine-decisions-parallel.jsonl). The first timing shared the machine with the settlement census. The difference between runs does not establish a regression.
+
+#### When a resident makes the same decision
+
+Residents made 2,396,191 plans in the timed week. Of those, 1,825,199 kept the previous goal. Only 41,637 also stayed on the same cell and kept the same fruit-memory array. A fresh sighting can change the date even when the fruit count stays the same. Hunger and conditions at home can change too. The engine still asks everyone what to do each hour.
+
+The [two profiles](docs/engine-clock.jsonl) counted 194,503 decisions tried twice. A parallel group reached an action that might affect its neighbors and left it for the ordinary turn in resident order. Both profiles produced the same counts.
+
+Several smaller searches can share evidence safely. The survey checks a whole view once from a given cell, while each resident still inspects the current fruit. A traveler checks a familiar shore against the indexed part of the trail and any steps since. A camp worker looks up the specific food patch, and a timber seeker checks the same stem once per decision. Workshop passes share a list of candidates and check their current assignments before spending the hour.
+
+The host keeps the new hour's incidents long enough to write them to SQLite and answer the next journal request. A [three-page test](TECHNICAL.md#check-repeated-decisions-and-journal-reads) counted two archive reads before the change and zero afterward. A reader who skips an hour still gets the full recent trail.
+
+| Mature week, no concurrent builds or tests | `88b5efc` | `1832301` |
+|---|---:|---:|
+| Elapsed, including the last checkpoint write | 33.94 s | 31.64 s |
+| Process CPU | 92.84 s | 86.13 s |
+| Mean ordinary hour | 195.20 ms | 180.92 ms |
+| 95th percentile ordinary hour | 325.04 ms | 356.26 ms |
+| Checkpoint hour | 213.09 ms | 185.39 ms |
+| Outstanding save work at week end | 1.06 s | 1.17 s |
+
+The isolated pair took 6.8% less wall time on the new build. That leaves **4.5 times** the seven-second Historical budget. This is one pair on one machine. Other work overlapped the first three pairs, so use those for correctness and allocation comparisons. All eight trials wrote the same 170 compressed history blocks and checkpoint digests. The private state, recent trail and 1,485,636 new incidents matched after reopening. Allocations fell from 25.04 to 24.43 GB per week.
 
 ### What stays in memory
 

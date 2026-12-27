@@ -1677,6 +1677,16 @@ Use `ValleyClock` with a format 5 `WorldStore`, incident archive and background 
 
 In a separate build, time successive sections of `AdvanceHour`: through care indexing, through `ArrangeDrying`, through the decision loop, through `FinishCrossings`, `VisitCamps`, and the remaining simulation. Then time journal maintenance, snapshot capture, saving through the checkpoint offer, and `Recent`. These elapsed times include overlapping background work. Use the uninstrumented trials for capacity.
 
+#### Check repeated decisions and journal reads
+
+Repeat the [mature capacity trial](#measure-capacity-at-each-pace) on `88b5efc` and `1832301` in both orders. Start a new process and use a fresh copy of the same checkpoint for each week. Record `Advance` plus `Recent`, the total including the outstanding write, and process CPU time. Reopen from H94080. Require the three replayed hours, private state, ordered incident digest and recent trail to agree with [the earlier capacity study](docs/engine-capacity.jsonl). Compare `hour`, `part`, `size` and `events` for all 170 new history rows and the digests in `keyframes`. The [fourth pair](docs/engine-clock.jsonl) ran with no concurrent builds or tests, candidate first.
+
+Use separate instrumented builds to count decisions. In `SelectDecision`, count a second call for the same resident in the same hour as a retry. A parallel group can stop at a shared action and leave it for the serial pass. After both passes but before `WatchDepartures`, compare each living resident with their final plan. Count equal goals, equal cells and unchanged fruit-memory array references separately. `quiet` counts all three together. Even then, thirst, fatigue, weather and other people's claims may have changed.
+
+Time the parallel and serial passes separately. `arrive` covers committing movements and recording discoveries. `RevealPatches` measures the survey before decisions. `ArrangeDrying` includes the later workshop passes through construction. The counters add work and the profiles shared the machine with other trials. Use only the uninstrumented weeks to compare throughput.
+
+For the paging check, run `dotnet test -c Release --no-build --filter-method '*OnlyASkippedPollReadsBackAMultiPageHour'`. The test counts archive reads while saving a three-page hour and asking for the most recent incidents. It also checks that the compressed history matches the original numeric projection.
+
 ### Measure population scale
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.
