@@ -10,6 +10,9 @@ public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Pr
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FromCamp { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BringingFood { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? WaterFrom { get; init; }
 
@@ -241,6 +244,11 @@ public sealed partial class World
             if (p.Trek is not { } trek)
             {
                 NoticeCrowding(p);
+                continue;
+            }
+            if (trek.BringingFood)
+            {
+                if (p.At == trek.From) DeliverMeal(p, trek.Food!);
                 continue;
             }
             if (trek.March != null)

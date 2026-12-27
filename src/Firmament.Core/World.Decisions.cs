@@ -165,6 +165,12 @@ public sealed partial class World
             return new(() => (HandOver(person, people[id]), null), true);
 
         if (person.Crossing != null) return new(() => TravelBySea(person));
+        if (rules.HasHomeProvisions)
+        {
+            if (person.Trek is { BringingFood: true } tripHome)
+                return new(() => (CarryMeal(person, tripHome), null), true);
+            if (partner == null && PackForHome(person, packers) is { } gather) return new(gather);
+        }
         if (person.Trek is { Caravan: { } caravan } journey) return new(() => TravelOverland(person, journey, caravan, packers));
         if (person.Trek is { } trek)
             return new(() => TravelTogether(person, trek), trek.Exploration != null && person.Hunger < 100);

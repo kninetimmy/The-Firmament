@@ -377,7 +377,10 @@ public enum Act
     UsedLane = 402,
     OpenedGate = 403,
     DriedRation = 404,
-    StayedForStores = 405
+    StayedForStores = 405,
+    PackedForHome = 406,
+    BroughtMeal = 407,
+    SoughtProvisions = 408
 }
 
 internal static class ActLabels
@@ -754,6 +757,9 @@ internal static class ActLabels
         Act.OpenedGate => "Opened a gate",
         Act.DriedRation => "Dried a travel ration",
         Act.StayedForStores => "Stayed for food stores",
+        Act.PackedForHome => "Packed a meal for the household",
+        Act.BroughtMeal => "Brought food home",
+        Act.SoughtProvisions => "Chose to bring food home",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -175,6 +175,7 @@ internal sealed class Launch
                         "--modular-homes" => RuleSet.ModularHomes,
                         "--streets" => RuleSet.Streets,
                         "--daughter-towns" => RuleSet.DaughterTowns,
+                        "--home-provisions" => RuleSet.HomeProvisions,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
