@@ -64,6 +64,7 @@ Each row combines the same three seeds (`1432`, `2326`, `2339`) through H40320. 
 | 92 · Home provisions | 19,155 | 363 | 44 | 42 | 12 | 0 | 3,280 | 484 |
 | 93 · Settlement pressure | 20,079 | 589 | 44 | 41 | 12 | 1 | 3,380 | 526 |
 | 94 · Sea routes | 20,079 | 589 | 44 | 41 | 12 | 1 | 3,380 | 526 |
+| 95 · Port yards | 20,190 | 600 | 46 | 43 | 13 | 1 | 3,395 | 513 |
 
 Under 91 there were 3,653 failed searches for a child's plot. Under 93 a recent failure or visible waste at a drinking place can prompt an ordinary resident to set out with provisions. In the three runs, 306 searches began for a plot and 91 for safer water. Residents recorded 469 decisions to postpone starting a family. The same person may reconsider. None of these rules sets a population ceiling.
 
@@ -89,3 +90,30 @@ Those 138 observations can include consecutive hours. The crew still needs time,
 In the [controlled voyage](../tests/Firmament.Tests/SeaRouteTests.cs), the original crew crosses the channel on `1422`. The test then supplies a covered port, a second shelf, a spare bough, a local hull and a harvest. A different navigator follows the chart, takes five portions after local claims and leaves one. Two workers dry the cargo in three hours. Both sailors return to the same home. Five portions reach two shelves and a resident eats one. A checkpoint made with the hold full leads to the same delivery after reopening.
 
 Starting construction just before the storm at H72 costs the crew its launch. Without a spare bough or pole they cannot frame the hold. With one portion on the far shore they return empty. Without drying, the cargo spoils during the return crossing.
+
+### The ship can wait
+
+On a diagnostic replay of the `frontier-94` histories I compared each of the 138 observations with the following hour's departure decisions. In 130 cases there was no available pair. In the other eight, residents counted at least two portions in stores. At one port the crossing was eight cells and three portions were on the shelf at H27686. Nobody asked how long they would keep. The two replayed censuses matched their original results.
+
+`frontier-95` lets a resident frame the hold and fit a hull on different visits. People count provisions expected to last through a round trip. They check the chart, the rig they can fit and the crew's drying skills before taking fruit. These are estimates. A storm can still cost the launch and nobody knows how much fruit remains across the water.
+
+In the [controlled port](../tests/Firmament.Tests/PortYardTests.cs) a navigator frames the hold at H97 while the other sailor sleeps. At H98 the navigator dismantles a local boat to fit the hull. At H99 the crew packs two portions and leaves one. In a comparison, a hungry visitor takes a meal first. The crew leaves the two remaining portions on the tree and keeps the ship. Reopening after either construction step reproduces the same voyage.
+
+### The first unassisted supply voyage
+
+The [same three seeds](../TECHNICAL.md#the-two-joris) ran for 60 years each under `frontier-95`. Residents charted 13 ports. At nine the fastest estimated return trip already exceeded the life of dried fruit. Three yards framed holds and fitted hulls. One crew found the provisions to leave.
+
+On `2339`, Ana Reed used the last fallen bough at `(-30702, -5357)` at H27474. Twelve hours later she collected wood along the shore and fitted the hull. The first voyage left from a different yard.
+
+| Hour | Dara Pike's crossing on `2339` |
+|---:|---|
+| 34046 | Founded a port at `(-29969, -5130)` and charted the way back. |
+| 34098 | The yard fitted a hull. |
+| 34381 | The crew packed two orchard portions and left one on the tree. The hull had waited 283 hours. |
+| 34702 | Reached the old shore at `(-30782, -5130)` and loaded three portions after local meal claims. One remained. |
+| 34703–34704 | Two workers dried the cargo. The expiry hour was still counted from harvest. |
+| 34979 | Returned 277 hours after loading. The fruit had 59 hours left. The crew found no covered shelf space and lost all three portions. |
+
+The port was last used at H34381, the hour the crew claimed its meals. Its 168-hour decay interval ended at H34549, before the crew reached the old shore. At H34979 the landing was a ruin with no roof and an empty shelf. The `unloading` record captured that state on a second run of `2339`. All other census results matched.
+
+At the last census nine ports had residents, with 15 people based at those addresses. Nine children were born at ports during the study. The previous rules produced seven occupied ports and eleven port births. These are three possible histories. One voyage establishes that people can organize the work. A dependable supply line still needs a receiving household.

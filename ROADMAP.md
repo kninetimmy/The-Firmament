@@ -1936,6 +1936,8 @@ A port needs inland customers. A furnace needs fuel. A railway needs enough frei
 
 **First return charts · `frontier-94`.** [Follow a meal home and a crew across the sea](TECHNICAL.md#seven-steps-home). Across three unassisted histories, a group settled from an earlier group settlement and ten ports charted the way back. Seven ports had residents at year 60. Only the controlled crew completed a supply voyage. [The census](docs/settlement-survival.md#the-return-bearing) traces how often the crew, timber and fruit were available together. Regular shipping, shipyards and navigation beyond a known bearing remain open.
 
+**A ship waits for its crew · `frontier-95`.** [Ana Reed's yard](TECHNICAL.md#the-ship-can-wait) can frame a hold and fit a hull on separate visits. In another port on `2339`, a hull waited 283 hours for its first crew. [Dara Pike brought back three portions](docs/settlement-survival.md#the-first-unassisted-supply-voyage) with 59 hours to spare. The landing had fallen to ruin 430 hours earlier. Can a household keep the port working while the sailors are away?
+
 | Step | Capability | What to follow |
 |---|---|---|
 | 5.18 | Wheels, carts and freight | Compare the load, travel time, feed and repairs for the same delivery. |
