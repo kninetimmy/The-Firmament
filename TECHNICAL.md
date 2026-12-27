@@ -156,7 +156,9 @@ Each hour, its incidents and the clock setting still commit to the save before a
 - **Backups:** the [closed SQLite save](#restore-a-separate-backup) is a complete backup. Opened without its folder, it needs one full audit.
 - **Older builds and worlds:** older hosts refuse format 5. An existing world cannot be converted to it yet.
 
-The host keeps the two newest checkpoints for recovery and spreads older ones back to founding for historical views. `FIRMAMENT_REPLAY_GB` limits the older ones. Zero keeps only the newest two.
+The host always keeps the two newest checkpoints for recovery. When a new checkpoint is recorded, it counts those files against `FIRMAMENT_REPLAY_GB` (4 GB by default). Zero keeps just those two. Within the remaining space it favors weekly checkpoints from the last simulated year (four weeks), newest first. For older visits, it keeps weeks divisible by larger powers of two first, breaking ties in favor of the newer week. An extra checkpoint from closing the host can give way to a weekly one. All receipts stay in the save for audit. A change of policy cannot recover files already discarded.
+
+To stop a historical visit, close the journal or select another hour. The observer cancels the request. The host checks cancellation while reading the checkpoint index, between chunks of the saved state, between hours and while checking and collecting incidents. Work already inside a chunk or simulation step can finish first. [Measure a checkpoint visit](#measure-a-checkpoint-visit) to compare the response with uninterrupted play.
 
 #### Restore a separate backup
 
@@ -1964,6 +1966,14 @@ dotnet run -c Release --no-restore --project tests/RecoveryStudy -- --observers 
 Each viewer requests one map per saved hour. The workers share the host's map feed within each run, select people in ID order and encode the updates serially. Initial map bytes are separate from the 48 updates. Timings include the first saved hour, which can include runtime compilation. The 95th percentile and slowest hour cover saving and map work together. Disk growth includes SQLite sidecars, temporary pages and replay files while the database is open. Peak resident memory includes verification. Use [live map timings](#measure-the-live-map) for transfer and drawing costs.
 
 Run cases serially, repeat on the same machine and match evidence digests before comparing builds. Record living population as well as history length: births and deaths can change the cost of a day. Pair these checks with [population and activity trials](#measure-population-scale) for the feature under study. Keep the [saved clock](#measure-the-saved-clock) trial for the full-week speed target.
+
+#### Measure a checkpoint visit
+
+Use the [mature capacity setup](#measure-capacity-at-each-pace) on a disposable copy. Open at H93913 and continue to H94083. Keep the uninterrupted state, new incidents in order and recent trail at H94079, H94080 and H94083. Finish the outstanding weekly write with `Settle(null)`. Require a recorded H94080 checkpoint. Leave the publication fixed for all visits.
+
+First request H94079 with cancellation scheduled after 200 ms. Record elapsed time until cancellation returns. Then time the same two calls as `/api/history/{hour}`: `World.Revisit` with the checkpoint trail output and `ValleyClock.Recent` with that trail. Visit H94080, H94083 and H94079 in that order. Require a checkpoint trail each time. Keep hashing, HTTP, response encoding and drawing outside the timer. Match state, ordered incidents since the starting checkpoint and recent events with uninterrupted play. Check the live world's private state again and reopen the saved week.
+
+Run `dotnet test -c Release --no-build --filter-class 'Firmament.Tests.BackgroundCheckpointTests'` for smaller comparisons, including visits before the first checkpoint, immediately after one and after reopening. The retention test models 560 weekly files with room for 75 equally sized checkpoints. A second test varies file lengths and checks the recovery-only setting.
 
 #### Measure a historical visit
 
