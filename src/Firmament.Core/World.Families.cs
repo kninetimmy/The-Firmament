@@ -208,6 +208,7 @@ public sealed partial class World
             if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
             if (ChildOf(p.Id, tick) != null) continue;
+            if (rules.HasSettlementPressure && DelayFamily(p, site)) continue;
             if (NewChild(p, tick, site) is not { } birth)
             {
                 if (p.Goal.Code == Act.FamilyHour)
@@ -219,7 +220,8 @@ public sealed partial class World
             }
             var (child, former) = birth;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
-            people[p.Id] = SetGoal(p, Act.Welcome, WelcomeDetail(child, former != null), campSite: site);
+            var parent = rules.HasSettlementPressure && p.NoPlotAt != null ? p with { NoPlotAt = null } : p;
+            people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null), campSite: site);
             AddChild(rules.HasAspirations ? GiveAspiration(child) : child, former);
             Record(child, Act.Born, child.Goal.Reason, null, site);
         }

@@ -96,7 +96,8 @@ public enum RuleSet
     ModularHomes = 89,
     Streets = 90,
     DaughterTowns = 91,
-    HomeProvisions = 92
+    HomeProvisions = 92,
+    SettlementPressure = 93
 }
 
 public static class RuleSets
@@ -210,5 +211,6 @@ public static class RuleSets
         public bool HasStreets => level >= RuleSet.Streets;
         public bool HasDaughterTowns => level >= RuleSet.DaughterTowns;
         public bool HasHomeProvisions => level >= RuleSet.HomeProvisions;
+        public bool HasSettlementPressure => level >= RuleSet.SettlementPressure;
     }
 }

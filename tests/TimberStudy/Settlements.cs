@@ -116,6 +116,18 @@ public sealed partial class World
             born,
             adultReturns = grownHere.Count,
             shortages,
+            pressure = new
+            {
+                food = Count(Act.FeltCrowded),
+                plots = Count(Act.NoFamilyPlot),
+                water = Count(Act.CrowdedCommons),
+                illness = Count(Act.FellIll),
+                hungerDeaths = Count(Act.Starved),
+                births = Count(Act.Born),
+                searches = Count(Act.SoughtRoom) + Count(Act.FormedParty),
+                landings = Count(Act.MadeLandfall),
+                ports = Count(Act.FoundedPort)
+            },
             stayed = stays.Keys.Count(key => !people[key.Adult].Dead),
             stores = new { deposits = Count(Act.StockedGranary), expired, roof, ruins, meals = Count(Act.GranaryMeal), packed, remaining },
             works = actions.Where(pair => pair.Key > Act.OpenedDoor).ToDictionary(),

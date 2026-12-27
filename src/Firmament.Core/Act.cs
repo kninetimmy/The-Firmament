@@ -380,7 +380,10 @@ public enum Act
     StayedForStores = 405,
     PackedForHome = 406,
     BroughtMeal = 407,
-    SoughtProvisions = 408
+    SoughtProvisions = 408,
+    DeferredFamily = 409,
+    SoughtPlot = 410,
+    LeftDirtyWater = 411
 }
 
 internal static class ActLabels
@@ -760,6 +763,9 @@ internal static class ActLabels
         Act.PackedForHome => "Packed a meal for the household",
         Act.BroughtMeal => "Brought food home",
         Act.SoughtProvisions => "Chose to bring food home",
+        Act.DeferredFamily => "Postponed starting a family",
+        Act.SoughtPlot => "Looked for room for a child",
+        Act.LeftDirtyWater => "Sought a safer drinking place",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
