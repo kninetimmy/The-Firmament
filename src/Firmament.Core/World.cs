@@ -127,6 +127,7 @@ public sealed partial class World
             BargainOnRoad(partners!);
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
+        if (rules.HasPortWatch) ArrangePortWatch(partners!);
         if (rules.HasTowns) ArrangeCommons(partners!);
         if (rules.HasGranaries) ArrangeGranaries(partners!);
         if (rules.HasFreight) ArrangeFreight(partners!);
