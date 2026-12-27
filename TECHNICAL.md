@@ -1689,6 +1689,16 @@ Time the parallel and serial passes separately. `arrive` covers committing movem
 
 For the paging check, run `dotnet test -c Release --no-build --filter-method '*OnlyASkippedPollReadsBackAMultiPageHour'`. The test counts archive reads while saving a three-page hour and asking for the most recent incidents. It also checks that the compressed history matches the original numeric projection.
 
+#### Time the repeated selections
+
+Run the [mature capacity trial](#measure-capacity-at-each-pace) twice on `17c7207` with a separate profiling build. The [retry profile](docs/engine-retries.jsonl) counts only H93916–94083. In `SelectDecision`, start before `HourlyThirst`, split after `Perceive` and stop when `Commitment` or `ChooseAction` returns. Read `GC.GetAllocatedBytesForCurrentThread()` on either side of selection. Time `choice.Execute()` separately. Keep observation publication outside both timers.
+
+Mark the parallel pass around `PlanIndependent`. Keep four sets of thread-local totals. Classify each worker selection as `independent` or `discarded`. For the latter, write the hour into an array indexed by resident ID. Each resident belongs to one group. After the workers join, a serial selection with a mark for this hour is `retried`; the others are `serialOnly`. Require one retry per stop and check the totals against the [earlier census](docs/engine-clock.jsonl). The categories describe where selection ran. They do not establish whether two choices were identical.
+
+Record elapsed milliseconds and the change in `GC.GetTotalPauseDuration()` for each phase. `before` ends just before `PlanIndependent`; `indexAndGroup` ends after `DecisionGroups`. `parallel` runs from there until the workers join. `serial` ends before `WatchDepartures`; `after` covers the rest of the simulation up to the history capture. These phases exclude publication and saving. Per-selection times include pauses, which varied even in the serial phase (0.26 and 1.23 seconds). Compare throughput only on builds without probes. Use a separate pair of builds to count terrain hits and misses across all callers at the packed entry comparison in `PlanetMap.Terrain`. Scheduling can change the hit rate.
+
+Use the [same checks for blocks, receipts and replay](#check-repeated-decisions-and-journal-reads) in all runs. The uninstrumented trial order was `base` (8,192 terrain slots), `terrain` (262,144 from construction), `candidate` (grow once after surveying at least 2,048 distinct positions outside the valley interior), then `control` (unchanged). The two larger tables were experiments.
+
 ### Measure population scale
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.

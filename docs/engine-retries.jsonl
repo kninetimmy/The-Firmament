@@ -1,0 +1,26 @@
+{"kind":"setup","cpu":"Ryzen 7 5700X3D","processors":8,"heapGiB":8,"serverGC":true,"tieredCompilation":false,"runtime":"10.0.16","seed":72486251,"rules":"frontier-81","format":5,"start":93913,"living":14188,"warmupHours":2,"timedHours":168,"checkpoint":94080,"through":94083,"base":"17c7207"}
+{"arm":"cost-one","kind":"selection","label":"independent","n":1867209,"perceptionMs":16035.903,"choiceMs":5695.714,"bytes":6936087896,"executeMs":17538.051}
+{"arm":"cost-one","kind":"selection","label":"discarded","n":194503,"perceptionMs":1436.115,"choiceMs":615.936,"bytes":770612096,"executeMs":0}
+{"arm":"cost-one","kind":"selection","label":"retried","n":194503,"perceptionMs":420.312,"choiceMs":306.676,"bytes":770754840,"executeMs":874.481}
+{"arm":"cost-one","kind":"selection","label":"serialOnly","n":334479,"perceptionMs":772.171,"choiceMs":286.499,"bytes":1171807120,"executeMs":1537.151}
+{"arm":"cost-one","kind":"part","name":"before","ms":8930.856,"gcMs":403.308}
+{"arm":"cost-one","kind":"part","name":"after","ms":4677.948,"gcMs":324.141}
+{"arm":"cost-one","kind":"part","name":"indexAndGroup","ms":322.832,"gcMs":0}
+{"arm":"cost-one","kind":"part","name":"parallel","ms":5312.225,"gcMs":3058.97}
+{"arm":"cost-one","kind":"part","name":"serial","ms":4721.896,"gcMs":255.404}
+{"arm":"cost-two","kind":"selection","label":"independent","n":1867209,"perceptionMs":9570.588,"choiceMs":4424.326,"bytes":6936198008,"executeMs":13785.448}
+{"arm":"cost-two","kind":"selection","label":"discarded","n":194503,"perceptionMs":1100.038,"choiceMs":634.532,"bytes":770611632,"executeMs":0}
+{"arm":"cost-two","kind":"selection","label":"retried","n":194503,"perceptionMs":570.466,"choiceMs":230.516,"bytes":770754296,"executeMs":858.443}
+{"arm":"cost-two","kind":"selection","label":"serialOnly","n":334479,"perceptionMs":1199.163,"choiceMs":296.926,"bytes":1171926160,"executeMs":2056.527}
+{"arm":"cost-two","kind":"part","name":"before","ms":9052.174,"gcMs":262.227}
+{"arm":"cost-two","kind":"part","name":"after","ms":5346.328,"gcMs":948.721}
+{"arm":"cost-two","kind":"part","name":"indexAndGroup","ms":329.2,"gcMs":0}
+{"arm":"cost-two","kind":"part","name":"parallel","ms":3871.698,"gcMs":1591.157}
+{"arm":"cost-two","kind":"part","name":"serial","ms":5744.684,"gcMs":1230.402}
+{"slots":8192,"kind":"terrain","hits":10062743,"misses":10753621}
+{"slots":262144,"kind":"terrain","hits":19588312,"misses":1228052}
+{"arm":"base","kind":"time","active":31.540335,"advanceAndRecent":31.46036,"outstanding":1.491814,"total":33.032148,"cpuS":89.6875,"allocatedGB":24.432514,"pauseS":4.696976,"peakGB":4.044231,"ordinaryMs":186.623252,"p95Ms":340.2723,"maxMs":436.7907,"journalMs":7.92548,"checkpointMs":294.2771,"hoursPerSecond":5.08595}
+{"arm":"terrain","kind":"time","active":32.814173,"advanceAndRecent":32.713274,"outstanding":1.53665,"total":34.350823,"cpuS":90.03125,"allocatedGB":24.432373,"pauseS":4.657485,"peakGB":4.061934,"ordinaryMs":194.755629,"p95Ms":354.4348,"maxMs":477.7997,"journalMs":10.196966,"checkpointMs":189.0839,"hoursPerSecond":4.89071}
+{"arm":"candidate","kind":"time","active":29.66777,"advanceAndRecent":29.597837,"outstanding":1.302172,"total":30.969942,"cpuS":86.609375,"allocatedGB":24.433023,"pauseS":4.672477,"peakGB":4.206686,"ordinaryMs":176.20218,"p95Ms":310.0209,"maxMs":472.6012,"journalMs":8.089507,"checkpointMs":172.0726,"hoursPerSecond":5.42461}
+{"arm":"control","kind":"time","active":30.718615,"advanceAndRecent":30.644181,"outstanding":1.496187,"total":32.214802,"cpuS":87.546875,"allocatedGB":24.432757,"pauseS":4.527652,"peakGB":3.993076,"ordinaryMs":182.187674,"p95Ms":284.5581,"maxMs":414.5158,"journalMs":7.500811,"checkpointMs":218.8393,"hoursPerSecond":5.21499}
+{"kind":"matched","through":94083,"newIncidents":1485636,"totalIncidents":220705339,"replayFrom":94080,"sha256":{"orderedIncidents":"E404CAA4B61B71E9D0738325D0C19B5162C77F9977EC0EBB2904381022E4930D","recent":"CB562A7F64EDDFC34099B369499381C91CC4D2BB20B7B02A181A7D895928C6AD","privateState":"19646BD56B24E1A24A539B652E7F33A9387FFDCF9297E2BAD3DFD1B8073724F7"}}
