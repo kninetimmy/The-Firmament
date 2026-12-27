@@ -30,12 +30,11 @@ public sealed partial class World
         return null;
     }
 
-    private void ArrangePottery(Func<Person, bool> free, List<int> nearby)
+    private void ArrangePottery(IEnumerable<Person> available, List<int> nearby)
     {
-        if (rules.HasWorkshops) ArrangeWorkshops(free, nearby);
-        foreach (var p in people)
+        if (rules.HasWorkshops) ArrangeWorkshops(available, nearby);
+        foreach (var p in available)
         {
-            if (!free(p)) continue;
             int index = LocalWorkCamp(p);
             if (index < 0) continue;
             var camp = camps[index];

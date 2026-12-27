@@ -37,11 +37,13 @@ public sealed partial class World
             ChildOf(p.Id, tick) is not { Hunger: >= Hungry - 1 };
 
         List<int> nearby = [];
+        List<int> candidates = [];
         foreach (var worker in people)
         {
+            if (!Free(worker)) continue;
+            candidates.Add(worker.Id);
             if (worker.Hunger < Hungry / 2 || worker.Hunger >= Hungry - 1 ||
-                worker.Drying == null && worker.Pursuit?.Provisioning is not { Proven: true } ||
-                !Free(worker)) continue;
+                worker.Drying == null && worker.Pursuit?.Provisioning is not { Proven: true }) continue;
 
             int index = CampIndex(worker.At);
             var camp = camps[index];
@@ -80,11 +82,14 @@ public sealed partial class World
                 Record(worker, Act.LostRack, $"The rack built at hour {batch.Rack.BuiltAt} cracked after its second load.",
                     null, camp.Site);
         }
-        if (rules.HasDryingRacks) ArrangeRacks(Free);
-        if (rules.HasRackStudy) StudyRacks(Free);
-        if (rules.HasPottery) ArrangePottery(Free, nearby);
-        if (rules.HasCopper) ArrangeSmelting(Free, nearby);
-        if (rules.HasConstruction) ArrangeConstruction(Free, nearby);
+        // Each job can take a worker or a pupil out of the running. Read their
+        // current assignment in resident order on every pass.
+        var available = candidates.Select(id => people[id]).Where(p => p.Goal.Since != tick);
+        if (rules.HasDryingRacks) ArrangeRacks(available, Free);
+        if (rules.HasRackStudy) StudyRacks(available);
+        if (rules.HasPottery) ArrangePottery(available, nearby);
+        if (rules.HasCopper) ArrangeSmelting(available, Free, nearby);
+        if (rules.HasConstruction) ArrangeConstruction(available, nearby);
     }
 
     private static CampPortion[] Restock(CampPortion[] shelf, CampPortion fruit, CampPortion dried, RackBatch? batch) =>

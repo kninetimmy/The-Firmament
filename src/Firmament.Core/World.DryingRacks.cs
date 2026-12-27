@@ -33,7 +33,7 @@ public sealed partial class World
 
     // Paid work has first claim on the space. Only someone at the shelf can see
     // the surplus. A pupil can carry the method away, never the camp's rack.
-    private void ArrangeRacks(Func<Person, bool> free)
+    private void ArrangeRacks(IEnumerable<Person> available, Func<Person, bool> free)
     {
         List<int> nearby = [];
         Person? FindPupil(Person maker, Cell site)
@@ -43,11 +43,10 @@ public sealed partial class World
                 q.At == site && q.RackMaking == null && Adult(q, tick) && free(q));
         }
 
-        foreach (var maker in people)
+        foreach (var maker in available)
         {
             if (maker.Hunger >= Hungry / 2 || !Adult(maker, tick) ||
-                maker.RackMaking == null && (maker.Lesson == null || maker.Drying is not { Practice: > 0 }) ||
-                !free(maker)) continue;
+                maker.RackMaking == null && (maker.Lesson == null || maker.Drying is not { Practice: > 0 })) continue;
             int index = CampIndex(maker.At);
             var camp = camps[index];
             if (camp.Rack != null || !HasSpare(index) || camp.Reserve is not { Length: >= 2 } shelf ||
@@ -85,12 +84,12 @@ public sealed partial class World
 
     // A resident who understands the beam can follow the brace without a teacher.
     // Drying or building on this frame has already claimed the hour.
-    private void StudyRacks(Func<Person, bool> free)
+    private void StudyRacks(IEnumerable<Person> available)
     {
-        foreach (var student in people)
+        foreach (var student in available)
         {
             if (student.RackMaking != null || student.Lesson == null ||
-                student.Hunger >= Hungry / 2 || !free(student)) continue;
+                student.Hunger >= Hungry / 2) continue;
             int index = LocalWorkCamp(student);
             if (index < 0 || camps[index].Rack is not { } rack) continue;
 
