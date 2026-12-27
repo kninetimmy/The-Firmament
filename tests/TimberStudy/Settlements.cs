@@ -54,6 +54,8 @@ public sealed partial class World
         HashSet<Cell> grownHere = [];
         Dictionary<Act, int> actions = [];
         List<object> examples = [], journeys = [], departures = [], exits = [], unloading = [];
+        List<object> watches = [];
+        List<int> nearby = [];
         int expired = 0, roof = 0, ruins = 0, shortages = 0, born = 0;
         int Count(Act code) => actions.GetValueOrDefault(code);
 
@@ -76,6 +78,16 @@ public sealed partial class World
                 {
                     case Act.FoundedPort:
                         ports.TryAdd(site, new(tick));
+                        break;
+                    case Act.RequestedUpkeep:
+                    case Act.TendedLanding:
+                        FindPeopleWithinStep(site, nearby);
+                        watches.Add(new
+                        {
+                            tick, id, site, e.Code, e.Detail, people[id].Hunger, people[id].Fatigue,
+                            households = nearby.Where(n => !people[n].Dead && people[n].Crossing == null &&
+                                people[n].Base?.Site == people[n].At && Adult(people[n], tick)).ToArray()
+                        });
                         break;
                     case Act.SuppliedPort:
                     case Act.LostShipment when people[id].Goal.Code == Act.ReturnedShip:
@@ -184,6 +196,7 @@ public sealed partial class World
             adultReturns = grownHere.Count,
             shortages,
             unloading,
+            watches,
             ports = ports.Select(pair => new
             {
                 site = pair.Key,

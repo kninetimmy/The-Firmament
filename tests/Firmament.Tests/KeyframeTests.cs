@@ -77,6 +77,18 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void TheLandingRequestSurvivesReopening()
+    {
+        var world = PortWatchTests.OnWatch(neighbor: true);
+        var reopened = Through(world);
+        Assert.Equal(Digest(world), Digest(reopened));
+        DeepState.SameAhead(world, reopened, 50);
+        var events = reopened.Observe().Events;
+        Assert.Single(events, e => e.Code == Act.TendedLanding);
+        Assert.Contains(events, e => e.Code == Act.SuppliedPort);
+    }
+
+    [Fact]
     public void ALoadedShipFinishesTheSameVoyageAfterReopening()
     {
         var world = SeaRouteTests.LoadedFreighter();

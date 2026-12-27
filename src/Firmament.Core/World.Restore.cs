@@ -80,6 +80,7 @@ public sealed partial class World
         {
             if (camp == null) throw new InvalidDataException("Missing camp record.");
             ValidateStreet(camp, level, saved.Tick);
+            ValidatePortWatch(camp, level, saved.Tick);
         }
         if (saved.NewAges != null)
         {

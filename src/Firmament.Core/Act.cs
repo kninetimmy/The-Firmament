@@ -396,7 +396,9 @@ public enum Act
     FittedHull = 421,
     LostFreighter = 422,
     BeyondFoodRange = 423,
-    ProvisionedShip = 424
+    ProvisionedShip = 424,
+    RequestedUpkeep = 425,
+    TendedLanding = 426
 }
 
 internal static class ActLabels
@@ -792,6 +794,8 @@ internal static class ActLabels
         Act.LostFreighter => "Lost the ship at the yard",
         Act.BeyondFoodRange => "Measured a crossing beyond the life of the cargo",
         Act.ProvisionedShip => "Provisioned a cargo ship",
+        Act.RequestedUpkeep => "Asked for help at the landing",
+        Act.TendedLanding => "Tended the landing",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -229,9 +229,16 @@ public sealed partial class World
         int bearing = ship.Returning ? (ship.Heading + 2) % 4 : ship.Heading;
         var next = Valley.Neighbors(p.At, Wraps)[bearing];
         if (next == ship.Launch)
+        {
+            if (rules.HasPortWatch && ship.SupplyShore != null)
+            {
+                int index = CampIndex(next);
+                if (camps[index].SupplyRun == ship.Since) camps[index] = camps[index] with { SupplyRun = null };
+            }
             return (BoatGoal(p with { Crossing = null, At = next }, Act.ReturnedShip,
                 $"Back at {BoatPoint(next)} after {tick - ship.Since} hours. " +
                 (ship.SupplyShore == null ? "No new home this time." : "The supply voyage is over."), next), null);
+        }
 
         if (!Frontier.Contains(next, Wraps)) return (TurnShip(p, ship, "No navigable water ahead."), null);
         char terrainAhead = frontier!.Terrain(next);
@@ -286,6 +293,14 @@ public sealed partial class World
                 $"Filled another cask apiece at {BoatPoint(ship.WaterFrom)}. {drinks} drinks each aboard.", p.At);
         }
         var first = Valley.Neighbors(p.At, Wraps)[ship.Heading];
+        if (rules.HasPortWatch && ship.SupplyShore != null && p.Id == ship.LeaderId)
+        {
+            int index = CampIndex(ship.Launch);
+            camps[index] = camps[index] with { SupplyRun = ship.Since };
+            Record(p, Act.RequestedUpkeep,
+                $"Marked our departure on the chart at {BoatPoint(ship.Launch)}. We packed at hour {ship.Since}. " +
+                "Please keep the landing clear for our return.", null, ship.Launch);
+        }
         if (p.Mount != null)
             Record(p, Act.LostHorse, $"Left my horse ashore at {BoatPoint(ship.Launch)} before boarding.", null);
         int aboard = ship.OceanRig ? ship.Drinks : 4;

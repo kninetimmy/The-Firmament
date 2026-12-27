@@ -108,7 +108,11 @@ public sealed partial class World
             replay.shelters = saved.Shelters?.Select(s => s.Copy()).ToArray();
             if (saved.Camps != null)
             {
-                foreach (var camp in saved.Camps) ValidateStreet(camp, replay.rules, saved.Tick);
+                foreach (var camp in saved.Camps)
+                {
+                    ValidateStreet(camp, replay.rules, saved.Tick);
+                    ValidatePortWatch(camp, replay.rules, saved.Tick);
+                }
                 replay.camps.AddRange(saved.Camps.Select(c => c.Copy()));
                 // A trader can check for a roof before the first visit updates the index.
                 replay.IndexCamps();

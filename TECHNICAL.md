@@ -1282,6 +1282,12 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Who stayed behind
+
+Use `--port-watch` or `--rules frontier-96` for a new world. A supply crew marks the chart when boarding. In the last 24 hours before the landing falls to ruin, an available adult at the port can spend an hour clearing it. If nobody there can work, someone at a covered camp one step away can make the round trip in that hour. A meal due for the worker or a child takes priority. The work counts as one camp use. The roof still weathers normally. The latest request ends on that crew's return, on ruin or a year after provisioning.
+
+Run the [settlement census](#the-two-joris) with `--settlements frontier-96 --seed 2339 --years 60`. Match `watches` to `unloading` by landing. Each request or visit includes the worker's hunger and fatigue and the IDs of adults home within one step at the end of that hour. The [controlled comparison](docs/settlement-survival.md#who-stayed-behind) uses `dotnet test --no-build --filter-class 'Firmament.Tests.PortWatchTests'`.
+
 ### The ship can wait
 
 Build the observer and host as in [Run Alder Vale](#run-alder-vale). Open a temporary world at the founding of a port:
@@ -1342,7 +1348,7 @@ To repeat the [settlement comparison](docs/settlement-survival.md), run the stud
 ```powershell
 dotnet restore tests/TimberStudy --locked-mode
 dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
-foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94', 'frontier-95') {
+foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94', 'frontier-95', 'frontier-96') {
     foreach ($seed in 1432, 2326, 2339) {
         dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
     }
