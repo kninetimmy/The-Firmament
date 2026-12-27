@@ -16,7 +16,7 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest rules (`--port-yards`, `frontier-95`) let a port start building a ship before the crew is ready. [Follow Mara Pike](TECHNICAL.md#the-ship-can-wait) on seed `2339`. She charts the way home and works out that even dried fruit would spoil before she could bring it back.
+Under the latest rules (`--port-watch`, `frontier-96`), a departing crew can ask someone to look after the landing. A neighbor can spend an hour keeping the shelf usable. [Dara Pike's port](docs/settlement-survival.md#who-stayed-behind) had two adults. Both were on the boat.
 
 Under `--sea-routes` (`frontier-94`), [follow Nell Ash](TECHNICAL.md#seven-steps-home) on seed `2339`. She picks a pear seven steps from home. Four hours after it reaches the shelf, her neighbors vote on who gets the last portion. Elsewhere, a crew can sail back along a founder's chart to look for food. Nobody on board knows how the harvest went.
 

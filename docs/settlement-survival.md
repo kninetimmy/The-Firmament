@@ -117,3 +117,19 @@ On `2339`, Ana Reed used the last fallen bough at `(-30702, -5357)` at H27474. T
 The port was last used at H34381, the hour the crew claimed its meals. Its 168-hour decay interval ended at H34549, before the crew reached the old shore. At H34979 the landing was a ruin with no roof and an empty shelf. The `unloading` record captured that state on a second run of `2339`. All other census results matched.
 
 At the last census nine ports had residents, with 15 people based at those addresses. Nine children were born at ports during the study. The previous rules produced seven occupied ports and eleven port births. These are three possible histories. One voyage establishes that people can organize the work. A dependable supply line still needs a receiving household.
+
+### Who stayed behind
+
+On `1422` the [controlled crew](../tests/Firmament.Tests/PortWatchTests.cs) packed two portions at H99, leaving one on the tree. They reached the other shore and loaded five. To test a long absence on this short route, the fixture advances the date to H242 with the loaded crew still ashore. The intervening hours are omitted. The landing has 25 hours left.
+
+| Household at H243 | Work that hour | What arrived |
+|---|---|---|
+| Resident at the port | Cleared the landing. Fatigue rose from 0 to 2. | Fruit reached the port shelf. |
+| Neighbor at the next bed | Made a round trip and cleared the landing. Fatigue rose from 0 to 3. | Fruit reached the port shelf. |
+| Neither | The chart went unanswered. | The landing fell to ruin. The crew lost its cargo. |
+
+In both staffed trials the worker reached 39 hunger and ate the last local portion at H244. Starting one point hungrier put the meal first. Reopening just before the neighbor's visit reproduced the next 50 hours, including delivery. Under `frontier-95` the same neighbor left the landing alone.
+
+In [three unassisted 60-year histories](../TECHNICAL.md#who-stayed-behind) on `frontier-96`, one crew asked for help. Dara Pike marked the chart on `2339` at H34398. Both adults had boarded. Nobody answered. A separate trace of the earlier voyage found no other living person at the port or within one step during the absence. Even a visit would have left a second problem: the roof fitted at H34050 would have worn out at H34722, 257 hours before the return.
+
+The crew lost the same three portions. The census still found 15 residents at nine of the 13 ports in year 60. These trials show what a household within reach can do. They leave open how an isolated port gets a third adult.

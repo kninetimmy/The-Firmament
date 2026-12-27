@@ -1938,6 +1938,8 @@ A port needs inland customers. A furnace needs fuel. A railway needs enough frei
 
 **A ship waits for its crew · `frontier-95`.** [Ana Reed's yard](TECHNICAL.md#the-ship-can-wait) can frame a hold and fit a hull on separate visits. In another port on `2339`, a hull waited 283 hours for its first crew. [Dara Pike brought back three portions](docs/settlement-survival.md#the-first-unassisted-supply-voyage) with 59 hours to spare. The landing had fallen to ruin 430 hours earlier. Can a household keep the port working while the sailors are away?
 
+**Who stayed behind · `frontier-96`.** [Compare two households](docs/settlement-survival.md#who-stayed-behind) on the same delayed crossing. A resident and a neighbor each kept the landing open in separate trials. The neighbor paid an extra point of fatigue. A crew can still sail from an empty port.
+
 | Step | Capability | What to follow |
 |---|---|---|
 | 5.18 | Wheels, carts and freight | Compare the load, travel time, feed and repairs for the same delivery. |
