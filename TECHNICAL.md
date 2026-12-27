@@ -1282,6 +1282,47 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### The two Joris
+
+Build the observer and host as in [Run Alder Vale](#run-alder-vale). Use this temporary, paused world:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --daughter-towns --seed 2339 --watch-from 670
+```
+
+Open [Jori Brook's field journal](http://127.0.0.1:5080/?person=129). In **Settlements**, search for `-30936, -5698`. Select **Freight** to read the site's records. Follow **Cart detour** to H337, return to H670 and follow **Dug the drain** to H340. The driver and the builder are different people. The latest delivery shows who benefited. Search for `Paved lane`, `Drain` or `Mud` to compare other sites.
+
+Search for `-30959, -5710` and open **After the founding**. The three original adults still use this bed. Follow **First birth** to Roan Cove at H541. **Founding journeys** links the party to its starting granary at `-30920, -5695`. A second-generation settlement means that a group arrived at a site and a later party left that same site and successfully settled elsewhere. **Born here, chose this base** separately identifies a child of the settlement who took up residence there.
+
+| New world | What to look for |
+|---|---|
+| `--streets` · 90 | After three deliveries a builder can grade an approach. Two consecutive food deliveries from the same adjacent patch give a practiced resident a reason to pave that edge. A clear lane saves one fatigue per delivery. A cart forced around mud or a standing wall pays one extra fatigue. A gate costs timber. Later builders favor a dry lane, especially beside a well or meeting place, and keep it clear of new walls. |
+| `--daughter-towns` · 91 | Residents at home can count granary food when judging a shortage. A stocked meeting place can keep a household from joining a speculative search. A sound roof lets residents risk the last repair pole or use a fallen bough for a bin or a founding cart. A reported bank gives a resident who knows drying a reason to preserve individual granary portions by hand. The food still ages from harvest. |
+
+Both versions include the earlier rules. A save retains its own version. On the local map, paving points toward the delivery source. An undrained lane goes muddy on a stormy morning. A ditch takes one storm's silt before the next overtops it. A resident must spend another working hour to clear it. The blue strip turns ochre when silted. Two posts mark a gate. The cart pays the detour in effort; the simulation resolves the round trip in one hour.
+
+To repeat the [settlement comparison](docs/settlement-survival.md), run the study from the repository root. Each invocation prints one JSON object. Use `--years 2` for a short check. `departures` records each guide's source, cart and roll size. Match its `id` and `tick` to `id` and `DepartedAt` in `journeys` for successful arrivals. `second` tests whether that source had an earlier group settlement. `exits` records why each original stay ended in a move.
+
+```powershell
+dotnet restore tests/TimberStudy --locked-mode
+dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91') {
+    foreach ($seed in 1432, 2326, 2339) {
+        dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
+    }
+}
+```
+
+To repeat the [timing comparison](ROADMAP.md#room-for-a-lane), run the following in a fresh PowerShell. Repeat with `frontier-90` and `frontier-89`, changing the expected `DriedRation` count to `0` in both cases.
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '2'
+$env:DOTNET_TieredCompilation = '0'
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-91 2326 0 PlannedHome 2 256
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-91 2326 0 PlannedHome 2 512
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-91 2339 336 DriedRation 3
+```
+
 ### Local identities
 
 Use `--rules frontier-82` or `--local-identities` for a new world. A resident's original plot and birth hour now determine the personal variation in ambitions, curiosity, caravan bearings, hunting, lashings on a first boat and the daily check for crowding. Claimants for an empty bed draw priority for the hour from the same information. The location of a tree sets the rotation for its last portion. A child draws a given name at the reserved plot and takes the parent's family name. Names may repeat. The observer, family links and journal still use numeric IDs.
