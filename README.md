@@ -16,7 +16,9 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest rules (`--daughter-towns`, `frontier-91`) start with a coastal village. [Follow the two Joris](TECHNICAL.md#the-two-joris) on seed `2339`. Jori Hill paves the lane. A storm leaves it under mud. Jori Brook gets the cart around it. Three hours later Jori Hill digs a drain.
+The latest rules (`--sea-routes`, `frontier-94`) start with a coastal village. [Follow Nell Ash](TECHNICAL.md#seven-steps-home) on seed `2339`. She picks a pear seven steps from home. Four hours after it reaches the shelf, her neighbors vote on who gets the last portion. Elsewhere, a crew can sail back along a founder's chart to look for food. Nobody on board knows how the harvest went.
+
+Under `--daughter-towns` (`frontier-91`), [follow the two Joris](TECHNICAL.md#the-two-joris) on seed `2339`. Jori Hill paves the lane. A storm leaves it under mud. Jori Brook gets the cart around it. Three hours later Jori Hill digs a drain.
 
 A scout can be right about the water and wrong about the vacancy. [Follow a founding party](TECHNICAL.md#founding-parties-and-towns) from the granary to a distant bank. Look for the first roof, the first birth and the people who went back. Or [visit two households](TECHNICAL.md#a-wall-between-two-homes) that share a wall under the earlier `--modular-homes` rules.
 

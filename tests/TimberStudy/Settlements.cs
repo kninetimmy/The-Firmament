@@ -2,11 +2,53 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    private sealed class PortStudy(int founded)
+    {
+        public int Founded { get; } = founded;
+        public int Births { get; set; }
+        public int CoveredHours { get; set; }
+        public int CrewHours { get; set; }
+        public int TimberHours { get; set; }
+        public int ProvisionedHours { get; set; }
+    }
+
+    // Nested counts at the end of each hour. A candidate pair can still be
+    // busy, unwilling or short of a hull when the next hour starts.
+    private void ObservePorts(Dictionary<Cell, PortStudy> ports)
+    {
+        Span<int> visible = stackalloc int[5];
+        foreach (var (site, study) in ports)
+        {
+            var camp = RequiredCamp(site);
+            if (camp.Shelter?.Covered != true || camp.IsRuin(tick)) continue;
+            study.CoveredHours++;
+            int adults = 0;
+            bool navigator = false;
+            foreach (var p in PeopleAt(site))
+            {
+                if (p.Dead || p.Base?.Site != site || !Adult(p, tick) || ChildOf(p.Id, tick) != null) continue;
+                adults++;
+                navigator |= p.Seamanship >= 2;
+            }
+            if (!navigator || adults < 2) continue;
+            study.CrewHours++;
+            if (camp.Shelter.Branches == 0 && camp.Woodpile is not { Length: > 1 }) continue;
+            study.TimberHours++;
+            foreach (int id in VisiblePatches(site, visible))
+            {
+                if (patches[id].Portions < 3) continue;
+                study.ProvisionedHours++;
+                break;
+            }
+        }
+    }
+
     // Count each address from its first group arrival, including reclaimed
     // sites. A later arrival at the same bed is a separate party.
     private object MeasureSettlements(int years)
     {
         Dictionary<Cell, int> established = [];
+        Dictionary<Cell, PortStudy> ports = [];
         Dictionary<(int Adult, Cell Site), int> stays = [];
         Dictionary<int, Cell> births = [];
         HashSet<Cell> grownHere = [];
@@ -32,6 +74,9 @@ public sealed partial class World
                 if (e.CampSite is not Cell site) continue;
                 switch (e.Code)
                 {
+                    case Act.FoundedPort:
+                        ports.TryAdd(site, new(tick));
+                        break;
                     case Act.LostGranaryFood:
                         if (e.Detail.StartsWith("The food was too old.", StringComparison.Ordinal)) expired++;
                         else if (e.Detail.StartsWith("The roof gave way.", StringComparison.Ordinal)) roof++;
@@ -84,7 +129,9 @@ public sealed partial class World
                     case Act.FeltCrowded when established.ContainsKey(site):
                         shortages++;
                         break;
-                    case Act.Born when established.ContainsKey(site):
+                    case Act.Born:
+                        if (ports.TryGetValue(site, out var port)) port.Births++;
+                        if (!established.ContainsKey(site)) break;
                         births.Add(id, site);
                         born++;
                         break;
@@ -93,6 +140,7 @@ public sealed partial class World
                         break;
                 }
             }
+            if (ports.Count != 0) ObservePorts(ports);
         }
 
         var living = people.Where(p => !p.Dead).ToArray();
@@ -116,6 +164,13 @@ public sealed partial class World
             born,
             adultReturns = grownHere.Count,
             shortages,
+            ports = ports.Select(pair => new
+            {
+                site = pair.Key,
+                observation = pair.Value,
+                residents = living.Count(p => (p.Base?.Site ?? p.Home) == pair.Key),
+                covered = RequiredCamp(pair.Key).Shelter?.Covered == true
+            }),
             pressure = new
             {
                 food = Count(Act.FeltCrowded),

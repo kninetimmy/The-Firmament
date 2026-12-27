@@ -1282,6 +1282,26 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Seven steps home
+
+Build the observer and host as in [Run Alder Vale](#run-alder-vale). For a temporary world paused at the delivery:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --sea-routes --seed 2339 --watch-from 91
+```
+
+Open [Nell Ash's journal](http://127.0.0.1:5080/?person=193). Revisit H84 to see the source of the portion she brought back to `(-30945, -5706)`. At H95 the council votes. At H110 [Hale Ash](http://127.0.0.1:5080/?person=188) learns the rule. Under `frontier-91` Hale learned it at the same hour from a different teacher.
+
+| New world | What changes |
+|---|---|
+| `--home-provisions` · 92 | Someone who ate away from camp can remember a roof or a promise to repair, check the known walk and water supply, and try for one spare portion. Meals have priority. The traveller can find a full shelf or a fallen roof on return. |
+| `--settlement-pressure` · 93 | A failed search for a child's plot or visible waste at the drinking place can prompt a search for a new home. Illness, dirty water or a recent shortage that still outruns the food on hand can delay a birth. On `2326`, open the migration journal at H644 and follow Dara Reed back to the drinking place. |
+| `--sea-routes` · 94 | A successful crossing leaves a return bearing at the new port. In **Settlements**, search for **Charted port** and open **Return chart** to revisit the founding. A navigator and a shipmate can spend timber, two crew meals and two extra hours fitting a larger hold. They sail to the original shore, wait for local claims and load up to six portions, leaving one. Drying takes one worker-hour per portion. Only covered shelves within reach can receive cargo. |
+
+Every version includes the earlier decisions. Opening a save keeps its recorded rules. The [settlement study](docs/settlement-survival.md#seven-steps-home) distinguishes controlled voyages from unassisted settlement.
+
+To see a chart, repeat the command with `--watch-from 13731` and open [Mara Pike's journal](http://127.0.0.1:5080/?person=72). Search **Settlements** for **Charted port**. The return bearing points south. In the [comparison below](#the-two-joris), `pressure` counts incidents across the whole world, `ports` reports each port separately, and `works` counts the later actions by name. A missing action count means zero.
+
 ### The two Joris
 
 Build the observer and host as in [Run Alder Vale](#run-alder-vale). Use this temporary, paused world:
@@ -1306,7 +1326,7 @@ To repeat the [settlement comparison](docs/settlement-survival.md), run the stud
 ```powershell
 dotnet restore tests/TimberStudy --locked-mode
 dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
-foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91') {
+foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94') {
     foreach ($seed in 1432, 2326, 2339) {
         dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
     }
