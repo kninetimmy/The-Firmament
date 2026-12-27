@@ -21,15 +21,15 @@ public sealed partial class World
 
     // The potter works at an idle pit. A roofer can take over the building work.
     // A fresh covering disturbs the seal where the glass meets the eaves.
-    private void ArrangeConstruction(Func<Person, bool> free, List<int> nearby)
+    private void ArrangeConstruction(IEnumerable<Person> available, List<int> nearby)
     {
-        foreach (var p in people)
+        foreach (var p in available)
         {
             if (p.LastPotFiredAt == null && p.Lesson == null) continue;
             int index = LocalWorkCamp(p);
             if (index < 0 || camps[index] is not { Workshop: { } bench } camp ||
                 camp.Windbreak?.Fitted?.Tick >= camp.Shelter!.Parts[^1].Tick ||
-                RoofDue(camp.Shelter!) || !free(p) || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
+                RoofDue(camp.Shelter!) || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
 
             var job = camp.Windbreak;
             Act action;

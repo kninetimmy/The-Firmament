@@ -222,19 +222,37 @@ public sealed partial class WorldStore : IDisposable
     private byte[] Checkpoint(Snapshot state) =>
         JsonSerializer.SerializeToUtf8Bytes(state with { Events = [] }, format);
 
-    internal Snapshot Save(World world, Snapshot? captured = null)
+    internal Snapshot Save(World world, Snapshot? captured = null) => Save(world, captured, out _);
+
+    internal Snapshot Save(World world, Snapshot? captured, out Incident[]? committed)
     {
         int last = hour;
-        if (keyed) world.VisitSince(ring.Count, ring.Add);
+        var batch = keyed ? CaptureBatch(world) : null;
         Archive?.Trim(world);
         // The shortcut predates trimming. Publish the new page boundaries
         // and the live history index with the same detached state.
         var next = captured == null ? world.Observe() :
             captured with { Events = world.ReadJournal().Events, History = world.History };
-        Save(next);
+        using (var transaction = BeginWrite()) Commit(transaction, next, batch);
         // The hour is durable. Its keyframe can take as long as it needs.
         if (keyed && (next.Tick % Week == 0 || next.Tick != last + 1)) OfferKeyframe(world);
+        committed = batch;
         return next;
+    }
+
+    private Incident[]? CaptureBatch(World world)
+    {
+        var events = world.ReadJournal().Events;
+        // Snapshot-only saves can leave the ring behind. Keep independent cursors
+        // for those saves and never materialize an already paged backlog.
+        if (ring.Count != eventCount || events is PagedJournal journal && eventCount < journal.Archived)
+        {
+            world.VisitSince(ring.Count, ring.Add);
+            return null;
+        }
+        var batch = PagedJournal.Since(events, eventCount).ToArray();
+        foreach (var incident in batch) ring.Add(incident);
+        return batch;
     }
 
     public void Save(Snapshot next)
@@ -243,7 +261,7 @@ public sealed partial class WorldStore : IDisposable
         Commit(transaction, next);
     }
 
-    private void Commit(SqliteTransaction transaction, Snapshot next)
+    private void Commit(SqliteTransaction transaction, Snapshot next, Incident[]? batch = null)
     {
         if (next.IncidentCount < eventCount)
             throw new InvalidOperationException("The checkpoint cannot drop recorded incidents.");
@@ -267,7 +285,7 @@ public sealed partial class WorldStore : IDisposable
                 """, ("$hour", hour), ("$founded", next.Tick), ("$before", weekly ? StoreAge(transaction, extinct!) : Array.Empty<byte>())) != 1)
                 throw new IOException("Could not archive the extinct age.");
         }
-        WriteHistory(transaction, next.Tick, next.IncidentsFrom(eventCount));
+        WriteHistory(transaction, next.Tick, batch ?? next.IncidentsFrom(eventCount));
         int written = Execute(transaction, weekly
             ? "UPDATE checkpoint SET hour = $value, event_count = $count WHERE id = 1"
             : "UPDATE checkpoint SET state = $value, event_count = $count WHERE id = 1",

@@ -27,7 +27,7 @@ public sealed partial class World
     {
         if (p.Base is not { } home || p.At != home.Site || p.TimberFrom != null || p.Provision != null ||
             p.Fatigue >= Tired || p.Goal.Code is Act.Sleep or Act.SleepUnderRoof || !Adult(p, tick) ||
-            !p.Memory.Any(m => m.PatchId == home.PatchId && m.Tick == tick && m.Portions > 1) ||
+            KnownFruit(p, home.PatchId) is not { Portions: > 1 } fruit || fruit.Tick != tick ||
             packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
         var camp = RequiredCamp(home.Site);
         return camp.Shelter!.Covered && (rules.HasReserves

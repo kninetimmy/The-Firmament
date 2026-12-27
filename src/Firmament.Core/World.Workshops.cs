@@ -22,16 +22,16 @@ public sealed partial class World
 {
     // A prepared bench and one load of clay belong to the camp. Only shaping
     // earns food; check the actual shelf again after each hour of preparation.
-    private void ArrangeWorkshops(Func<Person, bool> free, List<int> nearby)
+    private void ArrangeWorkshops(IEnumerable<Person> available, List<int> nearby)
     {
         // Keep a fresh portion for the pot. The maker cannot pay themselves.
         int FindPayment(Person maker, CampPortion[] shelf) => Array.FindIndex(shelf, s =>
             s.GathererId != maker.Id && s.Food.SpoilsAt > tick + 1L &&
             shelf.Any(other => other != s && other.Food.DriedAt == null));
 
-        foreach (var p in people)
+        foreach (var p in available)
         {
-            if (p.LastPotFiredAt is not int practice || p.Hunger < Hungry / 2 || !free(p)) continue;
+            if (p.LastPotFiredAt is not int practice || p.Hunger < Hungry / 2) continue;
             int index = LocalWorkCamp(p);
             if (index < 0 || !HasSpare(index)) continue;
             var camp = camps[index];

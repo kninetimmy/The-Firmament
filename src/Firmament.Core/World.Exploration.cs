@@ -51,8 +51,8 @@ public sealed partial class World
     {
         IndexPatches();
 
-        // Whether fruit grows at a site is fixed by geography. Reuse surveys
-        // across overlapping views for one hour; Perceive still reads current stock.
+        // A second look from the same cell covers the same ground. Only skip
+        // discovery here: Perceive still reads the current fruit at every visit.
         (lastSurvey, surveyed) = (surveyed, lastSurvey);
         surveyed.Clear();
         Span<Cell> nearby = stackalloc Cell[5];
@@ -61,12 +61,12 @@ public sealed partial class World
             if (person.Dead) continue;
             if (person.At.X is > 0 and < Valley.Width - 1 && person.At.Y is > 0 and < Valley.Height - 1)
                 continue;
+            if (!surveyed.Add(person.At) || lastSurvey.Contains(person.At)) continue;
             int count = land.Neighbors(person.At, nearby);
             nearby[count] = person.At;
             foreach (var site in nearby[..(count + 1)])
             {
-                if (Frontier.InVale(site) || !surveyed.Add(site) || lastSurvey.Contains(site) ||
-                    patchSites.ContainsKey(site)) continue;
+                if (Frontier.InVale(site) || patchSites.ContainsKey(site)) continue;
                 var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
                 if (patch == null) continue;
@@ -154,7 +154,7 @@ public sealed partial class World
                     $"I've never walked here before. At ({after.At.X}, {after.At.Y}) I'm {Steps(after.At.Distance(trip.Home, Wraps))} from my bed.", null);
             after = after with { Trail = TrailLookup.Append(after.Trail, after.At) };
             if (Wraps && !Frontier.InVale(after.At) && land.Shore(after.At) is { } water &&
-                before.Trail?.Any(c => c.Distance(water.Site, true) <= 1) != true)
+                !new TrailLookup(before.Trail, buildIndex: false).WithinStep(water.Site))
             {
                 string use = Frontier.Fresh(water.Code) ? "Fresh water." : "Too salty to drink.";
                 Record(after, Act.SawWater,

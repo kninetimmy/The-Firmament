@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Firmament.Core;
 using Firmament.Host;
 using Xunit;
@@ -8,6 +9,95 @@ namespace Firmament.Tests;
 
 public partial class WorldStoreTests
 {
+    private sealed class PageFile(string path) : FileStream(path, FileMode.CreateNew)
+    {
+        internal int Reads { get; private set; }
+
+        public override int Read(Span<byte> buffer)
+        {
+            Reads++;
+            return base.Read(buffer);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyASkippedPollReadsBackAMultiPageHour(bool skipPoll)
+    {
+        var world = new World();
+        var start = world.Observe();
+        // Leave some people's last six in the archived part of the hour.
+        var sightings = Enumerable.Range(0, 3 * PagedJournal.PageSize)
+            .Select(i => new Incident(1, 2 * (i / PagedJournal.PageSize) + i % 2, Act.Saw, $"Saw patch {i}.", i));
+        var staged = start with { Events = [.. start.Events, .. sightings] };
+        var control = new World();
+        World.ReplayIndex.Resume(control, staged);
+        using var pages = new PageFile(Path.Combine(directory.FullName, "pages"));
+        using var archive = new IncidentArchive { Open = () => pages };
+        using (var store = new WorldStore(FileName, create: true)
+        {
+            Archive = archive,
+            Keyframes = new(Path.Combine(directory.FullName, "frames"))
+        })
+        {
+            store.Initialize(start, ClockMode.Running, legacy: false, keyed: true);
+            // Use the counted page file instead of the log between checkpoints.
+            archive.CloseLog();
+            var clock = new ValleyClock(world, store, ClockMode.Running);
+            _ = clock.Recent();
+            World.ReplayIndex.Resume(world, staged);
+            clock.Advance();
+            control.Advance();
+            Assert.Null(clock.Failure);
+            Assert.Equal(2, Assert.IsType<PagedJournal>(clock.Published.Events).Pages.Count);
+            if (skipPoll)
+            {
+                clock.Advance();
+                control.Advance();
+                Assert.Null(clock.Failure);
+            }
+            Assert.Equal(0, pages.Reads);
+            var view = clock.Recent();
+            if (skipPoll) Assert.True(pages.Reads > 0);
+            else Assert.Equal(0, pages.Reads);
+            Assert.Equal(ValleyClock.Recent(control.Observe()).Events, view.Events);
+            Assert.Equal(control.ReadJournal().Events, clock.Published.Events);
+        }
+
+        var original = new JsonSerializerOptions(JsonSerializerDefaults.Strict)
+        {
+            IgnoreReadOnlyProperties = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OriginalActionProjection } }
+        };
+        var hour = control.Observe().IncidentsFrom(start.IncidentCount).TakeWhile(e => e.Tick == 1);
+        var expected = JsonSerializer.SerializeToUtf8Bytes(hour, original);
+        Assert.Equal(1L, Scalar(FileName, "SELECT count(*) FROM history WHERE hour = 1"));
+        Assert.Equal(JournalCompression.Pack(expected), (byte[])Scalar(FileName, "SELECT events FROM history WHERE hour = 1"));
+    }
+
+    [Fact]
+    public void AWorldSaveAfterASnapshotCatchesUpTheTrailWithoutRepeatingHistory()
+    {
+        var world = new World();
+        string folder = Path.Combine(directory.FullName, "frames");
+        using (var archive = new IncidentArchive())
+        using (var store = new WorldStore(FileName, create: true) { Archive = archive, Keyframes = new(folder) })
+        {
+            store.Initialize(world.Observe(), ClockMode.Running, legacy: false, keyed: true);
+            world.Advance();
+            store.Save(world.Observe());
+            world.Advance();
+            store.Save(world);
+            store.Settle(world);
+            Assert.Single(store.Receipts());
+        }
+
+        using var pages = new IncidentArchive();
+        using var check = new WorldStore(FileName, create: false) { Archive = pages, Keyframes = new(folder) };
+        Assert.Equal(world.ReadJournal().Events, check.Load().World.ReadJournal().Events);
+    }
+
     [Fact]
     public void OldIncidentsCanLeaveMemoryWithoutChangingPublishedHoursOrRecovery()
     {

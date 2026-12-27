@@ -34,11 +34,11 @@ public sealed partial class World
 
     // Drying, rack building and pottery have already had their turn at the
     // workshop. A lesson or a firing claims its remaining work slot.
-    private void ArrangeSmelting(Func<Person, bool> free, List<int> nearby)
+    private void ArrangeSmelting(IEnumerable<Person> available, Func<Person, bool> free, List<int> nearby)
     {
-        foreach (var worker in people)
+        foreach (var worker in available)
         {
-            if (worker.LastPotFiredAt == null && worker.Smelting == null || !free(worker)) continue;
+            if (worker.LastPotFiredAt == null && worker.Smelting == null) continue;
             int index = LocalWorkCamp(worker);
             if (index < 0 || camps[index] is not { Workshop: not null } camp || RoofDue(camp.Shelter!)) continue;
             bool ready = !camp.Ore.IsDefaultOrEmpty && HasSpare(index);
