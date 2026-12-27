@@ -17,13 +17,15 @@ public sealed partial class World
         foreach (var p in people)
         {
             if (!p.Dead && (p.Home == site || Residence(p) == site || p.Base?.Site == site)) return false;
-            if (p.Home == site && shelters![p.Id] is { Gathered: true } or { Parts.Length: > 0 }) return false;
+            if (p.Home == site && shelters![p.Id] is { Gathered: true } or { Parts.Length: > 0 } or
+                { Plan.HasEarthwork: true }) return false;
         }
         return true;
     }
 
     public static bool IsHouseholdEvent(Incident e) =>
-        e.Code is Act.Reclaimed or Act.Repaired or Act.PrepareForFamily or Act.ReturnForFamily or
+        e.Code is >= Act.PlannedHome and <= Act.OpenedDoor or Act.Reclaimed or Act.Repaired or
+            Act.PrepareForFamily or Act.ReturnForFamily or
             Act.FamilyHour or Act.NoFamilyPlot or Act.VisitFamily || e.Code == Act.Born && e.CampSite != null;
 
     private IEnumerable<Person> HomeSeekers(Person?[] partners)
@@ -34,6 +36,15 @@ public sealed partial class World
             var p = people[(first + i) % people.Length];
             bool grownChild = p.BornAt is > 0 && p.ParentId != null && !Dependent(p, tick);
             bool wakingAdult = rules.HasReclamation && p.Goal.Code == Act.Rested && Adult(p, tick);
+            if (rules.HasModularHomes)
+            {
+                if (p.Dead || shelters![p.PlotId].Plan != null) continue;
+                if (CanPlanHome(p, partners) && !shelters[p.PlotId].Covered)
+                {
+                    yield return p;
+                    continue;
+                }
+            }
             if (!(grownChild || wakingAdult) || p.Dead ||
                 p.Claim != null || p.Base != null || p.Provision != null || p.Ember != null || p.TimberFrom != null ||
                 p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
@@ -54,10 +65,19 @@ public sealed partial class World
         ILookup<Cell, Person>? emptyBeds = null;
         foreach (var p in seekers)
         {
+            // Consent can occupy a later applicant in the already sorted list.
+            if (rules.HasModularHomes && people[p.Id].Goal.Since == tick) continue;
             // The beams stay put during this round. Occupancy can change after every claim.
             emptyBeds ??= people.Where(former => former.Dead &&
-                plots[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam))
+                (plots[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam) ||
+                    rules.HasModularHomes && plots[former.PlotId].Plan?.HasEarthwork == true))
                 .ToLookup(former => plots[former.PlotId].Site);
+            if (rules.HasModularHomes && CanPlanHome(p, partners))
+            {
+                var choice = ChooseHomePlan(p, p.Claim == null ? VacantFrames(p, emptyBeds) : [], partners);
+                if (choice != null) StartHome(p, choice);
+                continue;
+            }
             var previous = VacantBed(p, emptyBeds);
             if (previous == null) continue;
             var bed = plots[previous.PlotId];
@@ -69,7 +89,7 @@ public sealed partial class World
         }
     }
 
-    private Person? VacantBed(Person p, ILookup<Cell, Person> emptyBeds)
+    private IEnumerable<Person> VacantFrames(Person p, ILookup<Cell, Person> emptyBeds)
     {
         Span<Cell> reach = stackalloc Cell[5];
         Valley.FillNeighbors(p.At, Wraps, reach);
@@ -78,7 +98,6 @@ public sealed partial class World
         foreach (var site in reach) nearby.AddRange(emptyBeds[site]);
         nearby.Sort((a, b) => a.Id.CompareTo(b.Id));
 
-        Person? best = null;
         foreach (var former in nearby)
         {
             var bed = shelters![former.PlotId];
@@ -88,6 +107,17 @@ public sealed partial class World
                     people.Any(other => !other.Dead && other.Home == bed.Site)) ||
                 people.Any(other => other.PlotId == former.PlotId &&
                     (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
+            yield return former;
+        }
+    }
+
+    private Person? VacantBed(Person p, ILookup<Cell, Person> emptyBeds)
+    {
+        Person? best = null;
+        foreach (var former in VacantFrames(p, emptyBeds))
+        {
+            var bed = shelters![former.PlotId];
+            if (rules.HasModularHomes && !bed.Parts.Any(part => part.Kind == PartKind.Beam)) continue;
             if (former.Id == p.ParentId || former.Id == p.Caregiver?.PersonId) return former;
             if (best == null || bed.Covered && !shelters[best.PlotId].Covered) best = former;
         }

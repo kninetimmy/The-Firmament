@@ -1,17 +1,17 @@
 import { block, oval, sapling, stoneRing, surface } from "./art";
+import { corners, homeEdges } from "./home-art";
 import {
   alive,
   type Corner,
   dependent,
   element,
+  type HomePiece,
   type Person,
   shelterLesson,
   type ShelterPlot,
   type World,
 } from "./model";
 import { potteryShelf } from "./settlements";
-
-const corners: Corner[] = ["NW", "NE", "SE", "SW"];
 
 export function treeCover(bed: ShelterPlot) {
   const g = surface(32, 36);
@@ -31,12 +31,6 @@ function roofedBed(bed: ShelterPlot) {
   const ink = "#352e29";
   const edge = bed.parts.find((part) => part.kind === "Beam")?.from;
   if (!edge) throw new Error("Covered shelter has no beam.");
-  const lean = edge === "NW" || edge === "SW" ? -1 : 1;
-  const [dark, mid, sun, tip] = [
-    ["#384731", "#687933", "#a6ab46", "#e5d580"],
-    ["#594126", "#9a632e", "#cd933d", "#f6d27b"],
-    ["#314937", "#52754a", "#92aa59", "#e3d478"],
-  ][Math.abs(bed.site.x + bed.site.y + corners.indexOf(edge)) % 3];
   oval(g, "#203b365e", 17, 26, 14, 7);
   oval(g, "#97613b", 16, 27, 13, 5);
   oval(g, "#d7a85e", 15, 28, 11, 4);
@@ -56,11 +50,27 @@ function roofedBed(bed: ShelterPlot) {
   block(g, "#b8763e", 6, 28, 19);
   block(g, "#efbf73", 7, 28, 9);
   block(g, "#8f6238", 11, 31, 8);
-  // Three overlapping courses of leafy boughs, lashed to a ridge pole.
-  for (let row = 2; row >= 0; row--) {
-    const y = 3 + row * 4;
-    const left = 5 - 2 * row + (2 - row) * lean;
-    const width = 22 + 4 * row;
+  thatch(g, bed, edge);
+  return g.canvas;
+}
+
+function thatch(g: CanvasRenderingContext2D, bed: ShelterPlot, edge: Corner) {
+  const ink = "#352e29";
+  const lean = edge === "NW" || edge === "SW" ? -1 : 1;
+  const [dark, mid, sun, tip] = [
+    ["#384731", "#687933", "#a6ab46", "#e5d580"],
+    ["#594126", "#9a632e", "#cd933d", "#f6d27b"],
+    ["#314937", "#52754a", "#92aa59", "#e3d478"],
+  ][Math.abs(bed.site.x + bed.site.y + corners.indexOf(edge)) % 3];
+  // Cut back the eaves on a home plan to reveal all four edges.
+  const last = bed.plan ? 1 : 2;
+  const top = bed.plan ? 6 : 0;
+  const span = bed.plan ? 14 : 22;
+  const start = (g.canvas.width - span) / 2;
+  for (let row = last; row >= 0; row--) {
+    const y = bed.plan ? 8 + row * 3 : 3 + row * 4;
+    const left = start - 2 * row + (last - row) * lean;
+    const width = span + 4 * row;
     block(g, ink, left, y, width, 5);
     for (let j = 1; j < width - 1; j++) {
       const x = left + j;
@@ -72,22 +82,22 @@ function roofedBed(bed: ShelterPlot) {
       if (j < width / 2 && end === 2) block(g, tip, x, y + 1);
     }
   }
-  const ridge = 4 + 2 * lean;
-  block(g, ink, ridge, 1, 24, 3);
-  block(g, "#cb8342", ridge + 1, 2, 22);
-  for (const x of [ridge + 3, ridge + 18]) {
-    block(g, ink, x, 0, 3, 5);
-    block(g, "#f4cb78", x + 1, 1, 1, 3);
+  const ridge = start - 1 + last * lean;
+  block(g, ink, ridge, top + 1, span + 2, 3);
+  block(g, "#cb8342", ridge + 1, top + 2, span);
+  for (const x of [ridge + 3, ridge + span - 4]) {
+    block(g, ink, x, top, 3, 5);
+    block(g, "#f4cb78", x + 1, top + 1, 1, 3);
   }
-  return g.canvas;
 }
 
 export function drawBed(bed: ShelterPlot) {
-  if (bed.covered) return roofedBed(bed);
+  if (bed.covered && !bed.plan) return roofedBed(bed);
   const g = surface(28, 28);
   oval(g, "#24393866", 14, 17, 13, 9);
   oval(g, "#bb8954", 14, 16, 12, 8);
   oval(g, "#dfb568", 13, 15, 10, 6);
+  if (bed.plan) homeEdges(g, bed.plan);
   for (const [i, corner] of corners.entries()) {
     const fork = bed.forks.includes(corner);
     if (!fork && !bed.parts.some((p) => p.kind === "Post" && p.from === corner)) continue;
@@ -103,10 +113,16 @@ export function drawBed(bed: ShelterPlot) {
   }
 
   const beam = bed.parts.find((p) => p.kind === "Beam");
-  if (beam) {
+  if (bed.covered) {
+    if (!beam) throw new Error("Covered shelter has no beam.");
+    block(g, "#352e29", 6, 12, 16, 10);
+    block(g, "#694432", 7, 20, 14);
+    thatch(g, bed, beam.from);
+  } else if (beam) {
     g.save();
     g.translate(14, 14);
     g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
+    if (bed.plan) g.translate(0, 3);
     block(g, "#482f24", -11, -10, 22, 3);
     block(g, "#d38540", -10, -10, 19, 1);
     for (const x of [-9, 8]) block(g, "#f4d286", x, -11, 1, 5);
@@ -384,7 +400,7 @@ export function inspectBed(world: World, id: number) {
     }
     showWork(world, camp.shelter, "camp");
   }
-  const state = bed.covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";
+  const state = showHomePlan(world, bed);
   element("bed-art").replaceChildren(drawBed(bed));
   element("bed-name").textContent = `${state} · Locate (${bed.site.x}, ${bed.site.y})`;
   showWork(world, bed, "bed");
@@ -397,6 +413,57 @@ export function inspectBed(world: World, id: number) {
   } else {
     delete when.dataset.hour;
   }
+}
+
+function showHomePlan(world: World, bed: ShelterPlot) {
+  const { plan, covered } = bed;
+  element("home-plan").hidden = !plan;
+  if (!plan) return covered ? "Roofed" : bed.parts.length ? "Open frame" : "Tree cover";
+
+  function visit(label: string, id: number, tick: number) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.dataset.hour = String(tick);
+    link.dataset.relative = String(id);
+    link.textContent = `${label} · H${tick}`;
+    return link;
+  }
+
+  const { method, estimatedHours, builderId, neighborId, tick, foundation, wall, opening } = plan;
+  element("home-choice").textContent = `${method} · ${estimatedHours} h estimated`;
+  const agreement = element("home-agreement");
+  agreement.replaceChildren(visit(`Plan by ${world.people[builderId].name}`, builderId, tick));
+  if (method === "Extend" && neighborId !== null)
+    agreement.append(visit(`${world.people[neighborId].name} agreed`, neighborId, tick));
+  element("home-reason").textContent = plan.reason;
+
+  const sides = { NW: "north", NE: "east", SE: "south", SW: "west" };
+  function row(kind: string, edge: Corner, piece: HomePiece | null) {
+    const item = document.createElement("li");
+    const label = document.createElement("b");
+    const work = document.createElement("span");
+    item.append(label, work);
+    if (!piece) {
+      label.textContent = `${kind} · ${sides[edge]}`;
+      work.textContent = "Planned";
+    } else {
+      const { from, to, material, hours, builderId, tick } = piece;
+      label.textContent = `${kind} · ${sides[from]} (${from}–${to})`;
+      work.textContent = `${material} · ${hours} h`;
+      const name = world.people[builderId].name;
+      const link = visit(name, builderId, tick);
+      link.setAttribute("aria-label", `${kind} by ${name} · H${tick}`);
+      item.append(link);
+    }
+    return item;
+  }
+  element("home-pieces").replaceChildren(
+    row("Footing", plan.wallEdge, foundation),
+    row(neighborId === null ? "Wall" : "Shared wall", plan.wallEdge, wall),
+    row("Opening", plan.doorEdge, opening),
+  );
+  if (!covered) return "Unfinished · No roof";
+  return foundation && wall && opening ? "Roofed and enclosed" : "Roofed · Unfinished enclosure";
 }
 
 function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {

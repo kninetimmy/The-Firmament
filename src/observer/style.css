@@ -501,6 +501,24 @@ time {
   display: block;
   color: var(--muted);
 }
+#home-plan {
+  margin-top: 10px;
+}
+#home-pieces {
+  margin-bottom: 12px;
+}
+ul:where(#home-pieces) > li {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+#home-pieces b {
+  flex-basis: 100%;
+}
+#home-pieces span {
+  color: var(--muted);
+}
 ul:where(#bed-parts, #camp-parts) > li {
   padding: 0;
 }

@@ -16,7 +16,7 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-The latest rules (`--towns`, `frontier-88`) start with a coastal village. [Follow a founding party](TECHNICAL.md#founding-parties-and-towns) from the granary to a distant bank. A scout can be right about the water and wrong about the vacancy. Look for the first roof, the first birth and the people who went back.
+The latest rules (`--modular-homes`, `frontier-89`) start with a coastal village. [Visit two households](TECHNICAL.md#a-wall-between-two-homes) that share a wall. For a longer journey, use `--towns` (`frontier-88`). [Follow a founding party](TECHNICAL.md#founding-parties-and-towns) from the granary to a distant bank. A scout can be right about the water and wrong about the vacancy. Look for the first roof, the first birth and the people who went back.
 
 Under `--local-identities` (`frontier-82`), [meet Dev Briar on seed `2326`](TECHNICAL.md#local-identities). At hour 72 two children are born more than thirty steps apart. If the other family has to wait, Dev moves up one line in the register. Dev still wants to explore.
 

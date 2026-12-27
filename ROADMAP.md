@@ -480,6 +480,19 @@ Of 2,381,862 observations, 309,788 covered more than one food patch. Updating th
 
 Only 3.68% of the 12,618,686 camp inspections found stock or a pot. Collecting those sites during roof wear would save a second scan, but even removing the entire spoilage pass would save about 0.45% of an ordinary hour. Keep the simpler scan.
 
+### E2 · Look up the neighbors
+
+A parent looking for a nearby plot used to pay for the whole population. Index homes, people, fruit and camps by cell, keep the care index through births and group vacant frames by address when someone needs a bed.
+
+| [Mature week](docs/engine-local-lookups.jsonl) · two runs each | `7155afd` | `9a6bf0b` |
+|---|---:|---:|
+| Ordinary hour | 290.44 ms | 220.40 ms |
+| Checkpoint hour | 8.07 s | 7.71 s |
+| Saved week | 55.98, 57.17 s | 44.18, 44.85 s |
+| Allocated per hour, including the checkpoint | 173.48 MB | 139.24 MB |
+
+The week took 21% less time. The order was original, candidate, candidate, original. Each run started at H93913 on `frontier-81`, warmed up for two hours and timed 168. All four matched the [reference](docs/engine-review.jsonl) for the closed database, final state and new incidents, recent trail and remembered roofs. The last two runs also reopened. These timings include a cached roof check. [PR #120](https://github.com/kninetimmy/The-Firmament/pull/120) subsequently restored the calculation from the current parts and fixed camp indexing on replay. The table measures the earlier pair of builds.
+
 ### E2 · Write the checkpoint behind the clock
 
 The weekly checkpoint used to stop the clock while the host encoded the whole world twice: once for the save and once as a shortcut for browsing history. The clock now holds that hour's references for a moment and carries on. A background worker writes one smaller file that serves recovery, historical visits and the audit. Every hour still commits to SQLite before anyone sees it. New worlds use this [save format](TECHNICAL.md#checkpoints-in-the-background) by default.
@@ -1911,6 +1924,8 @@ At the last census six of those 37 addresses still appeared as a living person's
 
 **Cost.** `tests/MeasureScale.cs` timed three Release days after a warm-up, with tiered compilation off and two logical processors available to each run. On seed `2326` with 256 and 512 synthetic founders, the median first day took 16.6 and 39.4 ms on `frontier-82` (2.37×), and 22.7 and 37.7 ms on `frontier-88` (1.66×). On the natural `2339` at H973–996, the medians were 68.9 and 67.0 ms. Only the latter included a founding. Other measurements ran concurrently. Each repeat matched its own warm-up; different histories preclude an isolated speedup claim.
 
+**Follow the supplies.** Of 68,830 portions lost, [63,017 expired under cover](docs/granary-losses.md). Over the first ten years a stocked bin stood within one step for only 5,611 of 251,986 hungry decisions. At the new bank on seed `2339`, none of the 180 such decisions at home had that option. [All 264 parties lacked a spare pole](docs/founding-carts.md), including 44 with a working cart. Only two of 117 adult stays at the new addresses continued without a break through the last census.
+
 **What to watch.** Compare the number of parties leaving, beds established, new households, addresses still occupied a generation later and groups leaving those settlements in turn. Count a cleared ruin separately from a new site. A town of 500–1,000 people is a scale to investigate. The population clock never orders a departure.
 
 **Limits.** A graded approach is local to a camp. Public health currently covers a crowded drinking place, illness, cleanup and recovery. Street networks, masonry houses, walls enclosing several plots, drainage networks and epidemic spread remain open. The builder’s next choice is whether an old structure is worth repairing, extending or taking apart given the material, skills and routes they know.
@@ -2048,6 +2063,22 @@ Historical starting points: [Dholavira](https://whc.unesco.org/en/decisions/7954
 - **Consequences.** Account for the labor, food, transport and materials diverted into conflict. Follow injuries, deaths, separated families, refugees, abandoned farms, damaged infrastructure, lost trades and scientific knowledge, economic collapse and inherited resentment. Trace a ceasefire through delayed news, return journeys, reconstruction and reconciliation.
 
 **Observer test:** follow a contested resource from each community's account to the decision, the people who carried it out and the households that lived with it. Compare a peaceful settlement with a failed negotiation. Identify the evidence or cost that changed the choice. Leave the outcome open.
+
+#### The wall Ana built
+
+**An unassisted extension · seed `2339`, `frontier-89`.** [Follow the two households](TECHNICAL.md#a-wall-between-two-homes). Ana Ash raised a wall at `(-30945, -5705)` at H65. At H93 she laid the roof. Cai Hill saw how she did it and, an hour later, asked to build against her south wall. Ana agreed. [Both doors face east](docs/shared-wall.png).
+
+Cai put up two posts at H96 and H98, compacted the footing at H103 and marked the opening at H104. Cai estimated 23 hours including the next year's covering, against 24 for a separate build. Sharing saved one hour of work. It supplied no timber. The frame was still open at H700.
+
+**What repeated.** At H700, 183 private plots had plans across seeds `1432`, `2326` and `2339`: 77 new builds, 105 repairs and one extension. Every recorded part of the enclosures led back to the builder’s corresponding incident. No plan in that first census called for salvage.
+
+**A controlled comparison.** [Give the same household an empty plot and a vacant frame](tests/Firmament.Tests/HomeChoiceTests.cs). One hour short of a year of vacancy, the builder keeps the beam. At a year, the joints need replacing. With no wood at home the builder dismantles the frame and keeps its footing. With three boughs at home the builder stays on the original plot. These comparisons supply the neighbors and materials.
+
+**Cost.** [Three Release days per workload](TECHNICAL.md#a-wall-between-two-homes), two logical processors, tiered compilation off. With 256 and 512 synthetic founders on seed `2326`, median time for the first day rose from 20.8 to 41.6 ms on `frontier-89`. Both sizes produced two plans. The same sizes took 16.9 and 39.1 ms on `frontier-88`. The day covering H82–105 on `2339` took 42.8 ms with the agreement and 37.7 ms under the earlier rules. Other studies ran concurrently. Each repeat matched its own warm-up; the rules produced different histories.
+
+The earlier `--towns` history still plays the same way. On seed `2339` at H1295, the full headless snapshot matched all 47,528,800 bytes of the output from `9f95120`.
+
+The first private rooms use earth and timber. An adjoining household can share one existing wall with consent. The next test is whether deliveries and runoff give people a reason to leave a lane open.
 
 ### 7 · Enlightenment and science
 

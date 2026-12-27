@@ -131,6 +131,9 @@ public sealed partial class World
     {
         if (person.Trek is { March: { } march } forming)
             return new(() => (TravelToSettle(person, forming, march), null));
+        if (rules.HasModularHomes && person.Goal.Since == tick && person.Goal.Code == Act.PlannedHome &&
+            person.Claim?.Since == tick)
+            return new(() => (person with { At = Residence(person) }, null), true);
         if (person.Goal.Since == tick && rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary)
             return new(() => (person, null), true);
         if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)

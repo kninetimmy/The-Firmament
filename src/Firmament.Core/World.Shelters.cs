@@ -23,6 +23,9 @@ public record ShelterLesson(int Tick, int? TeacherId)
 // hangs from a high edge and slopes to the ground on the opposite side.
 public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered, ShelterPart[] Parts)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HomePlan? Plan { get; init; }
+
     // Published plots expose both arrays, so a single element can change in place.
     public bool Covered => Roofed(Forks, Parts);
 
@@ -52,10 +55,16 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
 
     private bool Supports(Corner corner) => Supports(Forks, Parts, corner);
 
+    private int MissingPosts(Corner from) => (Supports(from) ? 0 : 1) + (Supports(Next(from)) ? 0 : 1);
+
+    // Once the supports are in place the beam and the covering each take one piece.
+    internal int PiecesToCover => Covered ? 0 : Parts.Any(p => p.Kind == PartKind.Beam) ? 1 :
+        Enum.GetValues<Corner>().Min(MissingPosts) + 2;
+
     internal ShelterPlot Copy() => this with { Forks = [.. Forks], Parts = [.. Parts] };
 
     internal bool Matches(ShelterPlot? other) =>
-        other?.Forks != null && other.Parts != null && other.Site == Site &&
+        other?.Forks != null && other.Parts != null && other.Site == Site && other.Plan == Plan &&
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
@@ -67,8 +76,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
         if (pole == null ? !CanWork : Covered) return null;
 
         // Prefer an edge with the fewest missing supports. Clockwise order breaks ties.
-        var from = Enum.GetValues<Corner>().MaxBy(c =>
-            (Supports(c) ? 1 : 0) + (Supports(Next(c)) ? 1 : 0));
+        var from = Enum.GetValues<Corner>().MinBy(MissingPosts);
         var to = Next(from);
         var kind = !Supports(from) || !Supports(to) ? PartKind.Post :
             Parts.Any(p => p.Kind == PartKind.Beam) ? PartKind.Roof : PartKind.Beam;

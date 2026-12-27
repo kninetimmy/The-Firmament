@@ -364,7 +364,12 @@ public enum Act
     LoadedFoundingCart = 389,
     DeliveredFoundingCart = 390,
     LostFoundingCart = 391,
-    VisitedRuin = 392
+    VisitedRuin = 392,
+    PlannedHome = 393,
+    SharedWall = 394,
+    LaidFooting = 395,
+    RaisedWall = 396,
+    OpenedDoor = 397
 }
 
 internal static class ActLabels
@@ -728,6 +733,11 @@ internal static class ActLabels
         Act.DeliveredFoundingCart => "Unloaded the founding cart",
         Act.LostFoundingCart => "Lost the founding cart",
         Act.VisitedRuin => "Inspected a neighboring ruin",
+        Act.PlannedHome => "Chose a home plan",
+        Act.SharedWall => "Agreed to share a wall",
+        Act.LaidFooting => "Laid a foundation",
+        Act.RaisedWall => "Raised a wall",
+        Act.OpenedDoor => "Framed a doorway",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

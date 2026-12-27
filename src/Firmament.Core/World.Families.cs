@@ -172,6 +172,8 @@ public sealed partial class World
         {
             bed = shelters![id];
             shelters[id] = bed with { Branches = 0 };
+            // An unstarted design belongs to the former resident, even on bare ground.
+            if (bed.Plan != null) bed = bed with { Plan = null };
         }
         else bed = frontier!.Bed(child.Home);
         people = [.. people, child];

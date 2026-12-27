@@ -1260,6 +1260,28 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-88 2326 0 FoundedTown 0 256
 ```
 
+### A wall between two homes
+
+After the [Release build](#the-third-portion), start a disposable `frontier-89` world. Older worlds retain their recorded rules.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --modular-homes --seed 2339 --watch-from 104
+```
+
+Open [Cai Hill’s journal](http://127.0.0.1:5080/?person=177) and scroll to **Shelter at home**. Follow the shared wall back to H65. Ana Ash built it at the south edge of her plot. Return to H104 and follow the plan to H94. Cai had seen Ana finish the roof an hour earlier. Both residents spent H94 on the agreement. On Cai’s side the same wall runs along the north edge.
+
+The builder needs a roofing lesson, an uncovered private plot and time free of care, hunger and other commitments. At home, compare finishing the existing frame or starting fresh, taking a nearby unclaimed frame, salvaging weathered timber on its old footing and extending against a willing neighbor’s wall. A live claim, a camp or a fire can rule out a vacant site. A shared wall keeps the original maker and hour. Neither household gives up a plot.
+
+A plan includes the labor to gather or haul wood and to replace the roof a year later. It reserves no stock. Other builders can take the last pole. Compacting the footing, raising an earthen wall and leaving a doorway each take a working hour at the plot. A shared wall saves the second job. The usual posts, beam and leafy covering still require timber. With a sound roof and the three enclosure parts, rest at home recovers up to 14 fatigue an hour instead of 12. The covering wears out after a year; the earthen work stays. A builder favors a known road for the door and checks the far side of a newly claimed plot before laying a footing. Existing entrances rule out a wall on that edge. Walking routes across a town remain unchanged.
+
+To measure the agreement and a first day with twice as many synthetic residents, run each workload after warm-up:
+
+```powershell
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2339 81 SharedWall 1
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 256
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
+```
+
 ### Local identities
 
 Use `--rules frontier-82` or `--local-identities` for a new world. A resident's original plot and birth hour now determine the personal variation in ambitions, curiosity, caravan bearings, hunting, lashings on a first boat and the daily check for crowding. Claimants for an empty bed draw priority for the hour from the same information. The location of a tree sets the rotation for its last portion. A child draws a given name at the reserved plot and takes the parent's family name. Names may repeat. The observer, family links and journal still use numeric IDs.
