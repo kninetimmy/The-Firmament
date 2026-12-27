@@ -480,6 +480,19 @@ Of 2,381,862 observations, 309,788 covered more than one food patch. Updating th
 
 Only 3.68% of the 12,618,686 camp inspections found stock or a pot. Collecting those sites during roof wear would save a second scan, but even removing the entire spoilage pass would save about 0.45% of an ordinary hour. Keep the simpler scan.
 
+### E2 · Look up the neighbors
+
+A parent looking for a nearby plot used to pay for the whole population. Index homes, people, fruit and camps by cell, keep the care index through births and group vacant frames by address when someone needs a bed.
+
+| [Mature week](docs/engine-local-lookups.jsonl) · two runs each | `7155afd` | `9a6bf0b` |
+|---|---:|---:|
+| Ordinary hour | 290.44 ms | 220.40 ms |
+| Checkpoint hour | 8.07 s | 7.71 s |
+| Saved week | 55.98, 57.17 s | 44.18, 44.85 s |
+| Allocated per hour, including the checkpoint | 173.48 MB | 139.24 MB |
+
+The week took 21% less time. The order was original, candidate, candidate, original. Each run started at H93913 on `frontier-81`, warmed up for two hours and timed 168. All four matched the [reference](docs/engine-review.jsonl) for the closed database, final state and new incidents, recent trail and remembered roofs. The last two runs also reopened. These timings include a cached roof check. [PR #120](https://github.com/kninetimmy/The-Firmament/pull/120) subsequently restored the calculation from the current parts and fixed camp indexing on replay. The table measures the earlier pair of builds.
+
 ### E2 · Write the checkpoint behind the clock
 
 The weekly checkpoint used to stop the clock while the host encoded the whole world twice: once for the save and once as a shortcut for browsing history. The clock now holds that hour's references for a moment and carries on. A background worker writes one smaller file that serves recovery, historical visits and the audit. Every hour still commits to SQLite before anyone sees it. New worlds use this [save format](TECHNICAL.md#checkpoints-in-the-background) by default.
