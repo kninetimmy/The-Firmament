@@ -11,14 +11,15 @@ public record CampPortion(int GathererId, Provision Food)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoatPack? GoatPack { get; init; }
 
-    internal int DepositedAt => TradedAt ?? Food.PackedAt;
+    internal int DepositedAt => TradedAt ?? Food.StoredAt ?? Food.PackedAt;
 }
 
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
         kind is Act.StockedCamp or Act.StoredCrop or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
-            Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare;
+            Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare or
+            Act.SoughtProvisions or Act.PackedForHome or Act.BroughtMeal;
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.

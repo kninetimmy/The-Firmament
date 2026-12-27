@@ -10,6 +10,9 @@ public sealed record Trek(int Since, Cell From, int LeaderId, int? PartnerId, Pr
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FromCamp { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BringingFood { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? WaterFrom { get; init; }
 
@@ -44,7 +47,8 @@ public sealed partial class World
         code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
             >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.WaitedForTrade or
-            >= Act.ReportedLand and <= Act.FoundedTown or >= Act.LoadedFoundingCart and <= Act.VisitedRuin;
+            >= Act.ReportedLand and <= Act.FoundedTown or >= Act.LoadedFoundingCart and <= Act.VisitedRuin or
+            >= Act.PackedForHome and <= Act.LeftDirtyWater;
 
     private static string NeighborsSeen(int count) => count == 1 ? "one other person" : $"{count} other people";
 
@@ -111,7 +115,7 @@ public sealed partial class World
             Adult(p, tick) && p.Hunger < 30 && p.Fatigue < 16 && p.Thirst < 32 && HasSpareHour(p) &&
             p.LocalWeather is not (WeatherKind.Storm or WeatherKind.Hurricane) &&
             ChildOf(p.Id, tick) is not { Hunger: >= ShareSize } &&
-            !(rules.HasDaughterTowns && KeepingHousehold(p));
+            !(rules.HasDaughterTowns && KeepingHousehold(p) && LocalPressure(p) == null);
 
         if (rules.HasCaravans) ArrangeCaravans(Ready, ref staying);
         if (rules.HasBranches) ArrangeBranches(Ready, ref staying);
@@ -134,13 +138,14 @@ public sealed partial class World
         foreach (var p in people)
         {
             bool curious = rules.HasExpeditionParties && (p.Detour > 0 || p.Pursuit!.WillTry(Ambition.Explore));
-            if (p.Pressure == null && !curious || !Ready(p)) continue;
+            bool needsRoom = p.Pressure != null || LocalPressure(p) != null;
+            if (!needsRoom && !curious || !Ready(p)) continue;
             Patch? patch = null;
             foreach (int id in VisiblePatches(p.At, visible))
                 if (patches[id].Portions > (patch?.Portions ?? 1)) patch = patches[id];
             if (patch == null) continue;
             int heading = frontier!.Sample(p.Home.X, p.Home.Y, 80 + tick / 24) % 4;
-            if (rules.HasCuriosity && WantsToExplore(p))
+            if (!needsRoom && rules.HasCuriosity && WantsToExplore(p))
             {
                 var trip = new Trek(tick, p.At, p.Id, null, new(patch.Id, tick), heading)
                 {
@@ -152,7 +157,7 @@ public sealed partial class World
             }
             var companion = rules.HasExpeditionParties && patch.Portions >= 3 && ChildOf(p.Id, tick) == null
                 ? Companion(p) : null;
-            if (p.Pressure == null && companion == null) continue;
+            if (!needsRoom && companion == null) continue;
             var trek = new Trek(tick, p.At, p.Id, companion?.Id, new(patch.Id, tick), heading);
             people[p.Id] = p with { Trek = trek };
             if (companion != null) people[companion.Id] = companion with { Trek = trek with { PartnerId = p.Id } };
@@ -187,6 +192,13 @@ public sealed partial class World
         }
         else if (leader.Pressure is { } pressure)
             why = $"At hour {pressure.Since} I saw {NeighborsSeen(pressure.Witnesses)} at ({pressure.Site.X}, {pressure.Site.Y}).";
+        else if (LocalPressure(leader) is { } reason)
+        {
+            why = reason == Act.SoughtPlot
+                ? $"I couldn't find a plot for a child at hour {leader.NoPlotAt}."
+                : $"I can see waste by the water at {BoatPoint(leader.At)}.";
+            if (enough) Record(leader, reason, why, patch.Id, leader.At);
+        }
         else why = leader.Pursuit!.WillTry(Ambition.Explore) ? Motivation(leader.Pursuit, Ambition.Explore)
             : "I'm willing to go farther for a better food supply.";
 
@@ -241,6 +253,11 @@ public sealed partial class World
             if (p.Trek is not { } trek)
             {
                 NoticeCrowding(p);
+                continue;
+            }
+            if (trek.BringingFood)
+            {
+                if (p.At == trek.From) DeliverMeal(p, trek.Food!);
                 continue;
             }
             if (trek.March != null)

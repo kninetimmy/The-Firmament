@@ -42,7 +42,8 @@ public sealed partial class World
     public static bool IsBoatEvent(Incident e) => e.Code is Act.BuiltBoat or Act.LaunchedBoat or Act.Paddled or
         Act.TurnedBoat or Act.LandedBoat or Act.Fished or Act.LearnedSailing or Act.BoatLost or
         Act.WentAshore or Act.LoadedBoat or Act.Reboarded or Act.DeliveredCargo or Act.LostCargo ||
-        e.Code is >= Act.PlannedCrossing and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail ||
+        e.Code is >= Act.PlannedCrossing and <= Act.CrewRest or >= Act.FittedCasks and <= Act.FurledSail or
+            >= Act.ChartedPassage and <= Act.LostShipment ||
         e.Code == Act.TriedSkill && e.Tree != null ||
         e.Code is Act.TriedSkill or Act.Drank or Act.SawWater && e.RiverStep != null;
 

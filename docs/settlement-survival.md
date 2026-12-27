@@ -48,4 +48,44 @@ Each row covers all granaries. The study checks that every deposit became a loss
 
 Of the other 494 parties under 91, 363 left without a finished cart at the source, 122 had a worn axle and nine left a working cart behind. One cart-carrying party reached a new settlement. On `1432`, Lio Briar led three adults and two children away at H20005. They settled at `(29687, -3349)` at H20063. Two adults moved elsewhere for food and water. At H22733 the last original adult gave up that bed after seeing the berry bush empty and remembering no roof.
 
-The next question is whether a household with a working well and a repairable roof can bring a meal home from another bed before deciding to move there.
+## Seven steps home
+
+On `2339`, Nell Ash remembers a roof she last saw at H74. At H84 she takes one extra pear from `(-30941, -5703)`, leaving three. She walks seven steps to the shelf at `(-30945, -5706)` and delivers it at H91. At H95 Nell wins the vote to share the last portion. At H110 Hale Ash learns the rule from her. Under `frontier-91`, Tavi Ash won at H109 and taught Hale at H110. [Revisit the delivery](../TECHNICAL.md#seven-steps-home).
+
+The traveller can lose the harvest claim or find the roof gone. A return trip needs a known walk, water near the bed, and enough time for the food to arrive unspoiled. Only someone who gets home can check the shelf. The fruit keeps its picking hour.
+
+### Who stayed and who went farther?
+
+Each row combines the same three seeds (`1432`, `2326`, `2339`) through H40320. These counts use the definitions above. A food delivery counts a portion placed on a shelf. A second arrival means that a group settled after leaving the exact address of an earlier group settlement.
+
+| Rules | Meals brought home | Parties out | Arrivals | Sites | Occupied at 60 | Second arrivals | Living | Hunger deaths |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 91 · Daughter towns | 0 | 507 | 66 | 62 | 11 | 0 | 3,507 | 461 |
+| 92 · Home provisions | 19,155 | 363 | 44 | 42 | 12 | 0 | 3,280 | 484 |
+| 93 · Settlement pressure | 20,079 | 589 | 44 | 41 | 12 | 1 | 3,380 | 526 |
+| 94 · Sea routes | 20,079 | 589 | 44 | 41 | 12 | 1 | 3,380 | 526 |
+
+Under 91 there were 3,653 failed searches for a child's plot. Under 93 a recent failure or visible waste at a drinking place can prompt an ordinary resident to set out with provisions. In the three runs, 306 searches began for a plot and 91 for safer water. Residents recorded 469 decisions to postpone starting a family. The same person may reconsider. None of these rules sets a population ceiling.
+
+Under 93 on `2326`, Dina Pike couldn't find room for a child at H241. She packed for a search at H369. Dara Reed saw waste by the water at H644 and left to look for another source. In this world a group settled at `(15084, -7574)` at H713. All three original adults moved away by H12328. At H28495, Indra Cove led three adults and a child from that same address. The cart had a worn axle. They settled at `(15071, -7640)` at H28593. None of those adults was born at the departure address and all three eventually moved again.
+
+The delivery rule coincided with fewer arrivals. Adding pressure increased departures, while arrivals stayed at 44. There were more hunger deaths in the later runs. These histories establish that a settlement can send out another successful party. They give no assurance of continuous occupation, population stability or better survival.
+
+### The return bearing
+
+On `2339` Mara Pike left `(-30824, -5686)` at H13200 and marked the way back from `(-30824, -7087)` at H13731. Two children were born at the port. By year 60 nobody used that address. Across all three runs crews charted ten ports, eleven children were born there, and seven ports had at least one resident at the last census. None commissioned a supply ship.
+
+Where did the chances to sail go? I repeated the two seeds that founded ports (`2326` and `2339`) and counted conditions at the end of each hour at each port. The original census results matched. Each line below also requires the preceding conditions.
+
+| Conditions at the port | Hours summed across ports |
+|---|---:|
+| The bed still had a roof and had not fallen to ruin | 65,548 |
+| Two adult residents were present without dependent children, including a navigator | 17,480 |
+| One loose bough or a spare pole was available for the hold | 1,312 |
+| One visible tree had at least three portions | 138 |
+
+Those 138 observations can include consecutive hours. The crew still needs time, a hull or shore wood, suitable weather and enough food after competing claims. A chart tells the next navigator which way to sail; it says nothing about how many pears remain.
+
+In the [controlled voyage](../tests/Firmament.Tests/SeaRouteTests.cs), the original crew crosses the channel on `1422`. The test then supplies a covered port, a second shelf, a spare bough, a local hull and a harvest. A different navigator follows the chart, takes five portions after local claims and leaves one. Two workers dry the cargo in three hours. Both sailors return to the same home. Five portions reach two shelves and a resident eats one. A checkpoint made with the hold full leads to the same delivery after reopening.
+
+Starting construction just before the storm at H72 costs the crew its launch. Without a spare bough or pole they cannot frame the hold. With one portion on the far shore they return empty. Without drying, the cargo spoils during the return crossing.

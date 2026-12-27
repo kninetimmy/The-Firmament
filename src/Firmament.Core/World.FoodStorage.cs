@@ -37,12 +37,19 @@ public sealed partial class World
             patch = LoadPackGoat(p, patch);
         if (patch.Portions <= 1)
         {
+            if (p.Trek?.BringingFood == true) p = p with { Trek = null };
             people[p.Id] = SetGoal(Remember(p, patch), Act.NoSurplus,
                 $"After the other claims, only {Portions(patch.Portions)} remained at {patch.Name}. I took nothing.", id);
             return;
         }
         patches[id] = patch with { Portions = patch.Portions - 1 };
         var updated = Remember(p, patches[id]);
+        if (p.Trek is { BringingFood: true } walk)
+        {
+            people[p.Id] = SetGoal(updated with { Trek = walk with { Food = new(id, tick) } }, Act.PackedForHome,
+                $"Packed one portion at {patch.Name} for {BoatPoint(walk.From)}. Left {Portions(patch.Portions - 1)}.", id, walk.From);
+            return;
+        }
         if (p.Trek is { Caravan: not null } caravan)
         {
             people[p.Id] = SetGoal(updated with { Trek = caravan with { Food = new(id, tick) } },
