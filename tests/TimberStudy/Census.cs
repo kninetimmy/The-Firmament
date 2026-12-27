@@ -10,6 +10,16 @@ public sealed partial class World
 
     public static void Main(string[] args)
     {
+        if (args is ["--settlements", var version, "--seed", var value, "--years", var length] &&
+            int.TryParse(value, out int start) && start >= 0 &&
+            int.TryParse(length, out int spanYears) && spanYears is >= 1 and <= 500)
+        {
+            var level = RuleSets.Parse(version);
+            if (!level.HasTowns) throw new ArgumentException("Use frontier-88 or later for a settlement study.");
+            var world = new World(start, regrowth: true, level, history: null) { DecisionWorkers = 1 };
+            Console.WriteLine(JsonSerializer.Serialize(world.MeasureSettlements(spanYears)));
+            return;
+        }
         if (args is ["--agriculture" or "--crop-storage" or "--grower-first", ..])
         {
             bool rowStudy = args[0] == "--agriculture";
@@ -77,7 +87,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500|--crop-storage --seed N --years 1..500|--grower-first --seed N --years 1..500]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--settlements RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500|--crop-storage --seed N --years 1..500|--grower-first --seed N --years 1..500]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair
