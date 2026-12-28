@@ -136,7 +136,8 @@ public sealed partial class World
         }
         var step = land.Neighbors(person.At)
             .Where(c => !Frontier.Water(land.Terrain(c)) && person.AllowsBridgeStep(person.At, c))
-            .OrderBy(DistanceToEdge)
+            .OrderBy(c => rules.HasStreetAccess ? Passage.Between(streets, person, person.At, c).Cost : 0)
+            .ThenBy(DistanceToEdge)
             .ThenBy(c => person.Trail?.Contains(c) == true)
             .First();
         person = SetGoal(person, Act.Scouting, unreachable

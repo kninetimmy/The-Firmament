@@ -110,6 +110,7 @@ internal sealed class MapFeed
         Sites = null,
         Trail = null,
         KnownWells = default,
+        Streets = default,
         KnownBridges = default,
         MainRoadFrom = null,
         Road = null,

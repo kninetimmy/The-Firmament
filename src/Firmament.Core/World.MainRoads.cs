@@ -4,7 +4,21 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 public sealed record MainRoad(ImmutableList<Cell> Course, int Trips, int LastTripAt,
-    int? OpenedAt = null, int? BuilderId = null);
+    int? OpenedAt = null, int? BuilderId = null)
+{
+    // A busy crossing no longer erases wear on every other approach.
+    // Keep the first track until it goes a day without another visit.
+    internal static MainRoad? Visit(MainRoad? old, Cell start, Cell via, Cell end, int tick, bool keepTrack)
+    {
+        if (old != null && (!keepTrack || tick - old.LastTripAt < 24))
+        {
+            if (old.Course[0] == start && old.Course[1] == via)
+                return old with { Trips = old.Trips + 1, LastTripAt = tick };
+            if (keepTrack) return null;
+        }
+        return new([start, via, end], 1, tick);
+    }
+}
 
 public partial record Camp
 {
@@ -68,7 +82,8 @@ public sealed partial class World
         if (previous.MainRoadFrom is { } from && from != next.At) WearPath(next, from, previous.At);
         var used = RoadAtStep(next.At, previous.At, out bool approaching) ?? RoadAtStep(previous.At, next.At, out _);
         Cell? origin = approaching && !Dependent(next, tick) ? previous.At : null;
-        if (used == null || next.Fatigue == 0 || Dependent(next, tick))
+        if (used == null || next.Fatigue == 0 || Dependent(next, tick) ||
+            rules.HasStreetAccess && Passage.Between(streets, previous, previous.At, next.At).Wall)
             return next.MainRoadFrom == origin ? next : next with { MainRoadFrom = origin };
 
         Record(next, Act.UsedMainRoad,
@@ -114,8 +129,13 @@ public sealed partial class World
         return false;
     }
 
-    // As with a delivery lane, a different approach breaks the run. Once
-    // three visits nominate a course, the hall and builder see the same path.
+    private bool ClearApproach(Person walker, Cell start, Cell via, Cell end) =>
+        streets.GetValueOrDefault(start).Ground < Footing.Frame &&
+        streets.GetValueOrDefault(via).Ground < Footing.Frame &&
+        !Passage.Between(streets, walker, start, via).Wall &&
+        !Passage.Between(streets, walker, via, end).Wall;
+
+    // Once three visits nominate a course, the hall and builder see the same path.
     private void WearPath(Person walker, Cell start, Cell via)
     {
         int index = CampIndex(walker.At);
@@ -124,9 +144,10 @@ public sealed partial class World
         if (camp.Commons is not { } square || square.OpenedAt >= tick || camp.Shelter?.Covered != true ||
             camp.IsRuin(tick) || camp.MainRoad is { Trips: >= 3 } || IsFarmland(start) || IsFarmland(via)) return;
 
-        var road = camp.MainRoad is { } old && old.Course[0] == start && old.Course[1] == via
-            ? old with { Trips = old.Trips + 1, LastTripAt = tick }
-            : new MainRoad([start, via, camp.Site], 1, tick);
+        if (rules.HasStreetAccess && !ClearApproach(walker, start, via, walker.At)) return;
+
+        var road = MainRoad.Visit(camp.MainRoad, start, via, camp.Site, tick, rules.HasStreetAccess);
+        if (road == null) return;
         camps[index] = camp with { MainRoad = road };
         Record(walker, Act.WorePath,
             $"{walker.Goal.Action}. I reached the meeting place at {BoatPoint(camp.Site)} from {BoatPoint(start)} " +
@@ -142,6 +163,7 @@ public sealed partial class World
                 camp.Hall?.RoadApprovedAt is not int vote || vote >= tick || campWork.ContainsKey(i)) continue;
             foreach (var p in PeopleAt(camp.Site))
             {
+                if (rules.HasStreetAccess && !ClearApproach(p, road.Course[0], road.Course[1], camp.Site)) break;
                 if (partners[p.Id] != null || p.Goal.Since == tick || p.TimberFrom != null || p.Illness != null ||
                     p.Provision != null || p.Ember != null || p.Fatigue + 2 >= Tired ||
                     p.Trip?.EndedAt == tick - 1 && p.Goal.Code == Act.Ate ||
