@@ -90,7 +90,8 @@ public sealed partial class World
         if (!CanPlant(p)) return null;
         if (rules.HasCropSelection && camp.TwinSeed is { } seed) return Replant(p, index, camp, seed);
         if (camp.Reserve is not { Length: > 1 } stock) return null;
-        int own = Array.FindIndex(stock, portion => portion.GathererId == p.Id);
+        // Drying can leave seeds intact. Grinding them into a cake cannot.
+        int own = Array.FindIndex(stock, portion => portion.GathererId == p.Id && portion.Food.MillerId == null);
         if (own < 0 || MealDueAtCamp(p, camp)) return null;
 
         return () =>
@@ -141,6 +142,7 @@ public sealed partial class World
     {
         var site = p.At;
         if (!rules.HasOutposts || patches[0].RegrowHours == 0 || !Arable(site) ||
+            rules.HasTownCenters && IsFarmland(site) ||
             seedPatchId < 0 || seedPatchId >= patches.Length ||
             !WellAt(site) && FreshAtLaunch(site) == null) return -1;
 
@@ -228,7 +230,10 @@ public sealed partial class World
         int index = LocalWorkCamp(p);
         if (index < 0) return null;
         var camp = camps[index];
-        if (camp.Field is not { Portions: > 0 } field) return null;
+        if (camp.Field is not { Portions: > 0 } field)
+            return rules.HasTownCenters && camp.Farmland?.Find(f => f.Portions > 0) is { } ripe
+                ? () => (EatFromField(index, camp, p, ripe), null)
+                : null;
         return () =>
         {
             int remaining = field.Portions - 1;

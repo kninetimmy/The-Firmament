@@ -2,7 +2,7 @@ namespace Firmament.Core;
 
 // Fruit picked from a row is already as old as the ripe crop.
 // A roof buys a second day except in summer heat.
-public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
+public partial record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? DriedAt { get; init; }
@@ -10,7 +10,7 @@ public record Provision(int PatchId, int PackedAt, int? StoredAt = null)
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CropSource? Crop { get; init; }
 
-    internal int FreshFrom => Crop?.RipeAt ?? PackedAt;
+    internal int FreshFrom => FarmCrop?.RipeAt ?? Crop?.RipeAt ?? PackedAt;
     internal const int FreshHours = 24;
     internal const int DriedHours = 14 * 24;
 

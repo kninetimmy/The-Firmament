@@ -51,6 +51,7 @@ public sealed partial class World
     private (int Meals, int People) TownFood(Camp camp)
     {
         int meals = (camp.Reserve?.Length ?? 0) + (camp.Granary?.Stock.Count ?? 0) + (camp.Field?.Portions ?? 0);
+        if (camp.Farmland != null) meals += camp.Farmland.Sum(f => f.Portions);
         if (camp.Pot?.Portion != null) meals++;
         foreach (int id in VisiblePatches(camp.Site, stackalloc int[5])) meals += patches[id].Portions;
         return (meals, PeopleAt(camp.Site).Count(q => !q.Dead));

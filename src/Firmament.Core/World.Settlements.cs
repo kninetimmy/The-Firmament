@@ -6,7 +6,17 @@ public sealed partial class World
 {
     internal const int WoodpileCapacity = 2;
 
+    private static void ValidateTownCenters(Snapshot state)
+    {
+        ValidateFarmland(state);
+        ValidateMills(state);
+        ValidateHerdMeat(state);
+        ValidateTownHalls(state);
+        ValidateMainRoads(state);
+    }
+
     public static bool IsSettlementEvent(Incident e) =>
+        e.Code is >= Act.MadePlough and <= Act.AteFieldCrop ||
         e.Code is >= Act.MarkedFoodTally and <= Act.PassedTown ||
         e.Code == Act.DeferredFamily && e.CampSite != null ||
         e.Code is Act.SoughtWork or Act.MovedForWork or Act.WorkedNextDoor ||

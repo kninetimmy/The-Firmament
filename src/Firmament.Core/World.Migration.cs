@@ -17,7 +17,7 @@ public sealed partial class World
     private Decision? SettleAfterMeal(Person person)
     {
         if (person.Goal is not { Code: Act.Ate, PatchId: int patch } || Frontier.InVale(person.At) ||
-            !FreeToSettle(person) ||
+            !FreeToSettle(person) || rules.HasTownCenters && IsFarmland(person.At) ||
             person.Memory.FirstOrDefault(s => s.PatchId == patch && s.Tick == tick) is not { } food)
             return null;
 
@@ -65,6 +65,9 @@ public sealed partial class World
 
     private Person ChooseBase(Person person, int patch, string work)
     {
+        if (rules.HasTownCenters && IsFarmland(person.At))
+            return SetGoal(person, Act.Camped, "I rested at the edge of the field. I can't clear a bed here.",
+                campSite: person.At);
         var (stay, why) = AssessBase(person, KnownFruit(person, patch));
         return stay ? AdoptBase(person, patch, $"{work} {why}") :
             SetGoal(person, Act.Camped, $"{work} One stop only. {why}", campSite: person.At);

@@ -17,6 +17,7 @@ public record CampPortion(int GathererId, Provision Food)
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
+        kind is Act.HarvestedField or Act.AteFieldCrop or Act.MilledFood or Act.ButcheredGoat ||
         kind is Act.StockedCamp or Act.StoredCrop or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
             Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare or
             Act.SoughtProvisions or Act.PackedForHome or Act.BroughtMeal;
@@ -60,9 +61,19 @@ public sealed partial class World
             : camp with { Store = portion };
     }
 
+    private string FarmOrigin(Provision food)
+    {
+        string origin = food.FarmCrop is { } row
+            ? $" {people[row.GrowerId].Name} sowed the plot at {BoatPoint(row.Site)} at hour {row.SownAt}."
+            : "";
+        if (food.MillerId is int miller)
+            origin += $" {people[miller].Name} ground it into a cake at hour {food.DriedAt}.";
+        return origin;
+    }
+
     private string FromCamp(Camp camp, CampPortion portion, bool share) =>
         $"Ate {(share ? "two thirds of " : "")}the portion {people[portion.GathererId].Name} left at camp " +
-        $"({camp.Site.X}, {camp.Site.Y}) at hour {portion.DepositedAt}.";
+        $"({camp.Site.X}, {camp.Site.Y}) at hour {portion.DepositedAt}.{FarmOrigin(portion.Food)}";
 
     // Only a resident standing at the bed knows what is on the shelf.
     // The first hungry resident in decision order takes it exactly once.
