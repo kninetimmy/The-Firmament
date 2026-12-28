@@ -43,6 +43,35 @@ public sealed partial class World
         }
     }
 
+    // Match the observer's townPopulation: each home counts once, ties go to
+    // the oldest active meeting place, and a dependent lives with the carer.
+    private object CountTownHomes(Person[] living)
+    {
+        var centers = camps.Where(c => c.Commons != null && !c.IsRuin(tick)).OrderBy(c => c.Founded).ToArray();
+        Dictionary<Cell, int> counts = [];
+        foreach (var p in living)
+        {
+            var resident = Dependent(p, tick) && people[CarerId(p)] is { Dead: false } carer ? carer : p;
+            var home = resident.Base?.Site ?? Residence(resident);
+            int distance = 25;
+            Camp? nearest = null;
+            foreach (var center in centers)
+            {
+                int steps = home.Distance(center.Site, Wraps);
+                if (steps >= distance) continue;
+                distance = steps;
+                nearest = center;
+            }
+            if (nearest != null) counts[nearest.Site] = counts.GetValueOrDefault(nearest.Site) + 1;
+        }
+        return new
+        {
+            populated = counts.Count,
+            residents = counts.Values.Sum(),
+            largest = counts.Values.DefaultIfEmpty().Max()
+        };
+    }
+
     // Count each address from its first group arrival, including reclaimed
     // sites. A later arrival at the same bed is a separate party.
     private object MeasureSettlements(int years)
@@ -199,6 +228,7 @@ public sealed partial class World
             rules = rules.Label(),
             years,
             living = living.Length,
+            townHomes = CountTownHomes(living),
             employment = moves.Summary(this, living),
             shiftsNextDoor = Count(Act.WorkedNextDoor),
             sites = established.Count,
