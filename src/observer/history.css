@@ -36,7 +36,7 @@
 #settlements {
   background: var(--moss);
   color: var(--paper);
-  border-color: #264435;
+  border-color: #164661;
   box-shadow: inset 0 1px #fffde51c;
 }
 .history-links button:hover {
@@ -45,7 +45,7 @@
 }
 #regions:hover,
 #settlements:hover {
-  background: #376751;
+  background: #074765;
 }
 #trail button {
   font:
@@ -65,9 +65,9 @@
   max-height: 86dvh;
   padding: 22px 26px 24px;
   color: var(--ink);
-  background: linear-gradient(120deg, #fffbef, var(--paper) 70%, #f5ecd2);
+  background: var(--vellum);
   border: 1px solid #af8e53;
-  border-radius: 9px;
+  border-radius: 4px;
   outline: 1px solid #cfbb8b;
   outline-offset: -6px;
   box-shadow: 0 16px 56px #081b16a6;
@@ -78,7 +78,7 @@
   flex-direction: column;
 }
 #lookup::backdrop {
-  background: #071e19a6;
+  background: #18243797;
 }
 #lookup .heading {
   gap: 10px;
@@ -103,16 +103,16 @@
   background: #fffdf6;
   color: var(--ink);
   padding: 8px 12px;
-  border: 1px solid #879377;
+  border: 1px solid #958366;
   border-radius: 5px;
   box-shadow: inset 0 2px 3px #624e2414;
 }
 #query::placeholder {
-  color: #696c5b;
+  color: #655948;
 }
 #stranded {
   padding: 0 12px;
-  border: 1px solid #879377;
+  border: 1px solid #958366;
   font-weight: 600;
   font-size: 14px;
 }
@@ -206,7 +206,7 @@
   border-radius: 0;
 }
 #matches span {
-  color: #526054;
+  color: #514951;
   font-size: 14px;
 }
 #matches .survey-hazards button {

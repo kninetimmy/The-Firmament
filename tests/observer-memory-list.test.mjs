@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { drawingContext } from "./drawing-context.mjs";
 
 const hooks = registerHooks({
   resolve(name, context, next) {
@@ -21,7 +22,7 @@ test("Last seen reuses rows and paints only changed food icons across people and
       children: [],
       style: {},
       getContext() {
-        return { canvas: this, fillRect: () => paints++ };
+        return drawingContext(this, () => paints++);
       },
       append(...items) {
         this.children.push(...items);

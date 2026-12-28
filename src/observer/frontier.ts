@@ -1,10 +1,20 @@
 import { Container, Sprite } from "pixi.js";
-import { block, sapling, surface, tile, timberTree } from "./art";
+import { sapling, surface, tile, timberTree } from "./art";
+import { wash } from "./grove";
 import type { Monitor } from "./metrics";
 import { type Cell, element, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { relief, shoreline, water, woodland } from "./terrain";
-import { grain, growingSeason, growth, meadowPlant, plant, vegetation, wrap } from "./vegetation";
+import { relief, washGround, water, woodland } from "./terrain";
+import {
+  grain,
+  growingSeason,
+  growth,
+  meadowPlant,
+  plant,
+  vegetation,
+  woodlandFloor,
+  wrap,
+} from "./vegetation";
 
 const size = 32;
 export const extent = 512 * size * tile;
@@ -15,20 +25,20 @@ export const longitude = (x: number, period = circumference) => wrap(x, period);
 const colors: Record<string, [string, string, string, string]> = {
   ".": ["#a7bb70", "#71984f", "#cad675", "Alder Vale"],
   "=": ["#b6cfaa", "#779687", "#d7dbb4", "River ford"],
-  "~": ["#2c8894", "#216780", "#85d1bc", "River"],
-  g: ["#b4ba70", "#889b55", "#e3d678", "Grassland · Mild"],
-  f: ["#779961", "#395f44", "#99c467", "Woodland · Mild"],
-  p: ["#789982", "#234f49", "#73ac78", "Pine forest · Cool"],
-  r: ["#a1a998", "#6a7973", "#d9dbbf", "Uplands · Cold"],
-  d: ["#d99757", "#ad6744", "#f5c678", "Badlands · Hot"],
-  s: ["#c5b75e", "#937437", "#ecdb84", "Scrub · Hot"],
-  m: ["#7eaa82", "#3d8270", "#b3cf75", "River marsh"],
-  O: ["#214461", "#183957", "#315874", "Open ocean · Salt"],
-  o: ["#28758a", "#205e78", "#66beb4", "Coastal sea · Salt"],
-  l: ["#55baba", "#337e91", "#a2ebdb", "Lake · Fresh"],
-  w: ["#83e4d2", "#389c98", "#d5f8e7", "Spring · Fresh"],
-  b: ["#e6c78c", "#bb9461", "#ffe7b5", "Shore"],
-  h: ["#a98972", "#735e58", "#f6ebcf", "Mountain ridge"],
+  "~": ["#126da4", "#216780", "#85d1bc", "River"],
+  g: ["#dce0a5", "#889b55", "#e3d678", "Grassland · Mild"],
+  f: ["#89b367", "#395f44", "#99c467", "Woodland · Mild"],
+  p: ["#a2bf91", "#234f49", "#73ac78", "Pine forest · Cool"],
+  r: ["#c4c2ab", "#6a7973", "#d9dbbf", "Uplands · Cold"],
+  d: ["#eab276", "#ad6744", "#f5c678", "Badlands · Hot"],
+  s: ["#e3ce89", "#937437", "#ecdb84", "Scrub · Hot"],
+  m: ["#a7ce9d", "#3d8270", "#b3cf75", "River marsh"],
+  O: ["#153771", "#183957", "#315874", "Open ocean · Salt"],
+  o: ["#185c96", "#205e78", "#66beb4", "Coastal sea · Salt"],
+  l: ["#178fae", "#337e91", "#a2ebdb", "Lake · Fresh"],
+  w: ["#6cdcc3", "#389c98", "#d5f8e7", "Spring · Fresh"],
+  b: ["#f4dfb4", "#bb9461", "#ffe7b5", "Shore"],
+  h: ["#c29b7c", "#735e58", "#f6ebcf", "Mountain ridge"],
   i: ["#d4e4dd", "#8fa6a7", "#f2f4e6", "Polar tundra"],
 };
 
@@ -75,16 +85,6 @@ function overview(rows: string[], broad: boolean) {
 }
 
 const unit = 12;
-const shallows = [
-  "#225e81",
-  "#246983",
-  "#287589",
-  "#29818c",
-  "#2d8992",
-  "#328e93",
-  "#399990",
-  "#41a393",
-];
 const coast: [string, string, string, string] = ["#ad8b64", "#b8a076", "#f3e0ab", "#b8a076"];
 const brush: [string, string, string, string] = ["#8b7846", "#9c9654", "#ddc778", "#b39967"];
 const damp: [string, string, string, string] = ["#456f54", "#749569", "#bdcb83", "#aa8555"];
@@ -102,17 +102,14 @@ function paint(
   { center, neighbors, column, y }: Detail,
   seed: number,
   period: number,
-  season: World["season"],
+  season: NonNullable<World["season"]>,
   trees: HTMLCanvasElement[],
   standing: HTMLCanvasElement | undefined,
   resolution: number,
 ) {
   const { rows, stems } = center;
   const g = surface(size * resolution, size * resolution);
-  g.scale(resolution / unit, resolution / unit);
-  g.imageSmoothingEnabled = false;
   let pattern = seed ^ Math.imul(column, 7919) ^ Math.imul(y, 104729);
-  const { meadow, grass } = vegetation(season);
   const rand = (n: number) => {
     pattern = (Math.imul(pattern, 1664525) + 1013904223) >>> 0;
     return Math.floor((pattern / 4294967296) * n);
@@ -126,77 +123,90 @@ function paint(
     if (excludeStems && sample?.stems?.has(row * size + col)) return;
     return sample?.rows[row][col];
   };
+  const left = column * size;
+  const top = y * size;
+  const { meadow, grass } = vegetation(season);
+  const woods = woodlandFloor(season);
+  washGround(g, size, resolution, left, top, (i, j) => {
+    const code =
+      ground(i, j) ?? rows[Math.min(size - 1, Math.max(0, j))][Math.min(size - 1, Math.max(0, i))];
+    const density = growth(seed, left + i, top + j, period);
+    const wet = water.includes(code);
+    const color =
+      code === "f"
+        ? woods
+        : code === "p" && season === "Winter"
+          ? "#c6dcd9"
+          : code === "g" || code === "."
+            ? meadow[0]
+            : colors[code][0];
+    return { color, wet, shade: (density - 0.5) * (wet ? 36 : 42) };
+  });
+  g.scale(resolution / tile, resolution / tile);
+  // Short flecks of ink and light follow the surface rather than tile edges.
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
       const code = rows[j][i];
-      const [base, shade, light] = colors[code];
-      const left = i * unit;
-      const top = j * unit;
-      const wx = column * size + i;
-      const wy = y * size + j;
-      const density = growth(seed, wx, wy, period);
-      const mark = grain(seed, wx, wy);
-      const woods = code === "f" || code === "p";
-      const wet = water.includes(code);
-      const open = code === "g" || code === ".";
-      const floor = open
-        ? meadow[density < 0.32 ? 2 : density > 0.66 ? 1 : 0]
-        : code === "f" && season === "Autumn"
-          ? "#938358"
-          : woods && season === "Winter"
-            ? code === "f"
-              ? "#a2ada0"
-              : "#819c91"
-            : base;
-      // Preserve the distinct lake and saltwater colours beside the river.
-      block(g, code === "~" ? shallows[Math.round(density * 7)] : floor, left, top, unit, unit);
-      if (!wet) {
-        const shadeGround = density > 0.54 ? "#173c3c0e" : "#fff4ae10";
-        block(g, shadeGround, left, top, unit, unit);
-      }
-      for (let k = 0; k < (wet ? 2 : 4); k++) {
-        const tint = open ? meadow[rand(2) ? 1 : 3] : rand(2) ? shade : light;
-        block(g, `${tint}${wet ? "70" : "85"}`, left + rand(9), top + rand(unit), 1 + rand(4));
-      }
-      const cx = left + 4 + rand(4);
-      const cy = top + 6 + rand(4);
-      if (wet) {
-        if (code === "w") {
-          block(g, shade, cx - 3, cy - 1, 6, 2);
-          block(g, light, cx - 2, cy - 2, 4);
-        } else if (mark < (code === "o" || code === "l" ? 0.34 : 0.22)) {
-          block(g, code === "~" ? "#c6f3d9" : `${light}aa`, cx - 3, cy - 1, 4);
-          block(g, `${shade}99`, cx - 1, cy + 1, 5);
+      const mark = grain(seed, left + i, top + j);
+      const cx = i * tile + 5 + rand(15);
+      const cy = j * tile + 7 + rand(13);
+      if (water.includes(code)) {
+        if (code === "=") {
+          for (let k = 0; k < 3; k++) {
+            const x = i * tile + 4 + k * 8;
+            const y = j * tile + 11 + (k % 2) * 3;
+            wash(g, "#534844", x, y, 3.5, 2.3);
+            wash(g, "#ffe3ad", x - 0.4, y - 0.7, 2.8, 1.4);
+          }
+        } else if (code === "w") {
+          wash(g, "#2c978a", cx, cy, 5, 3);
+          wash(g, "#b7f2db", cx, cy, 4, 2);
+          wash(g, "#3f9ea2", cx, cy, 3, 1);
+        } else {
+          // Thin, staggered strokes follow the current in open water.
+          for (let k = 0; k < 3; k++) {
+            const x = i * tile + 4 + rand(16);
+            const y = j * tile + 4 + rand(16);
+            const span = 1.5 + rand(4);
+            g.beginPath();
+            g.moveTo(x - span, y);
+            g.quadraticCurveTo(x, y + 1.5, x + span, y - 0.5);
+            g.lineWidth = k === 0 ? 0.62 : 0.42;
+            g.strokeStyle =
+              k === 0 && mark < 0.22 ? "#e5fff5cc" : k === 2 ? "#71efe967" : "#09295d55";
+            g.stroke();
+          }
         }
-        if (code !== "w") shoreline(g, ground, i, j, mark, season);
-      } else if (code === "h" || ((code === "r" || code === "d") && mark < 0.35)) {
-        const rise = 3 + Math.floor(4 * mark);
-        for (let k = 0; k <= rise; k++) {
-          const ridge = Math.floor((rise - k) / 2);
-          block(g, shade, cx - k, cy - rise + k, 2 * k + 1);
-          block(g, light, cx - k, cy - rise + k, Math.max(1, k - ridge));
+      } else if (code === "h" || ((code === "r" || code === "d") && mark < 0.32)) {
+        const rise = 5 + 6 * mark;
+        g.beginPath();
+        g.moveTo(cx - 7, cy + 3);
+        g.lineTo(cx, cy - rise);
+        g.lineTo(cx + 8, cy + 3);
+        g.fillStyle = "#f6ddad";
+        g.fill();
+        g.strokeStyle = "#684f48";
+        g.lineWidth = 0.85;
+        g.stroke();
+        for (let h = 1; h <= 6; h++) {
+          const v = cy - rise + (h * (rise + 3)) / 7;
+          g.fillStyle = "#835245";
+          g.fillRect(cx, v, h, 0.6);
         }
-        block(g, "#64443760", cx - 3, cy + 1, 8);
-        if (code === "h" && rise > 4) block(g, "#fff3cf", cx - 1, cy - rise + 1, 3);
       } else if (code === "b") {
-        shoreline(g, ground, i, j, mark, season);
-        block(g, "#f5ddaa", left + rand(5), cy + 1, 5);
-        if (mark > 0.8) {
-          block(g, "#b4845c", cx - 2, cy - 3, 3);
-          block(g, "#fff1bf", cx - 2, cy - 4, 2);
-        }
-        if (mark < 0.35) plant(g, "wrack", cx, cy, coast);
-        else if (density > 0.63 && mark < 0.65) plant(g, "grass", cx, cy, brush);
-      } else if (code === "m" && mark < 0.38 + density * 0.49) {
-        plant(g, density > 0.36 ? "reeds" : "grass", cx, cy, season === "Winter" ? grass : damp);
-      } else if ((code === "s" || code === "d" || code === "r") && mark < density * 0.76) {
-        plant(g, density > 0.52 ? "heather" : "grass", cx, cy, brush);
-      } else if ((open || woods) && mark < density * 0.72) {
-        plant(g, woods ? "fern" : meadowPlant(season, density), cx, cy, grass);
+        wash(g, "#ac704555", cx, cy, 1.8, 0.48);
+        wash(g, "#fff4cb", cx - 1, cy - 0.7, 1.4, 0.5);
+        if (mark > 0.92) plant(g, "wrack", cx, cy, coast);
+      } else if (code === "m" && mark < 0.6) {
+        plant(g, "reeds", cx, cy, season === "Winter" ? grass : damp);
+      } else if ((code === "s" || code === "d") && mark > 0.67) {
+        plant(g, mark > 0.81 ? "heather" : "grass", cx, cy, brush);
+      } else if (".gfp".includes(code) && mark < 0.29) {
+        const density = growth(seed, left + i, top + j, period);
+        plant(g, "fp".includes(code) ? "fern" : meadowPlant(season, density), cx, cy, grass);
       }
     }
   }
-  g.scale(unit / tile, unit / tile);
   woodland(g, ground, size, column, y, seed, period, trees);
   if (standing && stems) {
     for (const i of stems)
@@ -282,10 +292,10 @@ export function openFrontier(
     }
     entry.sprite.removeFromParent();
     recent.set(key, entry);
-    // Keep the same pixel budget: a close-up costs four regular detail tiles.
+    // Charge larger close-ups against the same cache budget in pixels.
     let budget = 24;
     for (const [oldest, cached] of Array.from(recent).reverse()) {
-      budget -= cached.sprite && cached.sprite.texture.width > size * unit ? 4 : 1;
+      budget -= Math.max(1, ((cached.sprite?.texture.width ?? 0) / (size * unit)) ** 2);
       if (budget >= 0) continue;
       recent.delete(oldest);
       cached.sprite?.destroy({ texture: true, textureSource: true });
@@ -377,7 +387,7 @@ export function openFrontier(
     const keyAt = (x: number, y: number) => `${step}:${x},${y}`;
     const column = (x: number) => Math.floor((x - scene.x) / (scale * span));
     const row = (y: number) => Math.floor((y - scene.y) / (scale * span));
-    const resolution = across <= 80 ? tile : unit;
+    const resolution = across <= 28 ? 36 : across <= 80 ? tile : unit;
     const pad = step === 1 ? 2 * scale * tile : 0;
     const left = column(-pad);
     const top = row(-pad);

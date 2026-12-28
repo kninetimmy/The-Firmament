@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#142f29" />
+    <meta name="theme-color" content="#fff8e7" />
     <title>The Firmament · Alder Vale</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
@@ -70,13 +70,17 @@
           <div id="survey-labels">≤15 of 64 <span>≥31 of 64</span></div>
           <p id="survey-hint">Double-click to inspect a region.</p>
         </div>
-        <div class="compass" aria-hidden="true">N
-          <svg aria-hidden="true" viewBox="0 0 40 32">
-            <circle cx="20" cy="16" r="9" opacity=".55" />
-            <path d="M2 16h36M12 8l16 16M12 24 28 8" opacity=".7" />
-            <path d="m20 1 4 15-4 14-4-14Z" fill="var(--ink)" />
-            <path d="m20 1 4 15-4-2-4 2Z" fill="currentColor" />
-            <path d="M20 19v11M4 14v4m32-4v4" />
+        <div class="compass" aria-hidden="true">
+          <svg aria-hidden="true" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="30" stroke-width=".8" />
+            <circle cx="32" cy="34" r="19" stroke-width=".6" stroke-dasharray="1 2" />
+            <circle cx="32" cy="34" r="14" stroke-width=".45" />
+            <path d="m18 20 14 9 14-9-9 14 9 14-14-9-14 9 9-14Z" fill="#ecc78a" />
+            <path d="M32 12 36 30 57 34 36 38 32 57 28 38 7 34 28 30Z" fill="#fff9e6" />
+            <path d="M32 34V12l4 18Z" fill="#c74b34"/>
+            <path d="m32 34 25 0-21 4Zm0 0v23l-4-19Zm0 0H7l21-4Z" fill="#096389" />
+            <circle cx="32" cy="34" r="2" fill="#ffdf94" />
+            <path d="M29.5 11V5L35 11V5"/>
           </svg>
         </div>
         <fieldset id="scales" aria-label="Map scale">

@@ -1,11 +1,13 @@
 import { Container, Sprite, type Texture } from "pixi.js";
-import { block, oval, surface, tile } from "./art";
+import { block, surface, tile } from "./art";
+import { wash } from "./grove";
+import { illustration } from "./illustration";
 import { fireStage, skyAt } from "./lighting";
 import { type Frame, hearths, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
 
 function firelight(state: ReturnType<typeof fireStage>, frame = 0) {
-  const g = surface(48, 48);
+  const g = illustration(48, 48, 2);
   const cold = state === "ash";
   const high = state === "flame";
   const pulse = [0, 1, 2, 1, -1, 0, 2, 3, 1, 0, -1, 1][frame];
@@ -18,10 +20,10 @@ function firelight(state: ReturnType<typeof fireStage>, frame = 0) {
     pool.addColorStop(1, "#ff822600");
     g.fillStyle = pool;
     g.fillRect(-24, -28, 48, 44);
-    oval(g, "#ffb7404d", 0, 0, high ? 13 : 8, high ? 6 : 4);
+    wash(g, "#ffb7404d", 0, 0, high ? 13 : 8, high ? 6 : 4);
   }
-  oval(g, "#302630", 0, 0, 7, 3);
-  oval(g, cold ? "#908677" : "#b83422", 0, 0, 6, 2);
+  wash(g, "#302630", 0, 0, 7, 3);
+  wash(g, cold ? "#908677" : "#b83422", 0, 0, 6, 2);
   for (const side of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const x = side * (i + 1);
@@ -34,30 +36,29 @@ function firelight(state: ReturnType<typeof fireStage>, frame = 0) {
     block(g, (frame + i) % 3 ? "#ff8230" : "#fff19b", i, (i + 4) % 3, 2);
   }
   if (high) {
-    // Two separate curls rise through the smoke, shedding a spark at the tip.
     for (let i = 0; i < 2; i++) {
       const age = (frame + 6 * i) % 12;
-      const x = Math.round(1.5 * Math.sin(age * 0.6)) + Math.floor(age / 2);
-      block(g, age < 7 ? "#fff4daad" : "#e2e8dc68", x - 2, -13 - age, age < 6 ? 3 : 5, 2);
-      if (age < 8) block(g, "#ffe183", 3 - x, -11 - age, 1, 2);
+      const x = 1.5 * Math.sin(age * 0.6) + age / 2;
+      wash(g, age < 7 ? "#fff4daad" : "#e2e8dc68", x - 1, -13 - age, 1.2 + age / 6, 1.2);
+      if (age < 8) wash(g, "#ffe183", 3 - x, -11 - age, 0.65, 1.05);
     }
     for (const [x, h, lean] of [
       [-4, 7 + pulse, -1],
       [4, 8 - pulse, 1],
       [0, 12 + pulse, frame % 6 < 3 ? 1 : -1],
     ]) {
-      for (let i = 0; i < h; i++) {
-        const radius = Math.floor(3.6 * (1 - i / h));
-        const mid = x + Math.round(lean * (i / h) ** 2 * 2);
-        block(g, "#b03d1c", mid - radius, -i, 2 * radius + 1);
-        if (radius) block(g, "#ff8b17", mid - radius + 1, -i, 2 * radius - 1);
-      }
+      g.beginPath();
+      g.moveTo(x - 3, 0);
+      g.quadraticCurveTo(x - 4, -h * 0.43, x + lean * 2.6, -h);
+      g.quadraticCurveTo(x + 1, -h * 0.56, x + 3, -1);
+      g.fillStyle = "#ff9928";
+      g.fill();
+      g.lineWidth = 0.8;
+      g.strokeStyle = "#ba4823";
+      g.stroke();
+      wash(g, "#ffe257", x, -1, 2.4, h * 0.45);
     }
-    for (let j = 0; j < 7; j++) {
-      const w = 5 - Math.round(0.8 * j);
-      block(g, "#ffdb37", -w, -j, 2 * w + 1);
-      if (w > 1) block(g, "#fffab4", 1 - w, -j, w + 1);
-    }
+    wash(g, "#fffac8", 0, -2, 2.8, 3.3);
   }
   return pixelTexture(g.canvas);
 }

@@ -1,5 +1,15 @@
-import { block, oval, sapling, stoneRing, surface } from "./art";
-import { corners, coveredBed, homeEdges } from "./home-art";
+import { sapling, stoneRing } from "./art";
+import {
+  bedDensity,
+  boughs,
+  clearing,
+  corners,
+  coveredBed,
+  homeEdges,
+  lashedBeam,
+  post,
+} from "./home-art";
+import { illustration } from "./illustration";
 import {
   alive,
   type Corner,
@@ -11,87 +21,67 @@ import {
   shelterLesson,
   type World,
 } from "./model";
+import { dusk, ellipse, fade, openPen, type Point, scallop } from "./pen";
 import { potteryShelf } from "./settlements";
 
+// Post tops in plot order: northwest, northeast, southeast, southwest.
+const posts: Point[] = [
+  [5.6, 4.6],
+  [22.4, 4.6],
+  [22.4, 21.6],
+  [5.6, 21.6],
+];
+
+// Someone sleeping rough keeps a straw bed at the foot of a young tree.
 export function treeCover(bed: ShelterPlot) {
-  const g = surface(32, 36);
+  const g = illustration(32, 36, bedDensity);
+  const p = openPen(g, 3, 0.2);
   const west = (bed.site.x + bed.site.y) % 2 === 0;
-  oval(g, "#283d3655", 17, 26, 10, 5);
-  oval(g, "#816641", 16, 25, 9, 4);
-  oval(g, "#b69a65", 16, 24, 9, 4);
-  block(g, "#dfbc7a", 13, 22, 6);
-  block(g, "#d5b374", 17, 26, 4);
-  g.imageSmoothingEnabled = false;
+  p.wash(ellipse(17, 26.4, 9.6, 4), fade(dusk, 0.26));
+  p.shape(scallop(16, 24.6, 8, 3.4, 9, 0.7), "#eac271", 0.4);
+  p.wash(ellipse(14.6, 23.8, 5, 1.9), "#fbe09a");
+  for (let i = 0; i < 16; i++) {
+    const x = p.between(9.5, 21);
+    const y = p.between(22.6, 26.6);
+    p.tick([x, y], [x + p.between(1, 2.4), y + p.between(-0.7, 0.7)], 0.24, fade("#96622f", 0.75));
+  }
   g.drawImage(sapling(west ? 0 : 1), west ? 1 : 13, 2, 18, 22);
   return g.canvas;
 }
 
 export function drawBed(bed: ShelterPlot) {
   if (bed.covered && !bed.plan) {
-    const g = surface(32, 36);
+    const g = illustration(32, 36, bedDensity);
     coveredBed(g, bed);
     return g.canvas;
   }
-  const g = surface(28, 28);
-  // A low patch of trodden earth. Leave daylight through an open frame;
-  // the deep shadow under the eaves only appears once a roof is present.
-  oval(g, "#20373250", 15, 18, 11, 7);
-  oval(g, "#856041", 14, 17, 10, 7);
-  oval(g, "#bb9060", 14, 16, 10, 7);
-  oval(g, "#d8b77b", 13, 15, 8, 5);
-  block(g, "#ebcd93", 8, 13, 5);
-  block(g, "#b78b58", 16, 17, 3);
-  block(g, "#966944", 10, 21, 4);
+  const g = illustration(28, 28, bedDensity);
+  const p = openPen(g, 7, 0.2);
+  clearing(p);
   if (bed.covered) coveredBed(g, bed);
-  if (bed.plan) homeEdges(g, bed.plan);
+  if (bed.plan) homeEdges(p, bed.plan);
 
   for (const [i, corner] of corners.entries()) {
     const fork = bed.forks.includes(corner);
     if (!fork && !bed.parts.some((p) => p.kind === "Post" && p.from === corner)) continue;
-    const x = i === 0 || i === 3 ? 5 : 22;
-    const y = i < 2 ? 5 : 22;
+    // Keep the northern posts short of a passage in the side below them.
     const passage = bed.plan?.opening?.from === (i === 0 ? "SW" : "NE");
-    const length = i >= 2 ? 4 : passage ? 3 : 9;
-    block(g, "#4b3029", x - 1, y, 3, length);
-    block(g, "#cb783d", x, y, 1, length - 1);
-    block(g, "#ffca70", x, y + 1, 1, Math.min(3, length - 2));
-    if (fork) {
-      oval(g, "#304b38", x, y - 1, 3, 2);
-      block(g, "#7e993d", x - 2, y - 2, 4, 2);
-      block(g, "#d7db74", x - 1, y - 3, 2);
-    } else {
-      block(g, "#35262a", x - 2, y - 2, 5, 3);
-      block(g, "#f6b858", x - 1, y - 1, 3);
-      block(g, "#ffefb5", x - 1, y - 2, 2);
-    }
+    const [x, y] = posts[i];
+    post(p, x, y, i >= 2 ? 4 : passage ? 3.4 : 8, fork);
   }
 
   const beam = !bed.covered && bed.parts.find((p) => p.kind === "Beam");
   if (beam) {
-    g.save();
-    g.translate(14, 14);
-    g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
-    if (bed.plan) g.translate(0, 3);
-    block(g, "#533d335d", -8, -4, 17, 2);
-    block(g, "#40282b", -11, -10, 22, 4);
-    block(g, "#a85a34", -10, -9, 20, 2);
-    block(g, "#f3c078", -10, -9, 17);
-    block(g, "#6e382d", -3, -8, 4);
-    for (const x of [-9, 8]) {
-      block(g, "#54332c", x - 1, -11, 3, 5);
-      block(g, "#f4d286", x, -11, 1, 4);
-    }
-    g.restore();
+    const edge = corners.indexOf(beam.from);
+    // Set the beam inside a planned wall so both stay in view.
+    const inward = bed.plan ? 3 : 0;
+    const shift = (at: Point): Point => [
+      at[0] + [0, -inward, 0, inward][edge],
+      at[1] + [inward, 0, -inward, 0][edge],
+    ];
+    lashedBeam(p, shift(posts[edge]), shift(posts[(edge + 1) % 4]));
   }
-  if (bed.gathered) {
-    block(g, "#492d27", 9, 17, 12, 4);
-    block(g, "#be6e37", 10, 18, 10, 2);
-    block(g, "#ffda86", 11, 18, 5);
-    block(g, "#ffda86", 19, 18, 1, 2);
-    oval(g, "#375238", 9, 17, 4, 2);
-    block(g, "#829f43", 6, 16, 5, 2);
-    block(g, "#d7d764", 7, 16, 3);
-  }
+  if (bed.gathered) boughs(p);
   return g.canvas;
 }
 

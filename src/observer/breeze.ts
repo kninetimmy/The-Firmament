@@ -1,5 +1,7 @@
 import { Container, Sprite, type Texture } from "pixi.js";
-import { block, surface, tile } from "./art";
+import { tile } from "./art";
+import { wash } from "./grove";
+import { illustration } from "./illustration";
 import { circumference, longitude } from "./frontier";
 import type { World } from "./model";
 import { pixelTexture } from "./pixel-texture";
@@ -7,26 +9,26 @@ import { water } from "./terrain";
 import { grain, vegetation } from "./vegetation";
 
 function glint(frame: number) {
-  const g = surface(16, 8);
+  const g = illustration(16, 8, 2);
   const rise = Math.min(frame, 16 - frame);
-  const x = 4 + Math.floor(frame / 3);
-  const width = 1 + Math.floor(rise / 2);
-  block(g, "#195c7c99", x - 2, 5, width + 1);
-  block(g, "#acebdaca", x - 3, 4, width);
-  if (rise > 2) block(g, "#e0f9d7", x + 1, 2, width);
-  if (rise > 6) block(g, "#ffffdf", x + 2, 1, 1, 3);
+  const x = 4 + frame / 3;
+  const width = 0.5 + rise / 2;
+  wash(g, "#195c7c99", x, 5, width + 1, 0.55);
+  wash(g, "#acebdaca", x, 4, width, 0.5);
+  if (rise > 2) wash(g, "#edffed", x + 1, 2.8, width * 0.7, 0.48);
+  if (rise > 6) wash(g, "#ffffdf", x + 2, 2.8, 0.6, 1.6);
   return pixelTexture(g.canvas);
 }
 
 function leaf(frame: number, season: World["season"]) {
-  const g = surface(12, 12);
+  const g = illustration(12, 12, 2);
   const [shadow, , leaf, sun] = vegetation(season).leaves[0];
-  const x = 2 + Math.floor(frame / 2) + Math.round(Math.sin(frame * 0.7));
-  const y = 1 + Math.floor(frame * 0.55);
-  const width = frame % 5 < 2 ? 1 : 3;
-  block(g, shadow, x, y + 1, width);
-  block(g, leaf, x, y, width);
-  block(g, sun, x + 1, y - 1, 2);
+  g.translate(2 + frame / 2 + Math.sin(frame * 0.7), 1.5 + frame * 0.55);
+  g.rotate(frame * 0.46);
+  const width = 0.6 + 1.3 * Math.abs(Math.sin(frame * 0.59));
+  wash(g, shadow, 0, 0.2, width, 0.95);
+  wash(g, leaf, 0, 0, width, 0.8);
+  wash(g, sun, 0.25, -0.25, width * 0.8, 0.3);
   return pixelTexture(g.canvas);
 }
 

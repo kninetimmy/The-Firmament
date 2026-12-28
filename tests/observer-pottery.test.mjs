@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { drawingContext } from "./drawing-context.mjs";
 
 // Resolve the observer's local TypeScript imports as Vite does, without starting a server.
 const hooks = registerHooks({
@@ -22,7 +23,7 @@ function element() {
     dataset: {},
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
-    getContext() { return { canvas: this, fillRect() {} }; },
+    getContext() { return drawingContext(this); },
     setAttribute(name, value) { attributes.set(name, value); },
     getAttribute(name) { return attributes.get(name); },
     focus() {},

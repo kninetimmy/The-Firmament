@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { drawingContext } from "./drawing-context.mjs";
 
 const hooks = registerHooks({
   resolve(name, context, next) {
@@ -23,7 +24,7 @@ function journal(t) {
       replaceChildren(...items) { this.children = items; },
       setAttribute(key, value) { this[key] = value; },
       getContext() {
-        return { canvas: this, fillRect() {}, save() {}, restore() {}, translate() {}, rotate() {} };
+        return drawingContext(this);
       },
     };
   }
