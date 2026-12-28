@@ -733,6 +733,8 @@ test("a crowded doorway has one selectable group, including every living occupan
   assert.equal(homes.behind({ x: 8, y: -5 }), true);
   assert.equal(homes.behind(at), false);
   assert.equal(homes.seats.size, 5);
+  const alone = doorways({ people: [people[0]], shelters: [{ covered: true, site: at }] });
+  assert.equal(homes.seats.get(0).scale, alone.seats.get(0).scale, "visitors change the size of the door");
   assert.equal(representative(group, 4), 4);
   assert.equal(representative(group, 6), 0);
 });

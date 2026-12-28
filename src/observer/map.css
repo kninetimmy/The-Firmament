@@ -217,6 +217,11 @@ canvas {
   min-width: 24px;
   min-height: 24px;
 }
+/* Leave the face and the door in view beside a count. */
+.crowded:not(.distant) .tag[data-count]::before {
+  right: auto;
+  left: calc(50% + var(--badge));
+}
 .crowded .tag span {
   position: absolute;
   top: 100%;
@@ -227,6 +232,24 @@ canvas {
 }
 .crowded .tag:is(:hover, :focus-visible):not([aria-pressed="true"]) {
   z-index: 1;
+}
+/* A 24px circle still holds the whole figure. Square corners would cover the
+   count on the next plot. */
+#markers.compact .tag {
+  border-radius: 12px;
+}
+/* On small plots, lift a smaller count above the hat or roof. Plain numerals
+   stay as tall as the serif ones on a full badge. */
+#markers.compact .tag[data-count]::before {
+  /* Center the count in the gap between this button and its neighbors. */
+  top: -6px;
+  margin-left: -1px;
+  min-width: 8px;
+  height: 12px;
+  padding: 0 2px;
+  font:
+    700 10px / 1 system-ui,
+    sans-serif;
 }
 #markers.distant .tag[data-count]::before {
   min-width: 11px;

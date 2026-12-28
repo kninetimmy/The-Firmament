@@ -2,12 +2,14 @@ import { Container, Sprite, Texture } from "pixi.js";
 import { doorstep, food, fruitKind, stoneRing, tile, timberTree } from "./art";
 import { circumference, longitude } from "./frontier";
 import type { fruitStock } from "./fruit";
+import { cottage, earthworks } from "./home-art";
 import {
   alive,
   type Camp,
   type Cell,
   campStatus,
   dependent,
+  type HomePlan,
   type ShelterPlot,
   type World,
 } from "./model";
@@ -89,6 +91,9 @@ export function openSites(scene: Container, planet: boolean) {
   };
   const fruit = new Map<number, Sprite>();
   const entrances = new Map<string, Sprite>();
+  // Neighbors share these paintings, so they outlive any one frame.
+  const cottages = new Map<HTMLCanvasElement, Texture>();
+  const edges = new Map<string, Texture>();
   let beds = new Map<ShelterPlot, Texture>();
   let previous: World | undefined;
   let lastBounds = "";
@@ -136,6 +141,10 @@ export function openSites(scene: Container, planet: boolean) {
     const branches = new Set<string>();
     const yards = new Map<string, number>();
     const occupied = new Set<string>();
+    // Plots where a well is the only thing in the yard.
+    const wells = new Set<string>();
+    // A home and a camp can share a plot. Up close, show one building.
+    const standing = new Map<string, ShelterPlot>();
 
     function nearLot({ x, y }: Cell) {
       for (let i = x - 1; i <= x + 1; i++) {
@@ -146,39 +155,80 @@ export function openSites(scene: Container, planet: boolean) {
     }
 
     // Leave the west edge for fruit and the front of the lot for the yard.
+    // Beside a lone well a house takes the east half of the plot. An open frame
+    // stays larger, with its nearest post behind the well.
     function building(
       sprite: Sprite,
       site: Cell,
       width: number,
       height: number,
+      roofed: boolean,
       rise = height / 2,
     ) {
       if (plan) return;
       const key = plotKey(site);
-      const side = branches.has(key) ? 8 : 0;
-      const front = yards.get(key) ?? (rise > height / 2 ? 4 : 0);
+      const west = branches.has(key) ? 8 : 0;
+      const side = wells.has(key) ? (roofed ? wellSize : Math.max(west, 6)) : west;
+      const front = yards.get(key) ?? (roofed ? 4 : 0);
       const scale = Math.min(1, (tile - side) / width, (tile - front) / height);
       sprite.scale.set(scale);
       sprite.x += side / 2;
       sprite.y += (rise - height / 2) * scale - front / 2;
     }
 
+    function houseImage(plot: ShelterPlot) {
+      const painting = cottage(plot);
+      const image = cottages.get(painting) ?? pixelTexture(painting);
+      cottages.set(painting, image);
+      return image;
+    }
+
+    function edgeImage(home: HomePlan) {
+      const { foundation, wall, opening, neighborId } = home;
+      const key = [foundation?.from, wall?.from, neighborId !== null, opening?.from].join();
+      const image = edges.get(key) ?? pixelTexture(earthworks(home));
+      edges.set(key, image);
+      return image;
+    }
+
     function bed(plot: ShelterPlot, home: boolean) {
       const built = plot.parts.length || plot.gathered || plot.plan?.foundation || plot.plan?.wall;
       if (!built && !home) return;
-      const image = beds.get(plot) ?? pixelTexture(built ? drawBed(plot) : treeCover(plot));
-      visible.set(plot, image);
-      const sprite = place(plot.site, image, (plot.covered && !plot.plan) || !built ? 2 / 3 : 0.5);
-      if (plot.covered) entrances.set(plotKey(plot.site), sprite);
-      if (plan) sprite.alpha = built ? 0.44 : 0.16;
-      else {
-        if (!built) building(sprite, plot.site, 30, 30, 22);
-        else building(sprite, plot.site, tile, tile, plot.covered && !plot.plan ? 17 : 12);
-        if (home && !plot.covered && !occupied.has(plotKey(plot.site))) {
+      const key = plotKey(plot.site);
+      const vacant = !plan && home && !plot.covered && !occupied.has(key);
+      function put(image: Texture, anchor = 0.5) {
+        const sprite = place(plot.site, image, anchor);
+        if (vacant) {
           sprite.alpha = built ? 0.72 : 0.36;
           sprite.tint = 0xb6c4ac;
         }
+        return sprite;
       }
+      const replaced = (standing.get(key) ?? plot) !== plot;
+      // Neighbors can share a wall. Keep it on the edge at full size, even if
+      // the house shrinks or another building stands for the plot.
+      if (!plan && plot.plan && (plot.covered || replaced)) put(edgeImage(plot.plan));
+      if (replaced) return;
+      // The town plan keeps the small house inside its walls.
+      const house = plot.covered && !(plan && plot.plan);
+      const image = house
+        ? houseImage(plot)
+        : (beds.get(plot) ?? pixelTexture(built ? drawBed(plot) : treeCover(plot)));
+      if (!house) visible.set(plot, image);
+      const sprite = put(image, house || !built ? 2 / 3 : 0.5);
+      if (plot.covered) entrances.set(key, sprite);
+      if (plan) sprite.alpha = built ? 0.44 : 0.16;
+      else if (!built) building(sprite, plot.site, 30, 30, true, 22);
+      // A cottage is 22 units wide under its eaves.
+      else if (house) building(sprite, plot.site, 22, tile, true, 17);
+      else building(sprite, plot.site, tile, tile, false);
+    }
+
+    function masonry(camp: Camp) {
+      const stage = masonryStage(camp);
+      if (!stage) return;
+      const roofed = !!standing.get(plotKey(camp.site))?.covered;
+      building(place(camp.site, walls[stage]), camp.site, tile, tile, roofed);
     }
 
     function yardWork(camp: Camp, kind: "bin" | "mill" | "well", image: Texture) {
@@ -198,6 +248,9 @@ export function openSites(scene: Container, planet: boolean) {
       sprite.y += slot.y;
       sprite.scale.set(slot.scale);
     }
+
+    const inUse = (camp: Camp) =>
+      !camp.debris && !(camp.well && !camp.uses) && campStatus(camp, world.tick, false) !== "ruins";
 
     function drawRoads() {
       for (const camp of world.camps ?? []) {
@@ -233,12 +286,13 @@ export function openSites(scene: Container, planet: boolean) {
       if (!plan) {
         for (const plot of homes) {
           lots.set(plotKey(plot.site), "home");
-          if (plot.covered) place(plot.site, yard);
+          if (!plot.covered) continue;
+          place(plot.site, yard);
+          standing.set(plotKey(plot.site), plot);
         }
         world.shelters?.forEach((_, i, plots) => {
           const p = world.people[i];
           if (p.goal && !alive(p)) return;
-          if (p.mount && camera.contains(p.at)) yards.set(plotKey(p.at), 8);
           if (p.base || dependent(world, p)) return;
           const home = plots[p.claim?.plotId ?? i];
           if (camera.contains(home.site)) occupied.add(plotKey(home.site));
@@ -247,20 +301,29 @@ export function openSites(scene: Container, planet: boolean) {
           if (!camera.contains(camp.site)) continue;
           const id = plotKey(camp.site);
           if (!lots.has(id)) lots.set(id, "camp");
-          if (
+          const busy =
             camp.field ||
             camp.soil?.clover ||
             camp.herd ||
             camp.handMill ||
             camp.granary ||
-            camp.well
+            visitors?.has(id);
+          if (busy) yards.set(id, camp.well ? wellSize : 8);
+          else if (camp.well) {
+            wells.add(id);
+            yards.set(id, 6);
+          }
+          // The shared roof wins, then a home's roof, then the frame in use.
+          const { shelter } = camp;
+          if (
+            shelter &&
+            inUse(camp) &&
+            (shelter.covered || (shelter.parts.length && !standing.has(id)))
           )
-            yards.set(id, camp.well ? wellSize : 8);
+            standing.set(id, shelter);
         }
-        for (const animal of world.wildlife ?? []) {
-          const id = plotKey(animal.site);
-          if (camera.contains(animal.site) && !yards.has(id)) yards.set(id, 8);
-        }
+        // Only the animals on the map need room. Most mounts are out of sight.
+        for (const id of visitors?.keys() ?? []) if (!yards.has(id)) yards.set(id, 8);
         for (const patch of world.patches) {
           if (!camera.contains(patch.site) || (stock && !stock.has(patch.id))) continue;
           const id = plotKey(patch.site);
@@ -268,7 +331,8 @@ export function openSites(scene: Container, planet: boolean) {
         }
         drawRoads();
       }
-      for (const plot of homes) bed(plot, true);
+      if (plan) for (const plot of homes) bed(plot, true);
+      const grounds: Camp[] = [];
       for (const camp of world.camps ?? []) {
         const span = camp.roadworks?.bridge;
         if (span && camera.contains(span.deck)) {
@@ -279,18 +343,22 @@ export function openSites(scene: Container, planet: boolean) {
         }
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
-        const stones = camp.debris
-          ? plan
-            ? debris
-            : fallen[Number(camp.debris.pieces > 1)]
-          : rings[Number(ruined)];
-        const ring = place(camp.site, stones);
-        if (plan) ring.alpha = 0.35;
-        else {
-          building(ring, camp.site, stones.width, stones.height);
-          if (ruined || camp.debris) {
-            ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
-            ring.alpha = camp.debris ? 0.5 : 0.36;
+        const home = standing.get(plotKey(camp.site));
+        // A roofed home covers the stones of a camp on its plot.
+        if (!home || home === camp.shelter) {
+          const stones = camp.debris
+            ? plan
+              ? debris
+              : fallen[Number(camp.debris.pieces > 1)]
+            : rings[Number(ruined)];
+          const ring = place(camp.site, stones);
+          if (plan) ring.alpha = 0.35;
+          else {
+            building(ring, camp.site, stones.width, stones.height, false);
+            if (ruined || camp.debris) {
+              ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
+              ring.alpha = camp.debris ? 0.5 : 0.36;
+            }
           }
         }
         if (plan && camp.shelter) bed(camp.shelter, false);
@@ -302,11 +370,18 @@ export function openSites(scene: Container, planet: boolean) {
           lanes.set(key, image);
           place(camp.site, image);
         }
-        const shelter = camp.shelter;
-        if (!plan && !ruined && !camp.debris && shelter && !(camp.hall && shelter.covered))
-          bed(shelter, false);
-        const stage = masonryStage(camp);
-        if (stage) building(place(camp.site, walls[stage]), camp.site, tile, tile);
+        if (plan) masonry(camp);
+        else grounds.push(camp);
+      }
+      // Up close, finish every lane and yard before raising the buildings. A
+      // paved approach reaches into the next plot.
+      if (!plan) {
+        for (const plot of homes) bed(plot, true);
+        for (const camp of grounds) {
+          const { shelter, hall } = camp;
+          if (shelter && inUse(camp) && !(hall && shelter.covered)) bed(shelter, false);
+          masonry(camp);
+        }
       }
       // A lane on the next plot can overlap the roof. Keep the hall and its
       // approach legible when looking down on a crowded neighborhood.
@@ -327,7 +402,7 @@ export function openSites(scene: Container, planet: boolean) {
         if (campStatus(camp, tick, false) === "ruins") continue;
         if (camp.hall && camp.shelter?.covered) {
           const face = place(camp.site, hall, 0.68);
-          building(face, camp.site, hall.width, hall.height, hall.height * 0.68);
+          building(face, camp.site, hall.width, hall.height, true, hall.height * 0.68);
           entrances.set(plotKey(camp.site), face);
         }
         if (camp.handMill) yardWork(camp, "mill", mill);

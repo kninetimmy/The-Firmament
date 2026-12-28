@@ -467,6 +467,79 @@ test("a well keeps its scale on bare ground, under fruit and in the busiest yard
   assert.deepEqual(wells.map(s => s.height), Array(4).fill(reference.height));
 });
 
+test("a house only makes room for a horse the observer can see", () => {
+  const scene = { x: 0, y: 0, scale: { x: 3 }, layers: [], addChild(layer) { this.layers.push(layer); return layer; } };
+  const sites = openSites(scene, false);
+  const outdoors = countryside(scene);
+  const rider = { at: plot.site, goal: { code: "AtCamp" } };
+  const away = { x: 1, y: 0 };
+  const world = {
+    tick: 5, patches: [], shelters: [covered, { ...plot, site: away }],
+    people: [{ ...rider, mount: {} }, { ...rider, at: away }],
+  };
+  function select(view, id) {
+    outdoors.update(view, id);
+    outdoors.position(false, x => x);
+    sites.draw(view, 120, 120, false, undefined, false, outdoors.visitors);
+    return footprint(sites.entrances.get("0,0"));
+  }
+  const plain = select({ ...world, people: [rider, world.people[1]] }, 1);
+  assert.deepEqual(select(world, 1), plain, "an unshown mount shrank the house");
+  const roof = select(world, 0);
+  const horse = scene.layers[1].children[1].children.find(s => s.visible);
+  assert.ok(roof.bottom <= footprint(horse).top, "the horse crosses the house");
+  assert.deepEqual(select(world, 1), plain);
+});
+
+test("an unfinished camp frame cannot cover a finished home on the same plot", () => {
+  const scene = { x: 0, y: 0, scale: { x: 3 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const home = { ...covered, plan: { foundation: east, wall: east, opening: { from: "SE", to: "SW" } } };
+  const camp = {
+    site: plot.site, uses: 2, lastUsed: 5, decayHours: 48, well: {},
+    street: { approach: { x: 0, y: 1 }, pavedAt: 2 },
+    shelter: { ...plot, parts: [{ kind: "Beam", ...north }], forks: ["NW", "NE"] },
+  };
+  const world = { tick: 5, patches: [], shelters: [home], camps: [camp], people: [{}] };
+  sites.draw(world, 120, 120, false);
+  const house = sites.entrances.get("0,0");
+  assert.ok(house.visible);
+  const roof = footprint(house);
+  const above = scene.layer.children.slice(scene.layer.children.indexOf(house) + 1);
+  for (const sprite of above.filter(s => s.visible)) {
+    const item = footprint(sprite);
+    assert.ok(item.top >= roof.bottom || item.bottom <= roof.top ||
+      item.left >= roof.right || item.right <= roof.left, "another structure covers the house");
+  }
+});
+
+test("one roof faces the street when a camp and a household share a plot", () => {
+  const scene = { x: 0, y: 0, scale: { x: 2 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const home = { ...covered, plan: { wall: north, neighborId: 1 } };
+  const camp = { site: plot.site, lastUsed: 5, decayHours: 48,
+    shelter: { ...covered, parts: [{ kind: "Beam", ...east }, { kind: "Roof", ...east }] } };
+  const next = { site: { x: 1, y: 0 }, lastUsed: 5, decayHours: 48,
+    street: { approach: plot.site, pavedAt: 3 } };
+  function paint(camps) {
+    sites.draw({ tick: 5, people: [{}], shelters: [home], patches: [], camps }, 120, 120, false);
+    const house = sites.entrances.get("0,0");
+    const visible = scene.layer.children.filter(s => s.visible);
+    const lane = visible.find(s => s.texture.width === 48);
+    assert.ok(lane && visible.indexOf(lane) < visible.indexOf(house), "lane covers the roof");
+    const roofs = visible.filter(s => s.texture.width === 32 && s.texture.height === 36);
+    assert.equal(roofs.length, 1);
+    assert.equal(roofs[0], house);
+    return house.texture.source.resource.pixels;
+  }
+  const privateRoof = paint([next]);
+  assert.deepEqual(privateRoof, drawBed(covered).pixels, "the enclosure shrank the house");
+  const sharedRoof = paint([camp, next]);
+  assert.deepEqual(sharedRoof, drawBed(camp.shelter).pixels);
+  assert.notDeepEqual(sharedRoof, privateRoof);
+  assert.deepEqual(paint([next]), privateRoof);
+});
+
 test("a visiting mount clears the well and grain bin, even while the clock is paused", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, layers: [], addChild(layer) { this.layers.push(layer); return layer; } };
   const sites = openSites(scene, false);

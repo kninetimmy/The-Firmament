@@ -54,25 +54,31 @@ const forms: Record<"open" | "planned", [Form[], Form[]]> = {
 // few dozen of these, not a fresh one for each resident on every hour.
 const paintings = new Map<string, HTMLCanvasElement>();
 
-export function coveredBed(g: CanvasRenderingContext2D, bed: ShelterPlot) {
-  const beam = bed.parts.find((p) => p.kind === "Beam");
+// Up close a planned home gets the same cottage as its neighbors, in the same
+// finish, and leaves its walls on the edge of the plot. See `earthworks`.
+export function cottage({ parts, site }: ShelterPlot, planned = false) {
+  const beam = parts.find((p) => p.kind === "Beam");
   if (!beam) throw new Error("Covered shelter has no beam.");
-  const { plan, site } = bed;
   const edge = corners.indexOf(beam.from);
-  const shapes = forms[plan ? "planned" : "open"][edge % 2];
+  const shapes = forms[planned ? "planned" : "open"][edge % 2];
   const cut = Math.floor(grain(edge, site.x, site.y) * shapes.length * finishes.length);
-  const key = `${!!plan}:${edge % 2}:${cut}`;
-  const [width, height] = plan ? [28, 28] : [32, 36];
+  const key = `${planned}:${edge % 2}:${cut}`;
   let painting = paintings.get(key);
   if (!painting) {
+    const [width, height] = planned ? [28, 28] : [32, 36];
     const brush = illustration(width, height, bedDensity);
-    const foot: Point = plan ? [14, 19.2] : [16, 29.2];
+    const foot: Point = planned ? [14, 19.2] : [16, 29.2];
     const finish = finishes[Math.floor(cut / shapes.length)];
     house(openPen(brush, cut, 0.2), foot, shapes[cut % shapes.length], finish, cut);
     painting = brush.canvas;
     paintings.set(key, painting);
   }
-  g.drawImage(painting, 0, 0, width, height);
+  return painting;
+}
+
+export function coveredBed(g: CanvasRenderingContext2D, bed: ShelterPlot) {
+  if (bed.plan) g.drawImage(cottage(bed, true), 0, 0, 28, 28);
+  else g.drawImage(cottage(bed), 0, 0, 32, 36);
 }
 
 // Measure along one side of the plot, then inward from its outer edge.
@@ -148,6 +154,13 @@ export function homeEdges(p: Pen, plan: HomePlan) {
     if (plan.wall?.from === corner) wall(p, slab, corner, plan.neighborId !== null);
     if (plan.opening?.from === corner) passage(p, slab);
   }
+}
+
+// The finished edges alone, to lie under a cottage or another household's frame.
+export function earthworks(plan: HomePlan) {
+  const g = illustration(28, 28, bedDensity);
+  homeEdges(openPen(g, 7, 0.2), plan);
+  return g.canvas;
 }
 
 // A low patch of trodden earth under a frame that is still open to the sky.
