@@ -1294,7 +1294,9 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 
 ### Walking around a house
 
-[Compare the same three plots at Town and Person scales](docs/streets-up-close.png). On a shared plot, look to the left of the house for fruit and along the front for the well, herd, mill or grain bin. An unclaimed frame fades. A ring of stones with crossed timbers still has debris. Tap the yard to see what stands there and who lives there. If several people are under the pointer, choose **Inspect this plot** in their list. **Vacant** and **away** are different: a household can be out for the day. Fruit memory still shows only the selected resident’s sightings.
+[See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). On a shared plot, look to the left of the house for fruit and along the front for the well, herd, mill or grain bin. A well always occupies half a plot’s width. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.
+
+An unclaimed frame fades. A ring of stones with crossed timbers still has debris. Tap the yard to see what stands there and who lives there. If several people are under the pointer, choose **Inspect this plot** in their list. **Vacant** and **away** are different: a household can be out for the day. Fruit memory still shows only the selected resident’s sightings.
 
 New worlds can use `--street-access` (`frontier-100`). Earlier saves keep their original rules. After [building the observer and host](#run-alder-vale), try:
 
@@ -2382,7 +2384,7 @@ Use `--no-regrowth` on both the live host and its replay to watch the finite con
 - A person acts on local evidence. The observer can inspect the truth, a person's model of it, and why they differ. Those are different reads of the same history.
 - Start before agriculture with viable foragers. Bound what can be invented through physical rules and available actions. A technology is neither a calendar event nor a property shared by everybody.
 - Separate spontaneous phenomena, experiments, Oracle responses, intentional interventions and new ages in the record. Reopening a save never repeats an external action.
-- Original top-down pixel art. A world worth watching before an artist spends a month drawing it.
+- Original top-down illustrations. Use the same ink, paper and watercolours for the map and the field journal.
 
 ## Stack and later choices
 
@@ -2391,7 +2393,7 @@ Use `--no-regrowth` on both the live host and its replay to watch the finite con
 | Simulation | C# on .NET 10, ordinary portable class library | Headless execution, profiling and replay without a Windows UI dependency. Keep the core compatible with future ahead-of-time compilation. |
 | Host | One ASP.NET Core process on loopback | Runs the clock, serves local assets, owns the save, accepts observations and supplies the viewer. No hosted account or cloud server. |
 | History | SQLite with `Microsoft.Data.Sqlite` | Local transactions, searchable records, consistent backups, simple distribution. No separate database installation. |
-| Observer | TypeScript, PixiJS, HTML/CSS; Vite for local development and static bundling | One accelerated pixel-art surface with accessible HTML inspectors and controls. Same built files served by the host. |
+| Observer | TypeScript, PixiJS, HTML/CSS; Vite for local development and static bundling | One accelerated map surface with accessible HTML inspectors and controls. Same built files served by the host. |
 | Transport | HTTP for a current snapshot, detail and history; WebSocket for live changes | A reconnect can always rebuild from a known snapshot. Start with snapshot polling if that's enough for Tonight. |
 | Verification | `dotnet test` with xUnit v3 on Microsoft Testing Platform, `dotnet format`, TypeScript, Biome and browser smoke checks | Exercise the world through public behavior. |
 | Instruments | Local import first; optional Oulu feed and PathOn phone stream | Live hardware and data can be replaced by captured observations without rewriting the science. |
@@ -2515,7 +2517,7 @@ Physical evidence can cross ages; collective knowledge cannot teleport across th
 
 Receive a versioned snapshot with world ID and tick, then ordered visual updates. If a client falls behind, drop obsolete visual frames and refresh the view. Never drop history or stall the simulation for a disconnected tab. Query details only when requested. Present playback controls separately from the one narrow path for deliberate, recorded intervention.
 
-- Orthographic, north-up map. Start with square tiles, integer-aligned pixels, nearest-neighbor scaling and small authored silhouettes. No isometric transforms. Use a shallow visible building front, layered roofs and readable entrances.
+- Orthographic, north-up map. A square plot is 24 logical units wide. Draw fine lines on higher-resolution canvases and tell PixiJS their pixel density so the plot, pointer and walking distance stay aligned. Use a shallow visible building front, layered roofs and readable entrances.
 - World, region, town and person views share coordinates. Preserve the point under the cursor across zooms. Use aggregation and visible chunks rather than drawing a citizen sprite across an entire continent.
 - Movement is interpolated from committed states. Travel, arrivals and construction are decided by the core. A crowd graphic is never a second population model.
 - Use HTML for scalable text, keyboard controls, search, inspector and chronicle. Put the camera on the map, not on a grid of dashboard cards. Provide a quiet view and non-color indicators for uncertainty and selection.
