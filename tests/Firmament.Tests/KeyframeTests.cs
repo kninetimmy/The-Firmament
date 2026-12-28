@@ -59,6 +59,15 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void AFoodTallySurvivesReopeningAwayFromTheGranary()
+    {
+        var world = DeepState.Control(2339, RuleSet.FoodTallies, 174);
+        var reopened = Through(world);
+        DeepState.SameAhead(world, reopened, 13);
+        Assert.Contains(reopened.ReadJournal().Events, e => e.Code == Act.FoundEmptyBin);
+    }
+
+    [Fact]
     public void ACallForWorkSurvivesReopeningBeforeTheWalk()
     {
         var world = DeepState.Control(2339, RuleSet.TownWork, 153);

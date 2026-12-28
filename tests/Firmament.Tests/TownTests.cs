@@ -9,9 +9,9 @@ public class TownTests
     // this hour. The others can observe the waste and later clear it.
     private static readonly Cell Bank = new(15064, -7680);
 
-    private static World Market(int count, bool cleaned = false, bool visitor = false)
+    private static World Market(int count, bool cleaned = false, bool visitor = false, RuleSet rules = RuleSet.Towns)
     {
-        var world = new World(2326, rules: RuleSet.Towns);
+        var world = new World(2326, rules: rules);
         var initial = world.Observe();
         var land = new Frontier(2326, true, true);
         var locals = initial.People.Take(count).Select(p => p with
@@ -24,7 +24,9 @@ public class TownTests
             Fatigue = 0,
             Trail = [Bank],
             Memory = [new(0, 4, 23)],
-            Goal = new(Act.Rested, "Ready for the day.", 23),
+            Goal = visitor && p.Id == 0 && rules.HasModularHomes
+                ? new(Act.VisitedCommons, "Checking the meeting place.", 23)
+                : new(Act.Rested, "Ready for the day.", 23),
             Lesson = new(2, null),
             Pursuit = new(Ambition.Provide, 1)
         }).ToArray();
@@ -115,6 +117,22 @@ public class TownTests
         Assert.Equal(Bank, reclaimed.People[0].Base!.Site);
         Assert.Null(reclaimed.Camps![0].Debris);
         Assert.Equal(3, reclaimed.Camps[0].Shelter!.Branches);
+    }
+
+    [Fact]
+    public void AVisitorCountsEveryoneAtTheMeetingPlaceBeforeMovingIn()
+    {
+        var earlier = Market(7, visitor: true, rules: RuleSet.TownWork);
+        earlier.Advance();
+        Assert.Equal(Act.Adopt, earlier.Observe().People[0].Goal.Code);
+        var crowded = Market(7, visitor: true, rules: RuleSet.FoodTallies);
+        crowded.Advance();
+        var visitor = crowded.Observe().People[0];
+        Assert.Equal(Act.PassedTown, visitor.Goal.Code);
+        Assert.Null(visitor.Base);
+        var room = Market(6, visitor: true, rules: RuleSet.FoodTallies);
+        room.Advance();
+        Assert.Equal(Bank, room.Observe().People[0].Base!.Site);
     }
 
     [Fact]

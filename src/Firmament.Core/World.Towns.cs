@@ -5,7 +5,11 @@ namespace Firmament.Core;
 // These dates are things people can witness at a common meeting place.
 // The size of the surrounding town is an observer measurement.
 public sealed record Commons(int OrganizerId, int OpenedAt, int? CrowdedAt = null,
-    int? SickAt = null, int? CleanedAt = null);
+    int? SickAt = null, int? CleanedAt = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FoodTally? FoodTally { get; init; }
+}
 
 public partial record Camp
 {
@@ -73,7 +77,13 @@ public sealed partial class World
                 continue;
             }
 
-            var square = camp.Commons;
+            if (rules.HasFoodTallies && camp.Granary is { Stock.Count: > 0 } bin &&
+                (camp.Commons.FoodTally == null || tick >= camp.Commons.FoodTally.Until) &&
+                (camp.Commons.SickAt == null || camp.Commons.SickAt <= camp.Commons.CleanedAt) &&
+                PeopleAt(camp.Site).FirstOrDefault(Volunteer) is { } clerk)
+                camp = MarkFoodTally(i, camp, bin, clerk);
+
+            var square = camp.Commons!;
             if (square.CleanedAt is int last && tick - last < CleaningInterval) continue;
             if (square.SickAt is int sick && (square.CleanedAt == null || square.CleanedAt < sick))
             {
@@ -111,9 +121,15 @@ public sealed partial class World
         var camp = FindCamp(p.At);
         if (camp?.Commons != null && HasTownStock(camp) && camp.Shelter?.Covered == true &&
             !camp.IsRuin(tick) && FruitInReach(p) is { } food && WaterRoute(p) is { Distance: <= MaxWaterWalk })
+        {
+            if (rules.HasFoodTallies && TownFood(camp) is var (meals, mouths) && meals < mouths)
+                return () => (SetGoal(p, Act.PassedTown,
+                    $"I count {Portions(meals)} for {mouths} people here, including my household. I'll keep my old bed.",
+                    campSite: camp.Site), null);
             return () => (AdoptBase(p, food.PatchId,
                 $"I found a roof, food stores and water at the meeting place opened at hour {camp.Commons.OpenedAt}. " +
                 "I'll settle near the other households."), null);
+        }
         if (p.Goal.Code != Act.Rested || p.At != Residence(p)) return null;
         foreach (var sight in p.Sites ?? [])
         {

@@ -101,7 +101,8 @@ public enum RuleSet
     SeaRoutes = 94,
     PortYards = 95,
     PortWatch = 96,
-    TownWork = 97
+    TownWork = 97,
+    FoodTallies = 98
 }
 
 public static class RuleSets
@@ -220,5 +221,6 @@ public static class RuleSets
         public bool HasPortYards => level >= RuleSet.PortYards;
         public bool HasPortWatch => level >= RuleSet.PortWatch;
         public bool HasTownWork => level >= RuleSet.TownWork;
+        public bool HasFoodTallies => level >= RuleSet.FoodTallies;
     }
 }

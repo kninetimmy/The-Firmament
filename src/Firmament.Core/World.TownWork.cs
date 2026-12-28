@@ -134,6 +134,8 @@ public sealed partial class World
                 residents.Any(q => MealDue(q) || Practiced(q, sight.Work))) continue;
             int mouths = residents.Sum(q => ChildOf(q.Id, tick) == null ? 1 : 2);
             if (meals < mouths + (ChildOf(p.Id, tick) == null ? 1 : 2)) continue;
+            if (rules.HasFoodTallies && camp.Commons != null &&
+                TownFood(camp) is var (available, present) && available < present) continue;
 
             var shelf = camp.Reserve!;
             if (sight.Work == TownTrade.Pottery)

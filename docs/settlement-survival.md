@@ -176,3 +176,36 @@ All 452 moves were for drying fruit. Only the controlled trial produced a move f
 | 94832131 | 4/9 → 6/10 | 1,137 → 1,084 | 252 → 240 | 446 → 378 |
 
 At year 60 the four worlds had 26 occupied group sites compared with 17 under the earlier rules. Eight of the nine additional occupied sites came from `1432`. The distance containing 90% of residents' homes increased in two histories and decreased in two. Hunger deaths rose from 765 to 823 in total. These histories show that people can make a living at another settlement. They leave open how to sustain travel between distant towns and how often a new job costs the old town a necessary worker.
+
+### Two notches on the stick
+
+On `2339`, Dina Cove counted two portions at H168. She put another in the bin at H171. Wren Hill had seen the marks at H169. Wren walked four steps and ate Gwen Pike's portion at H179. Ivo Briar ate at H181 and Hale Hill took the last portion at H182. Lio Ash walked three steps on the strength of the same two marks. At H186 the bin was empty. Lio found pears at H189.
+
+At the same meeting place, Tavi Hill counted four portions for ten people at H264. Tavi waited. At H600 there was one portion on the shelf, one on a tree and only Tavi at the roof. Eira Hill was born there. Under `frontier-97`, Tavi had a child at H264 and moved for work at H442. In a [controlled comparison](../tests/Firmament.Tests/SettlementPressureTests.cs), two households consider children in the same hour. With three portions, the second household counts the first newborn and waits.
+
+#### How many people lived near a meeting place?
+
+At the end of year one (H672), the [observer](../src/observer/towns.ts) counted each living person once at the nearest active meeting place within 24 steps of home, if any. A child in care uses the caregiver's address. This covers a wider area than a resident can inspect. Run the host with `--ticks 672` for each seed and rules version below and pass the snapshot to `townPopulation`.
+
+| Seed | Populated meeting places · 97 → 98 | People near a meeting place · 97 → 98 | Largest nearby population · 97 → 98 |
+|---|---:|---:|---:|
+| 1432 | 7 → 6 | 267 → 258 | 125 → 123 |
+| 2326 | 2 → 2 | 100 → 100 | 68 → 68 |
+| 2339 | 4 → 4 | 296 → 292 | 87 → 83 |
+| 94832131 | 1 → 1 | 112 → 112 | 112 → 112 |
+
+#### Who was still there after sixty years?
+
+[Repeat the paired histories](../TECHNICAL.md#two-notches-on-the-stick) with the same coastal founders and regrowth and no observer inputs. Living residents and occupied addresses are counted at H40320. Births, hunger deaths and meals from granaries cover the full sixty years. Each arrow compares `frontier-97` with `frontier-98`.
+
+| Seed | Living | Births | Hunger deaths | Meals from granaries | Group sites occupied / founded |
+|---|---:|---:|---:|---:|---:|
+| 1432 | 1,120 → 1,242 | 1,282 → 1,360 | 242 → 186 | 2,778 → 2,725 | 11/29 → 7/25 |
+| 2326 | 637 → 830 | 713 → 866 | 139 → 91 | 1,466 → 1,088 | 5/11 → 2/7 |
+| 2339 | 1,380 → 1,466 | 1,488 → 1,568 | 202 → 177 | 2,071 → 2,151 | 4/12 → 1/10 |
+| 94832131 | 1,084 → 1,182 | 1,199 → 1,310 | 240 → 250 | 1,596 → 1,494 | 6/10 → 3/11 |
+| **Total** | **4,221 → 4,720** | **4,682 → 5,104** | **823 → 704** | **7,911 → 7,458** | **26/62 → 13/53** |
+
+The four worlds spent 26,819 hours marking tallies and 1,441 hours walking toward granaries. There were 14 reports of empty bins on those walks. Walks can take several hours or end when another need takes priority. The meal totals include people already standing beside a bin.
+
+All four worlds ended with more people and fewer occupied group-founded addresses. Hunger deaths rose on `94832131`. Fewer portions were eaten from granaries overall. These histories change the cost of counting, travel and household decisions together, so they cannot tell us which change accounts for the population gain. A resident can also move next door and leave the original founding address empty. Following nearby homes and their food routes would tell us more about how much of a town survived.

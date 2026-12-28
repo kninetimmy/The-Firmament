@@ -144,6 +144,16 @@ export function townTrace(
       organizerId,
       `Opened by ${world.people[organizerId].name}. Counts homes closest to this meeting place within 24 grid steps.`,
     );
+    if (camp.commons.foodTally) {
+      const { markerId, markedAt, portions, until } = camp.commons.foodTally;
+      const status = world.tick < until ? `Recount by H${until}` : `Outdated since H${until}`;
+      link(
+        `Food tally · ${portions} counted at H${markedAt}`,
+        markedAt,
+        markerId,
+        `${world.people[markerId].name} marked the granary stock. ${status}. Someone may have taken a meal since.`,
+      );
+    }
     if (crowdedAt != null || sickAt != null || cleanedAt != null) {
       const record = [
         crowdedAt != null && `Waste reported H${crowdedAt}`,

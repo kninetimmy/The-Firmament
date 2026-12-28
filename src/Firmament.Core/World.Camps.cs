@@ -241,9 +241,16 @@ public sealed partial class World
                     bool roofed = camp.Shelter?.Covered == true;
                     if (roofed && old?.Roofed != true)
                         Notice(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).");
+                    if (rules.HasFoodTallies && p.Goal.Code == Act.SoughtGranary && old?.FoodTally is { } report &&
+                        camp.Granary is not { Stock.Count: > 0 })
+                        Notice(p, Act.FoundEmptyBin,
+                            $"The tally at {BoatPoint(camp.Site)} showed {Portions(report.Portions)} at hour {report.MarkedAt}. " +
+                            "I got here and found nothing to eat.", camp.Site);
                     memories.Add(new(camp.Site, tick, ruins)
                     {
                         Roofed = roofed,
+                        FoodTally = !ruins && roofed && camp.Granary is { Stock.Count: > 0 } &&
+                            camp.Commons?.FoodTally is { } tally && tick < tally.Until ? tally : null,
                         Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
                     });
                 }

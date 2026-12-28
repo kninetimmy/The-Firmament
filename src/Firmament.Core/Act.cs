@@ -401,7 +401,11 @@ public enum Act
     TendedLanding = 426,
     SoughtWork = 427,
     MovedForWork = 428,
-    WorkedNextDoor = 429
+    WorkedNextDoor = 429,
+    MarkedFoodTally = 430,
+    SoughtGranary = 431,
+    FoundEmptyBin = 432,
+    PassedTown = 433
 }
 
 internal static class ActLabels
@@ -802,6 +806,10 @@ internal static class ActLabels
         Act.SoughtWork => "Walked to look for work",
         Act.MovedForWork => "Moved for paid work",
         Act.WorkedNextDoor => "Worked next door",
+        Act.MarkedFoodTally => "Marked a food tally",
+        Act.SoughtGranary => "Walked to the granary",
+        Act.FoundEmptyBin => "Found the granary empty",
+        Act.PassedTown => "Passed up a bed",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
