@@ -61,7 +61,7 @@ public sealed partial class World
     public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, Journal());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
-        [.. patches], people.Select(p => p.Copy(forSnapshot: true)).ToArray(), Journal())
+        [.. patches], CapturePeople(people), Journal())
     {
         History = index,
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
@@ -73,6 +73,23 @@ public sealed partial class World
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
         Fellings = rules.HasTimberRules ? [.. fellings] : null
     };
+
+    private static Person[] CapturePeople(Person[] source)
+    {
+        int groups = CampGroupCount(source.Length, Environment.ProcessorCount);
+        var copies = new Person[source.Length];
+        void CopyGroup(int group)
+        {
+            int start = (int)((long)source.Length * group / groups);
+            int end = (int)((long)source.Length * (group + 1) / groups);
+            for (int i = start; i < end; i++)
+                copies[i] = source[i].Copy(forSnapshot: true);
+        }
+
+        if (groups == 1) CopyGroup(0);
+        else Parallel.For(0, groups, CopyGroup);
+        return copies;
+    }
 
     private static Person CopyPerson(Person p) => p.Copy(forSnapshot: false);
 
@@ -217,6 +234,9 @@ public sealed partial class World
         return person with { At = bank.Step };
     }
 
+    private static bool MayWorkOnShelter(Person person) =>
+        person.Goal.Code != Act.Resting && person.Fatigue is >= Tired and < 2 * Tired;
+
     private Person SeekCover(Person person)
     {
         if (person.Base is { } camp) return ReturnToCamp(person, camp);
@@ -242,8 +262,7 @@ public sealed partial class World
                 ? "Awake under the roof. Food and water can wait."
                 : "Awake under the trees. Food and water can wait.");
 
-        if (bed != null && person.Goal.Code != Act.Resting && person.Fatigue < 2 * Tired &&
-            WorkOnShelter(person, bed) is { } working) return working;
+        if (bed != null && MayWorkOnShelter(person) && WorkOnShelter(person, bed) is { } working) return working;
 
         // Rest offsets this hour's effort before recovering fatigue.
         bool enclosed = rules.HasModularHomes && covered && bed?.Plan?.Enclosed == true;
@@ -372,9 +391,10 @@ public sealed partial class World
             ? person.Memory[index] : throw new InvalidOperationException($"Missing sighting of patch {id} for {person.Name}.");
     }
 
-    private Person Remember(Person person, Patch patch) => RememberSight(person, patch, out _);
+    private Person Remember(Person person, Patch patch) =>
+        person with { Memory = RememberSight(person, patch, out _) };
 
-    private Person RememberSight(Person person, Patch patch, out Sighting? old)
+    private Sighting[] RememberSight(Person person, Patch patch, out Sighting? old)
     {
         var sight = new Sighting(patch.Id, patch.Portions, tick);
         // A long journey can leave hundreds of ordered sightings. Replace
@@ -387,7 +407,7 @@ public sealed partial class World
         known.AsSpan(0, index).CopyTo(updated);
         updated[index] = sight;
         known.AsSpan(replace ? index + 1 : index).CopyTo(updated.AsSpan(index + 1));
-        return person with { Memory = updated };
+        return updated;
     }
 
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null,

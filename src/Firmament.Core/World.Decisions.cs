@@ -33,24 +33,19 @@ public sealed partial class World
     private (Person Person, List<Incident>? Observations) Perceive(Person previous, Person? guardian, int thirstCost)
     {
         List<Incident>? observations = null;
-        var person = previous with
+        // Weather notices precede fruit sightings. Apply both fatigue costs
+        // before the resident acts and copy the new sightings with their needs.
+        var weathered = rules.HasWeather ? FeelWeather(previous, ref observations) : previous;
+        var person = weathered with
         {
             Lead = previous.Lead is { } lead && tick - lead.Tick < RevisitHours ? lead : null,
             SawHomeRoof = rules.HasHomesteads && previous.At.Distance(Residence(previous), Wraps) <= 1
                 ? shelters![previous.PlotId].Covered : previous.SawHomeRoof,
             Hunger = Math.Min(100, previous.Hunger + (guardian == null || (tick - previous.BornAt) % 3 == 0 ? 1 : 0)),
             Thirst = Math.Min(100, previous.Thirst + thirstCost),
-            Fatigue = Math.Min(100, previous.Fatigue + FatigueCost(previous))
+            Fatigue = Math.Min(100, weathered.Fatigue + FatigueCost(previous)),
+            Memory = ObserveFruit(previous, ref observations)
         };
-        if (rules.HasWeather) person = FeelWeather(person, ref observations);
-        var visible = VisiblePatches(person.At, stackalloc int[5]);
-        if (visible.Length == 1)
-        {
-            var patch = patches[visible[0]];
-            person = RememberSight(person, patch, out var old);
-            NoteSighting(person.Id, patch, old, ref observations);
-        }
-        else if (visible.Length > 1) person = RememberSights(person, visible, ref observations);
 
         if (fires.Count > 0 && NoticeFire(person) is { } fire)
         {
@@ -81,8 +76,18 @@ public sealed partial class World
         return (person, observations);
     }
 
-    private Person RememberSights(Person person, ReadOnlySpan<int> ids, ref List<Incident>? observations)
+    private Sighting[] ObserveFruit(Person person, ref List<Incident>? observations)
     {
+        var ids = VisiblePatches(person.At, stackalloc int[5]);
+        if (ids.Length == 0) return person.Memory;
+        if (ids.Length == 1)
+        {
+            var patch = patches[ids[0]];
+            var memory = RememberSight(person, patch, out var old);
+            NoteSighting(person.Id, patch, old, ref observations);
+            return memory;
+        }
+
         // Visible IDs are distinct and sorted. Locate them all in the original
         // memory so an insertion never shifts the next lookup or its evidence.
         var known = person.Memory;
@@ -111,7 +116,7 @@ public sealed partial class World
             read = replace ? index + 1 : index;
         }
         known.AsSpan(read).CopyTo(updated.AsSpan(written));
-        return person with { Memory = updated };
+        return updated;
     }
 
     private void NoteSighting(int personId, Patch patch, Sighting? old, ref List<Incident>? observations)
@@ -240,7 +245,7 @@ public sealed partial class World
         // materials or change the frame before the next person looks.
         bool independent = person.Base is { } home
             ? person.At != home.Site || !rules.HasSharedCamps || RequiredCamp(home.Site).Shelter?.CanWork != true
-            : person.At != Residence(person);
+            : person.At != Residence(person) || !MayWorkOnShelter(person);
         return new(() => (SeekCover(person), null), independent);
     }
 

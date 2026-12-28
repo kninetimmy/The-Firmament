@@ -18,7 +18,16 @@ internal sealed class PlanetMap
     private readonly byte[] lakes = new byte[Rows * Columns];
     private readonly byte[] east = new byte[Rows * Columns];
     private readonly byte[] south = new byte[Rows * Columns];
-    private readonly long[] terrainCache = new long[8192];
+    private const int LargeTerrainSlots = 262_144;
+    private long[] terrainCache = new long[8192];
+
+    // Keep small worlds and map requests at 64 KiB. Grow once, before
+    // surveying the larger population and starting the decision workers.
+    internal void SizeTerrainCache(int residents)
+    {
+        if (residents >= 2048 && terrainCache.Length < LargeTerrainSlots)
+            terrainCache = new long[LargeTerrainSlots];
+    }
 
     public PlanetMap(Frontier land, bool waterways)
     {
@@ -170,12 +179,13 @@ internal sealed class PlanetMap
         // Terrain is immutable. Pack the coordinates and terrain into one
         // atomic entry so concurrent readers can only cause cache misses.
         long key = ((long)p.X << 32) | ((long)(ushort)p.Y << 16);
-        int slot = unchecked(p.X * 73856093 ^ p.Y * 19349663) & (terrainCache.Length - 1);
-        long entry = Volatile.Read(ref terrainCache[slot]);
+        var cache = terrainCache;
+        int slot = unchecked(p.X * 73856093 ^ p.Y * 19349663) & (cache.Length - 1);
+        long entry = Volatile.Read(ref cache[slot]);
         if (entry != 0 && (entry & ~0xffffL) == key) return (char)entry;
 
         char terrain = SampleTerrain(p);
-        Volatile.Write(ref terrainCache[slot], key | terrain);
+        Volatile.Write(ref cache[slot], key | terrain);
         return terrain;
     }
 

@@ -1689,6 +1689,34 @@ Time the parallel and serial passes separately. `arrive` covers committing movem
 
 For the paging check, run `dotnet test -c Release --no-build --filter-method '*OnlyASkippedPollReadsBackAMultiPageHour'`. The test counts archive reads while saving a three-page hour and asking for the most recent incidents. It also checks that the compressed history matches the original numeric projection.
 
+#### Time the repeated selections
+
+Run the [mature capacity trial](#measure-capacity-at-each-pace) twice on `17c7207` with a separate profiling build. The [retry profile](docs/engine-retries.jsonl) counts only H93916–94083. In `SelectDecision`, start before `HourlyThirst`, split after `Perceive` and stop when `Commitment` or `ChooseAction` returns. Read `GC.GetAllocatedBytesForCurrentThread()` on either side of selection. Time `choice.Execute()` separately. Keep observation publication outside both timers.
+
+Mark the parallel pass around `PlanIndependent`. Keep four sets of thread-local totals. Classify each worker selection as `independent` or `discarded`. For the latter, write the hour into an array indexed by resident ID. Each resident belongs to one group. After the workers join, a serial selection with a mark for this hour is `retried`; the others are `serialOnly`. Require one retry per stop and check the totals against the [earlier census](docs/engine-clock.jsonl). The categories describe where selection ran. They do not establish whether two choices were identical.
+
+Record elapsed milliseconds and the change in `GC.GetTotalPauseDuration()` for each phase. `before` ends just before `PlanIndependent`; `indexAndGroup` ends after `DecisionGroups`. `parallel` runs from there until the workers join. `serial` ends before `WatchDepartures`; `after` covers the rest of the simulation up to the history capture. These phases exclude publication and saving. Per-selection times include pauses, which varied even in the serial phase (0.26 and 1.23 seconds). Compare throughput only on builds without probes. Use a separate pair of builds to count terrain hits and misses across all callers at the packed entry comparison in `PlanetMap.Terrain`. Scheduling can change the hit rate.
+
+Use the [same checks for blocks, receipts and replay](#check-repeated-decisions-and-journal-reads) in all runs. The uninstrumented trial order was `base` (8,192 terrain slots), `terrain` (262,144 from construction), `candidate` (grow once after surveying at least 2,048 distinct positions outside the valley interior), then `control` (unchanged). The two larger tables were experiments.
+
+#### Check the resident clock
+
+Repeat the [capacity trial](#measure-capacity-at-each-pace) in the order `17c7207`, `12e17fa`, `12e17fa`, `17c7207`, one fresh process and copy per week. Include the time to finish the scheduled checkpoint and use process-wide allocation counts. The [results](docs/engine-resident-clock.jsonl) report decimal GB. `peakGB` is the process peak working set sampled after settlement, including setup. The terrain table starts at 64 KiB and grows once to 2 MiB before a survey with at least 2,048 people on the roster, including past residents. A separate map for region requests keeps the small table.
+
+Use [the retry timers](#time-the-repeated-selections) in a separate build of `12e17fa`. A turn deferred beside a fire before selection counts as `serialOnly` if it reaches the serial pass with no earlier selection. For the phase rows, time consecutive intervals ending at these boundaries:
+
+| Rows in execution order | End of each interval |
+|---|---|
+| `seasons`, `survey`, `lessonPairs`, `councils` | Field growth, patch discovery, lesson pairing, council meeting |
+| `commerce`, `travel`, `before` | Crossing arrangements, trek arrangements, start of `PlanIndependent` |
+| `indexAndGroup`, `parallel`, `serial` | Groups formed, workers joined, ordered plans complete |
+| `arrive`, `claims`, `campVisits`, `after` | Movement, crossings finished, camp visits, start of history capture |
+| `publish`, `journal`, `snapshot`, `commit`, `recent` | Start of save, archive trimmed, snapshot ready, checkpoint offered if due, `Recent` returned |
+
+Within each saved hour, time archive trimming and snapshot capture after collecting the incident batch. In `WriteBlocks`, time serialization through `Finish`, splitting out compression and the SQLite insertion with its ordered hash. Time `transaction.Commit()` separately. Sum the smaller of (encoding + compression) and (trimming + capture) for each hour. This estimates the most time those two intervals could overlap at unchanged cost. It assumes no scheduling overhead. The clock still commits each hour before publishing it.
+
+For fresh `frontier-96` controls, use 2,500 and 10,000 people for 48 timed hours on each build. Check H50 against [the earlier digests](docs/engine-capacity.jsonl). For the rules comparison, run seed `2326` for 72 hours with four decision workers requested, every `RuleSet` and both regrowth settings. Compare `DeepState.Read`, the full ordered journal, `ValleyClock.Recent(snapshot)` and the complete observation between builds. This short check covers the start of each history; the mature replay covers `frontier-81` only.
+
 ### Measure population scale
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.

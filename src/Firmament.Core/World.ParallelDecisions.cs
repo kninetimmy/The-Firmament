@@ -74,6 +74,10 @@ public sealed partial class World
         // or browse check stays false. Any action relying on a positive check
         // runs in order, without linking an entire region's residents.
         var (first, next) = DecisionGroups();
+
+        // A sailor settling overseas can replace the plot supplying a fire
+        // back home. Leave anyone beside a live flame in resident order.
+        bool burning = fires.Exists(fire => fire.OutAt > tick);
         var notes = new Incident[]?[people.Length];
         foreach (var p in people)
             if (p.Dead) plans[p.Id] = (p, null);
@@ -94,6 +98,7 @@ public sealed partial class World
             for (int id = first[group]; id >= 0; id = next[id])
             {
                 var p = people[id];
+                if (burning && reader.NearbyFire(p) >= 0) break;
                 var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
                 var choice = reader.SelectDecision(p, partners[id], guardian, packers, requests, out var observations);
                 // From the first shared action on, this group's later readers
