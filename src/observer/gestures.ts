@@ -6,8 +6,10 @@ export function mapGestures(
 ) {
   const pointers = new Map<number, PointerEvent>();
   let dragging = false;
+  let released: PointerEvent | undefined;
 
   view.onpointerdown = (e) => {
+    released = undefined;
     const layer = (e.target as Element).closest<HTMLElement>("#map, #markers, #groups");
     if (!layer || (e.pointerType !== "touch" && layer.id !== "map")) return;
     if (pointers.size && pointers.values().next().value?.pointerType !== e.pointerType) return;
@@ -46,7 +48,15 @@ export function mapGestures(
   };
 
   view.onpointerup = (e) => {
-    if (pointers.delete(e.pointerId) && !dragging && (e.target as Element).closest("#map")) tap(e);
+    if (pointers.delete(e.pointerId) && !dragging && (e.target as Element).closest("#map"))
+      released = e;
+  };
+  // Opening a dialog on pointerup lets the browser send the same tap's click
+  // to whatever button just appeared under the finger.
+  view.onclick = (e) => {
+    const point = released;
+    released = undefined;
+    if (point && (e.target as Element).closest("#map")) tap(point);
   };
   view.onpointercancel = (e) => pointers.delete(e.pointerId);
   view.onlostpointercapture = (e) => {
