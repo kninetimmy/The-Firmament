@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#what-the-second-decision-costs). Selecting actions again on 194,503 turns took 0.73–0.80 seconds in resident order. The [saved week](#a-saved-week-with-14188-living-residents) still needs to fit into seven seconds. Measure the full clock after reducing copies and checking which turns can finish independently.
+**Next engineering work:** [The mature clock](#resting-at-home). At 14,188 living residents the saved week averaged 28.52 seconds against seven for Historical pace. Measure the work before decisions, starting with shelter, camp and crop updates.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -598,6 +598,23 @@ Execution took a further 0.86–0.87 seconds on the retried turns. Each set of d
 The whole week still took 32.21–33.03 seconds in two uninstrumented controls. The work before the decision groups formed took about nine seconds in each profile. Even instantaneous decisions would leave more than the seven seconds allowed for Historical pace.
 
 A larger terrain cache reduced misses from 10.75 million to 1.23 million in 20.82 million lookups. The two experiments gave mixed timings. Starting with the larger table took 34.35 seconds against 33.03 seconds. Growing it after a large survey took 30.97 seconds against 32.21 seconds, with scratch files removed on the same drive during that trial. One run per variant leaves the effect on the clock uncertain.
+
+#### Resting at home
+
+A resident at home can finish a quiet hour without waiting for everyone else. A possible builder still waits: gathering a bough changes what the next person can use. So does anyone beside a live fire. In a [three-person replay](tests/Firmament.Tests/ParallelDecisionTests.cs), a sailor founded a port at hour 43. The hearth back home still looked up fuel by the sailor's plot number. Letting a neighbor decide early lost the `Tended` incident. Keeping that turn in order restored it.
+
+The [saved week](docs/engine-resident-clock.jsonl) needed **145,509 retries, down 25.2%**. The simulation also updates needs and fruit sightings in one resident copy, keeps more terrain samples on large rosters and copies independent portions of the roster in parallel for the observer. The recent journal reserves space for up to six incidents per person.
+
+| Two runs per build, reversing the order | `17c7207` | `12e17fa` |
+|---|---:|---:|
+| Saved week, including checkpoint completion | 31.92 / 31.96 s | 28.21 / 28.82 s |
+| Mean process CPU time | 88.73 s | 84.78 s |
+| Mean allocated over the week | 24.43 GB | 23.11 GB |
+| Mean peak working set | 4.04 GB | 4.60 GB |
+
+The changes together cut mean elapsed time **10.7%**, with a higher peak working set. The controls and candidates matched on all 170 compressed history blocks, checkpoint digests, private state, recent trail and 1,485,636 ordered incidents, including after reopening. Short comparisons also matched under all 98 rulesets with regrowth both on and off.
+
+**Historical remains open.** The mean week took 28.52 seconds against seven. A [separate profile](TECHNICAL.md#check-the-resident-clock) spent 7.39 seconds before decision groups formed. Even completely overlapping journal encoding and compression with trimming and observation could have saved only 1.07 seconds at those measured costs. The next measurement should split the work before decisions, starting with the hourly passes over shelters, camps and crops.
 
 ### What stays in memory
 
