@@ -1,43 +1,12 @@
 import { Container, Sprite, type Texture, TilingSprite } from "pixi.js";
 import { block, oval, surface, tile } from "./art";
-import type { Cell, Ecology, RegionLife, World } from "./model";
+import { alive, type Cell, type Ecology, type RegionLife, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
+import { yardSlot } from "./plot-art";
 import { grain } from "./vegetation";
 
 const ink = "#40362f";
 const shadow = "#293d3268";
-
-function well() {
-  const g = surface(24, 23);
-  oval(g, shadow, 13, 18, 10, 4);
-  oval(g, ink, 11, 16, 9, 5);
-  oval(g, "#8b826b", 11, 15, 8, 5);
-  block(g, "#b5a68a", 4, 16, 5, 2);
-  block(g, "#b5a68a", 9, 18, 5);
-  block(g, "#625c51", 15, 17, 4, 2);
-  block(g, "#625c51", 8, 18, 1, 2);
-  block(g, "#625c51", 14, 19);
-  oval(g, "#50493b", 11, 12, 9, 5);
-  oval(g, "#d5c6a4", 11, 11, 8, 4);
-  oval(g, "#314b4d", 11, 11, 6, 3);
-  oval(g, "#468a8f", 11, 12, 5, 2);
-  block(g, "#a5d7cc", 8, 12, 4);
-  block(g, "#ebedce", 8, 11, 2);
-  block(g, "#f4e5bc", 5, 8, 4);
-  block(g, "#f4e5bc", 7, 14, 5);
-  block(g, "#a1957c", 15, 14, 2);
-
-  for (const x of [3, 17]) {
-    block(g, ink, x, 3, 3, 9);
-    block(g, "#ab7349", x + 1, 4, 1, 7);
-  }
-  block(g, ink, 2, 1, 19, 4);
-  block(g, "#936342", 3, 2, 17, 2);
-  block(g, "#d9a66c", 3, 2, 13);
-  block(g, "#674e37", 12, 4, 1, 7);
-  block(g, "#e0be82", 11, 4, 3, 2);
-  return g.canvas;
-}
 
 function field(stage: "seed" | "green" | "ripe" | "clover") {
   const g = surface(26, 19);
@@ -209,7 +178,6 @@ export function countryside(scene: Container) {
     ripe: pixelTexture(field("ripe")),
     goat: pixelTexture(goat(false)),
     horse: pixelTexture(horse(false)),
-    well: pixelTexture(well()),
   };
   const flicks = { goat: pixelTexture(goat(true)), horse: pixelTexture(horse(true)) };
   const marks: { sprite: Sprite; x: number; phase: number; still: Texture; flick?: Texture }[] = [];
@@ -219,7 +187,13 @@ export function countryside(scene: Container) {
   let weatherCount = 0;
   let lastBeat = -1;
 
-  function mark(site: Cell, kind: keyof typeof textures, offset: number, scale: number) {
+  function mark(
+    site: Cell,
+    kind: keyof typeof textures,
+    offset: number,
+    scale: number,
+    y?: number,
+  ) {
     const still = textures[kind];
     marks[count] ??= { sprite: land.addChild(new Sprite()), x: 0, phase: 0, still };
     const m = marks[count++];
@@ -228,11 +202,11 @@ export function countryside(scene: Container) {
     // Stagger the flicks so a pasture never moves in unison.
     m.phase = (site.x * 7 + site.y * 11) & 31;
     m.sprite.texture = still;
-    m.sprite.anchor.set(0.5, 0.75);
+    m.sprite.anchor.set(0.5, y === undefined ? 0.75 : 0.5);
     m.sprite.visible = true;
     m.sprite.scale.set(scale);
     m.x = (site.x + 0.5) * tile + offset;
-    m.sprite.position.set(m.x, (site.y + 0.5) * tile + 9);
+    m.sprite.position.set(m.x, (site.y + 0.5) * tile + (y ?? 9));
   }
 
   function conditions(grid: Ecology | undefined) {
@@ -273,27 +247,38 @@ export function countryside(scene: Container) {
     const previous = count;
     count = 0;
     for (const camp of world.camps ?? []) {
-      if (camp.well && camp.uses === 0) {
-        mark(camp.site, "well", 0, 1);
-        continue;
-      }
+      if (camp.well && camp.uses === 0) continue;
       for (const plot of camp.farmland ?? []) {
         const germinated = world.tick - plot.sownAt >= 4;
-        mark(plot.site, world.tick >= plot.ripeAt ? "ripe" : germinated ? "green" : "seed", 0, 1);
+        const kind = world.tick >= plot.ripeAt ? "ripe" : germinated ? "green" : "seed";
+        if (plan) mark(plot.site, kind, 0, 1);
+        else mark(plot.site, kind, 0, 0.9, 1);
       }
-      if (camp.soil?.clover) mark(camp.site, "clover", -14, 0.9);
-      else if (camp.field) {
-        const { portions, tendedAt } = camp.field;
-        mark(camp.site, portions ? "ripe" : tendedAt ? "green" : "seed", -14, 0.9);
+      if (camp.soil?.clover || camp.field) {
+        const kind = camp.soil?.clover
+          ? "clover"
+          : camp.field?.portions
+            ? "ripe"
+            : camp.field?.tendedAt
+              ? "green"
+              : "seed";
+        if (plan) mark(camp.site, kind, -14, 0.9);
+        else {
+          const slot = yardSlot(camp, "field", textures[kind]);
+          mark(camp.site, kind, slot.x, slot.scale, slot.y);
+        }
       }
-      if (camp.herd && !plan) mark(camp.site, "goat", 16, 0.74);
+      if (camp.herd && !plan) {
+        const slot = yardSlot(camp, "goat", textures.goat);
+        mark(camp.site, "goat", slot.x, slot.scale, slot.y);
+      }
     }
     if (!plan)
       for (const a of world.wildlife ?? [])
-        mark(a.site, a.horse ? "horse" : "goat", a.horse ? -13 : 13, 0.65);
+        mark(a.site, a.horse ? "horse" : "goat", a.horse ? -7 : 7, a.horse ? 1 / 3 : 8 / 21, 8);
     const rider = world.people[selected];
-    if (!plan && rider.mount)
-      mark(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse", -15, 0.94);
+    if (!plan && rider.mount && alive(rider))
+      mark(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse", -7, 1 / 3, 8);
     for (let i = count; i < previous; i++) marks[i].sprite.visible = false;
     conditions(world.ecology);
     lastBeat = -1;

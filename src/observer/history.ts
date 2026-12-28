@@ -1,8 +1,10 @@
+import { inspectHome, plotOrchard, type PlotView } from "./close-up-plots";
 import { type CropLink, cropHistory } from "./crop-storage";
 import {
   alive,
   type Camp,
   type Cell,
+  dependent,
   element,
   hearths,
   type Incident,
@@ -149,7 +151,7 @@ export function openJournal(
     filter();
   }
 
-  function find(world: World, group?: World["people"]) {
+  function find(world: World, group?: World["people"], view?: PlotView) {
     show(group ? `${group.length} people here` : "Find a forager", group ? "" : "Name or activity");
     stranded.hidden = !!group;
     const entries = (group ?? world.people).map((person) => ({
@@ -168,6 +170,19 @@ export function openJournal(
     if (group) {
       const { x, y } = group[0].at;
       count.textContent = `At (${x}, ${y}) · H${world.tick} · Choose whom to follow`;
+      const here = ({ site }: { site: Cell }) => site.x === x && site.y === y;
+      const camp = world.camps?.find(here);
+      if (
+        view &&
+        (camp || world.shelters?.some((bed, i) => here(bed) && !dependent(world, world.people[i])))
+      ) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Inspect this plot";
+        button.onclick = () =>
+          camp ? settlements(world, camp, view) : plot(world, { x, y }, view);
+        results.prepend(button);
+      }
     }
   }
 
@@ -260,12 +275,34 @@ export function openJournal(
     );
   }
 
-  function settlements(world: World, camp?: Camp, records?: Incident[]) {
+  function plot(world: World, site: Cell, { memory }: PlotView) {
+    request?.abort();
+    show(`Plot ${address(site)}`, "");
+    count.textContent = `Observer’s record · H${world.tick}`;
+    results.scrollTop = 0;
+    element("dismiss").focus();
+    inspectHome(results, world, site, (id) => {
+      dialog.close();
+      locate(id);
+    });
+    plotOrchard(
+      results,
+      world,
+      site,
+      (hour, id) => {
+        locate(id);
+        jump(hour, site);
+      },
+      memory,
+    );
+  }
+
+  function settlements(world: World, camp?: Camp, view?: PlotView, records?: Incident[]) {
     if (!records) request?.abort();
     if (!camp) {
       show("Settlements", "Coordinates, founder or resident");
       list(
-        settlementList(world, (site) => settlements(world, site)),
+        settlementList(world, (site) => settlements(world, site, view), view),
         world.tick,
       );
       return;
@@ -288,37 +325,43 @@ export function openJournal(
         display,
       );
     }
-    inspectSettlement(results, records ? { ...world, events: records } : world, camp, {
-      locate() {
-        dialog.close();
-        focusSite(site);
+    inspectSettlement(
+      results,
+      records ? { ...world, events: records } : world,
+      camp,
+      {
+        locate() {
+          dialog.close();
+          focusSite(site);
+        },
+        person(id) {
+          dialog.close();
+          locate(id);
+        },
+        revisit: visit,
+        records: records
+          ? undefined
+          : () => readRecords((events) => settlements(world, camp, view, events)),
+        settlement: (other) => settlements(world, other, view),
+        back: () => settlements(world, undefined, view),
+        history() {
+          show(`${label} · History`, "Hour, person or event");
+          readRecords((events) => {
+            const cropLinks = cropHistory(world, events);
+            list(
+              events.toReversed().map((e) => ({
+                title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
+                detail: e.detail,
+                cropLinks: cropLinks(e),
+                choose: () => visit(e.tick, e.personId),
+              })),
+              world.tick,
+            );
+          });
+        },
       },
-      person(id) {
-        dialog.close();
-        locate(id);
-      },
-      revisit: visit,
-      records: records
-        ? undefined
-        : () => readRecords((events) => settlements(world, camp, events)),
-      settlement: (other) => settlements(world, other),
-      back: () => settlements(world),
-      history() {
-        show(`${label} · History`, "Hour, person or event");
-        readRecords((events) => {
-          const cropLinks = cropHistory(world, events);
-          list(
-            events.toReversed().map((e) => ({
-              title: `H${e.tick} · ${world.people[e.personId].name} · ${e.kind}`,
-              detail: e.detail,
-              cropLinks: cropLinks(e),
-              choose: () => visit(e.tick, e.personId),
-            })),
-            world.tick,
-          );
-        });
-      },
-    });
+      view,
+    );
   }
 
   function regions(world: World, selected: number) {
@@ -398,5 +441,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, foodMemory, camps, settlements, regions, fire };
+  return { find, history, jump, foodMemory, camps, settlements, plot, regions, fire };
 }

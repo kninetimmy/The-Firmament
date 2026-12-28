@@ -38,8 +38,43 @@ export function motionOrigin(
   )
     return next.at;
 
+  // A missing bend must not turn into a shortcut through a roof or across a river.
+  const dx = prior.at.x - next.at.x;
+  if (
+    !next.voyage &&
+    !atSea(next) &&
+    Math.abs(wraps ? longitude(dx, circumference / tile) : dx) + Math.abs(prior.at.y - next.at.y) >
+      1
+  )
+    return next.at;
+
   // If the next sample arrives early, start at the current on-screen position.
   const x = from.x + (prior.at.x - from.x) * progress;
   const y = from.y + (prior.at.y - from.y) * progress;
   return { x: wraps ? next.at.x + longitude(x - next.at.x, circumference / tile) : x, y };
+}
+
+// A traveller using the margin of an occupied plot stays on the near edge.
+// On a northbound leg, round the corner before climbing past the eaves.
+export function outsideStep(
+  from: Cell,
+  to: Cell,
+  progress: number,
+  leaving: boolean,
+  arriving: boolean,
+) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const end = arriving ? { x: to.x + 0.36, y: to.y + 0.46 } : to;
+  if ((!dx && !dy) || progress >= 1) return end;
+  const start = leaving ? { x: from.x + 0.36, y: from.y + 0.46 } : from;
+  const bend = !dx && ((dy > 0 && arriving) || (dy < 0 && leaving));
+  const points = bend
+    ? [start, { x: from.x + 0.49, y: start.y }, { x: to.x + 0.49, y: end.y }, end]
+    : [start, { x: (start.x + end.x) / 2, y: Math.max(start.y, end.y) }, end];
+  const scaled = progress * (points.length - 1);
+  const i = Math.min(Math.floor(scaled), points.length - 2);
+  const a = points[i];
+  const b = points[i + 1];
+  return { x: a.x + (b.x - a.x) * (scaled - i), y: a.y + (b.y - a.y) * (scaled - i) };
 }

@@ -16,13 +16,11 @@ import { potteryShelf } from "./settlements";
 export function treeCover(bed: ShelterPlot) {
   const g = surface(32, 36);
   const west = (bed.site.x + bed.site.y) % 2 === 0;
-  oval(g, "#283d3666", 17, 26, 12, 6);
-  oval(g, "#997145", 16, 25, 11, 5);
-  oval(g, "#dcaf63", 16, 24, 10, 5);
-  oval(g, "#ebc67e", 15, 23, 8, 3);
-  block(g, "#ffdf96", 12, 22, 6);
-  block(g, "#b17d44", 11, 27, 4);
-  block(g, "#f5d082", 16, 26, 6);
+  oval(g, "#283d3655", 17, 26, 10, 5);
+  oval(g, "#816641", 16, 25, 9, 4);
+  oval(g, "#b69a65", 16, 24, 9, 4);
+  block(g, "#dfbc7a", 13, 22, 6);
+  block(g, "#d5b374", 17, 26, 4);
   g.imageSmoothingEnabled = false;
   g.drawImage(sapling(west ? 0 : 1), west ? 1 : 13, 2, 18, 22);
   return g.canvas;
@@ -35,15 +33,15 @@ export function drawBed(bed: ShelterPlot) {
     return g.canvas;
   }
   const g = surface(28, 28);
-  oval(g, "#20373270", 15, 17, 12, 9);
-  oval(g, "#805238", 14, 16, 11, 8);
-  oval(g, "#c68a4f", 14, 15, 11, 8);
-  oval(g, "#eab766", 13, 14, 9, 6);
-  block(g, "#f8d086", 8, 11, 8, 2);
-  block(g, "#ffdf93", 6, 13, 5);
-  block(g, "#ce8e4e", 16, 16, 4);
-  block(g, "#ac7042", 10, 20, 5);
-  block(g, "#efbc6a", 15, 21, 3);
+  // A low patch of trodden earth. Leave daylight through an open frame;
+  // the deep shadow under the eaves only appears once a roof is present.
+  oval(g, "#20373250", 15, 18, 11, 7);
+  oval(g, "#856041", 14, 17, 10, 7);
+  oval(g, "#bb9060", 14, 16, 10, 7);
+  oval(g, "#d8b77b", 13, 15, 8, 5);
+  block(g, "#ebcd93", 8, 13, 5);
+  block(g, "#b78b58", 16, 17, 3);
+  block(g, "#966944", 10, 21, 4);
   if (bed.covered) coveredBed(g, bed);
   if (bed.plan) homeEdges(g, bed.plan);
 
@@ -52,9 +50,11 @@ export function drawBed(bed: ShelterPlot) {
     if (!fork && !bed.parts.some((p) => p.kind === "Post" && p.from === corner)) continue;
     const x = i === 0 || i === 3 ? 5 : 22;
     const y = i < 2 ? 5 : 22;
-    block(g, "#4b3029", x - 1, y, 3, 5);
-    block(g, "#cb783d", x, y, 1, 4);
-    block(g, "#ffca70", x, y + 1, 1, 2);
+    const passage = bed.plan?.opening?.from === (i === 0 ? "SW" : "NE");
+    const length = i >= 2 ? 4 : passage ? 3 : 9;
+    block(g, "#4b3029", x - 1, y, 3, length);
+    block(g, "#cb783d", x, y, 1, length - 1);
+    block(g, "#ffca70", x, y + 1, 1, Math.min(3, length - 2));
     if (fork) {
       oval(g, "#304b38", x, y - 1, 3, 2);
       block(g, "#7e993d", x - 2, y - 2, 4, 2);
@@ -72,9 +72,10 @@ export function drawBed(bed: ShelterPlot) {
     g.translate(14, 14);
     g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
     if (bed.plan) g.translate(0, 3);
+    block(g, "#533d335d", -8, -4, 17, 2);
     block(g, "#40282b", -11, -10, 22, 4);
     block(g, "#a85a34", -10, -9, 20, 2);
-    block(g, "#f5ae58", -10, -9, 17);
+    block(g, "#f3c078", -10, -9, 17);
     block(g, "#6e382d", -3, -8, 4);
     for (const x of [-9, 8]) {
       block(g, "#54332c", x - 1, -11, 3, 5);
@@ -153,7 +154,7 @@ export function representative(group: Person[], selected: number) {
 }
 
 export function doorways(world: World) {
-  const seats = new Map<number, { offset: number; scale: number }>();
+  const seats = new Map<number, { scale: number }>();
   const roofs = new Set<string>();
   const occupants = new Map<string, Person[]>();
   const key = ({ x, y }: Person["at"]) => `${x},${y}`;
@@ -169,10 +170,9 @@ export function doorways(world: World) {
     const id = key(bed.site);
     roofs.add(id);
     const inside = occupants.get(id) ?? [];
-    inside.forEach((p, i) => {
-      const offset = inside.length === 1 ? 0 : (i / (inside.length - 1) - 0.5) * 9;
+    inside.forEach((p) => {
       const scale = dependent(world, p) ? 0.46 : inside.length === 1 ? 0.7 : 0.55;
-      seats.set(p.id, { offset, scale });
+      seats.set(p.id, { scale });
     });
   }
   world.shelters?.forEach(seat);
