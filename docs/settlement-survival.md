@@ -133,3 +133,46 @@ In both staffed trials the worker reached 39 hunger and ate the last local porti
 In [three unassisted 60-year histories](../TECHNICAL.md#who-stayed-behind) on `frontier-96`, one crew asked for help. Dara Pike marked the chart on `2339` at H34398. Both adults had boarded. Nobody answered. A separate trace of the earlier voyage found no other living person at the port or within one step during the absence. Even a visit would have left a second problem: the roof fitted at H34050 would have worn out at H34722, 257 hours before the return.
 
 The crew lost the same three portions. The census still found 15 residents at nine of the 13 ports in year 60. These trials show what a household within reach can do. They leave open how an isolated port gets a third adult.
+
+### Working for a new home
+
+On `2339`, Wren Hill earned a meal on Dara Hill's farm at H84. The previous roof was one step away and still sound. Wren kept it. In a controlled replay with a shortage at home, the same work led to a move. Emptying the shelf after the call left Wren with a wasted trip and the original address.
+
+At H154, Bela Briar started walking on the strength of a report from H143. After two hours on the trail, Bela checked the shelf and dried the fruit Ivo Pike picked at H120. The portion would keep until H456. Bela took a new bed at H156 and ate the wage at H157. In a separate controlled trial a potter used the clay on a prepared bench and earned a meal. Removing the load prevented the move.
+
+[Replay the work and repeat the census](../TECHNICAL.md#working-for-a-new-home). Each pair of histories starts with the same coastal founders and regrowth, with no observer inputs. Once decisions diverge, harvests, births and journeys can all change.
+
+#### Where did the first year's work go?
+
+These are [observer counts](../TECHNICAL.md#founding-parties-and-towns) at H672. Each resident counts at most once, at the nearest active meeting place within 24 grid steps of their address. A farm can hire someone without ever opening a meeting place. A shift next door is a paid visit where the worker kept the old bed.
+
+| Seed | Shifts next door · 97 | Paid moves · 97 | Populated meeting places · 96 → 97 | Largest nearby population · 96 → 97 |
+|---|---:|---:|---:|---:|
+| 1432 | 14 | 5 | 6 → 7 | 123 → 125 |
+| 2326 | 3 | 0 | 2 → 2 | 57 → 68 |
+| 2339 | 19 | 7 | 6 → 4 | 87 → 87 |
+| 94832131 | 6 | 2 | 2 → 1 | 126 → 112 |
+
+On `94832131`, Bram Hill couldn't find a plot for a child at H312. A call for help came from next door at H338. With the failed search still in memory, Bram chose to move after drying Mara Briar's fruit at H340. The old camp lost its food-sharing agreement that hour: Bram had been the keeper. Both Bram and Ena Marsh, the second worker to move, still used their new beds at H672.
+
+#### Which places had residents in year 60?
+
+Here **occupied** means a group-founded address with a resident at H40320. Someone may have resettled an abandoned bed. **Stayed a year** uses continuous residence by the worker, counting only moves with a full year of follow-up. **Beyond 24** counts changes between addresses more than 24 grid steps apart. It says nothing about how far someone walked after hearing a call.
+
+| Seed | Shifts next door | Paid moves | Paid again at that base | Stayed a year | Beyond 24 | Farthest change |
+|---|---:|---:|---:|---:|---:|---:|
+| 1432 | 64 | 167 | 127 | 100/167 | 3 | 340 |
+| 2326 | 20 | 92 | 66 | 59/86 | 0 | 16 |
+| 2339 | 77 | 106 | 81 | 79/103 | 2 | 156 |
+| 94832131 | 28 | 87 | 60 | 47/85 | 0 | 14 |
+
+All 452 moves were for drying fruit. Only the controlled trial produced a move for pottery. Of 441 moves with a full year to follow, 285 lasted at least that long. A worker can appear more than once.
+
+| Seed | Group sites occupied / founded · 96 → 97 | Living · 96 → 97 | Hunger deaths · 96 → 97 | Home distance at the 90th percentile · 96 → 97 |
+|---|---:|---:|---:|---:|
+| 1432 | 3/20 → 11/29 | 1,145 → 1,120 | 222 → 242 | 475 → 480 |
+| 2326 | 4/10 → 5/11 | 776 → 637 | 107 → 139 | 1,008 → 938 |
+| 2339 | 6/13 → 4/12 | 1,474 → 1,380 | 184 → 202 | 742 → 905 |
+| 94832131 | 4/9 → 6/10 | 1,137 → 1,084 | 252 → 240 | 446 → 378 |
+
+At year 60 the four worlds had 26 occupied group sites compared with 17 under the earlier rules. Eight of the nine additional occupied sites came from `1432`. The distance containing 90% of residents' homes increased in two histories and decreased in two. Hunger deaths rose from 765 to 823 in total. These histories show that people can make a living at another settlement. They leave open how to sustain travel between distant towns and how often a new job costs the old town a necessary worker.

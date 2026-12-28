@@ -2137,6 +2137,8 @@ Introduce these pressures wherever people first encounter them. Each can alter t
 
 **Question:** Why did a suburb grow across the river when there was room beside the market?
 
+**A job at the next farm · `frontier-97`.** On `2339`, Wren Hill walked one step to dry Dara Hill's fruit and kept the old bed. [Bela Briar](TECHNICAL.md#working-for-a-new-home) heard about work at H143, walked two steps at H154–155 and moved in after earning a meal at H156. [The settlement study](docs/settlement-survival.md#working-for-a-new-home) follows the workers who stayed, those who moved on and the reach of the new towns.
+
 **First building decision to test.** An experienced builder needs another room. Next door is a vacant foundation. Compare repairing it, salvaging it, extending an occupied house with consent and starting on fresh ground. Price each choice in work the household can actually do: carry stone, cut a beam, clear debris, get water and keep a doorway accessible. A mason may know how to reuse the footing. A neighbor may see only a pile of stones. Keep each wall, opening, support and roof section at its own position, with its maker, material and condition.
 
 **From a doorway to a street.** A short walk to a well can make an old address valuable. The same address may be a poor bargain if a new wall blocks a cart or runoff collects at the door. Let residents notice the detours and repair costs. Compare what happens when they leave an access lane, agree on a brick size or share a drain. Can the next builder extend the block without closing the lane?

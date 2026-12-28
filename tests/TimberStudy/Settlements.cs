@@ -47,6 +47,7 @@ public sealed partial class World
     // sites. A later arrival at the same bed is a separate party.
     private object MeasureSettlements(int years)
     {
+        var moves = new WorkMoves(people[0].Home);
         Dictionary<Cell, int> established = [];
         Dictionary<Cell, PortStudy> ports = [];
         Dictionary<(int Adult, Cell Site), int> stays = [];
@@ -74,6 +75,7 @@ public sealed partial class World
                 if (e.Code > Act.OpenedDoor && Count(e.Code) == 1)
                     examples.Add(new { tick, e.Code, id, people[id].Name, e.CampSite, e.Detail });
                 if (e.CampSite is not Cell site) continue;
+                if (e.Code is Act.MovedForWork or Act.PreservedStock or Act.ShapedPot) moves.Observe(this, e, site);
                 switch (e.Code)
                 {
                     case Act.FoundedPort:
@@ -171,6 +173,7 @@ public sealed partial class World
                         break;
                 }
             }
+            moves.Anniversary(this);
             if (ports.Count != 0) ObservePorts(ports);
         }
 
@@ -190,6 +193,8 @@ public sealed partial class World
             rules = rules.Label(),
             years,
             living = living.Length,
+            employment = moves.Summary(this, living),
+            shiftsNextDoor = Count(Act.WorkedNextDoor),
             sites = established.Count,
             occupied,
             born,
