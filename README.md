@@ -16,7 +16,11 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
-Under the latest rules (`--port-watch`, `frontier-96`), a departing crew can ask someone to look after the landing. A neighbor can spend an hour keeping the shelf usable. [Dara Pike's port](docs/settlement-survival.md#who-stayed-behind) had two adults. Both were on the boat.
+Under `--food-tallies` (`frontier-98`), [follow two people to the same granary](TECHNICAL.md#two-notches-on-the-stick). Dina Cove cut two marks into a stick. Wren Hill got a meal. By the time Lio Ash came to check, the stick was the only thing left to count.
+
+Under `--town-work` (`frontier-97`), [Bela Briar moves for a job](TECHNICAL.md#working-for-a-new-home). Wren Hill works a shift next door and keeps the old bed.
+
+Under `--port-watch` (`frontier-96`), a departing crew can ask someone to look after the landing. A neighbor can spend an hour keeping the shelf usable. [Dara Pike's port](docs/settlement-survival.md#who-stayed-behind) had two adults. Both were on the boat.
 
 Under `--sea-routes` (`frontier-94`), [follow Nell Ash](TECHNICAL.md#seven-steps-home) on seed `2339`. She picks a pear seven steps from home. Four hours after it reaches the shelf, her neighbors vote on who gets the last portion. Elsewhere, a crew can sail back along a founder's chart to look for food. Nobody on board knows how the harvest went.
 

@@ -1284,6 +1284,22 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Two notches on the stick
+
+After [building the observer and host](#run-alder-vale), open a paused, temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --food-tallies --seed 2339 --watch-from 600
+```
+
+In **Settlements**, find `-30920, -5695`. **Food tally** links to the person and hour behind the last count. **Granary** gives the remaining stock. Revisit H186 to compare two marks with an empty bin. In the **Migration journal**, look for **Walked to the granary**. [Wren Hill](http://127.0.0.1:5080/?person=172) sets out at H175. [Lio Ash](http://127.0.0.1:5080/?person=191) arrives at H186. Follow [Tavi Hill](http://127.0.0.1:5080/?person=169) from **Postponed starting a family** at H264 to the birth at H600.
+
+`--food-tallies` selects `frontier-98`. At a covered meeting place, a resident with a spare hour can count the communal bin. The marks expire at the first expected loss or after 24 hours, whichever comes first. People within one step can read them. A walker needs a familiar path to within one step of the bin and enough time, strength and water to make the trip. A meal takes another hour. Earlier claims can empty the bin. A household weighing a shortage can count one reachable report, checking the actual stock when close enough.
+
+To join the meeting place, a visitor checks for one portion per person present, including visitors and children. A birth there needs one extra portion. These checks count the shelf, sealed food, granary, ripe row and fruit in sight. The birth check runs after meal claims and includes earlier births that hour. A paid hire at the meeting place also needs enough for the people present. The observer's nearby population estimate covers a much larger area and never enters these decisions. Older saves retain their rules.
+
+For the [paired histories](docs/settlement-survival.md#two-notches-on-the-stick), use the [settlement study](#the-two-joris) with `frontier-97` and `frontier-98` on `1432`, `2326`, `2339` and `94832131`. `works.SoughtGranary` counts hours walking. `stores.meals` counts all portions eaten from bins, including meals that needed no walk.
+
 ### Working for a new home
 
 After [building the observer and host](#run-alder-vale), open a temporary world:
