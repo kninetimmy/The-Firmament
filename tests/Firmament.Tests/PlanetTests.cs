@@ -8,6 +8,21 @@ namespace Firmament.Tests;
 public class PlanetTests
 {
     [Fact]
+    public void ABeachAndPolarOceanKeepTheirTerrainWhenTheSurveyGrows()
+    {
+        var map = new Frontier(1422, planet: true, waterways: true);
+        // These two sites compete for one slot at both cache sizes.
+        var beach = new Cell(496, -2960);
+        var ocean = new Cell(32_354, 16_262);
+        Assert.Equal('b', map.Terrain(beach));
+        Assert.Equal('O', map.Terrain(ocean));
+        map.SizeTerrainCache(2048);
+        Assert.Equal('b', map.Terrain(beach));
+        Assert.Equal('O', map.Terrain(ocean));
+        Assert.Equal('b', map.Terrain(beach));
+    }
+
+    [Fact]
     public void TheSurveyAndWalkersAgreeOnTheEasternSpring()
     {
         var land = new Frontier(1429, planet: true);

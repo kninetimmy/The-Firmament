@@ -49,6 +49,7 @@ public sealed partial class World
     // people still decide from the same stocks and update their own sightings.
     private void RevealPatches(Frontier land)
     {
+        land.SizeTerrainCache(people.Length);
         IndexPatches();
 
         // A second look from the same cell covers the same ground. Only skip
