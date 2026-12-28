@@ -58,6 +58,15 @@ public sealed class KeyframeTests : IDisposable
         return resumed;
     }
 
+    [Fact]
+    public void ACallForWorkSurvivesReopeningBeforeTheWalk()
+    {
+        var world = DeepState.Control(2339, RuleSet.TownWork, 82);
+        var reopened = Through(world);
+        DeepState.SameAhead(world, reopened, 3);
+        Assert.Contains(reopened.ReadJournal().Events, e => e.Code == Act.MovedForWork);
+    }
+
     public static TheoryData<RuleSet> EveryRuleset => [.. Enum.GetValues<RuleSet>()];
 
     [Theory]

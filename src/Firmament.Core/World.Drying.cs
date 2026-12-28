@@ -60,27 +60,7 @@ public sealed partial class World
             if (residents.Any(MealDue)) continue;
             var pupil = worker.Drying is { Proven: true }
                 ? residents.FirstOrDefault(q => q.Drying == null && Free(q)) : null;
-            CampPortion Dry(CampPortion portion) => portion with { Food = portion.Food with { DriedAt = tick } };
-            var dried = Dry(fruit);
-            RackBatch? batch = null;
-            var rack = camp.Rack;
-            if (rack != null && shelf is [_, { Food.DriedAt: null }, { Food.DriedAt: null } extra])
-            {
-                rack = rack with { Batches = rack.Batches + 1 };
-                batch = new(rack, Dry(extra));
-                if (rack.Batches == RackBatches) rack = null;
-            }
-            campWork.Add(index, camp.Shelter);
-            camps[index] = camp with
-            {
-                Rack = rack,
-                Reserve = Restock(shelf, fruit, dried, batch)
-            };
-            var job = new DryingJob(worker.Id, wage, dried, pupil?.Id, worker.Drying?.Lesson) { Batch = batch };
-            RecordDrying(worker, pupil, job);
-            if (batch != null && rack == null)
-                Record(worker, Act.LostRack, $"The rack built at hour {batch.Rack.BuiltAt} cracked after its second load.",
-                    null, camp.Site);
+            DryForPay(index, worker, pupil, fruit);
         }
         // Each job can take a worker or a pupil out of the running. Read their
         // current assignment in resident order on every pass.
@@ -90,6 +70,35 @@ public sealed partial class World
         if (rules.HasPottery) ArrangePottery(available, nearby);
         if (rules.HasCopper) ArrangeSmelting(available, Free, nearby);
         if (rules.HasConstruction) ArrangeConstruction(available, nearby);
+        if (rules.HasTownWork) HireVisitors(partners, nearby);
+    }
+
+    private void DryForPay(int index, Person worker, Person? pupil, CampPortion fruit)
+    {
+        var camp = camps[index];
+        var shelf = camp.Reserve!;
+        var wage = shelf[0];
+        CampPortion Dry(CampPortion portion) => portion with { Food = portion.Food with { DriedAt = tick } };
+        var dried = Dry(fruit);
+        RackBatch? batch = null;
+        var rack = camp.Rack;
+        if (rack != null && shelf is [_, { Food.DriedAt: null }, { Food.DriedAt: null } extra])
+        {
+            rack = rack with { Batches = rack.Batches + 1 };
+            batch = new(rack, Dry(extra));
+            if (rack.Batches == RackBatches) rack = null;
+        }
+        campWork.Add(index, camp.Shelter!);
+        camps[index] = camp with
+        {
+            Rack = rack,
+            Reserve = Restock(shelf, fruit, dried, batch)
+        };
+        var job = new DryingJob(worker.Id, wage, dried, pupil?.Id, worker.Drying?.Lesson) { Batch = batch };
+        RecordDrying(worker, pupil, job);
+        if (batch != null && rack == null)
+            Record(worker, Act.LostRack, $"The rack built at hour {batch.Rack.BuiltAt} cracked after its second load.",
+                null, camp.Site);
     }
 
     private static CampPortion[] Restock(CampPortion[] shelf, CampPortion fruit, CampPortion dried, RackBatch? batch) =>

@@ -100,7 +100,8 @@ public enum RuleSet
     SettlementPressure = 93,
     SeaRoutes = 94,
     PortYards = 95,
-    PortWatch = 96
+    PortWatch = 96,
+    TownWork = 97
 }
 
 public static class RuleSets
@@ -218,5 +219,6 @@ public static class RuleSets
         public bool HasSeaRoutes => level >= RuleSet.SeaRoutes;
         public bool HasPortYards => level >= RuleSet.PortYards;
         public bool HasPortWatch => level >= RuleSet.PortWatch;
+        public bool HasTownWork => level >= RuleSet.TownWork;
     }
 }

@@ -218,6 +218,7 @@ public sealed partial class World
         if (person.Ember is { } ember) return new(() => (BringEmber(person, ember), null));
         if (person.Rock is { } rock) return new(() => (BringRock(person, rock), null));
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return new(shelter, true);
+        if (rules.HasTownWork && SeekTownWork(person, thirstCost) is { } work) return new(work, true);
         if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return new(join, true);
         if (rules.HasReclamation && ReclaimSite(person) is { } reclaim) return new(reclaim);

@@ -398,7 +398,9 @@ public enum Act
     BeyondFoodRange = 423,
     ProvisionedShip = 424,
     RequestedUpkeep = 425,
-    TendedLanding = 426
+    TendedLanding = 426,
+    SoughtWork = 427,
+    MovedForWork = 428
 }
 
 internal static class ActLabels
@@ -796,6 +798,8 @@ internal static class ActLabels
         Act.ProvisionedShip => "Provisioned a cargo ship",
         Act.RequestedUpkeep => "Asked for help at the landing",
         Act.TendedLanding => "Tended the landing",
+        Act.SoughtWork => "Walked to look for work",
+        Act.MovedForWork => "Moved for paid work",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

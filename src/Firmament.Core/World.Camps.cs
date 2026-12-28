@@ -39,7 +39,7 @@ public partial record Camp(Cell Site, int BuilderId, int Founded, int LastUsed, 
         (Shelter?.Matches(other.Shelter) ?? other.Shelter == null);
 }
 
-public record CampSight(Cell Site, int Tick, bool Ruins)
+public partial record CampSight(Cell Site, int Tick, bool Ruins)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Roofed { get; init; }
@@ -141,6 +141,8 @@ public sealed partial class World
         foreach (var p in people)
         {
             if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
+            // A newcomer paid on arrival already used the bed's work slot above.
+            if (rules.HasTownWork && p.Goal.Code == Act.Adopt && p.Wage != null) continue;
             UseCamp(p.At, p.Id, tick);
             if (p.Goal.Code == Act.Adopt && p.Trek?.March?.Cart is { } load)
             {
@@ -153,11 +155,12 @@ public sealed partial class World
         if (camps.Count == 0) return;
         IndexCamps();
 
+        var offers = rules.HasTownWork ? WorkOffers() : null;
         int groups = CampSightingGroups ?? CampGroupCount(people.Length, Environment.ProcessorCount);
         if (groups > 1)
-            ObserveCampsInParallel(groups);
+            ObserveCampsInParallel(groups, offers);
         else
-            ObserveCamps(people, events);
+            ObserveCamps(people, events, offers);
     }
 
     // Short replay fixtures can exercise each partition without changing the process-wide CPU limit.
@@ -166,7 +169,7 @@ public sealed partial class World
     internal static int CampGroupCount(int residents, int processors) =>
         Math.Clamp(residents / 1024, 1, Math.Min(processors, 8));
 
-    private void ObserveCampsInParallel(int groups)
+    private void ObserveCampsInParallel(int groups, Dictionary<Cell, TownTrade>? offers)
     {
         // Camps and their index are settled. Each group replaces only its own residents.
         var sightings = new List<Incident>[groups];
@@ -175,7 +178,7 @@ public sealed partial class World
             int start = (int)((long)people.Length * group / groups);
             int end = (int)((long)people.Length * (group + 1) / groups);
             var notices = new List<Incident>();
-            ObserveCamps(people.AsSpan(start, end - start), notices);
+            ObserveCamps(people.AsSpan(start, end - start), notices, offers);
             sightings[group] = notices;
         });
 
@@ -183,7 +186,7 @@ public sealed partial class World
         foreach (var notices in sightings) events.AddRange(notices);
     }
 
-    private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents)
+    private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents, Dictionary<Cell, TownTrade>? offers)
     {
         void Notice(Person person, Act kind, string detail, Cell? site = null) =>
             incidents.Add(new(tick, person.Id, kind, detail) { CampSite = site });
@@ -238,7 +241,11 @@ public sealed partial class World
                     bool roofed = camp.Shelter?.Covered == true;
                     if (roofed && old?.Roofed != true)
                         Notice(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).");
-                    memories.Add(new(camp.Site, tick, ruins) { Roofed = roofed });
+                    memories.Add(new(camp.Site, tick, ruins)
+                    {
+                        Roofed = roofed,
+                        Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
+                    });
                 }
                 else memories.Add(distant);
             }
