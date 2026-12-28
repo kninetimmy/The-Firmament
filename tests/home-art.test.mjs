@@ -9,6 +9,7 @@ const hooks = registerHooks({
   },
 });
 const { drawBed } = await import("../src/observer/shelters.ts");
+const { bridgeDeck, spanMask } = await import("../src/observer/public-works.ts");
 const { openSites } = await import("../src/observer/sites.ts");
 hooks.deregister();
 
@@ -52,6 +53,40 @@ test.after(() => {
 const plot = { site: { x: 0, y: 0 }, forks: [], parts: [], covered: false, gathered: false };
 const north = { from: "NW", to: "NE" };
 const east = { from: "NE", to: "SE" };
+
+test("roof silhouettes vary by plot but fit side by side and stay put on replay", () => {
+  const parts = [{ kind: "Beam", ...north }, { kind: "Roof", ...north }];
+  const bed = { ...plot, parts, forks: ["NW", "NE"], covered: true };
+  const silhouettes = new Set();
+  for (let x = 0; x < 12; x++) {
+    const site = { x, y: 0 };
+    const roof = drawBed({ ...bed, site });
+    assert.equal(roof.width, 32);
+    assert.equal(roof.height, 36);
+    const outline = Array(24).fill(roof.height);
+    for (const [point, color] of roof.pixels) {
+      const [i, j] = point.split(",").map(Number);
+      assert.ok(i >= 4 && i < 28, `overhang into the next plot at ${point}`);
+      outline[i - 4] = Math.min(outline[i - 4], j);
+      if (j < 7 || j >= 31) assert.match(color, /^#[\da-f]{6}[0-7][\da-f]$/, "only a soft shadow may overlap");
+    }
+    silhouettes.add(outline.join());
+    assert.deepEqual(drawBed({ ...bed, site, branches: 1 }).pixels, roof.pixels);
+  }
+  assert.ok(silhouettes.size >= 3);
+});
+
+test("bridge planks reach both banks and no other edge, including bends at the date line", () => {
+  const deck = { x: 32767, y: 0 };
+  const banks = [{ x: -32768, y: 0 }, { x: 32767, y: 1 }, { x: 32766, y: 0 }, { x: 32767, y: -1 }];
+  const rim = ["23,12", "12,23", "0,12", "12,0"];
+  for (const [i, bank] of banks.entries()) {
+    for (let j = i + 1; j < banks.length; j++) {
+      const { pixels } = bridgeDeck(spanMask(bank, deck, banks[j]));
+      assert.deepEqual(rim.filter(point => pixels.has(point)), [rim[i], rim[j]]);
+    }
+  }
+});
 
 test("a paved lane crosses the date line toward the tree and shows storms and repairs", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
