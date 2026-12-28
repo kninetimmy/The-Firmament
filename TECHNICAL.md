@@ -1292,6 +1292,24 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Walking around a house
+
+[Compare the same three plots at Town and Person scales](docs/streets-up-close.png). On a shared plot, look to the left of the house for fruit and along the front for the well, herd, mill or grain bin. An unclaimed frame fades. A ring of stones with crossed timbers still has debris. Tap the yard to see what stands there and who lives there. If several people are under the pointer, choose **Inspect this plot** in their list. **Vacant** and **away** are different: a household can be out for the day. Fruit memory still shows only the selected resident’s sightings.
+
+New worlds can use `--street-access` (`frontier-100`). Earlier saves keep their original rules. After [building the observer and host](#run-alder-vale), try:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --street-access --seed 73165888 --watch-from 320
+```
+
+[Follow Ena Reed](http://127.0.0.1:5080/?person=5). At H320 she has just left `(11408, -4728)` to find timber. At `(11408, -4729)` she walks along the edge of someone else’s house. Her journal reports the five extra points of fatigue. The observer places her outside. If several hours pass between views, a jump of more than one cell on land skips the animation so it cannot invent a walk through the intervening buildings.
+
+**What a walker knows.** At the start of the hour a resident sees the current plot and its four neighbours. They remember up to 24 observations of structures, gates and roads. Returning to a cleared site updates that memory. A sighting never extends the trail they know how to walk. The hour’s survey comes from the buildings and camps; each person’s memory and position outside a roof travel with the save.
+
+**What a walker pays.** A normal step counts one hour plus one point of effort in a route comparison. A usable main road saves one fatigue. An exposed stone ring adds one, a standing frame two, fallen timber three and the outside of a roof five. A closed side costs nine to skirt. An opening or gate permits direct access. The plot includes room outside the structure, so a narrow trail to water can stay usable. A traveller already outside pays once for going around that wall. Hunger and spoilage still use the number of hours walked.
+
+**What a town can build.** A different arrival leaves an existing track visible to the hall until a day passes without a matching trip. Three matching visits nominate an approach. Both the walkers and the builder check that the two approach plots are free of frames, rubble and roofs and that walls do not cut the route. The hall still needs two votes and a builder. A nomination alone saves nobody any effort.
+
 ### From a path to a main road
 
 After [building the observer and host](#run-alder-vale), open a paused temporary world:
