@@ -231,3 +231,46 @@ test("a hall, bin or well standing on the plan keeps its own taps", () => {
   sites.draw(world, 200, 100, false);
   assert.ok(!sites.covers(1.5 * 24, 12), "only the plan sets its streets apart");
 });
+
+test("shared streets, roofs and live cuts make room in the woods; the region keeps roads and roofs", () => {
+  const scene = { x: 0, y: 0, scale: { x: 0.3 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, true);
+  const site = at(1);
+  const parts = [{ kind: "Beam", from: "NW", to: "NE" }, { kind: "Roof", from: "NW", to: "NE" }];
+  const world = {
+    tick: 40, people: [{}], shelters: [{ site, forks: [], parts, covered: true }],
+    footpaths: [worn(at(2), at(3)), worn(at(3), at(4), { sharedAt: null })],
+    patches: [], timberRegrowHours: 12, fellings: [{ site: at(5), tick: 38 }, { site: at(6), tick: 4 }],
+  };
+  for (const wide of [false, true]) {
+    sites.draw(world, 200, 100, wide);
+    const seen = scene.layer.children.filter(s => s.visible);
+    assert.ok(seen.some(s => Math.floor(s.x / 24) === 1), "the roof is visible");
+    assert.ok(seen.some(s => Math.floor(s.x / 24) === 2), "the shared street is visible");
+    for (const x of [1, 2, 3, 5]) assert.ok(sites.cleared.has(`${x},0`));
+    for (const x of [4, 6]) assert.ok(!sites.cleared.has(`${x},0`));
+  }
+  sites.draw({ ...world, tick: 51, footpaths: [] }, 200, 100, false);
+  assert.ok(!sites.cleared.has("2,0") && !sites.cleared.has("5,0"));
+});
+
+test("ruins return to woodland under the canopy while an occupied plot stays clear in both views", () => {
+  const scene = { x: 0, y: 0, scale: { x: .3 }, addChild(layer) { this.layer = layer; return layer; } };
+  const remains = { children: [], addChild(s) { this.children.push(s); return s; } };
+  const sites = openSites(scene, true, remains);
+  const active = { site: at(1), lastUsed: 39, decayHours: 5 };
+  const ruin = { site: at(2), lastUsed: 20, decayHours: 5 };
+  const empty = { site: at(3), forks: [], parts: [] };
+  const world = {
+    tick: 40, camps: [active, ruin, { ...ruin, site: at(4), well: {}, uses: 0 }],
+    shelters: [empty, { ...empty, site: at(5) }],
+    people: [{ goal: { code: "Died" } }, { goal: { code: "Rested" } }], patches: [],
+  };
+  sites.draw(world, 200, 100, false);
+  assert.deepEqual([...sites.cleared].sort(), ["1,0", "4,0", "5,0"]);
+  assert.deepEqual(remains.children.filter(s => s.visible).map(s => Math.floor(s.x / 24)).sort(), [2, 3]);
+  const local = sites.cleared;
+  sites.draw(world, 200, 100, true);
+  assert.deepEqual(sites.cleared, local);
+  assert.ok(remains.children.every(s => !s.visible));
+});

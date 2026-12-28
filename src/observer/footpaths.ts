@@ -179,6 +179,26 @@ export function footpathTile({ worn, paved }: Omit<Crossing, "site">, style: num
   return g.canvas;
 }
 
+// At a distance, keep the surveyed arms and replace individual stones
+// and footprints with a dark verge and a single light stroke.
+export function regionalPath({ worn, paved }: Crossing, pixels: number) {
+  const g = illustration(tile, tile, 1);
+  g.translate(half, half);
+  for (const mask of [worn, paved]) {
+    if (!mask) continue;
+    const stone = mask === paved;
+    const width = Math.min(8, ((stone ? 2 : 1.4) * tile) / pixels);
+    tread(g, mask, 0);
+    g.lineWidth = width + Math.min(4, tile / pixels);
+    g.strokeStyle = stone ? "#5b4335" : "#7a5338b3";
+    g.stroke();
+    g.lineWidth = width;
+    g.strokeStyle = stone ? "#f6e6c4" : "#c99a68";
+    g.stroke();
+  }
+  return g.canvas;
+}
+
 // Where a path meets the main road, drop the kerb for the crew's stones.
 // Bare feet only leave a fan of dust across it.
 export function roadMouths({ worn, paved }: Omit<Crossing, "site">) {

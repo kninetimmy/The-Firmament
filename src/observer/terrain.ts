@@ -25,28 +25,34 @@ export function relief(rows: string[], x: number, y: number, base: string) {
   return base;
 }
 
-type Ground = (x: number, y: number, excludeStems?: boolean) => string | undefined;
+type Ground = (x: number, y: number, trunks?: boolean) => string | undefined;
+export type TreeSite = [kind: number, x: number, y: number, height: number];
 
 // A half-cell of jitter leaves half a cell between trunks, even across seams.
-// Paint from the roots north to south, including crowns rooted just off-canvas.
-export function woodland(
-  g: CanvasRenderingContext2D,
+// A static sheet needs the crowns rooted just outside it. Live trees
+// belong to the sheet with their roots and can overhang it freely.
+export function treeSites(
   ground: Ground,
   size: number,
   column: number,
   row: number,
   seed: number,
   period: number,
-  trees: HTMLCanvasElement[],
+  overhang = false,
 ) {
-  const forest: [number, number, number, number][] = [];
+  const forest: TreeSite[] = [];
   const wet = (x: number, y: number) => {
     const code = ground(x, y);
     return code !== undefined && water.includes(code);
   };
-  for (let j = -1; j <= size + 1; j++) {
-    for (let i = -1; i <= size; i++) {
+  const pad = overhang ? 1 : 0;
+  for (let j = -pad; j < size + 2 * pad; j++) {
+    for (let i = -pad; i < size + pad; i++) {
       const code = ground(i, j, true);
+      if (code === "timber") {
+        forest.push([4, (i + 0.5) * tile, (j + 0.8) * tile, tile]);
+        continue;
+      }
       if (code !== "f" && code !== "p") continue;
       const east = column * size + i;
       const x = period ? wrap(east, period) : east;
@@ -72,6 +78,20 @@ export function woodland(
       forest.push([kind, i * tile + dx, j * tile + dy, height]);
     }
   }
+  return forest;
+}
+
+export function woodland(
+  g: CanvasRenderingContext2D,
+  ground: Ground,
+  size: number,
+  column: number,
+  row: number,
+  seed: number,
+  period: number,
+  trees: HTMLCanvasElement[],
+) {
+  const forest = treeSites(ground, size, column, row, seed, period, true);
   for (const [kind, x, y, h] of forest.sort((a, b) => a[2] - b[2])) {
     const w = Math.round((h * 36) / 44);
     g.drawImage(trees[kind], x - Math.floor(w / 2), y - Math.round((h * 37) / 44), w, h);
