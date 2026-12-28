@@ -57,6 +57,64 @@ export function spanMask(bank: Cell, deck: Cell, landing: Cell) {
   return (1 << direction(deck, bank)) | (1 << direction(deck, landing));
 }
 
+// Include only the arms the workers actually joined, including at a bend or the date line.
+export function streetMask(course: Cell[], i: number) {
+  const back = i > 0 ? 1 << direction(course[i], course[i - 1]) : 0;
+  const ahead = i + 1 < course.length ? 1 << direction(course[i], course[i + 1]) : 0;
+  return back | ahead;
+}
+
+export function mainStreet(mask: number) {
+  const g = surface(tile, tile);
+  g.translate(tile / 2, tile / 2);
+  for (const arm of [1, 2, 4, 8]) {
+    if (mask & arm) {
+      block(g, "#533824", 0, -5, 12, 10);
+      block(g, "#e2ad58", 0, -4, 12, 8);
+      for (let x = 0; x < 12; x += 4) {
+        block(g, "#ffe6a1", x, -4, 3, 1);
+        block(g, "#806141", x + 1, 3, 3, 1);
+        block(g, "#ffd993", x, 0, 2, 1);
+      }
+    }
+    g.rotate(Math.PI / 2);
+  }
+  block(g, "#e2ad58", -4, -4, 8, 8);
+  block(g, "#ffd993", -3, -2, 4, 1);
+  return g.canvas;
+}
+
+export function townHall() {
+  const g = surface(26, 28);
+  const timber = "#4b3025";
+  oval(g, "#2d271c75", 13, 24, 13, 4);
+  block(g, timber, 2, 11, 22, 14);
+  block(g, "#deb677", 3, 13, 20, 10);
+  for (const x of [4, 8, 16, 20]) block(g, "#785132", x, 13, 2, 10);
+  block(g, timber, 10, 16, 6, 8);
+  block(g, "#edad55", 12, 17, 2, 3);
+  for (let y = 0; y < 7; y++) {
+    const x = 12 - y * 2;
+    block(g, timber, x, 6 + y, 26 - 2 * x, 2);
+    if (y > 0) block(g, "#b85231", x + 2, 7 + y, 22 - 2 * x, 1);
+  }
+  block(g, timber, 12, 0, 2, 7);
+  block(g, "#ffe69a", 14, 0, 7, 3);
+  block(g, "#b9a88b", 7, 24, 12, 2);
+  return g.canvas;
+}
+
+export function handMill() {
+  const g = surface(13, 14);
+  oval(g, "#4c4236", 6, 9, 6, 4);
+  oval(g, "#938d83", 6, 7, 5, 4);
+  oval(g, "#dbd3ba", 6, 6, 5, 3);
+  block(g, "#625845", 5, 5, 3, 2);
+  block(g, "#563929", 9, 0, 2, 6);
+  block(g, "#d39a55", 9, 0, 1, 4);
+  return g.canvas;
+}
+
 // Keep a small set of reusable textures, independent of dates and traffic.
 export function laneStyle(site: Cell, lane: NonNullable<Camp["street"]>) {
   const drain = lane.drainedAt == null ? "none" : lane.siltAt == null ? "clear" : "silt";

@@ -103,6 +103,8 @@ export type CropSource = {
 };
 type Provision = {
   crop?: CropSource;
+  millerId?: number;
+  farmCrop?: { site: Cell; growerId: number; sownAt: number; ripeAt: number };
   patchId: number;
   packedAt: number;
   storedAt: number | null;
@@ -153,6 +155,32 @@ type LandReport = {
 };
 export type Camp = {
   site: Cell;
+  farmland?: {
+    site: Cell;
+    growerId: number;
+    sownAt: number;
+    ripeAt: number;
+    ploughedAt: number | null;
+    portions: number;
+    yield: number;
+  }[];
+  plough?: { builderId: number; builtAt: number; uses: number };
+  handMill?: { builderId: number; builtAt: number; uses: number };
+  hall?: {
+    builderId: number;
+    helperId: number;
+    builtAt: number;
+    roadBackerId: number | null;
+    roadBackedAt: number | null;
+    roadApproverId: number | null;
+    roadApprovedAt: number | null;
+  };
+  mainRoad?: {
+    trips: number;
+    course: Cell[];
+    builderId: number | null;
+    openedAt: number | null;
+  };
   freighter?: {
     builderId: number;
     startedAt: number;
@@ -224,6 +252,7 @@ export type Camp = {
   };
   lastDamage?: { tick: number; cause: RegionLife["weather"]; roofLost: boolean };
   herd?: {
+    butcheredAt?: number;
     hasManure?: boolean;
     count: number;
     keeperId: number;

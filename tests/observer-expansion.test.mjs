@@ -91,6 +91,40 @@ test("a proposal links to its witness and the guide can show the planned journey
   assert.deepEqual(travelCourse({ trek: { from, march: { guide: proposal } } }), [from, to]);
 });
 
+test("the town links its field, mill, plough, hall and road to the people who did the work", () => {
+  const site = { x: 1, y: 2 };
+  const people = ["Mina", "Bram"].map((name, id) => ({ id, name, home: site, goal: { code: "Rested" } }));
+  const camp = { site, lastUsed: 47, decayHours: 100, founded: 1, builderId: 1,
+    hall: { builderId: 0, helperId: 1, builtAt: 16, roadBackerId: 1, roadBackedAt: 33, roadApproverId: 0, roadApprovedAt: 36 },
+    plough: { builderId: 1, builtAt: 19, uses: 1 },
+    handMill: { builderId: 0, builtAt: 12, uses: 2 },
+    farmland: [{ growerId: 1, sownAt: 21, ripeAt: 45, ploughedAt: 26, portions: 3, yield: 4, site: { x: 2, y: 2 } }],
+    mainRoad: { trips: 3, builderId: 1, openedAt: 39, course: [{ x: 1, y: 0 }, { x: 1, y: 1 }, site] } };
+  const world = { tick: 47, people, camps: [camp], patches: [], events: [] };
+  const links = [];
+  townTrace(world, camp, (...row) => links.push(row));
+  assert.deepEqual(links.map(row => row.slice(1, 3)), [[16, 0], [33, 1], [36, 0], [39, 1], [19, 1], [12, 0], [21, 1]]);
+  assert.match(links[0][3], /approved H36/);
+  assert.match(links[3][0], /Main road.*2 steps/);
+  assert.match(links[6][0], /Ripe since H45/);
+  assert.match(links[6][3], /Ploughed H26.*3 of 4 portions left/);
+  assert.match(settlementList(world, () => {})[0].detail, /Town hall.*Main road.*Farmland.*Plough.*Hand mill/);
+});
+
+test("the herd record follows the butcher even if a different keeper feeds the goats", () => {
+  const site = { x: 4, y: 6 };
+  const camp = { site, herd: { keeperId: 0, butcheredAt: 46, count: 2 } };
+  const world = { tick: 50, events: [
+    { code: "ButcheredGoat", tick: 46, personId: 1, campSite: site, detail: "Left a pair." },
+    { code: "ButcheredGoat", tick: 46, personId: 0, campSite: { x: 5, y: 6 }, detail: "Elsewhere." },
+  ] };
+  const links = [];
+  townTrace(world, camp, assert.fail, (label) => links.push(label));
+  assert.deepEqual(links, ["Herd meal"]);
+  townTrace(world, camp, (...row) => links.push(row));
+  assert.deepEqual(links[1].slice(1), [46, 1, "Left a pair."]);
+});
+
 test("a dated tally links to the counter even after the granary empties", () => {
   const site = { x: 1, y: 2 };
   const foodTally = { markerId: 1, markedAt: 20, portions: 3, until: 44 };

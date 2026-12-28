@@ -228,6 +228,18 @@ export async function openMap(
   }
 
   const outdoors = countryside(scene);
+  const planButton = element("town-plan");
+  let plan = false;
+  function townPlan(on: boolean) {
+    plan = on;
+    inspected = undefined;
+    planButton.setAttribute("aria-pressed", String(on));
+    outdoors.update(frame.world, selected, plan);
+  }
+  planButton.onclick = () => {
+    if (!plan) follow(false);
+    townPlan(!plan);
+  };
   const people = scene.addChild(new Container());
   const tags = openNameTags(labels, (id) => {
     const here = homes.here(frame.world.people[id]);
@@ -284,7 +296,9 @@ export async function openMap(
     if (next.paused || next.tickMs !== frame.tickMs) duration = 0;
     frame = next;
     showRoute(travelCourse(frame.world.people[selected]));
-    outdoors.update(frame.world, selected);
+    planButton.hidden =
+      !plan && !frame.world.camps?.some((c) => c.commons || c.farmland || c.handMill);
+    outdoors.update(frame.world, selected, plan);
     homes = doorways(frame.world);
     const fires = hearths(frame.world);
     for (const shape of hearthSprites.slice(fires.length)) shape.visible = false;
@@ -339,6 +353,7 @@ export async function openMap(
   }
 
   function follow(value: boolean) {
+    if (value && plan) townPlan(false);
     inspected = undefined;
     fitting = false;
     following = value;
@@ -412,13 +427,18 @@ export async function openMap(
       const box = root.getBoundingClientRect();
       const x = (e.clientX - box.left - scene.x) / scene.scale.x;
       const y = (e.clientY - box.top - scene.y) / scene.scale.y;
-      const camp = frame.world.camps?.find(({ site }) => {
+      const hit = (site: Cell) => {
         const dx = center(site.x) - x;
         return (
           Math.abs(planet ? longitude(dx) : dx) < tile / 2 &&
           Math.abs(center(site.y) - y) < tile / 2
         );
-      });
+      };
+      const camps = frame.world.camps;
+      const camp =
+        camps?.find((c) => hit(c.site)) ??
+        camps?.find((c) => c.farmland?.some((plot) => hit(plot.site))) ??
+        camps?.find((c) => c.mainRoad?.openedAt != null && c.mainRoad.course.some(hit));
       if (camp) inspectCamp(camp);
       else inspectFruit(e);
     },
@@ -550,18 +570,18 @@ export async function openMap(
       for (const button of scales)
         button.setAttribute("aria-pressed", String(button.id === current));
       if (wide) patchNote.hidden = true;
-      labels.hidden = wide;
       groups.hidden = !wide;
-      people.visible = !wide;
       if (wide) highlight.visible = false;
       land.visible = current !== "world";
     }
-    ring.visible = !wide && alive(frame.world.people[selected]);
+    labels.hidden = wide || plan;
+    people.visible = !wide && !plan;
+    ring.visible = !wide && !plan && alive(frame.world.people[selected]);
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
-    route.visible = current !== "world" && !!course && course.length > 1;
+    route.visible = current !== "world" && (!plan || wide) && !!course && course.length > 1;
     if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
     outdoors.position(wide, near);
-    sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock);
+    sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock, plan);
     if (wide) {
       tags.finish();
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
@@ -583,6 +603,10 @@ export async function openMap(
       highlight.position.set(marker.x, marker.y - 12);
       const text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
       if (patchNote.textContent !== text) patchNote.textContent = text;
+    }
+    if (plan) {
+      tags.finish();
+      return;
     }
     for (const p of frame.world.people) {
       if (!alive(p)) continue;
