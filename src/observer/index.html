@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#172f2c" />
+    <meta name="theme-color" content="#142f29" />
     <title>The Firmament · Alder Vale</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
@@ -12,18 +12,21 @@
   <body>
     <header>
       <h1>
-        <svg viewBox="0 0 40 40" aria-hidden="true" class="crest">
-          <circle cx="20" cy="20" r="17" />
-          <path d="m4 26 9-10 8 9 5-6 10 7M8 30h24M13 34h14" />
-          <path fill="currentColor" stroke="none" d="m22 3 2 7 6 2-6 2-2 7-2-7-6-2 6-2Z" />
+        <svg viewBox="0 0 44 44" aria-hidden="true" class="crest">
+          <circle cx="22" cy="22" r="19.5" />
+          <path d="m4 29 10-12 10 12m-4-5 6-5 13 10M8 32h28m-23 4h18" />
+          <path d="m10 22 4 1 2-2 3 2m7-4 2 6 6 4M20 32l-2 4" />
+          <path fill="currentColor" stroke="none" d="m23 2 1.7 7.3L31 11l-6.3 1.7L23 20l-1.7-7.3L15 11l6.3-1.7Z" />
+          <path d="M10 13h3m-1.5-1.5v3M32 16h3m-1.5-1.5v3" />
         </svg>
         The Firmament
       </h1>
       <div class="place"><strong id="place-name">Alder Vale</strong><span class="eyebrow" id="seed"></span></div>
       <div class="time">
         <svg aria-hidden="true" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".18" />
           <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+          <path d="m8 3 .5 1m7 16 .5 1M3 8l1 .5m16 7 1 .5M3 16l1-.5m16-7 1-.5M8 21l.5-1m7-16 .5-1" stroke-width="1" />
         </svg>
         <div class="date">
           <strong id="day"></strong>
@@ -46,7 +49,10 @@
         <button id="suspend" type="button" hidden title="Save and stop the host until you launch it again">Save &amp; exit</button>
       </div>
       <button id="journal" type="button" aria-label="Field journal" aria-controls="inspector" aria-expanded="true" title="Field journal (J)">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1Zm0 0v14" />
+          <path d="M5 8h2l2 .5M5 11h2l2 .5M16 4.5V12l1.5-1.5L19 12V4.5" stroke-width="1.3" />
+        </svg>
       </button>
     </header>
     <div id="status" role="status">Opening the valley…</div>
@@ -65,23 +71,55 @@
           <p id="survey-hint">Double-click to inspect a region.</p>
         </div>
         <div class="compass" aria-hidden="true">N
-          <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#ffe3a1" d="M16 1 20 16 16 13 12 16Z"/><path d="M16 29 20 16 16 19 12 16ZM3 16h6m14 0h6" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 40 32">
+            <circle cx="20" cy="16" r="9" opacity=".55" />
+            <path d="M2 16h36M12 8l16 16M12 24 28 8" opacity=".7" />
+            <path d="m20 1 4 15-4 14-4-14Z" fill="var(--ink)" />
+            <path d="m20 1 4 15-4-2-4 2Z" fill="currentColor" />
+            <path d="M20 19v11M4 14v4m32-4v4" />
+          </svg>
         </div>
         <fieldset id="scales" aria-label="Map scale">
-          <button type="button" id="world" title="Fit the whole frontier (W)" hidden>World</button>
-          <button type="button" id="region" title="See nearby groups and camps (R)" hidden>Region</button>
-          <button type="button" id="town" title="See local activity (T)">Town</button>
-          <button type="button" id="person" title="Follow the selected forager (P)">Person</button>
+          <button type="button" id="world" title="Fit the whole frontier (W)" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9.5" />
+              <ellipse cx="12" cy="12" rx="4.5" ry="9.5" />
+              <path d="M3 9h18M3 15h18" />
+            </svg>
+            World
+          </button>
+          <button type="button" id="region" title="See nearby groups and camps (R)" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15" /></svg>
+            Region
+          </button>
+          <button type="button" id="town" title="See local activity (T)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m1 12 7-7 7 7M3 10v10h10V10M7 20v-5h2v5m3-12 4-4 7 7m-2-2v11h-5m1-9v2" /></svg>
+            Town
+          </button>
+          <button type="button" id="person" title="Follow the selected forager (P)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0Z" /></svg>
+            Person
+          </button>
         </fieldset>
-        <button type="button" id="town-plan" aria-pressed="false" title="Show streets, fields and public buildings without the crowd" hidden>Town plan</button>
+        <button type="button" id="town-plan" aria-pressed="false" title="Show streets, fields and public buildings without the crowd" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 10h18M10 3v7m4 0v11M3 15h11" /></svg>
+          Town plan
+        </button>
         <fieldset id="fruit-view" aria-label="Fruit on the map">
-          <span>Fruit</span>
+          <span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7c-4 0-3 4-6 7s-2 8 6 8 9-5 6-8-2-7-6-7Zm0 0q0-3-3-5m4 4q4 0 6-4-5 0-6 4ZM8 16q-1 2 1 3" /></svg>
+            Fruit
+          </span>
           <button type="button" id="actual-fruit" aria-pressed="true">Actual</button>
           <button type="button" id="remembered-fruit" aria-pressed="false">Memory</button>
         </fieldset>
         <div class="camera">
-          <button type="button" id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
-          <button type="button" id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button type="button" id="plus" aria-label="Zoom in" title="Zoom in (+)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>
+          </button>
+          <button type="button" id="minus" aria-label="Zoom out" title="Zoom out (−)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16" /></svg>
+          </button>
           <button type="button" id="fit" aria-label="Fit valley" title="Fit valley (Home)">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3" /></svg>
           </button>
@@ -90,13 +128,22 @@
       </section>
       <aside id="inspector" aria-label="Field journal">
         <div class="heading">
-          <span class="eyebrow">Field journal</span>
+          <span class="eyebrow">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 22Q12 15 19 3M8 17Q3 7 21 2q-1 15-13 15Zm3-4-.5-4m3 1 4-.5" />
+            </svg>
+            Field journal
+          </span>
           <button type="button" id="find" aria-label="Find a forager" title="Find a forager (/)">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           </button>
-          <button type="button" id="prev" aria-label="Previous forager">‹</button>
+          <button type="button" id="prev" aria-label="Previous forager">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
           <span id="number"></span>
-          <button type="button" id="next" aria-label="Next forager">›</button>
+          <button type="button" id="next" aria-label="Next forager">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
         </div>
         <div class="identity">
           <div id="portrait"></div>
@@ -246,7 +293,9 @@
     <dialog id="lookup" aria-labelledby="lookup-title">
       <div class="heading">
         <h2 id="lookup-title">Find a forager</h2>
-        <button type="button" id="dismiss" aria-label="Close">×</button>
+        <button type="button" id="dismiss" aria-label="Close">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+        </button>
       </div>
       <div id="filters">
         <input type="search" id="query" aria-label="Search" autocomplete="off" />
