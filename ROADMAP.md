@@ -2137,6 +2137,21 @@ Introduce these pressures wherever people first encounter them. Each can alter t
 
 **Question:** Why did a suburb grow across the river when there was room beside the market?
 
+**Streets before a town hall · `frontier-101`.** [Follow the paving crew](TECHNICAL.md#streets-before-a-town-hall) on `65795824`. At H19 Dara Brook planned a south door onto the worn path at `(5519, 5421)`. At H31 Cora Pike reserved `(5544, 5431)` beside another path, leaving the route open. At H84 Ivo and Hale Briar laid stones where they could see the wear of 14 walks. Tavi used the extension one hour later. At H4357 there was still no hall.
+
+**How much connects?** In each pair the founders and terrain match. Arrows compare `frontier-100` with `frontier-101`. Count the plots in the largest continuous stretch of paving, then include shared dirt paths. Each connection joins adjacent plots in either direction. This measures the physical network; a walker may know only a few turns, and a muddy lane can cost more to use.
+
+| Seed | Hour | Largest paved network | With paths under 101 | Crew extensions | Living | Hunger deaths |
+|---|---:|---:|---:|---:|---:|---:|
+| 65795824 | 672 | 3 → 6 | 505 | 8 | 301 → 309 | 40 → 32 |
+| 2339 | 672 | 5 → 11 | 579 | 27 | 351 → 342 | 14 → 13 |
+| 73165888 | 672 | 5 → 4 | 497 | 4 | 307 → 305 | 38 → 37 |
+| 65795824 | 4357 | 3 → 12 | 743 | 22 | 297 → 336 | 79 → 61 |
+
+On `65795824` at H4357, 179 of 207 home plans mention a path or road outside the door. Space still runs out. In 78 of 147 birth records, the parent reported finding no room off a through route. Each reservation is for a future home; the child still lives with a caregiver.
+
+On `73165888` even the largest paved stretch got smaller. Births, hunger, movement and work all change together. To repeat, run the host with `--rules frontier-101 --seed 65795824 --ticks 4357` and substitute each rule, seed and hour above. Join each active camp's paved `street` to its `approach` and consecutive points of its opened `mainRoad.course`. Add `footpaths` with a `pavedAt` hour for paving, or all with a `sharedAt` hour for the wider network. Count `ExtendedStreet` and `Starved` in the journal.
+
 **Around the house · `frontier-100`.** [Walk with Ena Reed](TECHNICAL.md#walking-around-a-house) on seed `73165888` at H320. She needs timber. The next address has a roof, so she walks around it and spends five extra fatigue. In [a six-plot test](tests/Firmament.Tests/StreetAccessTests.cs), seeing a roof turns a two-step walk into four. A traveller without a known back lane can still pass along the edge. A gate opens the direct approach. The vote for the last meal on `2339` now happens at H87; Nell Ash teaches it to Hale at H107. Under `frontier-99` the same two meet at H110 after the H95 vote.
 
 **Who actually used the streets?** Two pairs of one-year histories started with the same founders on each seed. Each arrow compares `frontier-99` with `frontier-100` at H672. Uses count incidents over the year. Main roads serve the meeting place; a paved delivery lane connects the last leg of a delivery.
