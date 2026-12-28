@@ -1,4 +1,5 @@
 import { block, oval, surface, tile } from "./art";
+import { earth, woodcut } from "./building-art";
 import { circumference, longitude } from "./frontier";
 import type { Camp, Cell } from "./model";
 
@@ -12,21 +13,34 @@ export function masonryStage({ windbreak }: Camp) {
 // survive the fall of the covering, even when the pane shatters.
 export function windbreak(stage: NonNullable<ReturnType<typeof masonryStage>>) {
   const g = surface(tile, tile);
-  block(g, "#4a4138", 2, 15, 12, 3);
-  block(g, "#c9b998", 3, 15, 10, 2);
+  woodcut(g, 2, 14, ["..###..####.", ".ppccipppcc#", "#ccaaiccaaa#", "#ii###iii##."]);
   if (stage === "footing") return g.canvas;
-  block(g, "#573327", 2, 9, 12, 7);
-  for (let i = 0; i < 3; i++) {
-    const x = i === 1 ? 5 : 3;
-    block(g, "#c57244", 3, 10 + i * 2, 10);
-    for (let j = x; j < 13; j += 4) block(g, "#6c3b2a", j, 10 + i * 2);
-  }
+  woodcut(
+    g,
+    2,
+    8,
+    [
+      ".##########.",
+      "#hhllrhhllm#",
+      "#mrrrdmmrrr#",
+      "#mlrhlllrll#",
+      "#rrdmmrrdmm#",
+      "#hlllrlllmm#",
+      "#mmrrdmmrrr#",
+      ".dddddddddd.",
+    ],
+    earth,
+  );
   if (stage === "glazed") {
-    block(g, "#4d3328", 2, 5, 12, 5);
-    block(g, "#6bb5bb", 3, 6, 10, 3);
-    block(g, "#e7f3de", 4, 6, 3, 1);
-    block(g, "#e7f3de", 3, 7, 2, 1);
-    block(g, "#784a33", 8, 6, 1, 3);
+    block(g, "#35262a", 2, 4, 12, 6);
+    for (const x of [3, 9]) {
+      block(g, "#397478", x, 5, 4, 4);
+      block(g, "#80cbc2", x, 5, 4, 3);
+      block(g, "#fff4cb", x + 1, 5, 2);
+      block(g, "#fff4cb", x, 6);
+    }
+    block(g, "#d77d3b", 7, 5, 1, 4);
+    block(g, "#ffc371", 3, 9, 9);
   }
   return g.canvas;
 }
@@ -35,15 +49,16 @@ export function windbreak(stage: NonNullable<ReturnType<typeof masonryStage>>) {
 // route as bare ground until somebody has actually worked there.
 export function gradedApproach() {
   const g = surface(tile, tile);
-  for (let row = 0; row < 3; row++) {
-    const y = 16 + row * 3;
-    block(g, "#665646", 0, y, tile, 3);
-    for (let j = 0; j < 5; j++) {
-      const x = 6 * j - (row % 2) * 3;
-      block(g, (j + row) % 3 === 0 ? "#bcab90" : "#a19880", x, y, 5, 2);
-      block(g, "#d8c9a6", x, y, 4);
-    }
-  }
+  woodcut(g, 0, 16, [
+    ".iiiiiiiiiiiiiiiiiiiiii.",
+    "appccaippccipppccipccca.",
+    "accaaaccccccccccccaaccci",
+    "icccccpppccccccccccppcca",
+    "acppcccccccccaacccccccci",
+    "iccccccccaacccccccpppcci",
+    "iaaaccicaaaiccccaicccaai",
+    ".iii.iiiiiiii.iiii.iiii.",
+  ]);
   return g.canvas;
 }
 
@@ -67,51 +82,99 @@ export function streetMask(course: Cell[], i: number) {
 export function mainStreet(mask: number) {
   const g = surface(tile, tile);
   g.translate(tile / 2, tile / 2);
+  const sand = "#e8b55f";
+  block(g, "#70513b", -5, -5, 10, 10);
+  block(g, sand, -4, -4, 8, 8);
   for (const arm of [1, 2, 4, 8]) {
+    // Keep the north and west kerbs sunlit where two tiles join.
+    const sun = arm === 1 || arm === 8;
     if (mask & arm) {
-      block(g, "#533824", 0, -5, 12, 10);
-      block(g, "#e2ad58", 0, -4, 12, 8);
-      for (let x = 0; x < 12; x += 4) {
-        block(g, "#ffe6a1", x, -4, 3, 1);
-        block(g, "#806141", x + 1, 3, 3, 1);
-        block(g, "#ffd993", x, 0, 2, 1);
+      block(g, "#70513b", 4, -5, 8, 10);
+      block(g, sand, 4, -4, 8, 8);
+      block(g, "#bc8047", 4, sun ? 3 : -4, 8);
+      block(g, "#ffdc89", 4, sun ? -4 : 3, 8);
+      for (const x of [5, 9]) {
+        block(g, "#fae4ab", x, sun ? -5 : 4, 3);
+        block(g, "#ae8356", x, sun ? 4 : -5, 3);
       }
+      block(g, "#f9cd76", 7, -2, 4);
+      block(g, "#fbe099", 5, 1, 2);
+      block(g, "#d2954a", 9, 0, 2);
+    } else {
+      const light = arm === 4 || arm === 8;
+      block(g, light ? "#ffdc89" : "#bc8047", 3, -4, 1, 8);
+      for (const y of [-3, 1]) block(g, light ? "#fae4ab" : "#ae8356", 4, y, 1, 3);
     }
     g.rotate(Math.PI / 2);
   }
-  block(g, "#e2ad58", -4, -4, 8, 8);
-  block(g, "#ffd993", -3, -2, 4, 1);
+  block(g, "#ffdf8e", -3, -2, 4);
+  block(g, "#f5cc77", -1, -1, 4);
+  block(g, "#cc8b42", 0, 2, 2);
   return g.canvas;
 }
 
 export function townHall() {
   const g = surface(26, 28);
-  const timber = "#4b3025";
-  oval(g, "#2d271c75", 13, 24, 13, 4);
-  block(g, timber, 2, 11, 22, 14);
-  block(g, "#deb677", 3, 13, 20, 10);
-  for (const x of [4, 8, 16, 20]) block(g, "#785132", x, 13, 2, 10);
-  block(g, timber, 10, 16, 6, 8);
-  block(g, "#edad55", 12, 17, 2, 3);
-  for (let y = 0; y < 7; y++) {
-    const x = 12 - y * 2;
-    block(g, timber, x, 6 + y, 26 - 2 * x, 2);
-    if (y > 0) block(g, "#b85231", x + 2, 7 + y, 22 - 2 * x, 1);
-  }
-  block(g, timber, 12, 0, 2, 7);
-  block(g, "#ffe69a", 14, 0, 7, 3);
-  block(g, "#b9a88b", 7, 24, 12, 2);
+  oval(g, "#28243270", 13, 24, 12, 3);
+  // A swallowtail and projecting gable read above the mill and bin.
+  woodcut(
+    g,
+    0,
+    0,
+    [
+      "............##########....",
+      "............#ywwyyyo#.....",
+      "............#tyyyoo#......",
+      "............#tooyooo#.....",
+      "............#b########....",
+      "...........####...........",
+      "......#####hllo#####......",
+      ".....#hlllhhoohllhll#.....",
+      "....#hllllmhyohlmllml#....",
+      "...#hllmmlhy##ohmlmmmr#...",
+      "..#llrmmrhy#oy#ohrrrmrr#..",
+      ".#hlllllhy#yyoo#ohllmmlr#.",
+      ".#llllmhy#ytbbto#ohmmlmr#.",
+      "#llmmlhy#yob##bto#ohmrmrr#",
+      "#mrrrhy#yob#oy#bto#ohrrrd#",
+      "#dddhyooyyyyyyooooooohddd#",
+      ".########################.",
+      "..#obyyyybtbbbbbtbyyybt#..",
+      "..#otypybt#oooo#tbypybt#..",
+      "..#ybtpbt#otbbto#tbypbt#..",
+      "..#ybybbt#tdbbdb#tbbobt#..",
+      "..#obyptt#tdbbdb#typobt#..",
+      "..#tbppbt#toyyot#tbpobt#..",
+      "..#bbbbb##########bbbbb#..",
+      "..#icaa#ppppppcccc#caii#..",
+      "...####acccaaacccaa####...",
+      "......#pppppccccccaa#.....",
+      ".......#############......",
+    ],
+    earth,
+  );
   return g.canvas;
 }
 
 export function handMill() {
   const g = surface(13, 14);
-  oval(g, "#4c4236", 6, 9, 6, 4);
-  oval(g, "#938d83", 6, 7, 5, 4);
-  oval(g, "#dbd3ba", 6, 6, 5, 3);
-  block(g, "#625845", 5, 5, 3, 2);
-  block(g, "#563929", 9, 0, 2, 6);
-  block(g, "#d39a55", 9, 0, 1, 4);
+  oval(g, "#28303466", 6, 11, 6, 2);
+  woodcut(g, 0, 0, [
+    "........###..",
+    "........#yo#.",
+    "........#ob#.",
+    "....#####tb#.",
+    "..##pppc#tb#.",
+    ".#pppccc#bb#.",
+    "#ppcciiaccca#",
+    "#ccca##accca#",
+    "#aaccccccaaa#",
+    ".#iaaaaaaii#.",
+    "#cpiiiiiiiac#",
+    "#aaccccccaaa#",
+    ".#iiaaaaaii#.",
+    "...#######...",
+  ]);
   return g.canvas;
 }
 
@@ -130,24 +193,37 @@ export function pavedLane({ turns, drain, muddy, gate }: ReturnType<typeof laneS
   const g = surface(tile * 2, tile * 2);
   g.translate(tile, tile);
   g.rotate((turns * Math.PI) / 2);
-  block(g, "#51483d", 5, -4, 16, 8);
-  for (let x = 5; x < 21; x += 4) {
-    block(g, "#e6d4aa", x, -3, 3, 3);
-    block(g, "#bfaa8a", x, 1, 3, 2);
-  }
+  woodcut(g, 5, -4, [
+    "iiiiiiiiiiiiiiii",
+    "ipppcippccipppci",
+    "icccciccccicccci",
+    "iaaaaicaaaicaaai",
+    "iiipppciiippccii",
+    "ipiccccippicccci",
+    "icaiaaaicaicaaai",
+    "iiiiiiiiiiiiiiii",
+  ]);
   if (drain !== "none") {
-    block(g, "#373931", 5, 4, 16, 4);
-    block(g, drain === "silt" ? "#b47c44" : "#74cbd2", 5, 5, 16, 2);
+    const silt = drain === "silt";
+    block(g, "#3e3832", 5, 4, 16, 4);
+    block(g, silt ? "#a56638" : "#417e80", 5, 5, 16, 2);
+    block(g, silt ? "#c99056" : "#74c9c1", 5, 6, 15);
+    for (const x of [6, 12, 16]) {
+      block(g, silt ? "#71452e" : "#d5efc6", x, 5, 3);
+      block(g, silt ? "#e4ad61" : "#79c8bd", x - 1, 6);
+    }
   }
   if (muddy) {
-    block(g, "#855130", 7, -2, 8, 4);
-    block(g, "#a16a39", 12, 0, 7, 3);
-    block(g, "#95b2a6", 9, -1, 4);
+    oval(g, "#7a442e", 10, 0, 4, 2);
+    oval(g, "#9f6037", 15, 1, 4, 2);
+    block(g, "#b67442", 8, -2, 5);
+    block(g, "#789084", 10, -1, 5, 2);
+    block(g, "#cbd3ab", 10, -1, 3);
+    block(g, "#653825", 16, 2, 2);
   }
   if (gate) {
-    for (const y of [-6, 2]) {
-      block(g, "#4b3229", 10, y, 4, 4);
-      block(g, "#ffd584", 11, y + 1, 2, 2);
+    for (const y of [-7, 2]) {
+      woodcut(g, 10, y, [".##.", "#wy#", "#ot#", "#tb#", ".##."]);
     }
   }
   return g.canvas;
@@ -156,39 +232,65 @@ export function pavedLane({ turns, drain, muddy, gate }: ReturnType<typeof laneS
 export function bridgeDeck(mask: number) {
   const g = surface(tile, tile);
   g.translate(tile / 2, tile / 2);
+  // Lay planks across the span; rail only the outside of a bend.
+  g.save();
+  if (mask === (2 | 8)) g.rotate(Math.PI / 2);
+  block(g, "#422c2a", -5, -5, 10, 10);
+  for (let x = -5; x < 4; x += 3) {
+    block(g, "#ba7041", x, -4, 2, 8);
+    block(g, "#edb363", x, -4, 1, 7);
+  }
+  g.restore();
   for (const side of [1, 2, 4, 8]) {
     if (mask & side) {
-      block(g, "#49362b", 0, -5, 12, 10);
-      for (let x = 0; x < 12; x += 3) {
-        block(g, "#99613a", x, -4, 2, 8);
-        block(g, "#e6b66f", x, -4, 1, 8);
+      woodcut(g, 4, -6, [
+        "########",
+        "toyyoott",
+        "#ot#ot#o",
+        "#ot#yt#o",
+        "#yt#ot#o",
+        "#ot#ot#y",
+        "#ot#ot#o",
+        "#ob#ot#o",
+        "#ot#ot#o",
+        "#tb#ob#t",
+        "toyoottt",
+        "########",
+      ]);
+      for (const y of [-7, 3]) {
+        woodcut(g, 8, y, ["####", "#yo#", "#tb#", "####"]);
       }
-      for (const y of [-6, 4]) {
-        block(g, "#382e25", 9, y, 3, 3);
-        block(g, "#eed090", 9, y, 2);
-      }
+    } else {
+      block(g, "#422c2a", 4, -5, 2, 10);
+      block(g, "#f2b65e", 4, -4, 1, 8);
     }
     g.rotate(Math.PI / 2);
   }
-  block(g, "#523826", -4, -4, 8, 8);
-  for (let y = -4; y < 4; y += 2) block(g, "#d49a5d", -4, y, 8);
   return g.canvas;
 }
 
 export function grainBin(filled: boolean) {
   const g = surface(14, 17);
-  const dark = "#473427";
-  oval(g, "#28231677", 7, 15, 7, 2);
-  block(g, dark, 2, 4, 10, 12);
-  block(g, "#b47137", 3, 5, 8, 8);
-  for (const x of [3, 6, 9]) block(g, "#e7a756", x, 5, 1, 8);
-  for (const y of [7, 12]) block(g, "#72412b", 2, y, 10);
-  block(g, dark, 4, 8, 6, 4);
-  if (filled) oval(g, "#ffda62", 7, 10, 2, 1);
-  for (let y = 0; y < 5; y++) {
-    block(g, dark, 5 - y, y, 4 + 2 * y, 2);
-    block(g, "#efb555", 6 - y, y, 2 + y);
-    block(g, "#a76034", 8, y, y);
-  }
+  oval(g, "#28231677", 7, 15, 6, 1);
+  woodcut(g, 0, 0, [
+    ".....####.....",
+    "....#whlm#....",
+    "...#hlhlmr#...",
+    "..#hhllmlmr#..",
+    ".#hllllmmlrr#.",
+    "#hllmlmmlmrrr#",
+    "#mrrmmrrmrrrd#",
+    ".############.",
+    "..#yotototb#..",
+    "..#b######b#..",
+    "..#y#dddd#o#..",
+    "..#o#dddd#t#..",
+    "..#t#bbbb#b#..",
+    "..#oyyooott#..",
+    "..#bbbbbbbb#..",
+    "..#ot####tb#..",
+    "..###....###..",
+  ]);
+  if (filled) woodcut(g, 4, 10, ["..wy..", ".whhy.", "yylhlo"]);
   return g.canvas;
 }

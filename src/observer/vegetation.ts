@@ -6,10 +6,10 @@ type Colors = [string, string, string, string];
 
 const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass: Colors }> = {
   Spring: {
-    meadow: ["#a0b969", "#69985e", "#d7ce79", "#d4e281"],
+    meadow: ["#a4bd70", "#739d66", "#d6cd79", "#cfdf88"],
     leaves: [
-      ["#405a38", "#749844", "#b2ce61", "#ece695"],
-      ["#254b40", "#438161", "#80ad64", "#d0de83"],
+      ["#34593d", "#6a984a", "#a9c959", "#f2e999"],
+      ["#204939", "#3b7855", "#77ac63", "#cee088"],
     ],
     grass: ["#507c54", "#88a95b", "#f4e7b7", "#d8abd2"],
   },
@@ -24,13 +24,13 @@ const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass:
   Autumn: {
     meadow: ["#b0a36b", "#8d9360", "#cfad6a", "#d3bb78"],
     leaves: [
-      ["#684e3c", "#9c683d", "#c68a44", "#eac574"],
-      ["#424f3c", "#727443", "#a7a051", "#ddc577"],
+      ["#693d32", "#ab5331", "#e08a3f", "#ffce7c"],
+      ["#554a33", "#988235", "#cbac49", "#f4d886"],
     ],
     grass: ["#847548", "#bca163", "#f3d2a3", "#cc9d73"],
   },
   Winter: {
-    meadow: ["#aab5a0", "#879c91", "#c4c8ae", "#dde0ca"],
+    meadow: ["#b5c8bb", "#849f99", "#d2d5be", "#e1e8d5"],
     leaves: [
       ["#54594a", "#7c8270", "#a8a98c", "#d4d5b9"],
       ["#314b48", "#506b5e", "#819689", "#c8d5bd"],

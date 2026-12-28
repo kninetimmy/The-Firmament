@@ -1,7 +1,9 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import { block, sapling, surface, tile, timberTree } from "./art";
 import type { Monitor } from "./metrics";
 import { type Cell, element, type World } from "./model";
+import { pixelTexture } from "./pixel-texture";
+import { relief, shoreline, water } from "./terrain";
 import { grain, growingSeason, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
 const size = 32;
@@ -14,19 +16,19 @@ export const longitude = (x: number, period = circumference) =>
 const colors: Record<string, [string, string, string, string]> = {
   ".": ["#a7bb70", "#71984f", "#cad675", "Alder Vale"],
   "=": ["#b6cfaa", "#779687", "#d7dbb4", "River ford"],
-  "~": ["#318d94", "#296f82", "#8fcfb0", "River"],
+  "~": ["#2c8894", "#216780", "#85d1bc", "River"],
   g: ["#b4ba70", "#889b55", "#e3d678", "Grassland · Mild"],
-  f: ["#70965f", "#285d44", "#8ebf58", "Woodland · Mild"],
+  f: ["#779961", "#395f44", "#99c467", "Woodland · Mild"],
   p: ["#789982", "#234f49", "#73ac78", "Pine forest · Cool"],
   r: ["#a1a998", "#6a7973", "#d9dbbf", "Uplands · Cold"],
   d: ["#d99757", "#ad6744", "#f5c678", "Badlands · Hot"],
   s: ["#c5b75e", "#937437", "#ecdb84", "Scrub · Hot"],
   m: ["#7eaa82", "#3d8270", "#b3cf75", "River marsh"],
   O: ["#214461", "#183957", "#315874", "Open ocean · Salt"],
-  o: ["#347588", "#265c77", "#519999", "Coastal sea · Salt"],
+  o: ["#28758a", "#205e78", "#66beb4", "Coastal sea · Salt"],
   l: ["#55baba", "#337e91", "#a2ebdb", "Lake · Fresh"],
   w: ["#83e4d2", "#389c98", "#d5f8e7", "Spring · Fresh"],
-  b: ["#e1cb94", "#bf986d", "#f4dda2", "Shore"],
+  b: ["#e6c78c", "#bb9461", "#ffe7b5", "Shore"],
   h: ["#a98972", "#735e58", "#f6ebcf", "Mountain ridge"],
   i: ["#d4e4dd", "#8fa6a7", "#f2f4e6", "Polar tundra"],
 };
@@ -66,7 +68,7 @@ function overview(rows: string[], broad: boolean) {
   }
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      g.fillStyle = colors[row[x]][0];
+      g.fillStyle = relief(rows, x, y, colors[row[x]][0]);
       g.fillRect(x, y, 1, 1);
     }
   });
@@ -74,39 +76,19 @@ function overview(rows: string[], broad: boolean) {
 }
 
 const unit = 12;
-const water = "~=Oolw";
+const shallows = [
+  "#225e81",
+  "#246983",
+  "#287589",
+  "#29818c",
+  "#2d8992",
+  "#328e93",
+  "#399990",
+  "#41a393",
+];
 const coast: [string, string, string, string] = ["#ad8b64", "#b8a076", "#f3e0ab", "#b8a076"];
 const brush: [string, string, string, string] = ["#8b7846", "#9c9654", "#ddc778", "#b39967"];
 const damp: [string, string, string, string] = ["#456f54", "#749569", "#bdcb83", "#aa8555"];
-
-// Carry the Vale's sand, shallows and glints out along the tributaries.
-// Draw inside wet tiles, leaving the walkable side of the bank unchanged.
-function riverbank(
-  g: CanvasRenderingContext2D,
-  rows: string[],
-  i: number,
-  j: number,
-  mark: number,
-) {
-  const left = i * unit;
-  const top = j * unit;
-  const dry = (code?: string) => code !== undefined && !water.includes(code);
-  const lip = ["#bc976a", "#91cfae", "#4cafa4"];
-  const west = dry(rows[j][i - 1]);
-  const east = dry(rows[j][i + 1]);
-  const north = dry(rows[j - 1]?.[i]);
-  const south = dry(rows[j + 1]?.[i]);
-  for (let k = 0; k < lip.length; k++) {
-    if (west) block(g, lip[k], left + k, top, 1, unit);
-    if (east) block(g, lip[k], left + unit - 1 - k, top, 1, unit);
-    if (north) block(g, lip[k], left, top + k, unit);
-    if (south) block(g, lip[k], left, top + unit - 1 - k, unit);
-  }
-  const x = left + 3 + Math.floor(mark * 4);
-  const y = top + 3 + Math.floor((mark * 17) % 5);
-  block(g, "#296f82", x - 1, y + 1, 4);
-  if (mark < 0.7) block(g, "#b6e3d1", x, y, 2);
-}
 
 type Detail = {
   rows: string[];
@@ -160,7 +142,12 @@ function paint(
               ? "#a2ada0"
               : "#819c91"
             : base;
-      block(g, floor, left, top, unit, unit);
+      // Preserve the distinct lake and saltwater colours beside the river.
+      block(g, code === "~" ? shallows[Math.round(density * 7)] : floor, left, top, unit, unit);
+      if (!wet) {
+        const shadeGround = density > 0.54 ? "#173c3c0e" : "#fff4ae10";
+        block(g, shadeGround, left, top, unit, unit);
+      }
       for (let k = 0; k < (wet ? 2 : 4); k++) {
         const tint = open ? meadow[rand(2) ? 1 : 3] : rand(2) ? shade : light;
         block(g, `${tint}${wet ? "70" : "85"}`, left + rand(9), top + rand(unit), 1 + rand(4));
@@ -169,27 +156,45 @@ function paint(
       const cy = top + 6 + rand(4);
       if (wet) {
         channels.rect(left, top, unit, unit);
-        if (code === "~") riverbank(g, rows, i, j, mark);
         if (code === "w") {
           block(g, shade, cx - 3, cy - 1, 6, 2);
           block(g, light, cx - 2, cy - 2, 4);
-        } else if (mark < (code === "o" || code === "l" ? 0.34 : 0.16)) {
-          block(g, `${light}aa`, cx - 3, cy - 1, 6);
+        } else if (mark < (code === "o" || code === "l" ? 0.34 : 0.22)) {
+          block(g, code === "~" ? "#c6f3d9" : `${light}aa`, cx - 3, cy - 1, 4);
           block(g, `${shade}99`, cx - 1, cy + 1, 5);
         }
-      } else if (woods && mark < 0.24 + density * 0.91) {
+        if (code !== "=" && code !== "w") shoreline(g, rows, i, j, unit, mark);
+      } else if (woods && mark < 0.2 + density * 0.76) {
         const count = density > 0.62 && rand(2) ? 2 : 1;
         for (let k = 0; k < count; k++) {
-          const kind = code === "p" ? (rand(6) ? 0 : 2) : density < 0.56 ? 1 : 2;
+          const kind =
+            code === "p"
+              ? rand(6)
+                ? 0
+                : 2
+              : mark < 0.07
+                ? 0
+                : density + mark * 0.3 < 0.62
+                  ? 1
+                  : 2;
           forest.push([trees[kind], left + 2 + rand(8), top + 4 + rand(8), 13 + rand(9)]);
         }
       } else if (code === "h" || ((code === "r" || code === "d") && mark < 0.35)) {
-        block(g, shade, cx - 4, cy - 2, 9, 3);
-        block(g, shade, cx - 2, cy - 4, 5, 3);
-        block(g, light, cx - 3, cy - 3, 4, 2);
-        block(g, light, cx - 1, cy - 5, 3, 2);
+        const rise = 3 + Math.floor(4 * mark);
+        for (let k = 0; k <= rise; k++) {
+          const ridge = Math.floor((rise - k) / 2);
+          block(g, shade, cx - k, cy - rise + k, 2 * k + 1);
+          block(g, light, cx - k, cy - rise + k, Math.max(1, k - ridge));
+        }
+        block(g, "#64443760", cx - 3, cy + 1, 8);
+        if (code === "h" && rise > 4) block(g, "#fff3cf", cx - 1, cy - rise + 1, 3);
       } else if (code === "b") {
-        block(g, "#e9d4a4", left + rand(5), cy + 1, 5);
+        shoreline(g, rows, i, j, unit, mark);
+        block(g, "#f5ddaa", left + rand(5), cy + 1, 5);
+        if (mark > 0.8) {
+          block(g, "#b4845c", cx - 2, cy - 3, 3);
+          block(g, "#fff1bf", cx - 2, cy - 4, 2);
+        }
         if (mark < 0.35) plant(g, "wrack", cx, cy, coast);
         else if (density > 0.63 && mark < 0.65) plant(g, "grass", cx, cy, brush);
       } else if (code === "m" && mark < 0.38 + density * 0.49) {
@@ -234,9 +239,9 @@ export function openFrontier(
   meter?: Monitor,
 ) {
   const layer = scene.addChild(new Container());
-  const standing = timber ? timberTree(false) : undefined;
   const period = planet ? circumference / tile : 0;
   let season = growingSeason(undefined);
+  let standing = timber ? timberTree(false, season) : undefined;
   let trees = [0, 1, 2].map((kind) => sapling(kind, season));
   const regions = new Map<string, Region>();
   const backdrop = new Map<string, Region>();
@@ -278,18 +283,13 @@ export function openFrontier(
     const next = growingSeason(value);
     if (next === season) return;
     season = next;
+    if (timber) standing = timberTree(false, season);
     trees = [0, 1, 2].map((kind) => sapling(kind, season));
     for (const entry of regions.values()) {
       if (!entry.sprite || !entry.detail) continue;
       if (entry.painted === season) repaint.delete(entry);
       else repaint.add(entry);
     }
-  }
-
-  function texture(canvas: HTMLCanvasElement) {
-    const result = Texture.from(canvas);
-    result.source.scaleMode = "nearest";
-    return result;
   }
 
   function retire(key: string, entry: Region) {
@@ -344,7 +344,7 @@ export function openFrontier(
       const canvas = entry.detail
         ? paint(entry.detail, seed, period, season, trees, standing)
         : overview(rows, !planet && step >= 32);
-      entry.sprite = layer.addChild(new Sprite(texture(canvas)));
+      entry.sprite = layer.addChild(new Sprite(pixelTexture(canvas)));
       entry.sprite.scale.set(span / canvas.width);
       entry.sprite.position.set(x * span, y * span);
       entry.rows = rows;
@@ -412,7 +412,9 @@ export function openFrontier(
       repaint.delete(entry);
       if (!entry.sprite || !entry.detail) continue;
       const old = entry.sprite.texture;
-      entry.sprite.texture = texture(paint(entry.detail, seed, period, season, trees, standing));
+      entry.sprite.texture = pixelTexture(
+        paint(entry.detail, seed, period, season, trees, standing),
+      );
       old.destroy(true);
       entry.painted = season;
       if (--remaining === 0) break;
@@ -445,5 +447,12 @@ export function openFrontier(
     if (note.textContent !== text) note.textContent = text;
   }
 
-  return Object.assign(draw, { setSeason });
+  // Only fine terrain has individual river and woodland cells.
+  function groundAt(x: number, y: number) {
+    if (currentStep !== 1) return;
+    const rx = Math.floor(x / size);
+    const ry = Math.floor(y / size);
+    return regions.get(`1:${rx},${ry}`)?.rows?.[y - ry * size]?.[x - rx * size];
+  }
+  return Object.assign(draw, { setSeason, groundAt });
 }

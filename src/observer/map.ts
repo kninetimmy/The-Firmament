@@ -1,13 +1,16 @@
-import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { firelight, landscape, margin, tile } from "./art";
+import { Application, Container, Graphics, Sprite } from "pixi.js";
+import { landscape, margin, tile } from "./art";
 import { atSea, boat, crewAtSea, ship } from "./boat";
+import { openBreeze } from "./breeze";
 import { openCampRecords } from "./camp-records";
 import { countryside } from "./countryside";
+import { openFirelight } from "./firelight";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
 import { mapGestures } from "./gestures";
 import { openGroups } from "./groups";
+import { ambientBeat } from "./lighting";
 import type { Monitor } from "./metrics";
 import {
   alive,
@@ -16,21 +19,15 @@ import {
   dependent,
   element,
   type Frame,
-  hearths,
   isPlanet,
   type Person,
   type World,
 } from "./model";
+import { pixelTexture } from "./pixel-texture";
 import { motionDuration, motionOrigin } from "./motion";
 import { openNameTags } from "./name-tags";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
-
-function sprite(canvas: HTMLCanvasElement) {
-  const texture = Texture.from(canvas);
-  texture.source.scaleMode = "nearest";
-  return new Sprite(texture);
-}
 
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
@@ -93,11 +90,13 @@ export async function openMap(
     ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed, meter)
     : null;
   frontier?.setSeason(initial.world.season);
-  const land = scene.addChild(sprite(landscape(initial.world)));
+  const land = scene.addChild(new Sprite(pixelTexture(landscape(initial.world))));
   const seasons = new Map([[initial.world.season, land.texture]]);
   const width = land.width - 2 * margin;
   const height = land.height - 2 * margin;
   land.position.set(-margin, -margin);
+  const breeze = openBreeze(scene, frontier?.groundAt);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = initial;
   let homes = doorways(initial.world);
   let selected = 0;
@@ -108,7 +107,8 @@ export async function openMap(
   const town = frontier ? 0.75 : 1;
   let movedAt = performance.now();
   let duration = 0;
-  const progressAt = (now: number) => (duration ? Math.min(1, (now - movedAt) / duration) : 1);
+  const progressAt = (now: number) =>
+    duration && !reduced.matches ? Math.min(1, (now - movedAt) / duration) : 1;
   const base = () =>
     Math.min(app.screen.width / (width - tile * 3), app.screen.height / (height - tile * 2));
   const homeZoom = () => (coast ? coast.scale(app.screen.width, app.screen.height) / base() : town);
@@ -155,14 +155,18 @@ export async function openMap(
       .stroke({ color: 0xffdf91, alpha: 0.95, pixelLine: true });
   }
 
+  const sites = openSites(scene, planet);
+  const outdoors = countryside(scene);
   const ring = scene
     .addChild(new Graphics())
     .ellipse(0, 0, 15, 7)
     .stroke({ color: 0x794c26, width: 3 })
     .ellipse(0, 0, 15, 7)
-    .stroke({ color: 0xffeb87, width: 2 });
+    .stroke({ color: 0xffeb87, width: 2 })
+    .poly([-3, 7, 0, 4, 3, 7, 0, 10])
+    .fill(0xfff0a6)
+    .stroke({ color: 0x794c26, width: 0.75 });
 
-  const sites = openSites(scene, planet);
   element("locate-bed").onclick = () => {
     const plot = frame.world.people[selected].claim?.plotId ?? selected;
     locate(frame.world.people[plot].home);
@@ -227,7 +231,6 @@ export async function openMap(
     }
   }
 
-  const outdoors = countryside(scene);
   const planButton = element("town-plan");
   let plan = false;
   function townPlan(on: boolean) {
@@ -259,20 +262,14 @@ export async function openMap(
     };
   }
   const walkers = initial.world.people.map(addWalker);
-  const hearthSprites: Sprite[] = [];
-  const flames = (["flame", "embers", "ash"] as const).map((state) => {
-    const image = Texture.from(firelight(state));
-    image.source.scaleMode = "nearest";
-    return image;
-  });
+  const firelight = openFirelight(scene, app.stage);
 
   function update(next: Frame, id: number) {
     if (next.world.season !== frame.world.season) {
       frontier?.setSeason(next.world.season);
       let texture = seasons.get(next.world.season);
       if (!texture) {
-        texture = Texture.from(landscape(next.world));
-        texture.source.scaleMode = "nearest";
+        texture = pixelTexture(landscape(next.world));
         seasons.set(next.world.season, texture);
       }
       land.texture = texture;
@@ -300,18 +297,7 @@ export async function openMap(
       !plan && !frame.world.camps?.some((c) => c.commons || c.farmland || c.handMill);
     outdoors.update(frame.world, selected, plan);
     homes = doorways(frame.world);
-    const fires = hearths(frame.world);
-    for (const shape of hearthSprites.slice(fires.length)) shape.visible = false;
-    fires.forEach((fire, i) => {
-      const site = fire.campSite ?? frame.world.people[fire.plotId].home;
-      hearthSprites[i] ??= people.addChild(new Sprite());
-      const hearth = hearthSprites[i];
-      hearth.visible = true;
-      hearth.anchor.set(0.5, 0.8);
-      hearth.position.set(center(site.x) + 14, center(site.y) + 6);
-      const left = fire.outAt - frame.world.tick;
-      hearth.texture = flames[left <= 0 ? 2 : left <= 2 ? 1 : 0];
-    });
+    firelight.update(frame.world);
     showCampRecords();
     showFruit(useMemory);
     tags.invalidate();
@@ -338,8 +324,8 @@ export async function openMap(
         walker.boat.body.zIndex = i === selected ? 1 : 0;
       }
       if (body.visible && p.ember && !walker.ember) {
-        walker.ember = people.addChild(new Sprite(flames[1]));
-        walker.ember.anchor.set(0.5, 0.75);
+        walker.ember = people.addChild(new Sprite(firelight.ember));
+        walker.ember.anchor.set(0.5, 2 / 3);
         walker.ember.scale.set(0.7);
         walker.ember.zIndex = 2;
       }
@@ -580,7 +566,10 @@ export async function openMap(
     const near = (x: number) => (planet ? focus.x + longitude(x - focus.x) : x);
     route.visible = current !== "world" && (!plan || wide) && !!course && course.length > 1;
     if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
-    outdoors.position(wide, near);
+    const beat = wide ? 0 : ambientBeat(now, frame.paused, reduced.matches);
+    breeze(frame.world, app.screen.width, app.screen.height, plan ? 0 : beat);
+    outdoors.position(wide, near, beat);
+    firelight.draw(frame, app.screen, near, wide || plan, beat, reduced.matches, progress);
     sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock, plan);
     if (wide) {
       tags.finish();
@@ -672,7 +661,13 @@ export async function openMap(
         p.bornAt !== undefined &&
         frame.world.tick - p.bornAt < (frame.world.hoursPerYear ?? 0);
       const seat = moving && progress < 1 ? undefined : homes.seats.get(p.id);
-      pose(moving ? progress : 1, seat?.scale ?? (baby ? 0.52 : small ? 0.7 : 1), baby, !!seat);
+      pose(
+        moving ? progress : 1,
+        seat?.scale ?? (baby ? 0.52 : small ? 0.7 : 1),
+        baby,
+        !!seat,
+        beat,
+      );
       body.position.set(x, y);
       if (p.ember) ember?.position.set(x + 9, y - 5);
       if (selected === p.id) ring.position.set(x, y + 5);

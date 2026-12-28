@@ -1,5 +1,5 @@
 import { block, oval, sapling, stoneRing, surface } from "./art";
-import { corners, homeEdges } from "./home-art";
+import { corners, coveredBed, homeEdges } from "./home-art";
 import {
   alive,
   type Corner,
@@ -7,8 +7,8 @@ import {
   element,
   type HomePiece,
   type Person,
-  shelterLesson,
   type ShelterPlot,
+  shelterLesson,
   type World,
 } from "./model";
 import { potteryShelf } from "./settlements";
@@ -16,123 +16,80 @@ import { potteryShelf } from "./settlements";
 export function treeCover(bed: ShelterPlot) {
   const g = surface(32, 36);
   const west = (bed.site.x + bed.site.y) % 2 === 0;
-  oval(g, "#47603966", 17, 26, 13, 6);
-  oval(g, "#c3a761", 15, 24, 11, 5);
-  oval(g, "#dfc27b", 14, 24, 9, 4);
+  oval(g, "#283d3666", 17, 26, 12, 6);
+  oval(g, "#997145", 16, 25, 11, 5);
+  oval(g, "#dcaf63", 16, 24, 10, 5);
+  oval(g, "#ebc67e", 15, 23, 8, 3);
+  block(g, "#ffdf96", 12, 22, 6);
+  block(g, "#b17d44", 11, 27, 4);
+  block(g, "#f5d082", 16, 26, 6);
   g.imageSmoothingEnabled = false;
-  g.drawImage(sapling(west ? 0 : 1), west ? 0 : 14, 1, 18, 22);
+  g.drawImage(sapling(west ? 0 : 1), west ? 1 : 13, 2, 18, 22);
   return g.canvas;
-}
-
-// The ridge follows the high edge. Keep the cutaway on the south so faces
-// are legible in the same opening whichever way the beam runs.
-function roofedBed(bed: ShelterPlot) {
-  const g = surface(32, 36);
-  const ink = "#352e29";
-  const edge = bed.parts.find((part) => part.kind === "Beam")?.from;
-  if (!edge) throw new Error("Covered shelter has no beam.");
-  oval(g, "#203b365e", 17, 26, 14, 7);
-  oval(g, "#97613b", 16, 27, 13, 5);
-  oval(g, "#d7a85e", 15, 28, 11, 4);
-  block(g, ink, 3, 11, 26, 18);
-  block(g, "#593929", 5, 17, 22, 11);
-  block(g, "#251f24", 7, 15, 18, 12);
-  block(g, "#694432", 8, 24, 16, 4);
-  for (const x of [4, 25]) {
-    block(g, "#95512b", x, 15, 3, 13);
-    block(g, "#e3a654", x, 17, 1, 10);
-    for (const y of [18, 25]) {
-      block(g, ink, x - 1, y, 5, 2);
-      block(g, "#f8cf78", x, y, 3);
-    }
-  }
-  block(g, ink, 5, 28, 22, 2);
-  block(g, "#b8763e", 6, 28, 19);
-  block(g, "#efbf73", 7, 28, 9);
-  block(g, "#8f6238", 11, 31, 8);
-  thatch(g, bed, edge);
-  return g.canvas;
-}
-
-function thatch(g: CanvasRenderingContext2D, bed: ShelterPlot, edge: Corner) {
-  const ink = "#352e29";
-  const lean = edge === "NW" || edge === "SW" ? -1 : 1;
-  const [dark, mid, sun, tip] = [
-    ["#384731", "#687933", "#a6ab46", "#e5d580"],
-    ["#594126", "#9a632e", "#cd933d", "#f6d27b"],
-    ["#314937", "#52754a", "#92aa59", "#e3d478"],
-  ][Math.abs(bed.site.x + bed.site.y + corners.indexOf(edge)) % 3];
-  // Cut back the eaves on a home plan to reveal all four edges.
-  const last = bed.plan ? 1 : 2;
-  const top = bed.plan ? 6 : 0;
-  const span = bed.plan ? 14 : 22;
-  const start = (g.canvas.width - span) / 2;
-  for (let row = last; row >= 0; row--) {
-    const y = bed.plan ? 8 + row * 3 : 3 + row * 4;
-    const left = start - 2 * row + (last - row) * lean;
-    const width = span + 4 * row;
-    block(g, ink, left, y, width, 5);
-    for (let j = 1; j < width - 1; j++) {
-      const x = left + j;
-      const end = (x * 7 + row * 3 + bed.site.x) & 3;
-      block(g, ink, x, y + 3, 1, 2 + (end >> 1));
-      block(g, dark, x, y, 1, 4 + (end >> 1));
-      if (end !== 0) block(g, mid, x, y, 1, 2 + end);
-      if (j < width - 5 && end !== 1) block(g, sun, x, y, 1, end === 2 ? 3 : 2);
-      if (j < width / 2 && end === 2) block(g, tip, x, y + 1);
-    }
-  }
-  const ridge = start - 1 + last * lean;
-  block(g, ink, ridge, top + 1, span + 2, 3);
-  block(g, "#cb8342", ridge + 1, top + 2, span);
-  for (const x of [ridge + 3, ridge + span - 4]) {
-    block(g, ink, x, top, 3, 5);
-    block(g, "#f4cb78", x + 1, top + 1, 1, 3);
-  }
 }
 
 export function drawBed(bed: ShelterPlot) {
-  if (bed.covered && !bed.plan) return roofedBed(bed);
+  if (bed.covered && !bed.plan) {
+    const g = surface(32, 36);
+    coveredBed(g, bed);
+    return g.canvas;
+  }
   const g = surface(28, 28);
-  oval(g, "#24393866", 14, 17, 13, 9);
-  oval(g, "#bb8954", 14, 16, 12, 8);
-  oval(g, "#dfb568", 13, 15, 10, 6);
+  oval(g, "#20373270", 15, 17, 12, 9);
+  oval(g, "#805238", 14, 16, 11, 8);
+  oval(g, "#c68a4f", 14, 15, 11, 8);
+  oval(g, "#eab766", 13, 14, 9, 6);
+  block(g, "#f8d086", 8, 11, 8, 2);
+  block(g, "#ffdf93", 6, 13, 5);
+  block(g, "#ce8e4e", 16, 16, 4);
+  block(g, "#ac7042", 10, 20, 5);
+  block(g, "#efbc6a", 15, 21, 3);
+  if (bed.covered) coveredBed(g, bed);
   if (bed.plan) homeEdges(g, bed.plan);
+
   for (const [i, corner] of corners.entries()) {
     const fork = bed.forks.includes(corner);
     if (!fork && !bed.parts.some((p) => p.kind === "Post" && p.from === corner)) continue;
     const x = i === 0 || i === 3 ? 5 : 22;
     const y = i < 2 ? 5 : 22;
-    block(g, "#493629", x - 1, y, 3, 5);
-    block(g, "#e1a14c", x, y, 1, 4);
-    block(g, "#493629", x - 2, y - 1, 5, 2);
+    block(g, "#4b3029", x - 1, y, 3, 5);
+    block(g, "#cb783d", x, y, 1, 4);
+    block(g, "#ffca70", x, y + 1, 1, 2);
     if (fork) {
-      oval(g, "#38543a", x, y - 1, 3, 2);
-      block(g, "#a3ba5a", x - 2, y - 2, 3, 1);
-    } else block(g, "#ffda85", x - 1, y - 1, 3, 1);
+      oval(g, "#304b38", x, y - 1, 3, 2);
+      block(g, "#7e993d", x - 2, y - 2, 4, 2);
+      block(g, "#d7db74", x - 1, y - 3, 2);
+    } else {
+      block(g, "#35262a", x - 2, y - 2, 5, 3);
+      block(g, "#f6b858", x - 1, y - 1, 3);
+      block(g, "#ffefb5", x - 1, y - 2, 2);
+    }
   }
 
-  const beam = bed.parts.find((p) => p.kind === "Beam");
-  if (bed.covered) {
-    if (!beam) throw new Error("Covered shelter has no beam.");
-    block(g, "#352e29", 6, 12, 16, 10);
-    block(g, "#694432", 7, 20, 14);
-    thatch(g, bed, beam.from);
-  } else if (beam) {
+  const beam = !bed.covered && bed.parts.find((p) => p.kind === "Beam");
+  if (beam) {
     g.save();
     g.translate(14, 14);
     g.rotate((corners.indexOf(beam.from) * Math.PI) / 2);
     if (bed.plan) g.translate(0, 3);
-    block(g, "#482f24", -11, -10, 22, 3);
-    block(g, "#d38540", -10, -10, 19, 1);
-    for (const x of [-9, 8]) block(g, "#f4d286", x, -11, 1, 5);
+    block(g, "#40282b", -11, -10, 22, 4);
+    block(g, "#a85a34", -10, -9, 20, 2);
+    block(g, "#f5ae58", -10, -9, 17);
+    block(g, "#6e382d", -3, -8, 4);
+    for (const x of [-9, 8]) {
+      block(g, "#54332c", x - 1, -11, 3, 5);
+      block(g, "#f4d286", x, -11, 1, 4);
+    }
     g.restore();
   }
   if (bed.gathered) {
-    block(g, "#573b29", 9, 18, 12, 3);
-    block(g, "#f0b262", 10, 18, 10, 1);
-    oval(g, "#557540", 8, 18, 4, 2);
-    block(g, "#aec94f", 6, 17, 4, 1);
+    block(g, "#492d27", 9, 17, 12, 4);
+    block(g, "#be6e37", 10, 18, 10, 2);
+    block(g, "#ffda86", 11, 18, 5);
+    block(g, "#ffda86", 19, 18, 1, 2);
+    oval(g, "#375238", 9, 17, 4, 2);
+    block(g, "#829f43", 6, 16, 5, 2);
+    block(g, "#d7d764", 7, 16, 3);
   }
   return g.canvas;
 }

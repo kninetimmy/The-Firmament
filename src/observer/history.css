@@ -1,19 +1,23 @@
 #find {
-  margin-right: 6px;
+  margin-right: 4px;
+  border: 1px solid #d3c6a7;
+  background: #fffbee;
 }
 .history-links {
   display: flex;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .history-links button {
   flex: 1;
   width: 100%;
-  background: #e8ead6;
-  border: 1px solid #d6d9be;
-  font-size: 14px;
+  color: var(--moss);
+  background: #fffbee;
+  border: 1px solid #cebf9e;
+  box-shadow: 0 1px 2px #6c502914;
+  font-size: 13px;
   font-weight: 600;
-  padding: 4px 6px;
+  padding: 6px;
   text-wrap: balance;
 }
 .history-links:has(#councils:not([hidden]), #settlements:not([hidden])) {
@@ -29,58 +33,68 @@
   grid-column: 1 / -1;
 }
 #regions,
-#migrations,
-#settlements,
-#councils {
-  background: #275244;
-  color: #fff6dd;
+#settlements {
+  background: var(--moss);
+  color: var(--paper);
+  border-color: #264435;
+  box-shadow: inset 0 1px #fffde51c;
 }
 .history-links button:hover {
-  border-color: #8c794e;
+  border-color: var(--brass);
+  background: #f5e6bf;
+}
+#regions:hover,
+#settlements:hover {
+  background: #376751;
 }
 #trail button {
   font:
-    13px Consolas,
+    13px ui-monospace,
+    Consolas,
     monospace;
-  color: #38634d;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   justify-content: start;
   align-self: start;
-  min-height: 23px;
-}
-#return-live {
-  color: var(--ink);
-  background: var(--gold);
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 600;
+  min-height: 24px;
 }
 #camp-list button[hidden],
 #filters[hidden] {
   display: none;
 }
 #lookup {
-  width: min(520px, 92vw);
-  max-height: 82dvh;
-  padding: 20px;
+  width: min(550px, 94vw);
+  max-height: 86dvh;
+  padding: 22px 26px 24px;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 12px 54px #0b211f66;
+  background: linear-gradient(120deg, #fffbef, var(--paper) 70%, #f5ecd2);
+  border: 1px solid #af8e53;
+  border-radius: 9px;
+  outline: 1px solid #cfbb8b;
+  outline-offset: -6px;
+  box-shadow: 0 16px 56px #081b16a6;
+  overflow-wrap: anywhere;
+}
+#lookup[open] {
+  display: flex;
+  flex-direction: column;
 }
 #lookup::backdrop {
-  background: #091e1a80;
+  background: #071e19a6;
+}
+#lookup .heading {
+  gap: 10px;
+  padding-bottom: 13px;
 }
 #lookup h2 {
-  font-size: 25px;
+  font-size: 27px;
   margin-right: auto;
+}
+#dismiss {
+  border: 1px solid var(--line);
 }
 #filters {
   display: flex;
   gap: 9px;
-  margin: 14px 0 8px;
+  margin: 16px 0 2px;
 }
 #query {
   min-width: 0;
@@ -89,25 +103,35 @@
   background: #fffdf6;
   color: var(--ink);
   padding: 8px 12px;
-  border: 1px solid #97a38a;
-  border-radius: 7px;
-  outline-color: #38634d;
+  border: 1px solid #879377;
+  border-radius: 5px;
+  box-shadow: inset 0 2px 3px #624e2414;
+}
+#query::placeholder {
+  color: #696c5b;
 }
 #stranded {
   padding: 0 12px;
-  border: 1px solid #97a38a;
+  border: 1px solid #879377;
+  font-weight: 600;
+  font-size: 14px;
+}
+#find:hover,
+#stranded:hover {
+  background: #eee6cc;
 }
 #stranded[aria-pressed="true"] {
-  background: #275446;
+  background: var(--moss);
   color: var(--paper);
 }
 #match-count {
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
-  margin: 10px 0;
+  margin: 12px 0;
 }
 #matches {
-  max-height: 50dvh;
+  max-height: 54dvh;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -127,61 +151,86 @@
   gap: 6px;
 }
 #matches h3 {
-  font-size: 18px;
-  margin: 8px 0 4px;
+  font-size: 21px;
+  margin: 16px 0 6px;
+}
+#matches h3:first-child {
+  margin-top: 0;
 }
 #matches p {
   margin: 0 0 14px;
-  line-height: 1.4;
 }
 #matches button {
   width: 100%;
   display: grid;
-  gap: 2px;
+  gap: 4px;
   justify-items: start;
   justify-content: stretch;
-  padding: 10px 12px;
+  padding: 11px 12px;
   text-align: left;
 }
+#matches :where(.crop-links) button,
 #matches h3 ~ button {
-  color: #315f54;
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#matches h3 ~ button:has(strong) {
+#matches > button:has(strong) {
+  position: relative;
+  padding-right: 30px;
+  color: var(--moss);
   border-top: 1px solid var(--line);
   border-radius: 0;
   text-decoration: none;
 }
-#matches h3 ~ button strong::after {
-  content: " ›";
+#matches > button:has(strong)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  right: 13px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid var(--brass);
+  border-width: 2px 2px 0 0;
 }
-#matches button:focus-visible {
+#matches :focus-visible {
   outline-offset: -3px;
 }
 #matches .crop-links {
   padding: 0 12px 8px;
 }
 #matches .crop-links button {
-  color: #315f54;
   padding: 7px 10px;
   border-left: 3px solid #a6b698;
   border-radius: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 #matches span {
   color: #526054;
   font-size: 14px;
 }
-#matches button:hover,
-#history:hover {
-  background: #fae6b7;
-}
 #matches .survey-hazards button {
   width: auto;
-  padding: 5px 8px;
-  background: #ecead6;
+  padding: 6px 9px;
+  background: var(--leaf);
   border-left: 7px solid;
   font-size: 13px;
+}
+#matches button:hover,
+#matches button:focus-visible {
+  background: #f7e7bd;
+}
+@media (max-width: 600px) {
+  #lookup {
+    padding: 16px;
+  }
+  #lookup h2 {
+    font-size: 23px;
+  }
+  #query {
+    font-size: 16px;
+  }
+  #stranded {
+    padding: 0 8px;
+  }
 }
