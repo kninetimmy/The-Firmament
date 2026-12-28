@@ -89,6 +89,7 @@ public sealed partial class World
         (int Id, Cell? Via)? fallback = null;
         bool Free(Cell site, Cell? via = null)
         {
+            if (rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site))) return false;
             int former = LastHomeAt(site);
             if (former < 0) return !FruitAt(site);
             if (rules.HasVacantPlots && fallback == null && people[former].Dead && AbandonedPlot(site))
@@ -130,7 +131,8 @@ public sealed partial class World
         // same meeting place. Never give the child the parent's whole map.
         List<Cell> walk = [];
         bool TownPlot(Cell site) => site.Distance(birthplace, Wraps) is > 2 and <= 8 &&
-            !Frontier.InVale(site) && Land(site) && LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0;
+            !Frontier.InVale(site) && Land(site) && LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0 &&
+            !(rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site)));
         if (Valley.Walk(terrain, parent, Wraps, TownPlot, walk) is not { Distance: <= 8 }) return null;
         var (resident, _) = ChildAt(walk[^1]);
         string claim = $" I reserved a plot {Steps(walk.Count)} along the path from the meeting place.";

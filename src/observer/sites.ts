@@ -7,10 +7,14 @@ import {
   bridgeDeck,
   gradedApproach,
   grainBin,
+  handMill,
   laneStyle,
+  mainStreet,
   masonryStage,
   pavedLane,
   spanMask,
+  streetMask,
+  townHall,
   windbreak,
 } from "./public-works";
 import { drawBed, treeCover } from "./shelters";
@@ -66,6 +70,9 @@ export function openSites(scene: Container, planet: boolean) {
   const road = texture(gradedApproach());
   const bridges = new Map<number, Texture>();
   const lanes = new Map<string, Texture>();
+  const streets = new Map<number, Texture>();
+  const hall = texture(townHall());
+  const mill = texture(handMill());
   const bins = [texture(grainBin(false)), texture(grainBin(true))];
   const walls = {
     footing: texture(windbreak("footing")),
@@ -84,9 +91,10 @@ export function openSites(scene: Container, planet: boolean) {
     height: number,
     wide: boolean,
     stock: ReturnType<typeof fruitStock> | undefined,
+    plan = false,
   ) {
     const camera = visibleCells(width, height, scene.scale.x, scene.x, scene.y, planet);
-    const key = `${camera.key}:${wide}:${!!stock}`;
+    const key = `${camera.key}:${wide}:${!!stock}:${plan}`;
     if (previous === world && previousStock === stock && key === lastBounds) return;
     previous = world;
     previousStock = stock;
@@ -96,6 +104,7 @@ export function openSites(scene: Container, planet: boolean) {
       shapes[count] ??= layer.addChild(new Sprite());
       const shape = shapes[count++];
       shape.texture = image;
+      shape.alpha = 1;
       shape.scale.set(image === stump ? tile / image.width : 1);
       shape.visible = true;
       shape.anchor.set(0.5, anchor);
@@ -109,7 +118,23 @@ export function openSites(scene: Container, planet: boolean) {
       if (!built && !home) return;
       const image = beds.get(plot) ?? texture(built ? drawBed(plot) : treeCover(plot));
       visible.set(plot, image);
-      place(plot.site, image, (plot.covered && !plot.plan) || !built ? 2 / 3 : 0.5);
+      const sprite = place(plot.site, image, (plot.covered && !plot.plan) || !built ? 2 / 3 : 0.5);
+      if (plan) sprite.alpha = built ? 0.44 : 0.16;
+    }
+
+    function drawRoads() {
+      for (const camp of world.camps ?? []) {
+        if (camp.mainRoad?.openedAt == null || campStatus(camp, world.tick, false) === "ruins")
+          continue;
+        const { course } = camp.mainRoad;
+        for (const [i, site] of course.entries()) {
+          if (!camera.contains(site)) continue;
+          const mask = streetMask(course, i);
+          const image = streets.get(mask) ?? texture(mainStreet(mask));
+          streets.set(mask, image);
+          place(site, image);
+        }
+      }
     }
 
     fruit.clear();
@@ -120,6 +145,7 @@ export function openSites(scene: Container, planet: boolean) {
         if (timberRegrowHours && tick - cut.tick >= timberRegrowHours) continue;
         if (camera.contains(cut.site)) place(cut.site, stump);
       }
+      if (!plan) drawRoads();
       for (const plot of visibleHomes(world, camera.contains)) bed(plot, true);
       for (const camp of world.camps ?? []) {
         const span = camp.roadworks?.bridge;
@@ -131,7 +157,8 @@ export function openSites(scene: Container, planet: boolean) {
         }
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
-        place(camp.site, camp.debris ? debris : rings[Number(ruined)]);
+        const ring = place(camp.site, camp.debris ? debris : rings[Number(ruined)]);
+        if (plan) ring.alpha = 0.35;
         if (camp.shelter) bed(camp.shelter, false);
         if (camp.roadworks && !ruined) place(camp.site, road);
         if (camp.street?.pavedAt != null && !ruined) {
@@ -143,10 +170,23 @@ export function openSites(scene: Container, planet: boolean) {
         }
         const stage = masonryStage(camp);
         if (stage) place(camp.site, walls[stage]);
-        if (camp.granary && !ruined) {
+      }
+      // A lane on the next plot can overlap the roof. Keep the hall and its
+      // approach legible when looking down on a crowded neighborhood.
+      if (plan) drawRoads();
+      for (const camp of world.camps ?? []) {
+        if (!camp.hall && !camp.handMill && !camp.granary) continue;
+        if (!camera.contains(camp.site) || campStatus(camp, tick, false) === "ruins") continue;
+        if (camp.hall && camp.shelter?.covered) place(camp.site, hall, 0.68);
+        if (camp.handMill) {
+          const stone = place(camp.site, mill);
+          stone.x += camp.granary || camp.hall ? -7 : 7;
+          stone.y += 5;
+        }
+        if (camp.granary) {
           const bin = place(camp.site, bins[Number(camp.granary.stock.length > 0)]);
-          bin.x += 8;
-          bin.y -= 2;
+          bin.x += camp.hall ? 10 : 8;
+          bin.y += camp.hall ? 4 : -2;
         }
       }
       for (const patch of world.patches) {
@@ -159,7 +199,9 @@ export function openSites(scene: Container, planet: boolean) {
           pair = [texture(food(patch, false)), texture(food(patch, true))];
           crops.set(kind, pair);
         }
-        fruit.set(patch.id, place(patch.site, pair[Number(sight.portions > 0)], 0.8));
+        const crown = place(patch.site, pair[Number(sight.portions > 0)], 0.8);
+        if (plan) crown.alpha = 0.18;
+        fruit.set(patch.id, crown);
       }
     }
     for (let i = count; i < shapes.length; i++) {

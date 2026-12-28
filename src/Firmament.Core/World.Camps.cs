@@ -141,6 +141,9 @@ public sealed partial class World
         foreach (var p in people)
         {
             if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
+            // Resting at the edge of a field does not clear the grower's plot.
+            if (rules.HasTownCenters && p.Goal.Code is Act.Camped or Act.TimberStop or Act.Waycamp &&
+                IsFarmland(p.At)) continue;
             // A newcomer paid on arrival already used the bed's work slot above.
             if (rules.HasTownWork && p.Goal.Code == Act.Adopt && p.Wage != null) continue;
             UseCamp(p.At, p.Id, tick);

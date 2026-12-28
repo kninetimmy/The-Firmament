@@ -320,6 +320,8 @@ public sealed partial class World
 
     private Person InspectShore(Person p, SeaCrossing ship)
     {
+        if (rules.HasTownCenters && IsFarmland(p.At))
+            return TurnShip(p, ship, "Someone is farming the landing. There's no room for a bed here.");
         bool leader = p.Id == ship.LeaderId;
         int hours = tick - ship.LandedAt!.Value;
         if (hours == 1)
@@ -333,6 +335,7 @@ public sealed partial class World
         // Each adult needs a separate fallback plot if the shared bed fails.
         // Only inspect ground visible from the landing, never a distant coast.
         var plots = frontier!.Neighbors(p.At).Where(c => !Frontier.Water(frontier.Terrain(c)) &&
+            !(rules.HasTownCenters && (IsFarmland(c) || OnMainRoad(c))) &&
             !people.Any(q => q.Home == c) && !camps.Any(b => b.Site == c) && !patches.Any(f => f.Site == c))
             .Take(2).ToArray();
         if (plots.Length < 2 || people.Any(q => q.Home == p.At) || camps.Any(c => c.Site == p.At && c.Uses > 0))

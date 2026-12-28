@@ -334,7 +334,21 @@ body > #status {
   padding: 0 8px;
   color: #d6dfcd;
 }
-#map:is([data-level="world"], [data-level="region"]) ~ #fruit-view {
+#town-plan {
+  position: absolute;
+  z-index: 2;
+  bottom: 124px;
+  left: 20px;
+  min-height: 38px;
+  padding: 0 15px;
+  color: var(--paper);
+  background: #132e29f5;
+  border: 1px solid #efda9d6b;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#map:is([data-level="world"], [data-level="region"]) ~ :is(#fruit-view, #town-plan) {
   display: none;
 }
 #scales button,
@@ -342,6 +356,7 @@ body > #status {
   padding: 0 12px;
 }
 #scales [aria-pressed="true"],
+#town-plan[aria-pressed="true"],
 #fruit-view [aria-pressed="true"],
 .group.selected {
   color: var(--ink);
@@ -424,6 +439,7 @@ body > #status {
 }
 @media (min-width: 1900px) {
   #scales,
+  #town-plan,
   #fruit-view,
   #survey-key,
   #patch-note,
@@ -463,6 +479,10 @@ body > #status {
   }
 }
 @media (max-width: 700px) {
+  #town-plan {
+    left: 8px;
+    bottom: 102px;
+  }
   .group {
     min-height: 38px;
   }

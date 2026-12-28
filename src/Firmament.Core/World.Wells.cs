@@ -23,7 +23,7 @@ public sealed partial class World
         frontier!.Terrain(site) is 'f' or 'g' or 'm' or 's' or 'p' or 'b';
 
     private bool CanSinkWell(Cell site) => rules.HasOutposts && Arable(site) &&
-        frontier!.Sample(site.X, site.Y, 91) < 208;
+        frontier!.Sample(site.X, site.Y, 91) < 208 && !(rules.HasTownCenters && IsFarmland(site));
 
     private bool WellAt(Cell site)
     {

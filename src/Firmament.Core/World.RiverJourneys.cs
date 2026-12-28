@@ -87,7 +87,9 @@ public sealed partial class World
             // requires winning a meal and finding fruit left after the claims.
             if (p.Fatigue >= Tired && p.Goal.Code != Act.Waycamp)
                 return (SetGoal(p with { Fatigue = Math.Max(0, p.Fatigue - 1 - 8) }, Act.Waycamp,
-                    StopDetail(p.At), campSite: p.At), null);
+                    rules.HasTownCenters && IsFarmland(p.At)
+                        ? $"Rested beside fresh water at {BoatPoint(p.At)}. I left the field intact."
+                        : StopDetail(p.At), campSite: p.At), null);
             if (route == null && trip.AteAt != null && p.Hunger >= Hungry / 3 &&
                 p.Memory.FirstOrDefault(s => s.Tick == tick && s.Portions > 1 &&
                     !Frontier.InVale(patches[s.PatchId].Site)) is { } fruit)

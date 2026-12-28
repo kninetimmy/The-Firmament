@@ -152,24 +152,29 @@ export function countryside(scene: Container) {
     for (let i = n; i < clouds.length; i++) clouds[i].sprite.visible = false;
   }
 
-  function update(world: World, selected: number) {
+  function update(world: World, selected: number, plan = false) {
     count = 0;
     for (const camp of world.camps ?? []) {
       if (camp.well && camp.uses === 0) {
         mark(camp.site, "well", 0, 1);
         continue;
       }
+      for (const plot of camp.farmland ?? []) {
+        const germinated = world.tick - plot.sownAt >= 4;
+        mark(plot.site, world.tick >= plot.ripeAt ? "ripe" : germinated ? "green" : "seed", 0, 1);
+      }
       if (camp.soil?.clover) mark(camp.site, "clover", -14, 0.9);
       else if (camp.field) {
         const { portions, tendedAt } = camp.field;
         mark(camp.site, portions ? "ripe" : tendedAt ? "green" : "seed", -14, 0.9);
       }
-      if (camp.herd) mark(camp.site, "goat", 16, 0.74);
+      if (camp.herd && !plan) mark(camp.site, "goat", 16, 0.74);
     }
-    for (const a of world.wildlife ?? [])
-      mark(a.site, a.horse ? "horse" : "goat", a.horse ? -13 : 13, 0.65);
+    if (!plan)
+      for (const a of world.wildlife ?? [])
+        mark(a.site, a.horse ? "horse" : "goat", a.horse ? -13 : 13, 0.65);
     const rider = world.people[selected];
-    if (rider.mount)
+    if (!plan && rider.mount)
       mark(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse", -15, 0.94);
     for (let i = count; i < marks.length; i++) marks[i].sprite.visible = false;
     if (world.ecology) conditions(world.ecology);

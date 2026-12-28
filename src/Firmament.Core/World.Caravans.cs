@@ -190,6 +190,7 @@ public sealed partial class World
         bool resupply = trip.Orchard != null || length >= 10 && trip.Stores.Length == 1 &&
             p.Hunger <= 10 && fruit == null && Arable(p.At) && patches[0].RegrowHours > 0;
         if (!source && Arable(p.At) && p.Goal.Code != Act.DryWell &&
+            !(rules.HasTownCenters && IsFarmland(p.At)) &&
             (bed || resupply || trip.Drinks == 0 && p.Thirst >= 16))
             return (DigWell(Carry(trip)), null);
         if ((bed || resupply) && source)
@@ -254,6 +255,7 @@ public sealed partial class World
         {
             if (Frontier.Water(frontier.Terrain(site)) || Frontier.InVale(site) ||
                 camps.Any(c => c.Site == site) || patchSites.ContainsKey(site) ||
+                rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site)) ||
                 people.Any(q => q.Home == site)) continue;
             var trail = child.Trail ?? [];
             people[child.Id] = child with

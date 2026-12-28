@@ -78,6 +78,48 @@ test("a paved lane crosses the date line toward the tree and shows storms and re
   assert.equal(paint(lane, 71), undefined, "a ruined approach gives no benefit");
 });
 
+test("a main road follows its bends and disappears when revisiting the vote", () => {
+  const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, true);
+  const site = { x: -32768, y: 1 };
+  const course = [{ x: 32767, y: 0 }, { x: -32768, y: 0 }, site];
+  scene.x = -32767 * 24;
+  function paint(openedAt, tick) {
+    const camp = { site, lastUsed: 19, decayHours: 48, hall: { builtAt: 16 }, handMill: { builtAt: 15 },
+      mainRoad: { course, openedAt }, shelter: { ...plot, site, covered: true } };
+    sites.draw({ tick, camps: [camp], patches: [] }, 100, 100, false);
+    return scene.layer.children.filter(s => s.visible).map(s => s.texture.source.resource);
+  }
+  const before = paint(null, 19);
+  const built = paint(20, 21);
+  assert.equal(built.length, before.length + 3);
+  assert.ok(built.some(image => image.width === 26 && image.height === 28));
+  assert.ok(built.some(image => image.width === 13 && image.height === 14));
+  const bend = built[1].pixels;
+  assert.ok(bend.has("0,12") && bend.has("12,23"));
+  assert.ok(!bend.has("23,12") && !bend.has("12,0"));
+  assert.deepEqual(paint(null, 19), before);
+  assert.equal(paint(20, 68).length, 1, "only the ruined ring remains");
+});
+
+test("the town plan brings a street above buildings and restores the normal view at the same hour", () => {
+  const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const site = { x: 2, y: 0 };
+  const course = [plot.site, { x: 1, y: 0 }, site];
+  const world = { people: [{}], shelters: [{ ...plot, plan: { foundation: north } }], patches: [], tick: 50,
+    camps: [{ site, lastUsed: 50, decayHours: 48, mainRoad: { course, openedAt: 45 } }] };
+  function paint(plan) {
+    sites.draw(world, 125, 100, false, undefined, plan);
+    return scene.layer.children.filter(s => s.visible).map(s => [s.texture.source.resource.pixels, s.alpha]);
+  }
+  const before = paint(false);
+  const clear = paint(true);
+  assert.deepEqual(clear.at(-1)[0], before[2][0]);
+  assert.ok(clear[0][1] < 1);
+  assert.deepEqual(paint(false), before);
+});
+
 test("the map shows earthwork or a borrowed wall before the first post", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
   const sites = openSites(scene, false);

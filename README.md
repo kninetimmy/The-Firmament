@@ -16,6 +16,10 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
+Under `--town-centers` (`frontier-99`), [follow the first road to the hall](TECHNICAL.md#from-a-path-to-a-main-road). Ana, Sela and Tavi wore the same bend into the ground on their way to the well. Dina put a mark on the hall post. Gwen added another. Hale saved some effort on the way out.
+
+![Town plan at hour 140: the road bends toward the hall, with the granary beside it and a field to the east](docs/town-plan.png)
+
 Under `--food-tallies` (`frontier-98`), [follow two people to the same granary](TECHNICAL.md#two-notches-on-the-stick). Dina Cove cut two marks into a stick. Wren Hill got a meal. By the time Lio Ash came to check, the stick was the only thing left to count.
 
 Under `--town-work` (`frontier-97`), [Bela Briar moves for a job](TECHNICAL.md#working-for-a-new-home). Wren Hill works a shift next door and keeps the old bed.

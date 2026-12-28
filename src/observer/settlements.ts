@@ -15,6 +15,7 @@ import {
   type World,
 } from "./model";
 import { soilTrace } from "./soil";
+import { townServices } from "./town-center";
 import { townPopulation, townTrace, transportTags } from "./towns";
 
 export function address({ x, y }: Cell) {
@@ -165,6 +166,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
       title: `${campLabel(camp, world.tick)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
       detail:
         (camp.commons ? `Meeting place · ${population.get(camp) ?? 0} nearby · ` : "") +
+        townServices(camp) +
         (camp.granary ? `Granary · ${quantity(camp.granary.stock.length, "portion")} · ` : "") +
         (camp.proposal ? "Proposed settlement · " : "") +
         (camp.origin?.founders || camp.lastClearance?.party ? "Group settlement · " : "") +
@@ -418,6 +420,23 @@ export function inspectSettlement(
     ),
   );
   for (const { food, tradedAt, gathererId, goatPack } of stock) {
+    if (food.millerId != null && food.driedAt != null) {
+      const { millerId, driedAt } = food;
+      link(
+        `Milled cake · H${driedAt}`,
+        () => actions.revisit(driedAt, millerId),
+        `${world.people[millerId].name} ground and dried a portion · Spoils H${food.spoilsAt}`,
+      );
+    }
+    if (food.farmCrop) {
+      const { site, growerId, sownAt, ripeAt } = food.farmCrop;
+      link(
+        `Harvest from ${address(site)} · H${food.packedAt}`,
+        () => actions.revisit(sownAt, growerId, site),
+        `${world.people[growerId].name} sowed at H${sownAt} · Ripe H${ripeAt} · Spoils H${food.spoilsAt}`,
+      );
+      continue;
+    }
     if (food.crop) {
       const { storedAt, storedBy, growerId, sownAt, ripeAt } = food.crop;
       link(

@@ -161,7 +161,7 @@ public sealed partial class World
         var food = portion.Food;
         var (hunger, share, reserved) = DivideStoredMeal(p);
         var detail = $"At the granary at ({camp.Site.X}, {camp.Site.Y}) I ate {(share ? "two thirds of " : "")}" +
-            $"the portion {people[portion.GathererId].Name} picked at hour {food.PackedAt}." +
+            $"the portion {people[portion.GathererId].Name} picked at hour {food.PackedAt}.{FarmOrigin(food)}" +
             $"{reserved} Hunger fell from {p.Hunger} to {hunger}.";
         var fed = SetGoal(p with { Hunger = hunger }, Act.GranaryMeal, detail, food.PatchId, camp.Site, food.Crop);
         return share ? SetGoal(fed, Act.CampShare, detail, food.PatchId, camp.Site, food.Crop) : fed;

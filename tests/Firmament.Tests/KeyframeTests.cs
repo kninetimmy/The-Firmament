@@ -59,6 +59,31 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void TownWorkAndLandClaimsContinueAcrossWorkerCountsAndReopening()
+    {
+        var serial = new World(2339, rules: RuleSet.TownCenters) { DecisionWorkers = 1, CampSightingGroups = 1 };
+        var parallel = new World(2339, rules: RuleSet.TownCenters) { DecisionWorkers = 4, CampSightingGroups = 4 };
+        DeepState.SameAhead(serial, parallel, 130);
+        var site = new Cell(-30920, -5695);
+        var proposal = serial.Observe().Camps!.Single(c => c.Site == site).Hall!;
+        Assert.Equal(130, proposal.RoadBackedAt);
+        Assert.Null(proposal.RoadApprovedAt);
+        var resumed = Through(serial);
+        DeepState.SameAhead(parallel, resumed, 10);
+        var state = resumed.Observe();
+        Assert.Contains(state.Events, e => e.Code == Act.UsedMainRoad && e.CampSite == site);
+        Assert.Contains(state.Events, e => e.Code == Act.GranaryMeal && e.CampSite == site &&
+            e.Detail.Contains("sowed the plot at (-30919, -5695) at hour 69"));
+        var claims = state.Camps!.SelectMany(c => c.Farmland ?? []).Select(f => f.Site).ToHashSet();
+        Assert.Contains(new Cell(-30919, -5695), claims);
+        Assert.Equal(state.Camps!.Sum(c => c.Farmland?.Count ?? 0), claims.Count);
+        Assert.DoesNotContain(state.People, p => claims.Contains(p.Home));
+        Assert.DoesNotContain(state.Camps!, c => claims.Contains(c.Site));
+        Assert.DoesNotContain(state.Patches, patch => claims.Contains(patch.Site));
+        DeepState.SameAhead(resumed, Through(resumed), 24);
+    }
+
+    [Fact]
     public void AFoodTallySurvivesReopeningAwayFromTheGranary()
     {
         var world = DeepState.Control(2339, RuleSet.FoodTallies, 174);

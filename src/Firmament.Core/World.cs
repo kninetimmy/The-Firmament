@@ -106,6 +106,12 @@ public sealed partial class World
         if (rules.HasFoodStorage) SpoilFood();
         if (rules.HasCampStores) SpoilCampStores();
         if (rules.HasGranaries) AgeGranaries();
+        if (rules.HasTownCenters)
+        {
+            AgeMills();
+            AgeTownHalls();
+            AgeMainRoads();
+        }
         if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
         if (rules.HasEmbers) CoolEmbers();
@@ -116,6 +122,7 @@ public sealed partial class World
             patches[i] = rules.HasWeather && tick % 24 == 0 ? WeatherFruit(grown) : grown;
         }
         if (rules.HasFarming) GrowFields();
+        if (rules.HasTownCenters) AgeFarmland();
         if (rules.HasHusbandry) TendHerds();
         if (rules.HasAges && people.All(p => p.Dead))
         {
@@ -146,7 +153,17 @@ public sealed partial class World
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasPortWatch) ArrangePortWatch(partners!);
         if (rules.HasTowns) ArrangeCommons(partners!);
+        if (rules.HasTownCenters)
+        {
+            ArrangeTownHalls(partners!);
+            ArrangeMainRoads(partners!);
+        }
         if (rules.HasGranaries) ArrangeGranaries(partners!);
+        if (rules.HasTownCenters)
+        {
+            ArrangeMilling(partners!);
+            ArrangeFarmland(partners!);
+        }
         if (rules.HasFreight) ArrangeFreight(partners!);
         if (rules.HasMigrationPressure) ArrangeTreks(partners!);
         if (rules.HasLivelihoods) ArrangeDrying(partners!);
@@ -176,13 +193,15 @@ public sealed partial class World
             int id = plan.Person.Id;
             if (plan.Person.Home != people[id].Home) indexedHomes = 0;
             // A paddled course never becomes a route that someone can walk.
-            people[id] = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
+            var next = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
                 people[id].Crossing != null || plan.Person.Crossing != null
                 ? plan.Person : Arrive(frontier, people[id], plan.Person);
+            people[id] = rules.HasTownCenters ? TraceMainRoad(people[id], next) : next;
         }
 
+        // A stop to pick fruit has already ended the walk during movement.
         foreach (var group in plans.Where(p => p.Claim.HasValue).GroupBy(p => p.Claim!.Value))
-            Resolve(patches[group.Key], group.Select(p => p.Person).ToArray());
+            Resolve(patches[group.Key], group.Select(p => rules.HasTownCenters ? people[p.Person.Id] : p.Person).ToArray());
         if (rules.HasCouncils) CloseOffices();
         // Both wage and reserve meals see the child's hunger after this hour's update.
         if (wages != null)

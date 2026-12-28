@@ -2,6 +2,7 @@ import { tile } from "./art";
 import { circumference, longitude } from "./frontier";
 import { coordinates } from "./life-story";
 import { alive, type Camp, campStatus, dependent, type Incident, type World } from "./model";
+import { townWork } from "./town-center";
 
 // An observer estimate, independent of zoom. Assign each address once, to the
 // nearest active meeting place within 24 grid steps. Older sites win ties.
@@ -124,6 +125,7 @@ export function townTrace(
   link: (label: string, hour: number, id: number, detail: string) => void,
   openRecords?: (label: string, detail: string) => void,
 ) {
+  townWork(world, camp, link, openRecords);
   if (camp.granary) {
     const { builderId, builtAt, stock } = camp.granary;
     const dried = stock.filter((row) => row.food.driedAt != null).length;
