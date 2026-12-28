@@ -31,6 +31,28 @@ public class FoodMemoryTests
     }
 
     [Fact]
+    public void WeatherComesBeforeNewSightingsOnTheSameWalk()
+    {
+        var start = new World(1551, regrowth: false, rules: RuleSet.CoastalFounders).Observe();
+        var esme = start.People.Single(p => p.Name == "Esme Ash");
+        start.People[esme.Id] = esme with { Fatigue = 0, Thirst = 48, Hunger = 0 };
+        var grid = start.Ecology!;
+        int region = grid.Index(esme.At);
+        grid.Regions[region] = grid.Regions[region] with { Weather = WeatherKind.Snow };
+
+        var world = new World(start.Seed, regrowth: false, rules: start.Level) { DecisionWorkers = 2 };
+        World.ReplayIndex.Resume(world, start);
+        world.Advance();
+
+        var next = world.Observe();
+        Assert.Equal(2, next.People[esme.Id].Fatigue);
+        Assert.Equal(WeatherKind.Snow, next.People[esme.Id].LocalWeather);
+        Assert.Equal([(Act.SawWeather, (int?)null), (Act.Saw, 37), (Act.Saw, 53)],
+            next.Events.Where(e => e.Tick == 1 && e.PersonId == esme.Id && e.Code is Act.SawWeather or Act.Saw)
+                .Select(e => (e.Code, e.PatchId)));
+    }
+
+    [Fact]
     public void AQuietRecountLeavesAnUnreadSnapshotAlone()
     {
         var world = new World(1551, regrowth: false, rules: RuleSet.CoastalFounders);
