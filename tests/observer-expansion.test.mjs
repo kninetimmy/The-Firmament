@@ -91,6 +91,21 @@ test("a proposal links to its witness and the guide can show the planned journey
   assert.deepEqual(travelCourse({ trek: { from, march: { guide: proposal } } }), [from, to]);
 });
 
+test("a dated tally links to the counter even after the granary empties", () => {
+  const site = { x: 1, y: 2 };
+  const foodTally = { markerId: 1, markedAt: 20, portions: 3, until: 44 };
+  const camp = { site, lastUsed: 26, decayHours: 48, commons: { organizerId: 0, openedAt: 11, foodTally },
+    granary: { builderId: 0, builtAt: 12, stock: [] } };
+  const people = ["Tavi", "Bea"].map((name, id) => ({ id, name, home: site, goal: { code: "Rested" } }));
+  for (const tick of [43, 44]) {
+    const links = [];
+    townTrace({ tick, people, camps: [camp], events: [] }, camp, (...args) => links.push(args));
+    assert.match(links[0][0], /0 stored/);
+    assert.deepEqual(links[2].slice(0, 3), ["Food tally · 3 counted at H20", 20, 1]);
+    assert.match(links[2][3], tick === 43 ? /Bea.*Recount by H44/ : /Bea.*Outdated since H44/);
+  }
+});
+
 test("the drinking place replays the actual cleaner even if someone else opened it", () => {
   const site = { x: 1, y: 2 };
   const camp = { site, lastUsed: 26, decayHours: 48, commons: {organizerId: 0, openedAt: 11, sickAt: 24, cleanedAt: 26} };

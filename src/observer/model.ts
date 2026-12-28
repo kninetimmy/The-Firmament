@@ -187,6 +187,7 @@ export type Camp = {
   commons?: {
     organizerId: number;
     openedAt: number;
+    foodTally?: { markerId: number; markedAt: number; portions: number; until: number };
     crowdedAt: number | null;
     sickAt: number | null;
     cleanedAt: number | null;
