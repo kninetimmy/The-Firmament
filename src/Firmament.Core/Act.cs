@@ -426,7 +426,11 @@ public enum Act
     UsedMainRoad = 451,
     LostMainRoad = 452,
     AteFieldCrop = 453,
-    SkirtedPlot = 454
+    SkirtedPlot = 454,
+    WoreFootpath = 455,
+    ExtendedStreet = 456,
+    HelpedStreet = 457,
+    UsedStreet = 458
 }
 
 internal static class ActLabels
@@ -852,6 +856,10 @@ internal static class ActLabels
         Act.LostMainRoad => "Lost the main road",
         Act.AteFieldCrop => "Ate from a field",
         Act.SkirtedPlot => "Passed an obstacle",
+        Act.WoreFootpath => "Wore a shared path",
+        Act.ExtendedStreet => "Extended a street",
+        Act.HelpedStreet => "Helped pave a street",
+        Act.UsedStreet => "Used a street",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

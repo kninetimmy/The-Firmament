@@ -104,7 +104,8 @@ public enum RuleSet
     TownWork = 97,
     FoodTallies = 98,
     TownCenters = 99,
-    StreetAccess = 100
+    StreetAccess = 100,
+    SettlementStreets = 101
 }
 
 public static class RuleSets
@@ -226,5 +227,6 @@ public static class RuleSets
         public bool HasFoodTallies => level >= RuleSet.FoodTallies;
         public bool HasTownCenters => level >= RuleSet.TownCenters;
         public bool HasStreetAccess => level >= RuleSet.StreetAccess;
+        public bool HasSettlementStreets => level >= RuleSet.SettlementStreets;
     }
 }

@@ -59,6 +59,20 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void BothFaintAndSharedTracksSurviveAKeyframeAndDifferentWorkerCounts()
+    {
+        var serial = new World(65795824, rules: RuleSet.SettlementStreets) { DecisionWorkers = 1 };
+        var parallel = new World(65795824, rules: RuleSet.SettlementStreets) { DecisionWorkers = 4 };
+        DeepState.SameAhead(serial, parallel, 36);
+        var tracks = serial.Observe().Footpaths!;
+        Assert.Contains(tracks, p => p.SharedAt != null);
+        Assert.Contains(tracks, p => p.SharedAt == null);
+        var resumed = Through(serial);
+        Assert.Equal(tracks, resumed.Observe().Footpaths);
+        DeepState.SameAhead(parallel, resumed, Footpath.FadeHours);
+    }
+
+    [Fact]
     public void TownWorkAndLandClaimsContinueAcrossWorkerCountsAndReopening()
     {
         var serial = new World(2339, rules: RuleSet.TownCenters) { DecisionWorkers = 1, CampSightingGroups = 1 };

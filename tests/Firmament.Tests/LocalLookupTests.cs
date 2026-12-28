@@ -191,7 +191,7 @@ public class LocalLookupTests
         var childOf = Lookup<Func<int, int, Person?>>(world, "ChildOf");
         var atRoof = Lookup<AtRoof>(world, "AtFamilyRoof");
         var familyDay = Lookup<Func<Person, int, bool>>(world, "FamilyDay");
-        var newChild = Lookup<Func<Person, int, Cell?, (Person, int?)?>>(world, "NewChild");
+        var newChild = Lookup<Func<Person, int, Cell?, (Person, int?, string?)?>>(world, "NewChild");
         int births = 0, caring = 0;
         for (int hour = 1; hour <= hours; hour++)
         {

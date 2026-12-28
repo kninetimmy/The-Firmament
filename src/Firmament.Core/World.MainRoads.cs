@@ -73,7 +73,8 @@ public sealed partial class World
     // bridge deck cannot supply a missing piece of a walk on dry ground.
     private Person TraceMainRoad(Person previous, Person next)
     {
-        if (previous.At == next.At || camps.Count == 0 || previous.At.Distance(next.At, Wraps) != 1 ||
+        if (previous.At == next.At || camps.Count == 0 && !rules.HasSettlementStreets ||
+            previous.At.Distance(next.At, Wraps) != 1 ||
             previous.Voyage != null || next.Voyage != null || previous.Crossing != null || next.Crossing != null ||
             Frontier.Water(frontier!.Terrain(previous.At)) || Frontier.Water(frontier.Terrain(next.At)) ||
             !previous.AllowsBridgeStep(previous.At, next.At))
@@ -82,6 +83,7 @@ public sealed partial class World
         if (previous.MainRoadFrom is { } from && from != next.At) WearPath(next, from, previous.At);
         var used = RoadAtStep(next.At, previous.At, out bool approaching) ?? RoadAtStep(previous.At, next.At, out _);
         Cell? origin = approaching && !Dependent(next, tick) ? previous.At : null;
+        if (rules.HasSettlementStreets && used == null && !Dependent(next, tick)) next = WalkStreet(previous, next);
         if (used == null || next.Fatigue == 0 || Dependent(next, tick) ||
             rules.HasStreetAccess && Passage.Between(streets, previous, previous.At, next.At).Wall)
             return next.MainRoadFrom == origin ? next : next with { MainRoadFrom = origin };
@@ -112,9 +114,24 @@ public sealed partial class World
         return used;
     }
 
+    private bool OnMainRoad(Cell plot)
+    {
+        if (rules.HasSettlementStreets)
+        {
+            if (streets.GetValueOrDefault(plot).Roads != 0) return true;
+            // A crew may just have finished here. The morning survey remains
+            // unchanged for walkers, but a farmer cannot sow over fresh paving.
+            Span<Cell> neighbors = stackalloc Cell[4];
+            Valley.FillNeighbors(plot, Wraps, neighbors);
+            foreach (var next in neighbors)
+                if (footpaths.GetValueOrDefault(Footpath.Key(plot, next))?.PavedAt == tick) return true;
+        }
+        return OnHallApproach(plot);
+    }
+
     // The two steps beside a nominated meeting place need to stay clear
     // while residents consider the work. The hall itself is already a camp.
-    private bool OnMainRoad(Cell plot)
+    private bool OnHallApproach(Cell plot)
     {
         Span<Cell> adjacent = stackalloc Cell[4], beyond = stackalloc Cell[4];
         Valley.FillNeighbors(plot, Wraps, adjacent);

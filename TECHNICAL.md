@@ -1292,6 +1292,26 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Streets before a town hall
+
+Start a temporary village with `--settlement-streets` (`frontier-101`). The same seed under `--street-access` (`frontier-100`) gives you the same founders and shoreline. Existing saves keep their recorded rules.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --settlement-streets --seed 65795824 --watch-from 672
+```
+
+[Follow Ari Brook](http://127.0.0.1:5080/?person=145) and switch to **Town** to see [the two banks](docs/settlement-streets.jpg). In **Town plan**, with fruit set to **Actual**, point at or tap a dirt path to see who walked it first. The warm stone paving also names the crew and the hour. Tap off the line to inspect a camp. Where a delivery lane or main road covers the path, the camp keeps the tap.
+
+**Wear.** Three walks by at least two independent travelers leave a visible path between neighboring plots. Both directions count. A child following a caregiver adds no wear. A jump, a crossing on water or a detour around a closed wall cannot supply a missing step. After 72 hours without another walk, unpaved ground loses the track.
+
+**Choosing a route.** Residents see the ground underfoot and the four neighboring plots. When two familiar routes cost the same effort and time, they prefer the one with more worn steps. A path teaches nobody the route beyond it. A usable paved lane or street saves one fatigue per step in either direction. Hours still pass, and the food still spoils.
+
+**Leaving room.** A parent reserving a child's address looks for clear ground before a dead end or a through path. A remembered street or trail beside the plot counts in its favor. So do nearby homes, drinking water, fruit, a recent call for work and a current granary tally. A crowded household can still take the through plot if it has no better option. Builders can turn a new doorway toward a path; an existing paved delivery lane has priority. The birth and building records explain the choice.
+
+**Laying stone.** Every six hours a resident at a roof with a paved approach can look at the junction next door. The crew needs a clear stretch with at least six walks and traffic in the past day. A second adult must be available at the roof or junction. Both give an hour and two extra fatigue. They can fill the gap to another lane. A field, building or closed wall can prevent the work. The new paving enters the next hour's survey. Unused paving stays on the map.
+
+**A walk to follow.** On this seed, [Ivo Briar](http://127.0.0.1:5080/?person=93) and Hale extended the approach from `(5530, 5420)` to `(5531, 5420)` at H84. To see its first use, change `--watch-from` to `85` and [follow Tavi Briar](http://127.0.0.1:5080/?person=109). Tavi used the original lane at H84 and the new stretch at H85. The journal records the hour each was paved.
+
 ### Walking around a house
 
 [See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). When a home and a camp share a plot, the map shows one building. A shared roof takes priority, then a roofed home, then an active camp frame. Look to the left for fruit. A well always occupies half a plot’s width. It sits beside the house when it has the yard to itself, or along the front with animals, crops, a mill or a grain bin. Only visible animals take up space. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.

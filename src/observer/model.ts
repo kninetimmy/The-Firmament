@@ -488,6 +488,19 @@ export type Incident = {
     lesson: SkillLesson | null;
   };
 };
+// An undirected step between neighboring plots, which may cross the date line.
+// Until `sharedAt`, too few people have walked it to leave a visible path.
+export type Footpath = {
+  from: Cell;
+  to: Cell;
+  trips: number;
+  lastWalkAt: number;
+  firstWalkerId: number;
+  sharedAt?: number | null;
+  pavedAt?: number | null;
+  builderId?: number | null;
+  helperId?: number | null;
+};
 export type World = {
   rules: string;
   coastalFounders?: number;
@@ -525,6 +538,7 @@ export type World = {
   people: Person[];
   rememberedSites?: Cell[][];
   camps?: Camp[];
+  footpaths?: Footpath[];
   fellings?: { site: Cell; tick: number; personId: number }[];
   shelters?: ShelterPlot[];
   fire?: Hearth;

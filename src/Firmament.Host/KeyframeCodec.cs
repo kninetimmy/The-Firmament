@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Firmament.Core;
 using Microsoft.Win32.SafeHandles;
@@ -26,7 +27,8 @@ internal static class KeyframeCodec
 
     private sealed record Summary(string Rules, int Seed, int Tick, long Incidents, int Pages, int People, int Patches,
         int? Camps, int? Shelters, int? Fellings, int Tail, int Recent, Hearth? Fire, Hearth[]? Kindled,
-        NewAge[]? NewAges, Excavation[]? Excavations, Ecology? Ecology, World.BoatWithdrawals? Withdrawals);
+        NewAge[]? NewAges, Excavation[]? Excavations, Ecology? Ecology, World.BoatWithdrawals? Withdrawals,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Footpath[]? Footpaths);
 
     private readonly record struct Chunk(Part Part, int Count, int Json, int Raw, byte[] Digest, byte[] Packed);
 
@@ -91,7 +93,7 @@ internal static class KeyframeCodec
         var summary = new Summary(state.Rules, state.Seed, state.Tick, incidents, pages, state.People.Length,
             state.Patches.Length, state.CampRows?.Length, state.Shelters?.Length, state.Fellings?.Length, tail.Length,
             recent.Length, state.Fire, state.Kindled, state.NewAges, state.Excavations, state.Ecology,
-            taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)));
+            taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)), state.Footpaths);
 
         var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, options), write != null) };
         void Rows<T>(Part part, T[]? rows, int size)
@@ -300,6 +302,7 @@ internal static class KeyframeCodec
             Fire = summary.Fire,
             Kindled = summary.Kindled,
             Fellings = fellings,
+            Footpaths = summary.Footpaths,
             Withdrawals = summary.Withdrawals
         };
         if (summary.Pages != PagesBefore(summary.Incidents) ||

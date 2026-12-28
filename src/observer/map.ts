@@ -5,6 +5,7 @@ import { openBreeze } from "./breeze";
 import { openCampRecords } from "./camp-records";
 import { countryside } from "./countryside";
 import { openFirelight } from "./firelight";
+import { footpathAt, footpathLabel, planStreetAt } from "./footpaths";
 import { walker } from "./forager";
 import { circumference, extent, longitude, openFrontier } from "./frontier";
 import { foodWalkTarget, fruitLabel, fruitStock } from "./fruit";
@@ -18,6 +19,7 @@ import {
   type Cell,
   dependent,
   element,
+  type Footpath,
   type Frame,
   isPlanet,
   type Person,
@@ -201,6 +203,11 @@ export async function openMap(
     .circle(0, 0, 19)
     .stroke({ color: 0xffe093, width: 2 });
   let inspected: number | undefined;
+  let trodden: Footpath | undefined;
+  function dismiss() {
+    inspected = undefined;
+    trodden = undefined;
+  }
   const actual = element("actual-fruit");
   const remembered = element("remembered-fruit");
   let useMemory = false;
@@ -214,6 +221,7 @@ export async function openMap(
     remembered.setAttribute("aria-pressed", String(memory));
     remembered.textContent = `${person.name}’s memory`;
     if (inspected !== undefined && stock && !stock.has(inspected)) inspected = undefined;
+    if (memory) trodden = undefined;
   }
 
   function switchFruit(memory: boolean) {
@@ -223,10 +231,31 @@ export async function openMap(
   actual.onclick = () => switchFruit(false);
   remembered.onclick = () => switchFruit(true);
 
+  function pointOnMap(e: PointerEvent) {
+    const box = root.getBoundingClientRect();
+    const s = scene.scale.x;
+    return {
+      x: (e.clientX - box.left - scene.x) / s,
+      y: (e.clientY - box.top - scene.y) / s,
+      slack: (e.pointerType === "touch" ? 14 : 5) / s,
+    };
+  }
+
+  // On the plan, a street in plain view comes before the camps and trees it
+  // passes. Stop well inside the plot so there is still room to pick those.
+  function planStreet(e: PointerEvent) {
+    if (!plan || stock || level() === "world" || level() === "region") return;
+    const { x, y, slack } = pointOnMap(e);
+    if (sites.covers(x, y)) return;
+    return planStreetAt(frame.world, x, y, clamp(slack, 4, 6));
+  }
+
   // The canopy is above its ground cell. Prefer the nearest one when touch targets overlap.
-  function inspectFruit(e: PointerEvent) {
-    inspected = undefined;
+  function inspectGround(e: PointerEvent) {
+    dismiss();
     if (level() === "world" || level() === "region") return;
+    trodden = planStreet(e);
+    if (trodden) return;
     const box = root.getBoundingClientRect();
     const s = scene.scale.x;
     let nearest = Infinity;
@@ -244,13 +273,23 @@ export async function openMap(
         nearest = distance;
       }
     }
+    // Nobody's memory holds the whole record of a path, and a roof hides it.
+    if (plan || inspected !== undefined || stock) return;
+    const { x, y, slack } = pointOnMap(e);
+    const column = Math.floor(x / tile);
+    const cell = {
+      x: planet ? longitude(column, circumference / tile) : column,
+      y: Math.floor(y / tile),
+    };
+    if (sites.entrances.has(plotKey(cell))) return;
+    trodden = footpathAt(frame.world, x, y, Math.max(4, slack));
   }
 
   const planButton = element("town-plan");
   let plan = false;
   function townPlan(on: boolean) {
     plan = on;
-    inspected = undefined;
+    dismiss();
     planButton.setAttribute("aria-pressed", String(on));
     outdoors.update(frame.world, selected, plan);
   }
@@ -290,7 +329,7 @@ export async function openMap(
       }
       land.texture = texture;
     }
-    if (id !== selected || next.world.tick < frame.world.tick) inspected = undefined;
+    if (id !== selected || next.world.tick < frame.world.tick) dismiss();
     selected = id;
     for (const p of next.world.people.slice(walkers.length)) walkers.push(addWalker(p));
     if (next.world.tick !== frame.world.tick) {
@@ -309,9 +348,18 @@ export async function openMap(
     }
     if (next.paused || next.tickMs !== frame.tickMs) duration = 0;
     frame = next;
+    // A path can fade or be paved while the pointer rests on it.
+    if (trodden) {
+      const { from, to } = trodden;
+      trodden = next.world.footpaths?.find(
+        (p) => plotKey(p.from) === plotKey(from) && plotKey(p.to) === plotKey(to),
+      );
+    }
     showRoute(travelCourse(frame.world.people[selected]));
     planButton.hidden =
-      !plan && !frame.world.camps?.some((c) => c.commons || c.farmland || c.handMill);
+      !plan &&
+      !frame.world.camps?.some((c) => c.commons || c.farmland || c.handMill) &&
+      !frame.world.footpaths?.some((p) => p.sharedAt != null);
     outdoors.update(frame.world, selected, plan);
     homes = doorways(frame.world);
     firelight.update(frame.world);
@@ -357,7 +405,7 @@ export async function openMap(
 
   function follow(value: boolean) {
     if (value && plan) townPlan(false);
-    inspected = undefined;
+    dismiss();
     fitting = false;
     following = value;
     const button = element("follow");
@@ -367,7 +415,7 @@ export async function openMap(
   }
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
-    inspected = undefined;
+    dismiss();
     fitting = false;
     if (zoom === 0 && factor <= 1) return;
     const before = scale();
@@ -427,9 +475,13 @@ export async function openMap(
     },
     (e) => {
       if (level() !== "town" && level() !== "person") return;
-      const box = root.getBoundingClientRect();
-      const x = (e.clientX - box.left - scene.x) / scene.scale.x;
-      const y = (e.clientY - box.top - scene.y) / scene.scale.y;
+      const street = planStreet(e);
+      if (street) {
+        inspected = undefined;
+        trodden = street;
+        return;
+      }
+      const { x, y } = pointOnMap(e);
       const hit = (site: Cell) => {
         const dx = center(site.x) - x;
         return (
@@ -450,16 +502,16 @@ export async function openMap(
         );
       if (camp) inspectCamp(camp, useMemory);
       else if (plot && inspectPlot) {
-        inspected = undefined;
+        dismiss();
         inspectPlot(plot.site, useMemory);
-      } else inspectFruit(e);
+      } else inspectGround(e);
     },
   );
   root.onpointermove = (e) => {
-    if (e.pointerType === "mouse" && !e.buttons) inspectFruit(e);
+    if (e.pointerType === "mouse" && !e.buttons) inspectGround(e);
   };
   root.onpointerleave = (e) => {
-    if (e.pointerType === "mouse") inspected = undefined;
+    if (e.pointerType === "mouse") dismiss();
   };
   root.ondblclick = (e) => {
     if (level() !== "world") return;
@@ -639,16 +691,17 @@ export async function openMap(
           ? stock.get(inspected)
           : frame.world.patches[inspected];
     highlight.visible = !!marker && !!sight;
-    if (patchNote.hidden === highlight.visible) patchNote.hidden = !highlight.visible;
+    let text = trodden ? footpathLabel(frame.world, trodden) : "";
     if (marker && inspected !== undefined && sight) {
       highlight.position.set(marker.x, marker.y - 12);
       highlight.scale.set(
         Math.min(1, (marker.width + 4) / 38),
         Math.min(1, (marker.height + 4) / 38),
       );
-      const text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
-      if (patchNote.textContent !== text) patchNote.textContent = text;
+      text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
     }
+    if (patchNote.hidden === !!text) patchNote.hidden = !text;
+    if (text && patchNote.textContent !== text) patchNote.textContent = text;
     if (plan) {
       tags.finish();
       return;

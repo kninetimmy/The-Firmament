@@ -74,7 +74,7 @@ public sealed partial class World
         return today == day || rules.HasGenerations && today == (day + 14) % 28;
     }
 
-    private (Person Child, int? FormerPlot)? NewChild(Person parent, int hour, Cell? campSite = null)
+    private (Person Child, int? FormerPlot, string? Reservation)? NewChild(Person parent, int hour, Cell? campSite = null)
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
@@ -87,13 +87,25 @@ public sealed partial class World
         // Reuse nearby cleared ground before extending the settlement. Older
         // rules only try a former plot after exhausting both rings.
         (int Id, Cell? Via)? fallback = null;
-        bool Free(Cell site, Cell? via = null)
+        HouseholdPlot? best = null;
+        bool TakeNow(Cell site, Cell? via = null)
         {
             if (rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site))) return false;
             int former = LastHomeAt(site);
-            if (former < 0) return !FruitAt(site);
-            if (rules.HasVacantPlots && fallback == null && people[former].Dead && AbandonedPlot(site))
-                fallback = (former, via);
+            if (former < 0)
+            {
+                if (FruitAt(site)) return false;
+            }
+            else if (!rules.HasVacantPlots || fallback != null || !people[former].Dead || !AbandonedPlot(site))
+                return false;
+            if (rules.HasSettlementStreets)
+            {
+                var plot = WeighPlot(parent, site, via, former < 0 ? null : former);
+                if (best == null || plot.Rank.CompareTo(best.Rank) > 0) best = plot;
+                return false;
+            }
+            if (former < 0) return true;
+            fallback = (former, via);
             return false;
         }
 
@@ -103,7 +115,7 @@ public sealed partial class World
             if (!Land(site)) continue;
             if ((rules.HasReclamation || campSite != null || parent.Claim != null) &&
                 (!local && Frontier.InVale(site) || CampIndex(site) >= 0)) continue;
-            if (Free(site))
+            if (TakeNow(site))
             {
                 if (!rules.HasReclamation) return ChildAt(site);
                 fresh ??= site;
@@ -120,12 +132,13 @@ public sealed partial class World
         {
             if (!KnownLand(via)) continue;
             foreach (var site in frontier.Neighbors(via))
-                if (site != birthplace && KnownLand(site) && Free(site, via) && CampIndex(site) < 0)
+                if (site != birthplace && KnownLand(site) && CampIndex(site) < 0 && TakeNow(site, via))
                     return ChildAt(site, via);
         }
         if (fallback is { } old) return ChildAt(people[old.Id].Home, old.Via, old.Id);
-        if (!rules.HasTowns || local || campSite == null || RequiredCamp(birthplace).Commons == null)
-            return null;
+        if (best is { Rank.Room: PlotRoom.Clear } || !rules.HasTowns || local ||
+            campSite == null || RequiredCamp(birthplace).Commons == null)
+            return best == null ? null : ChildAt(best.Site, best.Via, best.Former);
 
         // A parent can show the way to a further plot while returning to the
         // same meeting place. Never give the child the parent's whole map.
@@ -133,35 +146,68 @@ public sealed partial class World
         bool TownPlot(Cell site) => site.Distance(birthplace, Wraps) is > 2 and <= 8 &&
             !Frontier.InVale(site) && Land(site) && LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0 &&
             !(rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site)));
-        if (Valley.Walk(terrain, parent, Wraps, TownPlot, walk) is not { Distance: <= 8 }) return null;
-        var (resident, _) = ChildAt(walk[^1]);
-        string claim = $" I reserved a plot {Steps(walk.Count)} along the path from the meeting place.";
+        // Keep the ordinary walk on a tie rather than preferring an older trail entry.
+        if (best == null)
+        {
+            if (Valley.Walk(terrain, parent, Wraps, TownPlot, walk) is not { Distance: <= 8 })
+            {
+                if (!rules.HasSettlementStreets) return null;
+                walk.Clear();
+            }
+            else if (rules.HasSettlementStreets) best = WeighPlot(parent, walk[^1]);
+        }
+        if (rules.HasSettlementStreets)
+        {
+            // A sighting suggests a destination, never a journey. Keep only a
+            // better plot with an actual walk on the parent's map.
+            foreach (var site in parent.Trail ?? [])
+            {
+                if (!TownPlot(site)) continue;
+                var plot = WeighPlot(parent, site);
+                if (best != null && plot.Rank.CompareTo(best.Rank) <= 0) continue;
+                List<Cell> course = [];
+                if (Valley.Walk(terrain, parent, Wraps, at => at == site, course) is not { Distance: <= 8 }) continue;
+                best = plot;
+                walk = course;
+            }
+            if (walk.Count == 0) return best == null ? null : ChildAt(best.Site, best.Via, best.Former);
+        }
+        var (resident, _, reservation) = ChildAt(walk[^1]);
+        string claim = reservation == null ? $" I reserved a plot {Steps(walk.Count)} along the path from the meeting place." :
+            $" It's {Steps(walk.Count)} from the meeting place.";
         return (resident with
         {
             Trail = [birthplace, .. walk],
             KnownBridges = parent.KnownBridges.IsDefault ? default :
                 [.. parent.KnownBridges.Where(span => walk.Contains(span.Deck))],
             Goal = resident.Goal with { Reason = resident.Goal.Reason + claim }
-        }, null);
+        }, null, reservation);
 
-        (Person, int?) ChildAt(Cell site, Cell? via = null, int? former = null)
+        (Person, int?, string?) ChildAt(Cell site, Cell? via = null, int? former = null)
         {
             int id = people.Length;
             string name = ChildName(parent, site, hour);
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
-            if (former != null || via != null)
+            string? choice = null;
+            if (former != null || via != null || best != null)
             {
                 string plot = former != null ? "an abandoned plot" : "a plot";
                 string route = via is { } step ? $" via ({step.X}, {step.Y})" : "";
-                detail += $" Reserved {plot} at ({site.X}, {site.Y}){route}.";
+                string address = $"{plot} at ({site.X}, {site.Y}){route}.";
+                if (best == null) detail += $" Reserved {address}";
+                else
+                {
+                    choice = $"I reserved {address} {best.Reason}";
+                    detail += $" {parent.Name}: \"{choice}\"";
+                }
             }
             return (new Person(id, name, site, birthplace, 0, 0, 0, [], new(Act.Born, detail, hour), 0)
             {
                 ParentId = parent.Id,
                 BornAt = hour,
                 Trail = local ? null : via is { } next ? [birthplace, next, site] : [birthplace, site]
-            }, former);
+            }, former, choice);
         }
     }
 
@@ -182,9 +228,10 @@ public sealed partial class World
         shelters = [.. shelters!, bed];
     }
 
-    private static string WelcomeDetail(Person child, bool reclaimed = false)
+    private static string WelcomeDetail(Person child, bool reclaimed = false, string? reservation = null)
     {
-        string plot = reclaimed ? $" I reserved an abandoned plot at ({child.Home.X}, {child.Home.Y})." : "";
+        string plot = reservation != null ? $" {reservation}" :
+            reclaimed ? $" I reserved an abandoned plot at ({child.Home.X}, {child.Home.Y})." : "";
         return $"{child.Name} was born here.{plot} I'll bring them along and share my meals.";
     }
 
@@ -220,10 +267,10 @@ public sealed partial class World
                 }
                 continue;
             }
-            var (child, former) = birth;
+            var (child, former, reservation) = birth;
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
             var parent = rules.HasSettlementPressure && p.NoPlotAt != null ? p with { NoPlotAt = null } : p;
-            people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null), campSite: site);
+            people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null, reservation), campSite: site);
             AddChild(rules.HasAspirations ? GiveAspiration(child) : child, former);
             // The next family at this meeting place must count the newborn too.
             if (rules.HasFoodTallies && camp >= 0) indexedLocations = false;

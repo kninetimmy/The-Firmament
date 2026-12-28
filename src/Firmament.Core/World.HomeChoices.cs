@@ -76,6 +76,15 @@ public sealed partial class World
                             FindCamp(next)?.Commons != null ? " to the meeting place" : "";
                         reason += $" I kept the lane{destination} paved at hour {lane.PavedAt} open for deliveries.";
                     }
+                    else if (rules.HasSettlementStreets && old == null)
+                    {
+                        var sight = RememberedStreet(builder, next);
+                        if (HasFrontage(sight))
+                        {
+                            string street = sight.Roads != 0 ? "road" : "worn path";
+                            reason += $" I can step straight onto the {street} at {BoatPoint(next)}.";
+                        }
+                    }
                 }
                 if (option == HomeMethod.Extend)
                     reason += $" {people[neighbor!.Value].Name} agreed to share the wall from hour {wall!.Tick}.";

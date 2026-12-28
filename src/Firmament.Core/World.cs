@@ -64,6 +64,7 @@ public sealed partial class World
         [.. patches], CapturePeople(people), Journal())
     {
         History = index,
+        Footpaths = CaptureFootpaths(),
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
@@ -106,6 +107,7 @@ public sealed partial class World
         if (rules.HasFoodStorage) SpoilFood();
         if (rules.HasCampStores) SpoilCampStores();
         if (rules.HasGranaries) AgeGranaries();
+        if (rules.HasSettlementStreets) AgeFootpaths();
         if (rules.HasTownCenters)
         {
             AgeMills();
@@ -158,6 +160,7 @@ public sealed partial class World
         {
             ArrangeTownHalls(partners!);
             ArrangeMainRoads(partners!);
+            if (rules.HasSettlementStreets) ArrangeStreetWork(partners!);
         }
         if (rules.HasGranaries) ArrangeGranaries(partners!);
         if (rules.HasTownCenters)

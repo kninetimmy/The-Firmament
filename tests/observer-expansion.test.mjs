@@ -652,6 +652,7 @@ test("Pinching zooms around the moving midpoint and either finger can keep panni
     const remaining = touch(3 - lifted, lifted === 1 ? 117 : 77, 57);
     view.onpointermove(remaining);
     view.onpointerup(remaining);
+    view.onclick?.(remaining);
     assert.deepEqual(moves.splice(0), [["pan", -7, 3]]);
   }
   view.onpointerdown(touch(3, 30));
@@ -659,6 +660,9 @@ test("Pinching zooms around the moving midpoint and either finger can keep panni
   view.onpointerdown(touch(4, 90));
   view.onpointermove(touch(4, 93));
   view.onpointerup(touch(4, 93));
+  assert.deepEqual(moves, [], "opening the camp before click can activate a button inside it");
+  view.onclick(touch(4, 93));
+  view.onclick(touch(4, 93));
   assert.deepEqual(moves, ["tap"]);
 });
 

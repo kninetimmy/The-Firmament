@@ -201,7 +201,7 @@ export function gradedApproach() {
   return g.canvas;
 }
 
-function direction(from: Cell, to: Cell) {
+export function direction(from: Cell, to: Cell) {
   const dx = longitude(to.x - from.x, circumference / tile);
   if (dx !== 0) return dx > 0 ? 0 : 2;
   return to.y > from.y ? 1 : 3;
@@ -226,7 +226,7 @@ function turn([x, y]: Point, quarter: number): Point {
 
 // Kerbs run clockwise from each open arm to the next around the plot centre.
 // They meet the next tile at the same height, however the road bends between.
-function kerbs(mask: number, half: number) {
+export function kerbs(mask: number, half: number) {
   const reach = tile / 2;
   const arc = (x: number, y: number, r: number, from: number, sweep: number) =>
     Array.from({ length: 7 }, (_, i): Point => {

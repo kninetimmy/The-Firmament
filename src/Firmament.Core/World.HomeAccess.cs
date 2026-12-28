@@ -58,10 +58,24 @@ public sealed partial class World
             if (lane != null)
             {
                 bool publicPlace = FindCamp(next) is { Well: not null } or { Commons: not null };
-                access[i] = lane.RunoffAt != null ? 1 : publicPlace ? 6 : 5;
+                access[i] = lane.RunoffAt != null ? 1 : publicPlace ? 7 : 6;
                 continue;
             }
             if (!entrance) walls[count++] = side;
+            if (rules.HasSettlementStreets && p.At == site)
+            {
+                var sight = RememberedStreet(p, next);
+                if (HasFrontage(sight))
+                {
+                    access[i] = sight.Roads != 0 ? 5 : 4;
+                    continue;
+                }
+                if (sight.Ground != Footing.Open)
+                {
+                    access[i] = 0;
+                    continue;
+                }
+            }
             access[i] = ImprovedRoad(next) ? 4 :
                 p.Road?.Course.Contains(next) == true || p.Directions?.Course.Contains(next) == true ? 3 :
                 Valley.OnTrail(p, next) || Valley.Familiar(p.Home, next) || next == p.At ? 2 : plot < 0 ? 1 : 0;

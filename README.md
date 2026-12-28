@@ -16,6 +16,10 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
+Under `--settlement-streets` (`frontier-101`), [watch a street grow before anyone builds a hall](TECHNICAL.md#streets-before-a-town-hall). Cora Pike reserves a plot beside a worn path. Across the village, Ivo and Hale spend an hour laying stone where people have walked fourteen times. Tavi is on it the next hour.
+
+![Footpaths, paved approaches and homes on both banks at hour 672.](docs/settlement-streets.jpg)
+
 Under `--town-centers` (`frontier-99`), [follow the first road to the hall](TECHNICAL.md#from-a-path-to-a-main-road). Ana, Sela and Tavi wore the same bend into the ground on their way to the well. Dina put a mark on the hall post. Gwen added another. Hale saved some effort on the way out.
 
 ![Town plan at hour 140: the road bends toward the hall, with the granary beside it and a field to the east](docs/town-plan.png)
