@@ -19,10 +19,49 @@ public class TownWorkTests
     }
 
     [Fact]
-    public void WrenMovesOnlyAfterDryingDarasSurplusAndEatsTheWageNextHour()
+    public void AShiftNextDoorPaysWithoutGivingUpASoundHome()
     {
         var world = Arriving();
-        var arrival = world.Observe();
+        var home = world.Observe().People[Wren].Base;
+        world.Advance();
+        var state = world.Observe();
+        Assert.Equal(home, state.People[Wren].Base);
+        Assert.NotNull(state.People[Wren].Wage);
+        var shift = Assert.Single(state.Events, e => e.Code == Act.WorkedNextDoor);
+        Assert.True(World.IsSettlementEvent(shift));
+        Assert.DoesNotContain(state.Events, e => e.Code == Act.MovedForWork);
+        world.Advance();
+        Assert.Equal(0, world.Observe().People[Wren].Hunger);
+    }
+
+    [Fact]
+    public void BelaWalksFromAReportBeforeTakingANewBed()
+    {
+        const int bela = 116;
+        var world = DeepState.Control(2339, RuleSet.TownWork, 153);
+        var home = world.Observe().People[bela].Base;
+        Assert.Equal(new Cell(-30924, -5696), home!.Site);
+        for (int i = 1; i <= 2; i++)
+        {
+            world.Advance();
+            var walker = world.Observe().People[bela];
+            Assert.Equal(Act.SoughtWork, walker.Goal.Code);
+            Assert.Equal(new Cell(home.Site.X - i, home.Site.Y), walker.At);
+            Assert.Equal(home, walker.Base);
+        }
+        world.Advance();
+        var hired = world.Observe();
+        Assert.Equal(new Cell(-30926, -5696), hired.People[bela].Base!.Site);
+        Assert.NotNull(hired.People[bela].Wage);
+        Assert.Contains(hired.Events, e => e.Tick == 156 && e.PersonId == bela && e.Code == Act.MovedForWork);
+    }
+
+    [Fact]
+    public void AfterAShortageWrenMovesOnlyAfterDryingDarasSurplusAndEatsTheWageNextHour()
+    {
+        var arrival = Arriving().Observe();
+        arrival.People[Wren] = arrival.People[Wren] with { Pressure = new(Home, 82, 2, 1) };
+        var world = Resume(arrival);
         var visitor = arrival.People[Wren];
         Assert.Equal((Act.SoughtWork, Farm, Home), (visitor.Goal.Code, visitor.At, visitor.Base!.Site));
         var shelf = arrival.Camps!.Single(c => c.Site == Farm).Reserve!;
@@ -102,14 +141,14 @@ public class TownWorkTests
     [Fact]
     public void AChildFollowsTheWorkerToTheNewFarm()
     {
-        var world = DeepState.Control(2339, RuleSet.TownWork, 172);
+        var world = DeepState.Control(2339, RuleSet.TownWork, 442);
         var state = world.Observe();
-        var parent = state.People[242];
-        var child = state.People[251];
+        var parent = state.People[169];
+        var child = state.People[317];
         Assert.Equal(parent.Id, child.Caregiver?.PersonId ?? child.ParentId);
-        Assert.Equal(172, parent.Base!.Since);
+        Assert.Equal(442, parent.Base!.Since);
         Assert.Equal(parent.Base.Site, child.At);
-        Assert.Contains(state.Events, e => e.Tick == 172 && e.PersonId == parent.Id && e.Code == Act.MovedForWork);
+        Assert.Contains(state.Events, e => e.Tick == 442 && e.PersonId == parent.Id && e.Code == Act.MovedForWork);
     }
 
     [Fact]

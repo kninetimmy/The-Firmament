@@ -61,9 +61,9 @@ public sealed class KeyframeTests : IDisposable
     [Fact]
     public void ACallForWorkSurvivesReopeningBeforeTheWalk()
     {
-        var world = DeepState.Control(2339, RuleSet.TownWork, 82);
+        var world = DeepState.Control(2339, RuleSet.TownWork, 153);
         var reopened = Through(world);
-        DeepState.SameAhead(world, reopened, 3);
+        DeepState.SameAhead(world, reopened, 4);
         Assert.Contains(reopened.ReadJournal().Events, e => e.Code == Act.MovedForWork);
     }
 

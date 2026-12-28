@@ -150,6 +150,16 @@ public sealed partial class World
             }
 
             var paid = people[p.Id];
+            // Drying takes one shift. A potter needs the bench again to
+            // fire the vessel, but a neighbor can dry fruit and go home.
+            if (sight.Work == TownTrade.Drying && p.Base != null && p.At.Distance(home, Wraps) == 1 &&
+                PriorSighting(p, home) is { Roofed: true, Ruins: false } && p.Pressure == null &&
+                !(p.NoPlotAt is int denied && denied >= p.Base.Since && tick - denied < ReconsiderDays * 24))
+            {
+                Record(paid, Act.WorkedNextDoor, $"I earned a meal drying fruit at {BoatPoint(p.At)}. " +
+                    $"My roof at {BoatPoint(home)} is one step away. I'll keep my bed.", patch, p.At);
+                continue;
+            }
             people[p.Id] = AdoptBase(paid, patch, $"I've found paid work at {BoatPoint(p.At)}. " +
                 $"There are {Portions(meals)} in sight, a roof and fresh water nearby.");
             Record(paid, Act.MovedForWork, $"I earned a meal to {TaskAt(sight.Work)} at {BoatPoint(p.At)}. " +

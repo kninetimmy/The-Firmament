@@ -400,7 +400,8 @@ public enum Act
     RequestedUpkeep = 425,
     TendedLanding = 426,
     SoughtWork = 427,
-    MovedForWork = 428
+    MovedForWork = 428,
+    WorkedNextDoor = 429
 }
 
 internal static class ActLabels
@@ -800,6 +801,7 @@ internal static class ActLabels
         Act.TendedLanding => "Tended the landing",
         Act.SoughtWork => "Walked to look for work",
         Act.MovedForWork => "Moved for paid work",
+        Act.WorkedNextDoor => "Worked next door",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }
