@@ -3,6 +3,55 @@ import { earth, woodcut } from "./building-art";
 import { circumference, longitude } from "./frontier";
 import type { Camp, Cell } from "./model";
 
+export function well() {
+  const g = surface(tile, tile);
+  oval(g, "#293d3268", 13, 19, 10, 4);
+  oval(g, "#40362f", 11, 17, 10, 5);
+  oval(g, "#79796c", 11, 16, 9, 5);
+  woodcut(g, 2, 16, [
+    "ppcciippppcciaaaiii",
+    "cccaicccccaaiaaiiii",
+    ".aaaiiaaaaaiiiiaai.",
+    "..iccccaiacccaiii..",
+    "....aaaiiaaaiii....",
+  ]);
+  oval(g, "#40362f", 11, 13, 10, 5);
+  oval(g, "#c5c5a9", 11, 12, 9, 5);
+  oval(g, "#183e52", 11, 12, 7, 3);
+  oval(g, "#24829c", 11, 13, 6, 2);
+  block(g, "#56cdd2", 6, 13, 9, 2);
+  block(g, "#e5fff1", 7, 13, 4);
+  block(g, "#aff3e2", 13, 14, 2);
+  block(g, "#fff1c7", 6, 8, 5);
+  block(g, "#fff1c7", 4, 15, 3);
+  block(g, "#fff1c7", 8, 16, 5);
+  block(g, "#767a69", 7, 15, 1, 2);
+  block(g, "#767a69", 14, 16, 1, 2);
+
+  for (const x of [2, 18]) {
+    block(g, "#40362f", x, 2, 3, 11);
+    block(g, "#bb7748", x + 1, 3, 1, 9);
+  }
+  woodcut(g, 1, 0, [
+    ".##..............##..",
+    "#yyoyyyyyyyyooyyoyyo#",
+    "#otttbtbtttbyytttttb#",
+    ".###########yo######.",
+  ]);
+  // The pail hangs to one side, leaving the blue pool in view.
+  woodcut(g, 10, 4, [
+    "...b...",
+    "..#o#..",
+    ".#...#.",
+    "#######",
+    "#yooob#",
+    "#otttb#",
+    ".#otb#.",
+    "..###..",
+  ]);
+  return g.canvas;
+}
+
 export function masonryStage({ windbreak }: Camp) {
   if (!windbreak?.footing) return;
   if (!windbreak.wall) return "footing";

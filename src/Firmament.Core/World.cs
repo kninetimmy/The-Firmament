@@ -135,6 +135,7 @@ public sealed partial class World
         if (rules.HasFamilies) IndexCareForDecisions();
         indexedLocations = false;
         indexedHomes = 0;
+        if (rules.HasStreetAccess) SurveyStreets();
 
         // Everyone sees the same pre-harvest stocks. Walking and gathering each cost an hour.
         var partners = rules.CanTeach ? PairForLessons() : null;
@@ -196,6 +197,7 @@ public sealed partial class World
             var next = frontier == null || people[id].Voyage != null || plan.Person.Voyage != null ||
                 people[id].Crossing != null || plan.Person.Crossing != null
                 ? plan.Person : Arrive(frontier, people[id], plan.Person);
+            if (rules.HasStreetAccess) next = TracePassage(people[id], next);
             people[id] = rules.HasTownCenters ? TraceMainRoad(people[id], next) : next;
         }
 
@@ -248,7 +250,9 @@ public sealed partial class World
         }
 
         string target = Wraps ? "fresh water" : "riverbank";
-        string reason = $"{heat}Thirst reached {person.Thirst}. The nearest familiar {target} is {Steps(bank.Distance)} away.";
+        string reason = rules.HasStreetAccess
+            ? $"{heat}Thirst reached {person.Thirst}. My route to {target} takes {Steps(bank.Distance)}."
+            : $"{heat}Thirst reached {person.Thirst}. The nearest familiar {target} is {Steps(bank.Distance)} away.";
         person = SetGoal(person, Act.SeekWater, reason);
         return person with { At = bank.Step };
     }
@@ -327,10 +331,11 @@ public sealed partial class World
         bool checking = choice.Sight.Portions == 0;
         string need = person.Hunger < Hungry && ChildOf(person.Id, tick) is { } child
             ? $"{child.Name} needs food." : "Hungry.";
+        string walkLabel = rules.HasStreetAccess ? "Known walk to food" : "Shortest known walk to food";
         string reason = checking
             ? $"{need} The patch was empty at hour {choice.Sight.Tick}. A day has passed; checking for new fruit."
             : choice.Patch.Id == nearest.Patch.Id
-                ? $"{need} {Evidence(choice.Patch, choice.Sight)} Shortest known walk to food: {Steps(walk.Distance)}."
+                ? $"{need} {Evidence(choice.Patch, choice.Sight)} {walkLabel}: {Steps(walk.Distance)}."
                 : $"{need} {Evidence(choice.Patch, choice.Sight)} " +
                   $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
                   $"Walking {Steps(walk.Distance)} for the better prospect.";

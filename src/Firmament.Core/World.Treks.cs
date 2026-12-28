@@ -162,6 +162,7 @@ public sealed partial class World
                 // reach of the stream is still hidden behind the corner.
                 if (trek.LastWater < tick && at.Distance(source, Wraps) == 1) score += 6;
             }
+            if (rules.HasStreetAccess) score -= Passage.Between(streets, guide, here, at).Cost;
             if (score <= best) continue;
             next = at;
             best = score;

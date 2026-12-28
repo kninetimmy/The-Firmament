@@ -291,6 +291,7 @@ public sealed partial class World
             else if (ImprovedRoad(step)) score += 3;
             if (trip.Course.Contains(step)) score -= 24;
             if (p.Trail?.Contains(step) != true && !Valley.Familiar(p.Home, step)) score += 2;
+            if (rules.HasStreetAccess) score -= Passage.Between(streets, p, p.At, step).Cost;
             if (score <= highest) continue;
             highest = score;
             best = step;

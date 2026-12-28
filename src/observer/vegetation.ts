@@ -42,6 +42,8 @@ const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass:
 export const growingSeason = (season: World["season"]) => season ?? "Summer";
 export const vegetation = (season: World["season"]) => seasons[growingSeason(season)];
 
+export const wrap = (x: number, period: number) => x - Math.floor(x / period + 0.5) * period;
+
 export function grain(seed: number, x: number, y: number) {
   let n = seed ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -93,12 +95,17 @@ export function plant(g: CanvasRenderingContext2D, kind: Plant, x: number, y: nu
       mark(pale, 2, -2, 2);
       break;
     case "fern":
-      mark(shade, -2, 0, 5);
+      mark(shade, -3, 0, 6);
       mark(shade, 0, -4, 1, 4);
+      mark(shade, -2, -2, 4);
+      mark(shade, 2, -3, 2);
       mark(leaf, -3, -3, 2);
-      mark(leaf, -2, -2, 4);
-      mark(leaf, 1, -4, 2);
-      mark(pale, 0, -5);
+      mark(leaf, -2, -1, 2);
+      mark(leaf, 0, -5, 1, 2);
+      mark(leaf, 1, -2, 2);
+      mark(leaf, 2, -4, 2);
+      mark(pale, -1, -4);
+      mark(pale, 2, -4);
       break;
     case "heather":
       mark(shade, -3, -1, 7, 2);
@@ -110,7 +117,10 @@ export function plant(g: CanvasRenderingContext2D, kind: Plant, x: number, y: nu
     case "reeds":
       mark(shade, -2, -3, 1, 4);
       mark(shade, 0, -5, 1, 6);
+      mark(shade, -3, 0, 7);
       mark(leaf, 2, -2, 1, 3);
+      mark(leaf, -1, -2);
+      mark(leaf, 1, -1);
       mark(pale, -2, -4);
       mark(petal, 0, -6, 1, 2);
       break;

@@ -13,11 +13,11 @@ export function coveredBed(g: CanvasRenderingContext2D, bed: ShelterPlot) {
     woodcut(g, 5, 14, [
       "##################",
       "#bdddddddddddddbb#",
-      "#otb#dddddddd#btb#",
-      "#ybotbbbbbbbbtbtb#",
-      "#obdtttbbttbbbdtb#",
-      "#tboyyoooooottdbb#",
-      "#bdtttttbbbbbbddb#",
+      "#otb##########btb#",
+      "#ybo#dddddddd#tbb#",
+      "#obt#dddddddd#btb#",
+      "#tbo#bbbbbbbd#dbb#",
+      "#bdyooooooottttdb#",
       ".#yyooooooooottt#.",
       "..##############..",
     ]);
@@ -29,13 +29,13 @@ export function coveredBed(g: CanvasRenderingContext2D, bed: ShelterPlot) {
       "######################",
       "#bdddddddddddddddddbb#",
       "#tbbttb########bttbbt#",
-      "#ot#otbddddddddbtb#tb#",
-      "#yy#tbdbbbbbbbbdbd#yo#",
-      "#bb#bdtttbbbtbbbdd#bb#",
-      "#ot#dtttbbbbbbbtbd#tb#",
-      "#yt#toooootttoottd#tb#",
-      "#ot#oyyyoooooootbb#ob#",
-      "#yb#tttttbbbttbbdd#ob#",
+      "#ot#ot#dddddddd#tb#tb#",
+      "#yy#tb#dddddddd#bd#yo#",
+      "#bb#bd#dddddddd#dd#bb#",
+      "#ot#dt#dddddddd#bd#tb#",
+      "#yt#to#bbbbbbbd#td#tb#",
+      "#ot#oy#tttttttb#bb#ob#",
+      "#yb#tttooooooottdd#ob#",
       "#bdyyyyyooooooootttbd#",
       ".####################.",
     ]);
@@ -77,12 +77,12 @@ export function homeEdges(g: CanvasRenderingContext2D, plan: HomePlan) {
     }
     if (plan.opening?.from === corner) {
       woodcut(g, -6, top, [
-        "###yyyyyy###",
+        "###wwyyww###",
         "#wo#yyyy#wo#",
         "#ot#oyyo#ot#",
         "#tb#oooo#tb#",
-        "###tyyyot###",
-        "...oooooo...",
+        "###toootb###",
+        "...tttttt...",
       ]);
     }
     g.rotate(Math.PI / 2);

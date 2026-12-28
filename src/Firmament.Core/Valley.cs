@@ -406,7 +406,7 @@ internal static class Valley
             !wells.IsDefault && wells.Contains(here) ||
             ByFamiliarRiver(terrain, person.Home, here, wraps) ||
             (OnTrail(person, here) && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code));
-        if (course != null || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home))
+        if (!person.Streets.IsDefault || course != null || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home))
             return Walk(terrain, person, wraps, Arrived, course: course, wells: wells);
 
         // River journeys omit wells even when the traveller knows of one.
@@ -448,7 +448,7 @@ internal static class Valley
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps)
     {
         bool Arrived(Cell here) => here.Distance(target, wraps) <= reach;
-        if (reach != 0 || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home) ||
+        if (!person.Streets.IsDefault || reach != 0 || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home) ||
             target != person.Home && target != person.Base?.Site || person.At.Distance(target, wraps) < 8)
             return Walk(terrain, person, wraps, Arrived);
 
@@ -478,7 +478,7 @@ internal static class Valley
     public static Cell? Explore(string[] terrain, Person person, Frontier land)
     {
         // A shortest walk keeps its tie order until a discovery changes the trail or its edges.
-        var trail = !Frontier.InVale(person.Home) ? person.Trail : null;
+        var trail = person.Streets.IsDefault && !Frontier.InVale(person.Home) ? person.Trail : null;
         if (trail is { Length: > 32 } && Outward.TryGetValue(trail, out var route) &&
             route.Land == land && route.Bridges == person.KnownBridges)
         {
@@ -524,9 +524,12 @@ internal static class Valley
         var frontier = buffers.Frontier;
         var previous = buffers.Previous;
         previous.Add(person.At, person.At);
-        frontier.Enqueue((person.At, person.At, 0));
+        var streets = person.Streets.IsDefault ? null : buffers.Streets ??= new();
+        if (streets == null) frontier.Enqueue((person.At, person.At, 0));
+        else streets.Start(person);
         Span<Cell> neighbors = stackalloc Cell[4];
-        while (frontier.TryDequeue(out var path))
+        (Cell Step, Cell Here, int Distance) path;
+        while (streets == null ? frontier.TryDequeue(out path) : streets.Take(out path))
         {
             var (step, here, distance) = path;
             if (distance > 0 && arrived(here))
@@ -546,8 +549,13 @@ internal static class Valley
                 bool known = Familiar(person.Home, next) && terrain[next.Y][next.X] != '~' ||
                     trail.Contains(next) ||
                     !wells.IsDefault && wells.Contains(next);
-                if (known && person.AllowsBridgeStep(here, next) && previous.TryAdd(next, here))
-                    frontier.Enqueue((distance == 0 ? next : step, next, distance + 1));
+                if (!known || !person.AllowsBridgeStep(here, next)) continue;
+                var first = distance == 0 ? next : step;
+                if (streets != null)
+                {
+                    if (streets.Offer(person, first, here, next, distance + 1)) previous[next] = here;
+                }
+                else if (previous.TryAdd(next, here)) frontier.Enqueue((first, next, distance + 1));
             }
         }
         return null;

@@ -1,4 +1,6 @@
-import { block } from "./art";
+import { block, oval, tile } from "./art";
+import type { World } from "./model";
+import { grain, growth, plant, vegetation, wrap } from "./vegetation";
 
 export const water = "~=Oolw";
 
@@ -24,59 +26,144 @@ export function relief(rows: string[], x: number, y: number, base: string) {
   return base;
 }
 
-const banks = ["#936746", "#f8df9d", "#c4e5c4", "#6ec6ac", "#48aea4"];
-const sea = ["#b58256", "#ffe5ae", "#d0f0d6", "#80d6c4", "#43b7b0"];
-const turf = ["#89a562", "#9db569", "#b9be73"];
+type Ground = (x: number, y: number, excludeStems?: boolean) => string | undefined;
 
-// Join adjacent banks across the corner, leaving the centre of every cell wet.
-// The small ledges and bands of shallow water stay inside the sampled tile.
+// A half-cell of jitter leaves half a cell between trunks, even across seams.
+// Paint from the roots north to south, including crowns rooted just off-canvas.
+export function woodland(
+  g: CanvasRenderingContext2D,
+  ground: Ground,
+  size: number,
+  column: number,
+  row: number,
+  seed: number,
+  period: number,
+  trees: HTMLCanvasElement[],
+) {
+  const forest: [number, number, number, number][] = [];
+  const wet = (x: number, y: number) => {
+    const code = ground(x, y);
+    return code !== undefined && water.includes(code);
+  };
+  for (let j = -1; j <= size + 1; j++) {
+    for (let i = -1; i <= size; i++) {
+      const code = ground(i, j, true);
+      if (code !== "f" && code !== "p") continue;
+      const east = column * size + i;
+      const x = period ? wrap(east, period) : east;
+      const y = row * size + j;
+      const density = growth(seed, x, y, period);
+      if (grain(seed, x, y) >= 0.22 + density * 0.8) continue;
+      const bits = Math.floor(grain(seed ^ 37871, x, y) * 4294967296);
+      const mix = (bits >>> 16) / 65536;
+      let kind = mix + density < 0.93 ? 1 : 2;
+      if (code === "p") kind = mix < 0.85 ? 0 : 2;
+      else if (mix < 0.1) kind = 0;
+      else if (mix > 0.8) kind = 3;
+      let dx = 6 + ((bits & 15) % 13);
+      let dy = 6 + (((bits >>> 4) & 15) % 13);
+      let height = 29 + ((bits >>> 8) & 15);
+      // Let leaves reach out over the bank, never across the middle of a channel.
+      if (wet(i - 1, j) || wet(i - 1, j - 1)) dx = Math.max(dx, 10);
+      if (wet(i + 1, j) || wet(i + 1, j - 1)) dx = Math.min(dx, 14);
+      if (wet(i, j - 1)) {
+        dy = Math.max(16, dy);
+        height = Math.min(height, ground(i, j - 1) === "=" ? 25 : 30);
+      }
+      forest.push([kind, i * tile + dx, j * tile + dy, height]);
+    }
+  }
+  for (const [kind, x, y, h] of forest.sort((a, b) => a[2] - b[2])) {
+    const w = Math.round((h * 36) / 44);
+    g.drawImage(trees[kind], x - Math.floor(w / 2), y - Math.round((h * 37) / 44), w, h);
+  }
+}
+
+const banks = ["#704c37", "#c49252", "#ffe0a0", "#c9edc6", "#75cfab", "#52b8a3", "#379b98"];
+const sea = ["#875537", "#d79a59", "#ffe5ae", "#d0f0d6", "#80d6c4", "#54bdae", "#389c9d"];
+const turf = ["#809859", "#91a85f", "#a6b76b", "#c5be76"];
+
+// Draw the cut bank, sunlit lip and a broken line of foam in native sprite pixels.
 export function shoreline(
   g: CanvasRenderingContext2D,
-  rows: string[],
+  ground: Ground,
   x: number,
   y: number,
-  unit: number,
   mark: number,
+  season: World["season"],
 ) {
-  const code = rows[y][x];
-  const wet = water.includes(code);
-  const palette = wet ? (code === "o" || code === "O" ? sea : banks) : turf;
+  const code = ground(x, y);
+  const wet = code !== "b";
+  const salt = code === "o" || code === "O";
+  const palette = wet ? (salt ? sea : banks) : turf;
   const land = (neighbor?: string) =>
     neighbor && (wet ? !water.includes(neighbor) : "fgm.".includes(neighbor)) ? neighbor : "";
-  const west = land(rows[y][x - 1]);
-  const east = land(rows[y][x + 1]);
-  const north = land(rows[y - 1]?.[x]);
-  const south = land(rows[y + 1]?.[x]);
-  if (!(west || east || north || south)) return;
-  const left = x * unit;
-  const top = y * unit;
-  if (!!west !== !!east && !!north !== !!south) {
-    const ground = !wet
-      ? "#94ad63"
-      : (west || east) === "b" || (north || south) === "b"
-        ? "#e7c88d"
+  const west = land(ground(x - 1, y));
+  const east = land(ground(x + 1, y));
+  const north = land(ground(x, y - 1));
+  const south = land(ground(x, y + 1));
+  if (!(west || east || north || south) && code !== "=") return;
+  const sand = [west, east, north, south].includes("b");
+  const lip = sand
+    ? "#e7c88d"
+    : season === "Winter"
+      ? "#a2ada0"
+      : season === "Autumn"
+        ? "#938358"
         : "#7a995d";
-    for (let v = 0; v < unit; v++) {
-      const py = top + (north ? v : unit - 1 - v);
-      const bend = Math.round(Math.sin(v * 0.45 + mark * 6));
-      const bank = Math.max(0, unit - 4 - v + bend);
-      if (bank) block(g, ground, left + (west ? 0 : unit - bank), py, bank);
-      for (let i = 0; i < palette.length && bank + i < unit; i++) {
-        const u = bank + i;
-        if (v + u < unit + 1) block(g, palette[i], left + (west ? u : unit - 1 - u), py);
+  g.save();
+  g.scale(0.5, 0.5);
+  g.translate(x * tile, y * tile);
+  if (code === "=") {
+    for (let i = 0; i < 3; i++) {
+      const cx = 4 + i * 8;
+      const cy = 11 + (i % 2) * 3;
+      block(g, "#ddedc2", cx - 4, cy + 2, 7);
+      oval(g, "#455654", cx, cy, 3, 2);
+      block(g, "#9a9e82", cx - 2, cy - 2, 5, 3);
+      block(g, "#fff1b5", cx - 2, cy - 2, 3);
+    }
+  } else if (!!west !== !!east && !!north !== !!south) {
+    // Concentric arcs join the two banks, leaving the center wet on a tight bend.
+    for (let v = 0; v < tile; v++) {
+      const py = north ? v : tile - 1 - v;
+      let start = 0;
+      for (let i = 0; i <= palette.length; i++) {
+        const chord = (tile - i) ** 2 - (tile - v - 0.5) ** 2;
+        const end = tile - Math.round(Math.sqrt(Math.max(0, chord)));
+        if (end > start)
+          block(g, i ? palette[i - 1] : lip, west ? start : tile - end, py, end - start);
+        start = end;
+        if (end === tile) break;
       }
     }
-    return;
-  }
-  for (let i = 0; i < unit; i += 2) {
-    const step = Math.round(Math.sin(i * 0.56 + mark * 6));
-    const width = palette.length - 1 + step;
-    for (let d = 0; d < width; d++) {
-      const ink = d === 0 ? palette[0] : palette[palette.length - width + d];
-      if (west) block(g, ink, left + d, top + i, 1, 2);
-      if (east) block(g, ink, left + unit - 1 - d, top + i, 1, 2);
-      if (north) block(g, ink, left + i, top + d, 2);
-      if (south) block(g, ink, left + i, top + unit - 1 - d, 2);
+  } else {
+    for (let i = 0; i < tile; i++) {
+      const lipWidth =
+        1 + Math.round(Math.sin(i * 0.32 + mark * 6) * Math.sin((i * Math.PI) / tile));
+      const foam = (i + Math.floor(mark * 17)) % 9 < 4;
+      for (let d = 0; d < palette.length + lipWidth; d++) {
+        const band = d - lipWidth;
+        const ink = band < 0 ? lip : wet && band === 3 && !foam ? palette[4] : palette[band];
+        if (west) block(g, ink, d, i);
+        if (east) block(g, ink, tile - 1 - d, i);
+        if (north) block(g, ink, i, d);
+        if (south) block(g, ink, i, tile - 1 - d);
+      }
+    }
+    if (wet) {
+      const along = 5 + Math.floor(13 * mark);
+      const cx = west ? 3 : east ? 20 : along;
+      const cy = west || east ? along : north ? 3 : 20;
+      if (mark < 0.24) {
+        block(g, "#356e6c", cx - 2, cy, 5, 2);
+        block(g, "#a89c71", cx - 2, cy - 1, 4, 2);
+        block(g, "#ffe5ab", cx - 1, cy - 2, 3);
+        block(g, "#f2f6c8", cx - 3, cy + 2, 3);
+      } else if (!salt && mark > 0.67) {
+        plant(g, "reeds", cx, Math.max(6, cy), vegetation(season).grass);
+      }
     }
   }
+  g.restore();
 }

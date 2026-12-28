@@ -229,6 +229,9 @@ public sealed partial class World
             Frontier.Water(frontier.Terrain(next.Step))) return walker;
 
         var from = people[walker.Id].At;
+        // Do not skip the narrow part of a ride or the cost of crossing a plot.
+        if (rules.HasStreetAccess && (Passage.Between(streets, walker, from, walker.At).Extra > 0 ||
+            Passage.Between(streets, walker, walker.At, next.Step).Extra > 0)) return walker;
         Record(walker, Act.Rode,
             $"Rode from ({from.X}, {from.Y}) via ({walker.At.X}, {walker.At.Y}) to ({next.Step.X}, {next.Step.Y}) " +
             "on known ground toward food, covering two steps this hour.", walker.Goal.PatchId);

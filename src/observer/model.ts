@@ -426,6 +426,7 @@ export type Person = {
   name: string;
   home: Cell;
   at: Cell;
+  outside?: boolean;
   hunger: number;
   thirst: number;
   fatigue: number;
@@ -630,16 +631,30 @@ export function campConnections(world: World, camp: Camp) {
   return { source, branches };
 }
 
-export function households(world: World, site: Cell) {
-  const based = residents(world, site).filter(alive);
-  const ids = new Set(based.map((p) => p.id));
-  const children = world.people.filter((p) => {
+// Build once for the directory. Residents precede the children in their care.
+export function householdIndex(world: World) {
+  const sites = new Map<string, Person[]>();
+  const homes = new Map<number, Person[]>();
+  for (const p of world.people) {
+    if (!p.base || !alive(p)) continue;
+    const { x, y } = p.base.site;
+    const key = `${x},${y}`;
+    const members = sites.get(key) ?? [];
+    members.push(p);
+    sites.set(key, members);
+    homes.set(p.id, members);
+  }
+  for (const p of world.people) {
     const carer = p.caregiver?.personId ?? p.parentId;
-    return (
-      alive(p) && dependent(world, p) && carer !== undefined && ids.has(carer) && !ids.has(p.id)
-    );
-  });
-  return [...based, ...children];
+    if (carer === undefined || !alive(p) || !dependent(world, p)) continue;
+    const family = homes.get(carer);
+    if (family && homes.get(p.id) !== family) family.push(p);
+  }
+  return ({ x, y }: Cell) => sites.get(`${x},${y}`) ?? [];
+}
+
+export function households(world: World, site: Cell) {
+  return householdIndex(world)(site);
 }
 
 export function element(id: string) {

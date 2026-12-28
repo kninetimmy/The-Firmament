@@ -24,7 +24,7 @@ internal static class DeepState
     private static readonly string[] Rebuilt = ["terrain", "frontier", "lightning", "events", "journalPages", "history",
         "lastCut", "indexedPatches", "patchSites", "surveyed", "lastSurvey", "campIndexes", "origins", "occupancy", "campWork",
         "childByCarer", "indexedCareHour", "childByCarerNextHour", "indexedCareNextHour", "homeSites", "indexedHomes", "peopleAt",
-        "nextAtSite", "indexedLocations", "waitingForNeighborMeal", "catchesThisHour", "invitations",
+        "nextAtSite", "indexedLocations", "waitingForNeighborMeal", "catchesThisHour", "invitations", "streets",
         "CampSightingGroups", "DecisionWorkers", "boatMaterialsTaken", "fishTaken", "cartOrders"];
 
     private static readonly string[] CausalRegions = ["regions", "taken"];

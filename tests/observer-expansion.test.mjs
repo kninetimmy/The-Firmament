@@ -16,7 +16,7 @@ const { coastalView, routePoints, travelCourse } = await import("../src/observer
 const { walker } = await import("../src/observer/forager.ts");
 const { tile } = await import("../src/observer/art.ts");
 const { openFrontier } = await import("../src/observer/frontier.ts");
-const { motionDuration, motionOrigin } = await import("../src/observer/motion.ts");
+const { motionDuration, motionOrigin, outsideStep } = await import("../src/observer/motion.ts");
 const { openNameTags } = await import("../src/observer/name-tags.ts");
 const { doorways, representative } = await import("../src/observer/shelters.ts");
 const { visibleCells, visibleHomes } = await import("../src/observer/sites.ts");
@@ -752,4 +752,15 @@ test("regional counts keep the first matching anchor across bin edges and the da
   const groups = groupNearby({people, wraps:true}, 2, 1, false);
   assert.deepEqual(groups.map(g => g.names), [["0", "2"], ["1"], ["3", "4"], ["5"]]);
   assert.equal(groups[0].selected, true);
+});
+
+test("a skipped street corner never becomes a straight walk across a roof", () => {
+  const previous = { at: { x: 3, y: 1 } };
+  const next = { at: { x: 4, y: 2 } };
+  assert.equal(motionOrigin(previous, next, previous.at, 1, false), next.at);
+  const here = { x: 4, y: 1 };
+  const around = outsideStep(here, next.at, 0.5, false, true);
+  assert.ok(around.x > 4.4);
+  assert.ok(outsideStep(here, next.at, 1, false, true).y > 2.4);
+  assert.deepEqual(outsideStep(next.at, here, 1, true, false), here);
 });

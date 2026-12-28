@@ -1,3 +1,11 @@
+import {
+  inspectHome,
+  plotLink,
+  plotOccupancy,
+  plotOrchard,
+  type PlotView,
+  shelterPieces,
+} from "./close-up-plots";
 import { windbreakLinks } from "./construction";
 import { edgeCondition } from "./copper";
 import { seedTrace } from "./crop-selection";
@@ -7,11 +15,12 @@ import {
   type Cell,
   campConnections,
   campLabel,
+  campStatus,
   dependent,
+  householdIndex,
   households,
   lifeLabel,
   type Mandate,
-  orchardAt,
   type World,
 } from "./model";
 import { soilTrace } from "./soil";
@@ -153,10 +162,15 @@ function founders(world: World, { leaderId, partnerId, founders }: NonNullable<C
   return partnerId == null ? leader : `${leader} and ${world.people[partnerId].name}`;
 }
 
-export function settlementList(world: World, open: (camp: Camp) => void) {
+export function settlementList(world: World, open: (camp: Camp) => void, view?: PlotView) {
   const population = townPopulation(world);
+  const at = householdIndex(world);
+  const orchards = new Set<string>();
+  if (!view?.memory) {
+    for (const patch of world.patches) if (patch.orchard) orchards.add(address(patch.site));
+  }
   return (world.camps ?? [])
-    .map((camp) => ({ camp, members: households(world, camp.site) }))
+    .map((camp) => ({ camp, members: at(camp.site) }))
     .sort(
       (a, b) =>
         (population.get(b.camp) ?? 0) - (population.get(a.camp) ?? 0) ||
@@ -174,7 +188,7 @@ export function settlementList(world: World, open: (camp: Camp) => void) {
         (camp.freighter ? "Shipyard · " : "") +
         (camp.freight || camp.roadworks ? `${transportTags(camp)} · ` : "") +
         founding(world, camp) +
-        (orchardAt(world, camp.site) ? " · Orchard" : "") +
+        (orchards.has(address(camp.site)) ? " · Orchard" : "") +
         (camp.tally ? " · Council tally" : "") +
         (camp.lastClearance ? " · Reclaimed" : "") +
         (camp.field ? " · Field" : "") +
@@ -198,6 +212,7 @@ export function inspectSettlement(
     settlement: (camp: Camp) => void;
     back: () => void;
   },
+  view?: PlotView,
 ) {
   const node = (tag: string, label: string) => {
     const item = document.createElement(tag);
@@ -205,12 +220,19 @@ export function inspectSettlement(
     return item;
   };
   function link(label: string, onclick: () => void, detail?: string) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.append(node("strong", label));
-    if (detail) button.append(node("span", detail));
-    button.onclick = onclick;
-    root.append(button);
+    plotLink(root, label, onclick, detail);
+  }
+  function orchard() {
+    plotOrchard(root, world, camp.site, actions.revisit, view?.memory);
+  }
+  function livestock() {
+    if (!camp.herd) return;
+    const { count, keeperId, fedAt, milkedAt } = camp.herd;
+    link(
+      `${view ? "Livestock · " : ""}${quantity(count, "goat")} · ${world.people[keeperId].name}`,
+      () => actions.revisit(fedAt, keeperId),
+      `Fed H${fedAt}${milkedAt ? ` · Milked H${milkedAt}` : ""}`,
+    );
   }
 
   const members = households(world, camp.site);
@@ -218,7 +240,8 @@ export function inspectSettlement(
   const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
   const roofers = members.filter((p) => p.lesson);
   const standalone = camp.well && camp.uses === 0;
-  const label = campLabel(camp, world.tick);
+  const ruined = campStatus(camp, world.tick, false) === "ruins";
+  const label = (view && (ruined || camp.debris) ? "Ruin · " : "") + campLabel(camp, world.tick);
   root.append(
     node("h3", standalone ? label : `${label} · ${quantity(members.length, "resident")}`),
   );
@@ -226,9 +249,25 @@ export function inspectSettlement(
     root.append(
       node(
         "p",
-        `${here.length} here · ${members.length - here.length} away · ${quantity(roofers.length, "roofer")}`,
+        (view
+          ? plotOccupancy(camp.site, members)
+          : `${here.length} here · ${members.length - here.length} away`) +
+          ` · ${quantity(roofers.length, "roofer")}`,
       ),
     );
+  if (view) {
+    if (!standalone) {
+      const pieces = camp.debris
+        ? `${quantity(camp.debris.pieces, "piece")} of timber under the stones`
+        : !ruined && camp.shelter
+          ? shelterPieces(camp.shelter)
+          : "No standing shelter";
+      root.append(node("p", pieces));
+    }
+    inspectHome(root, world, camp.site, actions.person);
+    livestock();
+    orchard();
+  }
   link("Locate on map", actions.locate);
   if (camp.freighter) {
     const { builderId, startedAt, hull } = camp.freighter;
@@ -259,19 +298,7 @@ export function inspectSettlement(
       actions.revisit(dugAt, diggerId),
     );
   }
-  const fruit = orchardAt(world, camp.site);
-  if (fruit?.orchard) {
-    const { growerId, seedPatchId, sownAt, ripeAt } = fruit.orchard;
-    const stage =
-      world.tick < ripeAt ? `Due H${ripeAt}` : `${quantity(fruit.portions, "portion")} ripe`;
-    link(
-      `Orchard · ${stage}`,
-      () => actions.revisit(sownAt, growerId),
-      `${world.people[growerId].name} planted seed from ${world.patches[seedPatchId].name} at H${sownAt}.`,
-    );
-    if (world.tick >= ripeAt)
-      link(`First fruit · H${ripeAt}`, () => actions.revisit(ripeAt, growerId));
-  }
+  if (!view) orchard();
   if (standalone) {
     link("Well history", actions.history);
     link("All settlements", actions.back);
@@ -341,14 +368,7 @@ export function inspectSettlement(
   seedTrace(world, camp, (label, hour, id, detail) =>
     link(label, () => actions.revisit(hour, id), detail),
   );
-  if (camp.herd) {
-    const { count, keeperId, fedAt, milkedAt } = camp.herd;
-    link(
-      `${quantity(count, "goat")} · ${world.people[keeperId].name}`,
-      () => actions.revisit(fedAt, keeperId),
-      `Fed H${fedAt}${milkedAt ? ` · Milked H${milkedAt}` : ""}`,
-    );
-  }
+  if (!view) livestock();
   const vote = camp.mandate;
   if (vote) {
     link(

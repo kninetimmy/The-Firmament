@@ -23,9 +23,10 @@ import {
   type Person,
   type World,
 } from "./model";
-import { pixelTexture } from "./pixel-texture";
-import { motionDuration, motionOrigin } from "./motion";
+import { motionDuration, motionOrigin, outsideStep } from "./motion";
 import { openNameTags } from "./name-tags";
+import { pixelTexture } from "./pixel-texture";
+import { plotKey } from "./plot-art";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
 
@@ -72,9 +73,10 @@ export function routePoints(course: Cell[], planet: boolean) {
 export async function openMap(
   initial: Frame,
   select: (id: number) => void,
-  inspectCamp: (camp: Camp) => void,
-  inspectGroup: (group: Person[]) => void,
+  inspectCamp: (camp: Camp, memory: boolean) => void,
+  inspectGroup: (group: Person[], memory: boolean) => void,
   meter?: Monitor,
+  inspectPlot?: (site: Cell, memory: boolean) => void,
 ) {
   const root = element("map");
   const labels = element("markers");
@@ -218,13 +220,17 @@ export async function openMap(
     if (level() === "world" || level() === "region") return;
     const box = root.getBoundingClientRect();
     const s = scene.scale.x;
-    let nearest = Math.max(e.pointerType === "touch" ? 18 : 8, 20 * s);
-    for (const [id, { x, y }] of sites.fruit) {
+    let nearest = Infinity;
+    for (const [id, { x, y, width, height }] of sites.fruit) {
       const distance = Math.hypot(
         e.clientX - box.left - scene.x - x * s,
         e.clientY - box.top - scene.y - (y - 12) * s,
       );
-      if (distance < nearest) {
+      const radius = Math.min(20, Math.max(width, height) / 2);
+      if (
+        distance < nearest &&
+        distance < Math.max(e.pointerType === "touch" ? 18 : 8, radius * s)
+      ) {
         inspected = id;
         nearest = distance;
       }
@@ -246,7 +252,7 @@ export async function openMap(
   const people = scene.addChild(new Container());
   const tags = openNameTags(labels, (id) => {
     const here = homes.here(frame.world.people[id]);
-    if (here.length > 1) inspectGroup(here);
+    if (here.length > 1) inspectGroup(here, useMemory);
     else select(id);
   });
   function addWalker(p: Person) {
@@ -256,6 +262,7 @@ export async function openMap(
       ...figure,
       leader: true,
       from: p.at,
+      fromOutside: false,
       ember: undefined as Sprite | undefined,
       boat: undefined as ReturnType<typeof boat> | undefined,
       ship: undefined as ReturnType<typeof ship> | undefined,
@@ -284,6 +291,7 @@ export async function openMap(
       movedAt = now;
       for (const p of next.world.people) {
         const person = walkers[p.id];
+        person.fromOutside = !!frame.world.people[p.id]?.outside;
         person.from = duration
           ? motionOrigin(frame.world.people[p.id], p, person.from, progress, planet)
           : p.at;
@@ -425,8 +433,17 @@ export async function openMap(
         camps?.find((c) => hit(c.site)) ??
         camps?.find((c) => c.farmland?.some((plot) => hit(plot.site))) ??
         camps?.find((c) => c.mainRoad?.openedAt != null && c.mainRoad.course.some(hit));
-      if (camp) inspectCamp(camp);
-      else inspectFruit(e);
+      const plot =
+        !plan &&
+        !camp &&
+        frame.world.shelters?.findLast(
+          (bed, i) => hit(bed.site) && !dependent(frame.world, frame.world.people[i]),
+        );
+      if (camp) inspectCamp(camp, useMemory);
+      else if (plot && inspectPlot) {
+        inspected = undefined;
+        inspectPlot(plot.site, useMemory);
+      } else inspectFruit(e);
     },
   );
   root.onpointermove = (e) => {
@@ -500,9 +517,16 @@ export async function openMap(
         y: center(from.y + progress * (at.y - from.y)),
       };
     }
+    if (p.outside || (walkers[id].fromOutside && progress < 1)) {
+      const step = outsideStep(from, at, progress, walkers[id].fromOutside, !!p.outside);
+      return { x: center(step.x), y: center(step.y) };
+    }
     const seat = homes.seats.get(id);
-    if (seat && (progress >= 1 || (from.x === at.x && from.y === at.y)))
-      return { x: center(at.x) + seat.offset, y: center(at.y) + 4 - 5 * seat.scale };
+    if (seat && (progress >= 1 || (from.x === at.x && from.y === at.y))) {
+      // A yard or fruit branch can shift the doorway within the plot.
+      const door = sites.entrances.get(plotKey(at));
+      return { x: door?.x ?? center(at.x), y: (door?.y ?? center(at.y)) + 4 - 5 * seat.scale };
+    }
     const adult = p.caregiver?.personId ?? p.parentId;
     const offset =
       dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult]) ? 10 : 0;
@@ -590,6 +614,10 @@ export async function openMap(
     if (patchNote.hidden === highlight.visible) patchNote.hidden = !highlight.visible;
     if (marker && inspected !== undefined && sight) {
       highlight.position.set(marker.x, marker.y - 12);
+      highlight.scale.set(
+        Math.min(1, (marker.width + 4) / 38),
+        Math.min(1, (marker.height + 4) / 38),
+      );
       const text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
       if (patchNote.textContent !== text) patchNote.textContent = text;
     }
@@ -660,19 +688,15 @@ export async function openMap(
         small &&
         p.bornAt !== undefined &&
         frame.world.tick - p.bornAt < (frame.world.hoursPerYear ?? 0);
-      const seat = moving && progress < 1 ? undefined : homes.seats.get(p.id);
-      pose(
-        moving ? progress : 1,
-        seat?.scale ?? (baby ? 0.52 : small ? 0.7 : 1),
-        baby,
-        !!seat,
-        beat,
-      );
+      const seat = p.outside || (moving && progress < 1) ? undefined : homes.seats.get(p.id);
+      const size = seat?.scale ?? (baby ? 0.52 : p.outside ? 0.58 : small ? 0.7 : 1);
+      pose(moving ? progress : 1, size, baby, !!seat, beat);
       body.position.set(x, y);
       if (p.ember) ember?.position.set(x + 9, y - 5);
       if (selected === p.id) ring.position.set(x, y + 5);
-      tag.style.setProperty("--body", `${32 * s}px`);
-      place(tag, x, y - 21);
+      // Leave the eaves and yard tappable beside a seated resident.
+      tag.style.setProperty("--body", `${32 * size * s}px`);
+      place(tag, x, y - 21 * size);
     }
     tags.finish();
   });

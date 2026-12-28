@@ -22,6 +22,13 @@ function inspect({ world }: Frame, id: number) {
   const person = world.people[id];
   const outdoors = element("outdoors");
   const details = [];
+  for (let i = world.events.length - 1; i >= 0 && world.events[i].tick === world.tick; i--) {
+    const event = world.events[i];
+    if (event.personId === id && (event.code === "SkirtedPlot" || event.code === "UsedMainRoad")) {
+      details.push(`H${world.tick} · ${event.detail}`);
+      break;
+    }
+  }
   if (person.illness) details.push(`Ill since H${person.illness.since} · Tires faster`);
   if (person.trek?.march) {
     const { step, drinks, adults } = person.trek.march;
@@ -456,12 +463,16 @@ async function start() {
     inspect(frame, selected);
   }
   show(!window.matchMedia("(max-width: 700px)").matches);
+  const plotView = (memory: boolean) => ({
+    memory: memory ? (past ?? live).world.people[selected].memory : undefined,
+  });
   const { update, follow, locate, stop } = await openMap(
     live,
     select,
-    (camp) => journal.settlements((past ?? live).world, camp),
-    (group) => journal.find((past ?? live).world, group),
+    (camp, memory) => journal.settlements((past ?? live).world, camp, plotView(memory)),
+    (group, memory) => journal.find((past ?? live).world, group, plotView(memory)),
     meter,
+    (site, memory) => journal.plot((past ?? live).world, site, plotView(memory)),
   );
 
   if (initial === selected) follow(true);
