@@ -36,74 +36,114 @@ function crown(
   season?: World["season"],
 ) {
   const [shade, mid, light, tip] = vegetation(season).leaves[warm ? 0 : 1];
-  // The edge of each clump is scalloped. Break the highlight into small groups
-  // of sunlit leaves, leaving a solid shadow at the base of the crown.
+  const ink = warm ? "#29382f" : "#193334";
+  // Cut the sun-facing edge into fans, with a dark fold under each fan.
   for (let j = -size; j <= size; j++) {
     const half = Math.round(Math.sqrt((size + 0.3) ** 2 - j * j));
     const notch = (j + size) % 5 === 2;
     const left = x - half + Number(notch);
     const right = x + half - Number((j + size) % 4 === 0);
-    block(g, shade, left, y + j, right - left + 1);
+    block(g, ink, left, y + j, right - left + 1);
+    if (j === -size || j === size) continue;
+    block(g, shade, left + 1, y + j, right - left - 1);
     if (j > size - 3) continue;
     block(g, mid, left + 1, y + j, right - left - 2);
     if (j > size / 3) continue;
     const sun = Math.min(right - 2, x + Math.round(-0.5 * j) + ((j + size) % 3));
     block(g, light, left + 1, y + j, sun - left);
-    if (j < 0 && !notch) block(g, tip, left + 1, y + j, j % 3 ? 2 : 4);
+    if (j < 0 && !notch) block(g, tip, left + 1, y + j, j % 3 ? 2 : 3);
   }
   block(g, tip, x - 3, y - 3, 3);
   block(g, tip, x, y - 4, 2);
-  block(g, mid, x - 1, y + 1, 3);
-  block(g, light, x + 2, y + 2, 3);
-  block(g, light, x + 4, y + 1, 2);
-  block(g, shade, x - 3, y + 4, 2);
+  block(g, mid, x - 2, y, 3);
+  block(g, mid, x - 4, y - 1, 2);
+  block(g, light, x - 3, y + 1, 3);
+  block(g, shade, x - 3, y + 3, 2);
+  block(g, shade, x, y + 2, 4);
+  block(g, light, x + 1, y + 1, 2);
+  block(g, light, x + 3, y, 2);
+  block(g, mid, x + 3, y - 3, 2);
+  if (size >= 8) {
+    block(g, shade, x + 2, y + 5, 4);
+    block(g, light, x + 3, y + 4, 2);
+    block(g, light, x + 5, y + 3, 2);
+    block(g, mid, x - 2, y - 6, 2);
+    block(g, tip, x + 1, y - 6, 3);
+    block(g, light, x - 5, y + 4, 2);
+  }
 }
 
 function tree(g: Brush, x: number, y: number, kind: number, season?: World["season"]) {
-  oval(g, "#243e3e36", x + 5, y + 2, 13, 5);
+  oval(g, "#243e3e36", x + 4, y + 2, 13, 4);
   oval(g, "#203a3a61", x + 2, y + 1, 9, 3);
-  block(g, "#45343a", x - 2, y - 12, 5, 14);
-  block(g, "#946044", x - 1, y - 9, 2, 10);
-  block(g, "#694438", x - 4, y, 9, 2);
-  block(g, "#b7814d", x - 3, y, 3);
+  block(g, "#342d2c", x - 2, y - 14, 5, 16);
+  block(g, "#8d5136", x - 1, y - 10, 2, 11);
+  block(g, "#ce8b4c", x - 1, y - 5, 1, 4);
+  block(g, "#392f2b", x - 4, y, 9, 2);
+  block(g, "#ac663d", x - 3, y, 3);
   block(g, "#4c603e", x + 5, y - 1, 2);
   if (kind === 0) {
     const frost = season === "Winter";
-    for (let layer = 0; layer < 3; layer++) {
-      const top = y - 21 - layer * 7;
-      for (let i = 0; i < 15; i++) {
-        const w = Math.floor((i * (11 - layer * 2)) / 14);
-        const tooth = i % 4 === 3 ? 1 : 0;
-        block(g, "#173e3e", x - w - tooth, top + i, 2 * w + 1 + tooth);
-        if (i < 13) block(g, "#286653", x - w, top + i, w + 2 + tooth);
-        if (i < 12)
-          block(g, frost ? "#98bab0" : "#659b5c", x - w, top + i, Math.ceil(w / 2) + tooth);
-        if (tooth) {
-          block(g, frost ? "#e0eadb" : "#afc86c", x - w - 1, top + i, 3);
-          block(g, "#48865b", x + 1, top + i + 1, 2);
+    const light = frost ? "#99b8ad" : "#639958";
+    const sun = frost ? "#e4ecdb" : "#b4c971";
+    for (let layer = 0; layer < 4; layer++) {
+      const top = y - 18 - layer * 6;
+      const spread = 13 - layer * 3;
+      const axis = x - (layer % 2);
+      for (let i = 0; i < 13; i++) {
+        const w = Math.round((i * spread) / 12);
+        const fringe = i && i % 4 === 0 ? 2 : 0;
+        block(g, "#173437", axis - w - fringe, top + i, 2 * w + fringe + 1);
+        if (!i || i === 12) continue;
+        block(g, "#245444", axis - w, top + i, 2 * w);
+        block(g, "#397654", axis - w, top + i, w + 1);
+        block(g, light, axis - w, top + i, Math.ceil(w / 2));
+        if (i % 4 === 3) {
+          block(g, sun, axis - w - 1, top + i, 3);
+          block(g, light, axis + 1, top + i - 1, 2);
         }
-        if (i === 12) block(g, "#214e44", x - 2, top + i, 4, 2);
+      }
+      for (let dx = -spread + 1; dx < spread - 1; dx += 5) {
+        const drop = dx < 0 ? 2 : 1;
+        block(g, "#173437", axis + dx, top + 11, 4, drop + 1);
+        block(g, "#245444", axis + dx + 1, top + 10, 2, drop + 1);
+        block(g, light, axis + dx, top + 10, 2);
+        block(g, dx < 0 ? sun : light, axis + dx + 2, top + 9, 2);
       }
     }
-  } else if (kind === 1 && season === "Winter") {
-    block(g, "#514d44", x - 1, y - 26, 3, 17);
+  } else if ((kind === 1 || kind === 3) && season === "Winter") {
+    const high = kind === 3 ? 5 : 0;
+    block(g, "#423b36", x - 1, y - 29 - high, 3, 18 + high);
+    block(g, "#a5815f", x - 1, y - 25 - high, 1, 15 + high);
     for (const side of [-1, 1]) {
-      for (let i = 1; i <= 10; i++) {
+      for (let i = 1; i <= 11 - high; i++) {
         const branch = x + side * i;
-        block(g, "#655c4a", branch, y - 13 - i, 2, 2);
-        if (i < 7) block(g, "#a4a491", branch, y - 19 - i, 2, 2);
-        if (i > 4) block(g, "#dddfca", branch, y - 14 - i, 2);
+        const fork = y - 13 - i - (side === 1 ? 3 : 0);
+        block(g, "#493d33", branch, fork, 2, 3);
+        if (i < 7) block(g, "#524439", branch, fork - 8, 2, 2);
+        if (i > 4) block(g, "#e5e6cd", branch, fork - 1, 2);
+        if (i === 5 || i === 9) {
+          block(g, "#524439", branch, fork - 5, 1, 6);
+          block(g, "#f2ecd4", branch - 1, fork - 5, 2);
+        }
       }
     }
   } else {
-    const warm = kind === 1;
-    const lean = warm ? -1 : 1;
-    crown(g, x, y - 14, 11, warm, season);
-    crown(g, x + lean * 9, y - 13, 7, warm, season);
-    crown(g, x - lean * 8, y - 17, 8, warm, season);
-    crown(g, x + lean * 3, y - (warm ? 22 : 25), 9, warm, season);
-    crown(g, x - lean, y - 15, 6, warm, season);
-    if (warm && season === "Spring") {
+    const warm = kind !== 2;
+    if (kind === 3) {
+      crown(g, x, y - 15, 9, true, season);
+      crown(g, x + 4, y - 19, 7, true, season);
+      crown(g, x - 3, y - 23, 7, true, season);
+      crown(g, x, y - 29, 6, true, season);
+    } else {
+      const lean = warm ? -1 : 1;
+      crown(g, x, y - 15, 10, warm, season);
+      crown(g, x + lean * 9, y - 13, 7, warm, season);
+      crown(g, x - lean * 8, y - 17, 8, warm, season);
+      crown(g, x + lean * 3, y - (warm ? 22 : 25), 9, warm, season);
+      crown(g, x - lean, y - 15, 6, warm, season);
+    }
+    if (kind === 1 && season === "Spring") {
       for (const [dx, dy] of [
         [-10, -25],
         [-6, -23],
@@ -228,8 +268,8 @@ export function landscape(world: World) {
   if (frontier) g.restore();
   for (let y = -margin; y < height + margin; y += 15) {
     for (let x = -margin; x < width + margin; x += 18) {
-      const px = x + rand(13);
-      const py = y + rand(13);
+      const px = x + rand(9);
+      const py = y + rand(6);
       const row = Math.min(banks.length - 1, Math.max(0, Math.floor(py / tile)));
       if (px > banks[row] - 20 && px < banks[row] + 68) continue;
       const border = Math.min(px, width - px, py, height - py);
@@ -265,26 +305,36 @@ export function landscape(world: World) {
 }
 
 export function timberTree(cut: boolean, season?: World["season"]) {
-  const g = surface(12, 12);
-  oval(g, "#233e3975", 6, 9, 5, 2);
+  const g = surface(tile, tile);
+  oval(g, "#233e395a", 13, 18, 10, 4);
   if (cut) {
-    oval(g, vegetation(season).meadow[1], 6, 5, 5, 5);
-    block(g, "#423427", 3, 6, 6, 4);
-    block(g, "#90532d", 4, 6, 3, 3);
-    oval(g, "#edb760", 5, 6, 3, 1);
-    block(g, "#af693f", 4, 6, 3);
-    block(g, "#ffe697", 4, 5, 3);
-    block(g, "#d18d4e", 9, 9, 2);
+    // Cover the standing survey mark with a patch of disturbed earth.
+    oval(g, "#667b46", 12, 9, 10, 9);
+    oval(g, "#978348", 12, 11, 9, 7);
+    block(g, "#b59b54", 6, 7, 10, 3);
+    block(g, "#556a3d", 4, 5, 5, 2);
+    block(g, "#aab761", 7, 3, 4);
+    block(g, "#352b2b", 6, 11, 12, 8);
+    block(g, "#352b2b", 4, 17, 16, 3);
+    block(g, "#85482c", 7, 12, 9, 6);
+    block(g, "#bd6b36", 7, 13, 2, 5);
+    block(g, "#55312c", 13, 15, 1, 3);
+    oval(g, "#422e28", 11, 11, 7, 4);
+    oval(g, "#efa857", 11, 11, 6, 3);
+    oval(g, "#ac5e37", 11, 11, 4, 2);
+    oval(g, "#f8c771", 11, 11, 3, 1);
+    block(g, "#985235", 10, 11, 2);
+    block(g, "#fff2a7", 8, 8, 6);
+    block(g, "#ffe197", 6, 9, 2);
+    block(g, "#e9ac60", 19, 15, 3);
+    block(g, "#e9ac60", 2, 18, 2);
   } else {
-    const [shade, mid, light, tip] = vegetation(season).leaves[0];
-    block(g, "#493525", 5, 4, 3, 6);
-    block(g, "#f3bd70", 5, 5, 1, 4);
-    oval(g, shade, 6, 4, 4, 3);
-    oval(g, mid, 5, 3, 3, 3);
-    block(g, light, 3, 1, 4, 2);
-    block(g, tip, 3, 1, 2);
-    block(g, light, 2, 4, 2);
-    block(g, mid, 7, 4, 3);
+    block(g, "#3c302b", 10, 9, 5, 11);
+    block(g, "#a35d36", 11, 13, 2, 6);
+    block(g, "#ffc572", 11, 15, 1, 3);
+    crown(g, 9, 9, 6, true, season);
+    crown(g, 15, 9, 6, true, season);
+    crown(g, 12, 6, 6, true, season);
   }
   return g.canvas;
 }

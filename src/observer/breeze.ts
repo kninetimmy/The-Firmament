@@ -1,5 +1,6 @@
 import { Container, Sprite, type Texture } from "pixi.js";
 import { block, surface, tile } from "./art";
+import { circumference, longitude } from "./frontier";
 import type { World } from "./model";
 import { pixelTexture } from "./pixel-texture";
 import { water } from "./terrain";
@@ -51,9 +52,10 @@ export function openBreeze(
     let count = 0;
     for (let y = top; y < bottom; y++) {
       for (let x = left; x < right; x++) {
-        const sample = grain(world.seed ^ 73, x, y);
+        const east = world.wraps ? longitude(x, circumference / tile) : x;
+        const sample = grain(world.seed ^ 73, east, y);
         if (sample > 0.23) continue;
-        const code = world.terrain[y]?.[x] ?? groundAt?.(x, y);
+        const code = world.terrain[y]?.[east] ?? groundAt?.(x, y);
         if (!code || code === "=") continue;
         const wet = water.includes(code);
         if (!wet && (sample > 0.08 || !".fgpm".includes(code))) continue;
