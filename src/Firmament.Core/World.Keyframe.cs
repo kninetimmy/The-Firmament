@@ -16,6 +16,7 @@ public sealed partial class World
     {
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
+        Footpaths = CaptureFootpaths(),
         NewAges = rules.HasAges ? [.. newAges] : null,
         CampRows = rules.HasCamps ? camps.ToArray() : null,
         Shelters = shelters?.ToArray(),

@@ -94,7 +94,9 @@ internal sealed class MapFeed
             return true;
         }
 
-        return new(revision, prior?.Revision, view with { Events = news }, view.People[id],
+        // Walks that have not left a shared track belong only to the simulation.
+        var paths = view.Footpaths?.Where(p => p.SharedAt != null).ToArray();
+        return new(revision, prior?.Revision, view with { Events = news, Footpaths = paths }, view.People[id],
             Diff(current.People, prior?.People, ChangedOnlyInMotion)!, moves,
             Diff(current.Patches, prior?.Patches, (a, b) => a == b)!,
             CampChanges(current.Camps, prior?.Camps),

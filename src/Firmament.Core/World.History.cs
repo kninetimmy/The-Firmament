@@ -110,6 +110,8 @@ public sealed partial class World
             ValidateWorkSightings(saved);
             ValidateFoodTallies(saved);
             ValidateTownCenters(saved);
+            if (saved.Footpaths != null)
+                foreach (var path in saved.Footpaths) replay.footpaths.Add((path.From, path.To), path);
             replay.people = saved.People.Select(CopyPerson).ToArray();
             replay.patches = [.. saved.Patches];
             if (saved.Ecology != null) replay.biosphere!.Resume(saved.Ecology);

@@ -17,7 +17,7 @@ internal static class DeepState
 
     // What the next decision depends on. A keyframe must carry all of it.
     private static readonly string[] Causal = ["seed", "rules", "tick", "people", "patches", "camps", "shelters", "fires",
-        "fellings", "newAges", "workings", "biosphere"];
+        "fellings", "newAges", "workings", "biosphere", "footpaths"];
 
     // Rebuilt from the state above, from geography, or cleared within the hour.
     // The journal and the boat withdrawals are compared separately.
@@ -145,6 +145,10 @@ internal static class DeepState
             case Enum code: w.Write((byte)5); w.Write(Convert.ToInt64(code)); return;
             case Cell[] cells: w.Write((byte)6); Cells(w, cells); return;
             case ImmutableList<Cell> cells: w.Write((byte)7); Cells(w, cells.ToArray()); return;
+            case Dictionary<(Cell From, Cell To), Footpath> paths:
+                Walk(w, paths.OrderBy(p => p.Key.From.X).ThenBy(p => p.Key.From.Y)
+                    .ThenBy(p => p.Key.To.X).ThenBy(p => p.Key.To.Y));
+                return;
             case Biosphere:
                 RequireClassified(typeof(Biosphere), [.. CausalRegions, .. RebuiltRegions]);
                 foreach (var field in Fields(typeof(Biosphere)))

@@ -8,7 +8,8 @@ public enum Footing { Open, Ring, Frame, Rubble, Roof }
 // Edge bits run east, south, west, north, like FillNeighbors. A plot includes
 // an outside margin: a closed edge never gives access through the building.
 public readonly record struct StreetSight(Cell Site, Footing Ground, int Closed, int Roads, int Gates,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? PlotId = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? PlotId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Paths = 0)
 {
     internal static int Side(Cell from, Cell to) => from.Y != to.Y ? (to.Y > from.Y ? 2 : 8) :
         Frontier.Longitude(to.X - from.X) > 0 ? 1 : 4;
@@ -25,7 +26,7 @@ public partial record Person
     public bool Outside { get; init; }
 }
 
-internal readonly record struct Passage(bool Road, bool Wall, Footing Ground)
+internal readonly record struct Passage(bool Road, bool Wall, Footing Ground, bool Path = false)
 {
     // A walker budgets one hour plus the effort of that step. The distance
     // handed to the hunger, thirst and spoilage checks is still elapsed hours.
@@ -52,11 +53,12 @@ internal readonly record struct Passage(bool Road, bool Wall, Footing Ground)
         bool outside = a.Ground == Footing.Roof && (p.At != from || p.Outside);
         bool wall = !gate && ((!outside && (a.Closed & exit) != 0) || (b.Closed & entry) != 0);
         bool road = ((a.Roads & exit) | (b.Roads & entry)) != 0;
+        bool path = !wall && ((a.Paths & exit) | (b.Paths & entry)) != 0;
         // The resident may go inside at their own threshold. Others skirt
         // the structure, unless there is a public right of way.
         bool home = p.Base != null ? to == p.Base.Site :
             p.Claim != null ? b.PlotId == p.Claim.PlotId : to == p.Home;
-        return new(road, wall, home || gate ? Footing.Open : b.Ground);
+        return new(road, wall, home || gate ? Footing.Open : b.Ground, path);
     }
 }
 
@@ -88,10 +90,14 @@ public sealed partial class World
             if (camp.Shelter != null) AddStructure(camp.Shelter);
             if (camp.Street is { PavedAt: not null, GateAt: not null } lane)
                 Join(site, lane.Approach, gate: true);
+            if (rules.HasSettlementStreets && camp.Street is { PavedAt: int laid, RunoffAt: null } clear &&
+                laid < tick && BlockingWall(site, clear) == null)
+                Join(site, clear.Approach, gate: false);
             if (camp.MainRoad is not { OpenedAt: int opened } road || opened >= tick) continue;
             Join(road.Course[0], road.Course[1], gate: false);
             Join(road.Course[1], site, gate: false);
         }
+        if (rules.HasSettlementStreets) SurveyFootpaths();
         for (int i = 0; i < people.Length; i++)
         {
             var person = people[i];
@@ -118,7 +124,7 @@ public sealed partial class World
             old.Roads, old.Gates, plotId ?? old.PlotId);
     }
 
-    private void Join(Cell a, Cell b, bool gate)
+    private void Join(Cell a, Cell b, bool gate, bool path = false)
     {
         Mark(a, b);
         Mark(b, a);
@@ -128,6 +134,7 @@ public sealed partial class World
             var old = streets.GetValueOrDefault(site);
             int side = StreetSight.Side(site, next);
             streets[site] = gate ? old with { Site = site, Gates = old.Gates | side } :
+                path ? old with { Site = site, Paths = old.Paths | side } :
                 old with { Site = site, Roads = old.Roads | side };
         }
     }
