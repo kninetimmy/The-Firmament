@@ -1,6 +1,5 @@
-import { block, oval, tile } from "./art";
-import type { World } from "./model";
-import { grain, growth, plant, vegetation, wrap } from "./vegetation";
+import { tile } from "./art";
+import { grain, growth, wrap } from "./vegetation";
 
 export const water = "~=Oolw";
 
@@ -79,91 +78,109 @@ export function woodland(
   }
 }
 
-const banks = ["#704c37", "#c49252", "#ffe0a0", "#c9edc6", "#75cfab", "#52b8a3", "#379b98"];
-const sea = ["#875537", "#d79a59", "#ffe5ae", "#d0f0d6", "#80d6c4", "#54bdae", "#389c9d"];
-const turf = ["#809859", "#91a85f", "#a6b76b", "#c5be76"];
-
-// Draw the cut bank, sunlit lip and a broken line of foam in native sprite pixels.
-export function shoreline(
+// Blend the survey at cell centres, including the samples on the adjoining
+// sheet. Ink follows the halfway contour, so a one-cell crossing stays open.
+export function washGround(
   g: CanvasRenderingContext2D,
-  ground: Ground,
-  x: number,
-  y: number,
-  mark: number,
-  season: World["season"],
+  size: number,
+  resolution: number,
+  left: number,
+  top: number,
+  sample: (x: number, y: number) => { color: string; wet: boolean; shade: number },
 ) {
-  const code = ground(x, y);
-  const wet = code !== "b";
-  const salt = code === "o" || code === "O";
-  const palette = wet ? (salt ? sea : banks) : turf;
-  const land = (neighbor?: string) =>
-    neighbor && (wet ? !water.includes(neighbor) : "fgm.".includes(neighbor)) ? neighbor : "";
-  const west = land(ground(x - 1, y));
-  const east = land(ground(x + 1, y));
-  const north = land(ground(x, y - 1));
-  const south = land(ground(x, y + 1));
-  if (!(west || east || north || south) && code !== "=") return;
-  const sand = [west, east, north, south].includes("b");
-  const lip = sand
-    ? "#e7c88d"
-    : season === "Winter"
-      ? "#a2ada0"
-      : season === "Autumn"
-        ? "#938358"
-        : "#7a995d";
-  g.save();
-  g.scale(0.5, 0.5);
-  g.translate(x * tile, y * tile);
-  if (code === "=") {
-    for (let i = 0; i < 3; i++) {
-      const cx = 4 + i * 8;
-      const cy = 11 + (i % 2) * 3;
-      block(g, "#ddedc2", cx - 4, cy + 2, 7);
-      oval(g, "#455654", cx, cy, 3, 2);
-      block(g, "#9a9e82", cx - 2, cy - 2, 5, 3);
-      block(g, "#fff1b5", cx - 2, cy - 2, 3);
-    }
-  } else if (!!west !== !!east && !!north !== !!south) {
-    // Concentric arcs join the two banks, leaving the center wet on a tight bend.
-    for (let v = 0; v < tile; v++) {
-      const py = north ? v : tile - 1 - v;
-      let start = 0;
-      for (let i = 0; i <= palette.length; i++) {
-        const chord = (tile - i) ** 2 - (tile - v - 0.5) ** 2;
-        const end = tile - Math.round(Math.sqrt(Math.max(0, chord)));
-        if (end > start)
-          block(g, i ? palette[i - 1] : lip, west ? start : tile - end, py, end - start);
-        start = end;
-        if (end === tile) break;
+  const side = size * resolution;
+  const stride = size + 2;
+  const field = Array.from({ length: stride * stride }, (_, i) => {
+    const { color, wet, shade } = sample((i % stride) - 1, Math.floor(i / stride) - 1);
+    const rgb = Number.parseInt(color.slice(1), 16);
+    return {
+      r: (rgb >> 16) + shade,
+      g: ((rgb >> 8) & 255) + shade,
+      b: (rgb & 255) + shade,
+      wet: +wet,
+    };
+  });
+
+  // At most a small fraction of a cell of variation. The offset repeats
+  // exactly at the date line, even when the two regions arrive separately.
+  const ripple = (start: number, rate: number) =>
+    Float32Array.from({ length: side }, (_, i) => {
+      const t = (start + (i + 0.5) / resolution) * Math.PI;
+      return 0.027 * Math.sin(t * rate) + 0.013 * Math.sin(t * 3.5);
+    });
+  const dx = ripple(left, 0.75);
+  const dy = ripple(top, 1.25);
+  const sheet = g.createImageData(side, side);
+  const pixels = sheet.data;
+  let index = 0;
+  for (let j = 0; j < side; j++) {
+    const y = (j + 0.5) / resolution + 0.5;
+    const row = Math.floor(y);
+    const v = y - row;
+    for (let col = 0; col <= size; col++) {
+      const k = row * stride + col;
+      const a = field[k];
+      const b = field[k + 1];
+      const c = field[k + stride];
+      const d = field[k + stride + 1];
+      const start = Math.max(0, (col - 0.5) * resolution);
+      const end = Math.min(side, (col + 0.5) * resolution);
+      const first = (start + 0.5) / resolution + 0.5 - col;
+      // Only stretches crossing the coastline need a contour calculation.
+      // Between two land or water samples, interpolate a scanline once.
+      if (a.wet === b.wet && a.wet === c.wet && a.wet === d.wet) {
+        const red = a.r + (c.r - a.r) * v;
+        const green = a.g + (c.g - a.g) * v;
+        const blue = a.b + (c.b - a.b) * v;
+        const dr = b.r + (d.r - b.r) * v - red;
+        const dg = b.g + (d.g - b.g) * v - green;
+        const db = b.b + (d.b - b.b) * v - blue;
+        for (let i = start; i < end; i++) {
+          const u = first + (i - start) / resolution;
+          pixels[index++] = red + dr * u;
+          pixels[index++] = green + dg * u;
+          pixels[index++] = blue + db * u;
+          pixels[index++] = 255;
+        }
+        continue;
       }
-    }
-  } else {
-    for (let i = 0; i < tile; i++) {
-      const lipWidth =
-        1 + Math.round(Math.sin(i * 0.32 + mark * 6) * Math.sin((i * Math.PI) / tile));
-      const foam = (i + Math.floor(mark * 17)) % 9 < 4;
-      for (let d = 0; d < palette.length + lipWidth; d++) {
-        const band = d - lipWidth;
-        const ink = band < 0 ? lip : wet && band === 3 && !foam ? palette[4] : palette[band];
-        if (west) block(g, ink, d, i);
-        if (east) block(g, ink, tile - 1 - d, i);
-        if (north) block(g, ink, i, d);
-        if (south) block(g, ink, i, tile - 1 - d);
-      }
-    }
-    if (wet) {
-      const along = 5 + Math.floor(13 * mark);
-      const cx = west ? 3 : east ? 20 : along;
-      const cy = west || east ? along : north ? 3 : 20;
-      if (mark < 0.24) {
-        block(g, "#356e6c", cx - 2, cy, 5, 2);
-        block(g, "#a89c71", cx - 2, cy - 1, 4, 2);
-        block(g, "#ffe5ab", cx - 1, cy - 2, 3);
-        block(g, "#f2f6c8", cx - 3, cy + 2, 3);
-      } else if (!salt && mark > 0.67) {
-        plant(g, "reeds", cx, Math.max(6, cy), vegetation(season).grass);
+      for (let i = start; i < end; i++) {
+        const u = first + (i - start) / resolution;
+        const nw = (1 - u) * (1 - v);
+        const ne = u * (1 - v);
+        const sw = (1 - u) * v;
+        const se = u * v;
+        const depth = nw * a.wet + ne * b.wet + sw * c.wet + se * d.wet;
+        const edge = depth - 0.5 + dx[i] + dy[j];
+        const wet = edge > 0;
+        const wa = a.wet === +wet ? nw : 0;
+        const wb = b.wet === +wet ? ne : 0;
+        const wc = c.wet === +wet ? sw : 0;
+        const wd = d.wet === +wet ? se : 0;
+        const total = wa + wb + wc + wd;
+        let r = (wa * a.r + wb * b.r + wc * c.r + wd * d.r) / total;
+        let green = (wa * a.g + wb * b.g + wc * c.g + wd * d.g) / total;
+        let blue = (wa * a.b + wb * b.b + wc * c.b + wd * d.b) / total;
+        if (edge > -0.19 && edge < 0.46) {
+          // A pale margin above the bank, turquoise shallows below, and two
+          // broken hairlines parallel to the shore, as on an engraved chart.
+          const t = wet ? 1 - (edge / 0.46) ** 0.55 : 1 + edge / 0.19;
+          r += ((wet ? 134 : 255) - r) * t;
+          green += ((wet ? 238 : 236) - green) * t;
+          blue += ((wet ? 211 : 180) - blue) * t;
+          const pen = Math.max(0, 1 - Math.abs(edge) * 23);
+          const line = Math.min(Math.abs(edge - 0.09), Math.abs(edge - 0.21));
+          const dark = pen * 0.93 + Math.max(0, 1 - line * 57) * (0.26 + dx[i] * 4);
+          r += (46 - r) * dark;
+          green += (52 - green) * dark;
+          blue += (74 - blue) * dark;
+        }
+        pixels[index++] = r;
+        pixels[index++] = green;
+        pixels[index++] = blue;
+        pixels[index++] = 255;
       }
     }
   }
-  g.restore();
+  g.putImageData(sheet, 0, 0);
 }

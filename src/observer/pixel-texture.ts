@@ -1,8 +1,11 @@
-import { Texture } from "pixi.js";
+import { CanvasSource, Texture } from "pixi.js";
+import { densityOf } from "./illustration";
 
-// All field-guide sprites keep hard pixel edges, including at fractional zooms.
 export function pixelTexture(canvas: HTMLCanvasElement) {
-  const image = Texture.from(canvas);
-  image.source.scaleMode = "nearest";
-  return image;
+  const source = new CanvasSource({
+    resource: canvas,
+    resolution: densityOf(canvas),
+    scaleMode: "linear",
+  });
+  return new Texture({ source });
 }

@@ -1,50 +1,40 @@
 import { Container, Sprite, type Texture, TilingSprite } from "pixi.js";
-import { block, oval, surface, tile } from "./art";
-import { alive, type Cell, type Ecology, type RegionLife, type World } from "./model";
+import { block, surface, tile } from "./art";
+import { wash } from "./grove";
+import { illustration } from "./illustration";
+import { alive, type Camp, type Cell, type Ecology, type RegionLife, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { yardSlot } from "./plot-art";
+import { plotKey, yardSlot } from "./plot-art";
 import { grain } from "./vegetation";
 
-const ink = "#40362f";
-const shadow = "#293d3268";
+const ink = "#3e3131";
+const shadow = "#46314c45";
 
 function field(stage: "seed" | "green" | "ripe" | "clover") {
-  const g = surface(26, 19);
+  const g = illustration(26, 19);
   const clover = stage === "clover";
-  const edge = clover ? "#344736" : "#5a4031";
-  const soil = clover ? "#63784c" : "#aa794e";
-  oval(g, shadow, 14, 14, 11, 4);
-  block(g, edge, 4, 4, 18, 13);
-  block(g, edge, 2, 6, 22, 10);
-  block(g, soil, 4, 5, 18, 10);
-  block(g, soil, 3, 7, 20, 7);
-  block(g, clover ? "#95a968" : "#d5a472", 5, 5, 15);
-  block(g, clover ? "#51603f" : "#825a40", 5, 15, 16);
-
+  wash(g, shadow, 14, 14, 11, 4);
+  block(g, clover ? "#475538" : "#674337", 2, 4, 22, 13);
+  block(g, clover ? "#a3b669" : "#deb383", 3, 5, 20, 11);
   for (let row = 0; row < 3; row++) {
     const y = 7 + row * 4;
-    block(g, clover ? "#4c633d" : "#7f5239", 4, y, 18);
-    for (let x = 5 + (row % 2); x <= 21; x += 5) {
+    block(g, clover ? "#66824c" : "#976b46", 3, y, 20, 0.85);
+    block(g, clover ? "#c9d67c" : "#ffddb4", 3, y + 1, 20, 0.5);
+    for (let x = 5 + (row % 2); x <= 21; x += 4) {
       if (stage === "seed") {
-        block(g, "#e3b981", x, y, row % 2 ? 1 : 2);
-      } else if (stage === "green") {
-        block(g, "#364f31", x, y - 3, 1, 4);
-        block(g, "#546d38", x - 1, y - 2, 3, 2);
-        block(g, "#adbd6a", x - 1, y - 2);
-        block(g, "#d0d88c", x + 1, y - 3);
+        wash(g, "#ffe6af", x, y, 0.85, 0.48);
       } else if (stage === "ripe") {
-        block(g, "#654a2b", x, y - 5, 1, 6);
-        block(g, "#a57639", x - 1, y - 5, 3, 4);
-        block(g, "#ecc570", x, y - 5, 2, 3);
-        block(g, "#fae2a1", x, y - 6, 1, 2);
-        block(g, "#b4974c", x - 1, y - 2);
+        block(g, "#8f5324", x, y - 4, 0.7, 4);
+        wash(g, "#a56626", x, y - 3, 1.5, 2.6);
+        wash(g, "#ffcf49", x - 0.2, y - 3.5, 1.2, 2);
+        wash(g, "#fff2af", x - 0.5, y - 4.5, 0.7, 0.4);
       } else {
-        oval(g, "#365737", x, y - 1, 2, 1);
-        block(g, "#87a45a", x - 2, y - 2, 2, 2);
-        block(g, "#a9bd76", x + 1, y - 2, 2);
-        if ((x + row) % 2) {
-          block(g, "#af8295", x - 1, y - 4, 3, 2);
-          block(g, "#efd2b9", x, y - 4, 2);
+        wash(g, "#37583c", x, y - 1, 1.75, 1.2);
+        wash(g, "#78a343", x - 0.8, y - 1.8, 1, 1.2);
+        wash(g, "#bbd765", x + 0.6, y - 1.9, 1.1, 0.83);
+        if (clover && (x + row) % 3) {
+          wash(g, "#9a4670", x, y - 2.8, 1.15, 1);
+          wash(g, "#faaeca", x - 0.25, y - 3.3, 0.8, 0.65);
         }
       }
     }
@@ -52,77 +42,60 @@ function field(stage: "seed" | "green" | "ripe" | "clover") {
   return g.canvas;
 }
 
-function goat(flick: boolean) {
-  const g = surface(25, 21);
-  oval(g, shadow, 13, 17, 10, 3);
-  block(g, ink, 2, flick ? 7 : 5, 2, 4);
-  block(g, "#d2c3a0", 2, flick ? 7 : 5, 2);
-  block(g, ink, 4, 8, 3, 3);
-  for (const x of [7, 10, 15, 18]) {
-    block(g, ink, x, 12, 2, x % 2 ? 5 : 6);
-    block(g, "#a29579", x, 13, 1, 3);
+function animal(horse: boolean, flick: boolean) {
+  const g = horse ? illustration(30, 24) : illustration(25, 21);
+  const x = horse ? 14 : 12;
+  const y = horse ? 12 : 10;
+  const r = horse ? 8.6 : 7.5;
+  const coat = horse ? "#b46636" : "#ffefcf";
+  const shade = horse ? "#82432d" : "#cfb79b";
+  const leg = horse ? 9 : 7;
+  wash(g, shadow, x, y + leg, r + 2, 2.3);
+  g.lineWidth = horse ? 2.3 : 1.35;
+  g.strokeStyle = ink;
+  g.beginPath();
+  g.moveTo(x - r + 1, y);
+  g.quadraticCurveTo(x - r - 3, y - 1, 2, horse ? (flick ? 13 : 18) : flick ? 6 : 4);
+  g.stroke();
+  for (const dx of [-5.5, -3, 3, 5]) {
+    const foot = y + leg - (Math.abs(dx) === 3 ? 1 : 0);
+    block(g, ink, x + dx, y, 1.5, foot - y);
+    block(g, shade, x + dx, y + 1, 0.9, foot - y - 2);
+    block(g, ink, x + dx, foot, 2, 0.8);
   }
-
-  oval(g, ink, 12, 10, 8, 4);
-  oval(g, "#ad9a7b", 12, 10, 7, 3);
-  oval(g, "#dfd2ae", 11, 9, 6, 2);
-  block(g, "#f6ebcf", 7, 8, 6);
-  block(g, "#c5b496", 7, 10, 2);
-
-  // Recurved horns, a broad ear and a hanging beard distinguish the goat.
-  block(g, ink, 15, 2, 3, 2);
-  block(g, ink, 16, 3, 3, 4);
-  block(g, ink, 20, 2, 2, 4);
-  block(g, "#b9aa88", 16, 2, 1, 2);
-  block(g, "#b9aa88", 17, 4, 1, 2);
-  block(g, "#e3cf9c", 20, 2, 1, 3);
-  block(g, ink, 14, flick ? 5 : 6, 4, 2);
-  block(g, "#c7b493", 14, flick ? 5 : 6, 3);
-  block(g, ink, 17, 5, 5, 6);
-  block(g, ink, 20, 8, 4, 4);
-  block(g, "#e6daba", 18, 6, 3, 4);
-  block(g, "#c6b79a", 21, 9, 2, 2);
-  block(g, ink, 20, 7);
-  block(g, ink, 21, 12, 2, 2);
-  block(g, "#d3c3a3", 21, 11, 1, 2);
-  return g.canvas;
-}
-
-function horse(flick: boolean) {
-  const g = surface(30, 24);
-  const coat = "#aa693f";
-  oval(g, shadow, 15, 21, 13, 3);
-  block(g, ink, 4, 10, 4, 3);
-  block(g, ink, flick ? 1 : 3, 11, 4, flick ? 3 : 7);
-  block(g, "#79513c", flick ? 1 : 3, 11, 3);
-  if (flick) block(g, ink, 1, 14, 2, 2);
-  for (const x of [8, 11, 17, 20]) {
-    block(g, ink, x, 13, 2, x % 2 ? 7 : 8);
-    block(g, "#825136", x, 14, 1, 5);
-    block(g, ink, x, x % 2 ? 19 : 20, 3);
+  wash(g, ink, x, y, r + 0.7, 5);
+  wash(g, shade, x, y, r, 4.4);
+  wash(g, coat, x - 0.3, y - 1, r - 0.45, 3.4);
+  wash(g, horse ? "#e1a563" : "#fffef1", x - 2, y - 2.8, 3.4, 0.65);
+  const head = horse ? 24 : 19;
+  if (horse) {
+    g.beginPath();
+    g.moveTo(16, 10);
+    g.lineTo(19, 4);
+    g.lineTo(24, 3);
+    g.lineTo(22.5, 13);
+    g.strokeStyle = ink;
+    g.fillStyle = coat;
+    g.fill();
+    g.stroke();
+    wash(g, coat, 20, 10, 2.8, 4);
+    wash(g, ink, 22, flick ? 4 : 3, 0.9, 2.6);
+  } else {
+    for (const h of [16, 20]) {
+      g.beginPath();
+      g.moveTo(h + 1, 6);
+      g.quadraticCurveTo(h + 1, 2, h - 2, 2);
+      g.stroke();
+    }
+    wash(g, ink, 21, 12.5, 0.85, 1.7);
+    wash(g, shade, 15.5, flick ? 5.4 : 6.7, 2.5, 0.8);
   }
-
-  oval(g, ink, 14, 12, 9, 5);
-  oval(g, "#844d35", 14, 12, 8, 4);
-  oval(g, coat, 13, 11, 7, 3);
-  block(g, "#d49357", 9, 9, 7);
-  block(g, "#bf804c", 7, 10, 4);
-  block(g, ink, 16, 7, 8, 7);
-  block(g, ink, 18, 4, 7, 6);
-  block(g, "#664536", 17, 7, 3, 6);
-  block(g, coat, 20, 6, 4, 7);
-  block(g, "#d49357", 21, 8, 2, 4);
-  block(g, ink, 20, flick ? 2 : 1, 2, 5);
-  block(g, ink, 23, 2, 2, 5);
-  block(g, "#ce935f", 23, 3, 1, 2);
-  block(g, ink, 22, 5, 5, 6);
-  block(g, ink, 25, 7, 4, 5);
-  block(g, coat, 22, 5, 4, 4);
-  block(g, "#dca266", 24, 5, 1, 3);
-  block(g, ink, 24, 6);
-  block(g, "#eee2bd", 26, 7, 1, 2);
-  block(g, "#a38770", 26, 9, 2, 2);
-  block(g, ink, 27, 9);
+  wash(g, ink, head, 7.5, 3.1, 3.9);
+  wash(g, coat, head, 7.5, 2.55, 3.3);
+  wash(g, ink, head + 2, 10, 2.75, 1.95);
+  wash(g, shade, head + 2, 9.8, 2.1, 1.4);
+  wash(g, ink, head + 0.75, 6.8, 0.8, 0.8);
+  wash(g, ink, head + 3, 9.6, 0.35, 0.4);
   return g.canvas;
 }
 
@@ -176,16 +149,20 @@ export function countryside(scene: Container) {
     green: pixelTexture(field("green")),
     clover: pixelTexture(field("clover")),
     ripe: pixelTexture(field("ripe")),
-    goat: pixelTexture(goat(false)),
-    horse: pixelTexture(horse(false)),
+    goat: pixelTexture(animal(false, false)),
+    horse: pixelTexture(animal(true, false)),
   };
-  const flicks = { goat: pixelTexture(goat(true)), horse: pixelTexture(horse(true)) };
+  const flicks = {
+    goat: pixelTexture(animal(false, true)),
+    horse: pixelTexture(animal(true, true)),
+  };
   const marks: { sprite: Sprite; x: number; phase: number; still: Texture; flick?: Texture }[] = [];
   const skies = new Map<Sky, Texture>();
   const clouds: { sprite: TilingSprite; x: number; weather: Sky }[] = [];
   let count = 0;
   let weatherCount = 0;
   let lastBeat = -1;
+  let visitors = new Map<string, number>();
 
   function mark(
     site: Cell,
@@ -246,7 +223,24 @@ export function countryside(scene: Container) {
   function update(world: World, selected: number, plan = false) {
     const previous = count;
     count = 0;
+    const animals: { site: Cell; kind: "horse" | "goat"; index: number }[] = [];
+    visitors = new Map();
+    const wells = new Map<string, Camp>();
+    function visit(site: Cell, kind: "horse" | "goat") {
+      const id = plotKey(site);
+      const index = visitors.get(id) ?? 0;
+      animals.push({ site, kind, index });
+      visitors.set(id, index + 1);
+    }
+    if (!plan) {
+      for (const a of world.wildlife ?? []) visit(a.site, a.horse ? "horse" : "goat");
+      const rider = world.people[selected];
+      if (rider.mount && alive(rider))
+        visit(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse");
+    }
     for (const camp of world.camps ?? []) {
+      const guests = visitors.size && camp.well ? visitors.get(plotKey(camp.site)) : undefined;
+      if (guests) wells.set(plotKey(camp.site), camp);
       if (camp.well && camp.uses === 0) continue;
       for (const plot of camp.farmland ?? []) {
         const germinated = world.tick - plot.sownAt >= 4;
@@ -264,21 +258,23 @@ export function countryside(scene: Container) {
               : "seed";
         if (plan) mark(camp.site, kind, -14, 0.9);
         else {
-          const slot = yardSlot(camp, "field", textures[kind]);
+          const slot = yardSlot(camp, "field", textures[kind], guests);
           mark(camp.site, kind, slot.x, slot.scale, slot.y);
         }
       }
       if (camp.herd && !plan) {
-        const slot = yardSlot(camp, "goat", textures.goat);
+        const slot = yardSlot(camp, "goat", textures.goat, guests);
         mark(camp.site, "goat", slot.x, slot.scale, slot.y);
       }
     }
-    if (!plan)
-      for (const a of world.wildlife ?? [])
-        mark(a.site, a.horse ? "horse" : "goat", a.horse ? -7 : 7, a.horse ? 1 / 3 : 8 / 21, 8);
-    const rider = world.people[selected];
-    if (!plan && rider.mount && alive(rider))
-      mark(rider.voyage && rider.boat ? rider.boat.launch : rider.at, "horse", -7, 1 / 3, 8);
+    for (const { site, kind, index } of animals) {
+      const key = plotKey(site);
+      const camp = wells.get(key);
+      if (camp) {
+        const slot = yardSlot(camp, index, textures[kind], visitors.get(key));
+        mark(site, kind, slot.x, slot.scale, slot.y);
+      } else mark(site, kind, kind === "horse" ? -7 : 7, kind === "horse" ? 1 / 3 : 8 / 21, 8);
+    }
     for (let i = count; i < previous; i++) marks[i].sprite.visible = false;
     conditions(world.ecology);
     lastBeat = -1;
@@ -307,5 +303,11 @@ export function countryside(scene: Container) {
     }
     lastBeat = beat;
   }
-  return { update, position };
+  return {
+    update,
+    position,
+    get visitors() {
+      return visitors;
+    },
+  };
 }

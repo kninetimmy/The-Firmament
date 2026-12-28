@@ -12,7 +12,7 @@ import {
   type World,
 } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { bough, fallenTimber, plotKey, yardSlot } from "./plot-art";
+import { bough, fallenTimber, plotKey, wellSize, yardSlot } from "./plot-art";
 import {
   bridgeDeck,
   gradedApproach,
@@ -73,7 +73,7 @@ export function openSites(scene: Container, planet: boolean) {
   const yard = pixelTexture(doorstep());
   const debris = pixelTexture(stoneRing(true, true));
   const fallen = [pixelTexture(fallenTimber(false)), pixelTexture(fallenTimber(true))];
-  const stump = pixelTexture(timberTree(true));
+  const stumps = new Map<World["season"], Texture>();
   const road = pixelTexture(gradedApproach());
   const bridges = new Map<number, Texture>();
   const lanes = new Map<string, Texture>();
@@ -93,6 +93,7 @@ export function openSites(scene: Container, planet: boolean) {
   let previous: World | undefined;
   let lastBounds = "";
   let previousStock: ReturnType<typeof fruitStock> | undefined;
+  let previousVisitors: ReadonlyMap<string, number> | undefined;
 
   function draw(
     world: World,
@@ -101,10 +102,18 @@ export function openSites(scene: Container, planet: boolean) {
     wide: boolean,
     stock: ReturnType<typeof fruitStock> | undefined,
     plan = false,
+    visitors?: ReadonlyMap<string, number>,
   ) {
     const camera = visibleCells(width, height, scene.scale.x, scene.x, scene.y, planet);
     const key = `${camera.key}:${wide}:${!!stock}:${plan}`;
-    if (previous === world && previousStock === stock && key === lastBounds) return;
+    if (
+      previous === world &&
+      previousStock === stock &&
+      previousVisitors === visitors &&
+      key === lastBounds
+    )
+      return;
+    previousVisitors = visitors;
     previous = world;
     previousStock = stock;
     lastBounds = key;
@@ -115,7 +124,7 @@ export function openSites(scene: Container, planet: boolean) {
       shape.texture = image;
       shape.alpha = 1;
       shape.tint = 0xffffff;
-      shape.scale.set(image === stump ? tile / image.width : 1);
+      shape.scale.set(1);
       shape.visible = true;
       shape.anchor.set(0.5, anchor);
       shape.position.set((camera.column(site) + 0.5) * tile, (site.y + 0.5) * tile);
@@ -125,7 +134,7 @@ export function openSites(scene: Container, planet: boolean) {
     const visible = new Map<ShelterPlot, Texture>();
     const lots = new Map<string, "home" | "camp">();
     const branches = new Set<string>();
-    const yards = new Set<string>();
+    const yards = new Map<string, number>();
     const occupied = new Set<string>();
 
     function nearLot({ x, y }: Cell) {
@@ -136,8 +145,7 @@ export function openSites(scene: Container, planet: boolean) {
       return false;
     }
 
-    // Reserve the west edge for fruit and the front eight pixels for work
-    // and livestock. Never let the roof reach into the yard one row north.
+    // Leave the west edge for fruit and the front of the lot for the yard.
     function building(
       sprite: Sprite,
       site: Cell,
@@ -148,7 +156,7 @@ export function openSites(scene: Container, planet: boolean) {
       if (plan) return;
       const key = plotKey(site);
       const side = branches.has(key) ? 8 : 0;
-      const front = yards.has(key) ? 8 : rise > height / 2 ? 4 : 0;
+      const front = yards.get(key) ?? (rise > height / 2 ? 4 : 0);
       const scale = Math.min(1, (tile - side) / width, (tile - front) / height);
       sprite.scale.set(scale);
       sprite.x += side / 2;
@@ -185,7 +193,7 @@ export function openSites(scene: Container, planet: boolean) {
         }
         return;
       }
-      const slot = yardSlot(camp, kind, image);
+      const slot = yardSlot(camp, kind, image, visitors?.get(plotKey(camp.site)));
       sprite.x += slot.x;
       sprite.y += slot.y;
       sprite.scale.set(slot.scale);
@@ -211,9 +219,15 @@ export function openSites(scene: Container, planet: boolean) {
     // Region already has settlement counts. Reserve individual buildings for the local views.
     if (!wide) {
       const { tick, timberRegrowHours } = world;
+      let stump = stumps.get(world.season);
       for (const cut of world.fellings ?? []) {
         if (timberRegrowHours && tick - cut.tick >= timberRegrowHours) continue;
-        if (camera.contains(cut.site)) place(cut.site, stump);
+        if (!camera.contains(cut.site)) continue;
+        if (!stump) {
+          stump = pixelTexture(timberTree(true, world.season));
+          stumps.set(world.season, stump);
+        }
+        place(cut.site, stump);
       }
       const homes = [...visibleHomes(world, camera.contains)];
       if (!plan) {
@@ -224,7 +238,7 @@ export function openSites(scene: Container, planet: boolean) {
         world.shelters?.forEach((_, i, plots) => {
           const p = world.people[i];
           if (p.goal && !alive(p)) return;
-          if (p.mount && camera.contains(p.at)) yards.add(plotKey(p.at));
+          if (p.mount && camera.contains(p.at)) yards.set(plotKey(p.at), 8);
           if (p.base || dependent(world, p)) return;
           const home = plots[p.claim?.plotId ?? i];
           if (camera.contains(home.site)) occupied.add(plotKey(home.site));
@@ -241,10 +255,12 @@ export function openSites(scene: Container, planet: boolean) {
             camp.granary ||
             camp.well
           )
-            yards.add(id);
+            yards.set(id, camp.well ? wellSize : 8);
         }
-        for (const animal of world.wildlife ?? [])
-          if (camera.contains(animal.site)) yards.add(plotKey(animal.site));
+        for (const animal of world.wildlife ?? []) {
+          const id = plotKey(animal.site);
+          if (camera.contains(animal.site) && !yards.has(id)) yards.set(id, 8);
+        }
         for (const patch of world.patches) {
           if (!camera.contains(patch.site) || (stock && !stock.has(patch.id))) continue;
           const id = plotKey(patch.site);
@@ -274,7 +290,7 @@ export function openSites(scene: Container, planet: boolean) {
           building(ring, camp.site, stones.width, stones.height);
           if (ruined || camp.debris) {
             ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
-            ring.alpha = camp.debris ? 0.85 : 0.68;
+            ring.alpha = camp.debris ? 0.5 : 0.36;
           }
         }
         if (plan && camp.shelter) bed(camp.shelter, false);
@@ -300,13 +316,12 @@ export function openSites(scene: Container, planet: boolean) {
         if (!camera.contains(camp.site)) continue;
         if (camp.well && !plan) {
           const id = plotKey(camp.site);
-          if (camp.uses || lots.get(id) === "home") yardWork(camp, "well", water);
+          if (camp.uses || lots.get(id) === "home" || visitors?.has(id))
+            yardWork(camp, "well", water);
           else {
             const pool = place(camp.site, water);
-            if (branches.has(id)) {
-              pool.x += 4;
-              pool.scale.set(2 / 3);
-            }
+            pool.scale.set(wellSize / water.width);
+            if (branches.has(id)) pool.x += 4;
           }
         }
         if (campStatus(camp, tick, false) === "ruins") continue;
@@ -337,9 +352,10 @@ export function openSites(scene: Container, planet: boolean) {
         if (plan) crown.alpha = 0.18;
         else if (branch) {
           // Fruit picking and its highlight both use (sprite.x, sprite.y - 12).
-          crown.anchor.y = 1.25;
+          crown.anchor.y = 1.5;
           if (lots.has(plotKey(patch.site))) crown.x -= 8;
-          crown.y += 8;
+          crown.y += 6;
+          crown.scale.y = 0.75;
         } else if (nearLot(patch.site)) {
           crown.scale.set(tile / crown.texture.width);
           crown.anchor.y = 1;
@@ -350,7 +366,7 @@ export function openSites(scene: Container, planet: boolean) {
       if (plan)
         for (const camp of world.camps ?? [])
           if (camp.well && camp.uses === 0 && camera.contains(camp.site))
-            place(camp.site, water, 0.75).y += 9;
+            place(camp.site, water).scale.set(wellSize / water.width);
     }
     for (let i = count; i < shapes.length; i++) {
       shapes[i].visible = false;

@@ -110,13 +110,13 @@ Somewhere between learning how to keep a fire alive and constructing an instrume
 
 ## What you actually see
 
-Imagine the warmth, legibility and seasonal detail of a small pixel-art farming town, seen from **almost directly overhead**. Keep the ground square to the screen. North is up. A roof has a narrow strip of south-facing wall beneath it, just enough to find the door. Trees have crowns and short shadows. Roads bend around wet ground. Nobody has to draw every building from eight angles.
+Imagine a hand-coloured atlas seen from **almost directly overhead**. North is up. Fine ink lines pick out the doors under the eaves. The river runs from turquoise shallows to deep blue. A well takes up the same space in a busy yard as it does out in the meadow. The town’s main road might stop just short of the next house. Nobody has voted to extend it.
 
-**A field guide in motion.** Give people an ink-dark outline, a mantle shaped like a folded leaf and a small flash of ochre. Cut the tree crowns into overlapping planes of moss and sage. Let the same pale light catch a pear, a strand of hair and the lip of the riverbank. From across the room you should be able to tell which way someone is walking. Up close you should recognize them when they turn their back.
+**A field guide in motion.** Give people an ink-dark outline and clothes you can recognise in a crowd. Carry a hat brim, a bright scarf or a braid from the map into the portrait. Layer moss and sage washes over the tree crowns. Let the same pale light catch a pear, a strand of hair and the lip of the riverbank. From across the room you should be able to tell which way someone is walking. Up close you should recognize them when they turn their back.
 
-![Walk study: Ana, Bram, Cora and Ivo turn, walk and come to rest beside the ford.](docs/field-guide.gif)
+![A coastal settlement in the illustrated atlas.](docs/living-atlas.jpg)
 
-This is a movement study using the observer's sprites. In the valley, the simulation decides where people go. The observer fits their footfalls to the ground they actually cover.
+[The original walk study](docs/field-guide.gif) shows how Ana, Bram, Cora and Ivo turn, walk and come to rest at the ford. In the valley, the simulation decides where people go. The observer fits their footfalls to the ground they actually cover.
 
 **The landscape gets the screen.** A narrow clock and playback strip, a collapsible inspector, a quiet ribbon of recent events. Close the panels and it's a living map on a 4K monitor. A chart only appears when you ask a question that needs one.
 

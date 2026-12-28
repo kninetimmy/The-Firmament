@@ -6,23 +6,23 @@ type Colors = [string, string, string, string];
 
 const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass: Colors }> = {
   Spring: {
-    meadow: ["#a4bd70", "#739d66", "#d6cd79", "#cfdf88"],
+    meadow: ["#e0e7ad", "#a6cc82", "#ffefba", "#eaf6bd"],
     leaves: [
-      ["#34593d", "#6a984a", "#a9c959", "#f2e999"],
-      ["#204939", "#3b7855", "#77ac63", "#cee088"],
+      ["#4c713e", "#7daf49", "#b4d767", "#f2e999"],
+      ["#2c5647", "#438958", "#83bb66", "#cee088"],
     ],
     grass: ["#507c54", "#88a95b", "#f4e7b7", "#d8abd2"],
   },
   Summer: {
-    meadow: ["#aab970", "#759c62", "#d9bd6f", "#cfce7f"],
+    meadow: ["#e4e3ac", "#b4cc84", "#f7de9b", "#f5edbe"],
     leaves: [
-      ["#364e39", "#687e3b", "#a5b84e", "#e4d478"],
-      ["#193e3d", "#30674f", "#609452", "#b6c974"],
+      ["#495d3b", "#779343", "#a5b84e", "#e4d478"],
+      ["#285654", "#417f52", "#6eaa60", "#b6c974"],
     ],
     grass: ["#608351", "#a0ad60", "#e5ce8b", "#bca2ba"],
   },
   Autumn: {
-    meadow: ["#b0a36b", "#8d9360", "#cfad6a", "#d3bb78"],
+    meadow: ["#eed5a0", "#bec488", "#f0bf78", "#f4e0b6"],
     leaves: [
       ["#693d32", "#ab5331", "#e08a3f", "#ffce7c"],
       ["#554a33", "#988235", "#cbac49", "#f4d886"],
@@ -30,7 +30,7 @@ const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass:
     grass: ["#847548", "#bca163", "#f3d2a3", "#cc9d73"],
   },
   Winter: {
-    meadow: ["#b5c8bb", "#849f99", "#d2d5be", "#e1e8d5"],
+    meadow: ["#e4ecdf", "#aacbc2", "#e7e2ce", "#f8f6ed"],
     leaves: [
       ["#54594a", "#7c8270", "#a8a98c", "#d4d5b9"],
       ["#314b48", "#506b5e", "#819689", "#c8d5bd"],
@@ -41,6 +41,9 @@ const seasons: Record<Season, { meadow: Colors; leaves: [Colors, Colors]; grass:
 
 export const growingSeason = (season: World["season"]) => season ?? "Summer";
 export const vegetation = (season: World["season"]) => seasons[growingSeason(season)];
+
+const floor = { Spring: "#c4d896", Summer: "#cfdb99", Autumn: "#e9ca89", Winter: "#dce5dc" };
+export const woodlandFloor = (season: World["season"]) => floor[growingSeason(season)];
 
 export const wrap = (x: number, period: number) => x - Math.floor(x / period + 0.5) * period;
 
@@ -77,58 +80,31 @@ export function meadowPlant(season: World["season"], density: number): Plant {
 
 export function plant(g: CanvasRenderingContext2D, kind: Plant, x: number, y: number, p: Colors) {
   const [shade, leaf, pale, petal] = p;
-  const mark = (color: string, dx: number, dy: number, w = 1, h = 1) => {
-    g.fillStyle = color;
-    g.fillRect(x + dx, y + dy, w, h);
-  };
-  switch (kind) {
-    case "grass":
-      mark(shade, 0, -2, 1, 3);
-      mark(leaf, -2, -1, 1, 2);
-      mark(leaf, 2, -3, 1, 3);
-      break;
-    case "flowers":
-      mark(shade, 0, -2, 1, 3);
-      mark(shade, 2, -1, 1, 2);
-      mark(petal, -1, -3, 3);
-      mark(pale, 0, -4);
-      mark(pale, 2, -2, 2);
-      break;
-    case "fern":
-      mark(shade, -3, 0, 6);
-      mark(shade, 0, -4, 1, 4);
-      mark(shade, -2, -2, 4);
-      mark(shade, 2, -3, 2);
-      mark(leaf, -3, -3, 2);
-      mark(leaf, -2, -1, 2);
-      mark(leaf, 0, -5, 1, 2);
-      mark(leaf, 1, -2, 2);
-      mark(leaf, 2, -4, 2);
-      mark(pale, -1, -4);
-      mark(pale, 2, -4);
-      break;
-    case "heather":
-      mark(shade, -3, -1, 7, 2);
-      mark(leaf, -2, -2, 5);
-      mark(leaf, -1, -3, 2);
-      mark(petal, -2, -2);
-      mark(petal, 2, -2);
-      break;
-    case "reeds":
-      mark(shade, -2, -3, 1, 4);
-      mark(shade, 0, -5, 1, 6);
-      mark(shade, -3, 0, 7);
-      mark(leaf, 2, -2, 1, 3);
-      mark(leaf, -1, -2);
-      mark(leaf, 1, -1);
-      mark(pale, -2, -4);
-      mark(petal, 0, -6, 1, 2);
-      break;
-    case "wrack":
-      mark(shade, -3, 0, 3);
-      mark(shade, 0, -1, 3);
-      mark(leaf, -2, -1, 2);
-      mark(pale, 2, 1, 2);
-      break;
+  if (kind === "wrack") {
+    g.strokeStyle = shade;
+    g.lineWidth = 0.55;
+    g.beginPath();
+    g.moveTo(x - 3, y);
+    g.quadraticCurveTo(x - 1, y - 1.7, x + 3, y + 0.6);
+    g.stroke();
+    return;
+  }
+  const flowers = kind === "heather" || kind === "flowers";
+  const height = kind === "reeds" ? 6 : kind === "fern" ? 4 : 3;
+  for (let i = -1; i <= 1; i++) {
+    const top = y - height + Math.abs(i);
+    const tip = x + i * 2.3;
+    g.beginPath();
+    g.moveTo(x + i, y);
+    g.quadraticCurveTo(x + i, top + 1, tip, top);
+    g.lineWidth = kind === "fern" ? 1.35 : 0.6;
+    g.strokeStyle = i > 0 ? leaf : shade;
+    g.stroke();
+    if (flowers || kind === "reeds") {
+      g.fillStyle = i === 0 ? petal : pale;
+      g.beginPath();
+      g.ellipse(tip, top, flowers ? 1.1 : 0.45, 0.95, 0, 0, Math.PI * 2);
+      g.fill();
+    }
   }
 }

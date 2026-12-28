@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { drawingContext } from "./drawing-context.mjs";
 import { setImmediate } from "node:timers/promises";
 
 const hooks = registerHooks({
@@ -10,7 +11,9 @@ const hooks = registerHooks({
   },
 });
 const { circumference, openFrontier } = await import("../src/observer/frontier.ts");
-const { woodland } = await import("../src/observer/terrain.ts");
+const { woodland, washGround } = await import("../src/observer/terrain.ts");
+const { illustration } = await import("../src/observer/illustration.ts");
+const { pixelTexture } = await import("../src/observer/pixel-texture.ts");
 hooks.deregister();
 
 test("Woodland gives each trunk room but lets crowns overlap, including over a narrow river", () => {
@@ -45,18 +48,54 @@ class Canvas {
   trees = [];
   getContext() {
     return {
-      canvas: this,
-      fillRect() {},
-      translate() {},
-      scale() {},
-      save() {},
-      restore() {},
+      ...drawingContext(this),
+      createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      putImageData(image) { this.canvas.ground = image.data; },
       drawImage(image, x, y, w, h) {
         if (image.width === 36) this.canvas.trees.push([x, y, w, h]);
       },
     };
   }
 }
+
+test("a high-resolution atlas sprite keeps the same size and hit area on the map", (t) => {
+  globalThis.document = { createElement: () => Object.assign(new Canvas(), { ownerDocument: { defaultView: {} } }) };
+  t.after(() => delete globalThis.document);
+  for (const density of [1, 2, 3]) {
+    const { canvas } = illustration(24, 18, density);
+    const texture = pixelTexture(canvas);
+    assert.equal(canvas.width, 24 * density);
+    assert.equal(canvas.height, 18 * density);
+    assert.equal(texture.width, 24);
+    assert.equal(texture.height, 18);
+    texture.destroy(true);
+  }
+});
+
+test("the inked bank keeps a one-cell stream open and meets the next sheet", () => {
+  const draw = (left) => {
+    const canvas = new Canvas();
+    washGround(canvas.getContext(), 4, 12, left, 0, (x, y) => {
+      const wet = y === 1;
+      return { wet, color: wet ? "#126da4" : "#f4dfb4", shade: 0 };
+    });
+    return (x, y) => canvas.ground.slice((48 * y + x) * 4, (48 * y + x) * 4 + 3);
+  };
+  const west = draw(32764);
+  const east = draw(-32768);
+  for (let x = 0; x < 48; x++) {
+    const [r, , b] = east(x, 18);
+    assert.ok(b > r + 100);
+    for (const y of [6, 30]) {
+      const [red, , blue] = east(x, y);
+      assert.ok(red > blue + 40);
+    }
+  }
+  for (let y = 0; y < 48; y++) {
+    const a = west(47, y), b = east(0, y);
+    assert.equal(a[2] > a[0], b[2] > b[0], "the river continues across the seam");
+  }
+});
 
 test("Late woodland across the date line completes a riverside crown on both tiles", async (t) => {
   const label = { classList: { add() {} }, removeAttribute() {}, replaceChildren() {}, append() {} };

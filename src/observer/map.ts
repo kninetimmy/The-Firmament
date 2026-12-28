@@ -84,7 +84,13 @@ export async function openMap(
   const scales = element("scales").querySelectorAll("button");
   labels.classList.toggle("crowded", initial.world.people.length > 4);
   const app = new Application();
-  await app.init({ resizeTo: root, background: "#244c3d", preference: "webgl" });
+  await app.init({
+    resizeTo: root,
+    background: "#efe3c4",
+    preference: "webgl",
+    autoDensity: true,
+    resolution: Math.min(2, window.devicePixelRatio),
+  });
   root.append(app.canvas);
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
@@ -106,7 +112,7 @@ export async function openMap(
   const coast = coastalView(initial.world);
   const home = coast?.focus ?? { x: width / 2, y: height / 2 };
   let focus = { ...home };
-  const town = frontier ? 0.75 : 1;
+  const town = frontier ? 1.1 : 1;
   let movedAt = performance.now();
   let duration = 0;
   const progressAt = (now: number) =>
@@ -525,7 +531,10 @@ export async function openMap(
     if (seat && (progress >= 1 || (from.x === at.x && from.y === at.y))) {
       // A yard or fruit branch can shift the doorway within the plot.
       const door = sites.entrances.get(plotKey(at));
-      return { x: door?.x ?? center(at.x), y: (door?.y ?? center(at.y)) + 4 - 5 * seat.scale };
+      return {
+        x: door?.x ?? center(at.x),
+        y: (door?.y ?? center(at.y)) + (4 - 5 * seat.scale) * (door?.scale.x ?? 1),
+      };
     }
     const adult = p.caregiver?.personId ?? p.parentId;
     const offset =
@@ -576,7 +585,7 @@ export async function openMap(
     const wide = current === "world" || current === "region";
     if (root.dataset.level !== current) {
       root.dataset.level = current;
-      app.renderer.background.color = current === "world" ? "#132e29" : "#244c3d";
+      app.renderer.background.color = current === "world" ? "#284459" : "#efe3c4";
       for (const button of scales)
         button.setAttribute("aria-pressed", String(button.id === current));
       if (wide) patchNote.hidden = true;
@@ -594,7 +603,15 @@ export async function openMap(
     breeze(frame.world, app.screen.width, app.screen.height, plan ? 0 : beat);
     outdoors.position(wide, near, beat);
     firelight.draw(frame, app.screen, near, wide || plan, beat, reduced.matches, progress);
-    sites.draw(frame.world, app.screen.width, app.screen.height, wide, stock, plan);
+    sites.draw(
+      frame.world,
+      app.screen.width,
+      app.screen.height,
+      wide,
+      stock,
+      plan,
+      outdoors.visitors,
+    );
     if (wide) {
       tags.finish();
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
@@ -639,6 +656,7 @@ export async function openMap(
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const arriving = moving && progress < 1;
       const show = visible && (leader || arriving);
+      if (selected === p.id) ring.scale.set(1);
       const tag = show ? tags.show(p, homes.here(p).length, leader, selected) : undefined;
       body.renderable = show;
       if (ember) ember.renderable = show;
@@ -660,7 +678,7 @@ export async function openMap(
         if (mooring) boat.body.position.set(near(center(mooring.x)), center(mooring.y));
         else boat.body.position.set(x, y);
         // Keep the hull legible at Town scale without enlarging the world position.
-        boat.body.scale.set(Math.max(1, 18 / (30 * s)));
+        boat.body.scale.set(Math.max(0.72, 18 / (30 * s)));
         const { course, returnIndex } = p.voyage;
         const other =
           returnIndex != null
@@ -689,11 +707,19 @@ export async function openMap(
         p.bornAt !== undefined &&
         frame.world.tick - p.bornAt < (frame.world.hoursPerYear ?? 0);
       const seat = p.outside || (moving && progress < 1) ? undefined : homes.seats.get(p.id);
-      const size = seat?.scale ?? (baby ? 0.52 : p.outside ? 0.58 : small ? 0.7 : 1);
+      // Preserve a legible silhouette at a distance and leave room for the
+      // road behind each walker up close. The tag keeps its own tap target.
+      const adultSize = clamp(14 / (tile * s), 0.53, 1);
+      const size = seat
+        ? seat.scale * (sites.entrances.get(plotKey(p.at))?.scale.x ?? 1)
+        : adultSize * (baby ? 0.52 : p.outside ? 0.74 : small ? 0.7 : 1);
       pose(moving ? progress : 1, size, baby, !!seat, beat);
       body.position.set(x, y);
       if (p.ember) ember?.position.set(x + 9, y - 5);
-      if (selected === p.id) ring.position.set(x, y + 5);
+      if (selected === p.id) {
+        ring.scale.set(size);
+        ring.position.set(x, y + 5 * size);
+      }
       // Leave the eaves and yard tappable beside a seated resident.
       tag.style.setProperty("--body", `${32 * size * s}px`);
       place(tag, x, y - 21 * size);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { drawingContext } from "./drawing-context.mjs";
 import { mapGestures } from "../src/observer/gestures.ts";
 
 // Resolve the observer's local TypeScript imports as Vite does, without starting a server.
@@ -339,7 +340,7 @@ test("zoom keeps the prior terrain until every replacement arrives and reuses re
   class Canvas {
     style = {};
     getContext() {
-      return { canvas: this, fillRect() {}, clearRect() {}, setTransform() {} };
+      return drawingContext(this);
     }
   }
   globalThis.HTMLCanvasElement = Canvas;
@@ -402,7 +403,7 @@ test("zoom keeps the prior terrain until every replacement arrives and reuses re
 test("Walkers can share artwork while facing and moving independently", (t) => {
   class Canvas {
     getContext() {
-      return { canvas: this, setTransform() {}, fillRect() {}, clearRect() {}, translate() {} };
+      return drawingContext(this);
     }
   }
   globalThis.HTMLCanvasElement = Canvas;
