@@ -1,6 +1,7 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { doorstep, food, fruitKind, stoneRing, tile, timberTree } from "./art";
-import { footpathCrossings, footpathTile, roadMouths, trailStyle } from "./footpaths";
+import { regionalRoof } from "./atlas-marks";
+import { footpathCrossings, footpathTile, regionalPath, roadMouths, trailStyle } from "./footpaths";
 import { circumference, longitude } from "./frontier";
 import type { fruitStock } from "./fruit";
 import { cottage, earthworks } from "./home-art";
@@ -68,9 +69,10 @@ export function visibleHomes(world: World, contains: (site: Cell) => boolean) {
   return homes.values();
 }
 
-export function openSites(scene: Container, planet: boolean) {
+export function openSites(scene: Container, planet: boolean, ruins?: Container) {
   const layer = scene.addChild(new Container());
   const shapes: Sprite[] = [];
+  const remnants: Sprite[] = [];
   const crops = new Map<string, Texture[]>();
   const rings = [pixelTexture(stoneRing(false)), pixelTexture(stoneRing(true))];
   const yard = pixelTexture(doorstep());
@@ -86,6 +88,7 @@ export function openSites(scene: Container, planet: boolean) {
   const hall = pixelTexture(townHall());
   const mill = pixelTexture(handMill());
   const water = pixelTexture(well());
+  const roof = pixelTexture(regionalRoof(), true);
   const bins = [pixelTexture(grainBin(false)), pixelTexture(grainBin(true))];
   const walls = {
     footing: pixelTexture(windbreak("footing")),
@@ -104,6 +107,7 @@ export function openSites(scene: Container, planet: boolean) {
   let previousVisitors: ReadonlyMap<string, number> | undefined;
   // Halls, mills, bins and wells that stand on the streets of the town plan.
   let solid: Sprite[] = [];
+  let cleared = new Set<string>();
 
   function draw(
     world: World,
@@ -115,7 +119,10 @@ export function openSites(scene: Container, planet: boolean) {
     visitors?: ReadonlyMap<string, number>,
   ) {
     const camera = visibleCells(width, height, scene.scale.x, scene.x, scene.y, planet);
-    const key = `${camera.key}:${wide}:${!!stock}:${plan}`;
+    const pixels = scene.scale.x * tile;
+    const regional =
+      wide && pixels >= 2 ? Math.max(4, Math.min(16, Math.round(pixels / 2) * 2)) : 0;
+    const key = `${camera.key}:${wide}:${regional}:${!!stock}:${plan}`;
     if (
       previous === world &&
       previousStock === stock &&
@@ -127,10 +134,15 @@ export function openSites(scene: Container, planet: boolean) {
     previous = world;
     previousStock = stock;
     lastBounds = key;
+    const next = new Set<string>();
     let count = 0;
-    function place(site: Cell, image: Texture, anchor = 0.5) {
-      shapes[count] ??= layer.addChild(new Sprite());
-      const shape = shapes[count++];
+    let faded = 0;
+    function place(site: Cell, image: Texture, anchor = 0.5, abandoned = false) {
+      const behind = abandoned && !plan && ruins;
+      const pool = behind ? remnants : shapes;
+      const index = behind ? faded++ : count++;
+      pool[index] ??= (behind || layer).addChild(new Sprite());
+      const shape = pool[index];
       shape.texture = image;
       shape.alpha = 1;
       shape.tint = 0xffffff;
@@ -202,7 +214,7 @@ export function openSites(scene: Container, planet: boolean) {
       const key = plotKey(plot.site);
       const vacant = !plan && home && !plot.covered && !occupied.has(key);
       function put(image: Texture, anchor = 0.5) {
-        const sprite = place(plot.site, image, anchor);
+        const sprite = place(plot.site, image, anchor, vacant);
         if (vacant) {
           sprite.alpha = built ? 0.72 : 0.36;
           sprite.tint = 0xb6c4ac;
@@ -233,7 +245,7 @@ export function openSites(scene: Container, planet: boolean) {
       const stage = masonryStage(camp);
       if (!stage) return;
       const roofed = !!standing.get(plotKey(camp.site))?.covered;
-      building(place(camp.site, walls[stage]), camp.site, tile, tile, roofed);
+      building(place(camp.site, walls[stage], 0.5, !inUse(camp)), camp.site, tile, tile, roofed);
     }
 
     function yardWork(camp: Camp, kind: "bin" | "mill" | "well", image: Texture) {
@@ -257,16 +269,18 @@ export function openSites(scene: Container, planet: boolean) {
     const inUse = (camp: Camp) =>
       !camp.debris && !(camp.well && !camp.uses) && campStatus(camp, world.tick, false) !== "ruins";
 
-    const crossings = wide ? null : footpathCrossings(world, camera.contains);
+    const crossings = wide && !regional ? null : footpathCrossings(world, camera.contains);
 
     function drawPaths(paved?: boolean) {
       if (!crossings) return;
       for (const at of crossings.values()) {
         const hasPaving = at.paved > 0;
         if (paved !== undefined && paved !== hasPaving) continue;
-        const style = trailStyle(at.site);
-        const key = `${at.worn}:${at.paved}:${style}`;
-        const image = paths.get(key) ?? pixelTexture(footpathTile(at, style));
+        const style = regional ? 0 : trailStyle(at.site);
+        const key = `${at.worn}:${at.paved}:${style}:${regional}`;
+        const image =
+          paths.get(key) ??
+          pixelTexture(regional ? regionalPath(at, regional) : footpathTile(at, style), true);
         paths.set(key, image);
         place(at.site, image);
       }
@@ -279,8 +293,9 @@ export function openSites(scene: Container, planet: boolean) {
         const { course } = camp.mainRoad;
         for (const [i, site] of course.entries()) {
           if (!camera.contains(site)) continue;
+          next.add(plotKey(site));
           const mask = streetMask(course, i);
-          const image = streets.get(mask) ?? pixelTexture(mainStreet(mask));
+          const image = streets.get(mask) ?? pixelTexture(mainStreet(mask), true);
           streets.set(mask, image);
           place(site, image);
           const at = crossings?.get(plotKey(site));
@@ -304,13 +319,19 @@ export function openSites(scene: Container, planet: boolean) {
             ? debris
             : fallen[Number(camp.debris.pieces > 1)]
           : rings[Number(ruined)];
-        const ring = place(camp.site, stones);
+        const ring = place(camp.site, stones, 0.5, ruined || !!camp.debris);
         if (plan) ring.alpha = 0.35;
         else {
           building(ring, camp.site, stones.width, stones.height, false);
           if (ruined || camp.debris) {
             ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
             ring.alpha = camp.debris ? 0.5 : 0.36;
+            const path = crossings?.get(plotKey(camp.site));
+            if (path) {
+              // Leave the tread visible through an abandoned yard.
+              ring.scale.set(0.34);
+              ring.position.set(ring.x - 7, ring.y - 7);
+            }
           }
         }
       }
@@ -338,7 +359,7 @@ export function openSites(scene: Container, planet: boolean) {
         else if (branch) {
           // Fruit picking and its highlight both use (sprite.x, sprite.y - 12).
           crown.anchor.y = 1.5;
-          if (lots.has(plotKey(patch.site))) crown.x -= 8;
+          if (lots.has(plotKey(patch.site)) || crossings?.has(plotKey(patch.site))) crown.x -= 8;
           crown.y += 6;
           crown.scale.y = 0.75;
         } else if (nearLot(patch.site)) {
@@ -356,20 +377,71 @@ export function openSites(scene: Container, planet: boolean) {
     solid = [];
     fruit.clear();
     entrances.clear();
-    // Region already has settlement counts. Reserve individual buildings for the local views.
-    if (!wide) {
+    const homes = wide && !regional ? [] : [...visibleHomes(world, camera.contains)];
+    if (!wide || regional) {
       const { tick, timberRegrowHours } = world;
+      // A roof or a working yard displaces a tree. Woods can grow back
+      // through an abandoned frame, even when the viewer changes scale.
+      for (const id of crossings?.keys() ?? []) next.add(id);
+      for (const plot of homes) if (plot.covered) next.add(plotKey(plot.site));
+      world.shelters?.forEach((_, i, plots) => {
+        const p = world.people[i];
+        if (p.goal && !alive(p)) return;
+        if (p.base || dependent(world, p)) return;
+        const home = plots[p.claim?.plotId ?? i];
+        if (!camera.contains(home.site)) return;
+        occupied.add(plotKey(home.site));
+        next.add(plotKey(home.site));
+      });
+      for (const patch of world.patches) {
+        if (camera.contains(patch.site) && (!stock || stock.has(patch.id)))
+          next.add(plotKey(patch.site));
+      }
       let stump = stumps.get(world.season);
       for (const cut of world.fellings ?? []) {
         if (timberRegrowHours && tick - cut.tick >= timberRegrowHours) continue;
         if (!camera.contains(cut.site)) continue;
+        next.add(plotKey(cut.site));
+        if (wide || crossings?.has(plotKey(cut.site))) continue;
         if (!stump) {
           stump = pixelTexture(timberTree(true, world.season));
           stumps.set(world.season, stump);
         }
         place(cut.site, stump);
       }
-      const homes = [...visibleHomes(world, camera.contains)];
+      for (const camp of world.camps ?? []) {
+        if (camera.contains(camp.site) && (camp.well || inUse(camp))) next.add(plotKey(camp.site));
+        if (
+          camp.street?.pavedAt != null &&
+          camera.contains(camp.street.approach) &&
+          campStatus(camp, tick, false) !== "ruins"
+        )
+          next.add(plotKey(camp.street.approach));
+        for (const plot of camp.farmland ?? []) {
+          if (camera.contains(plot.site)) next.add(plotKey(plot.site));
+        }
+      }
+    }
+    if (regional) {
+      drawPaths();
+      drawRoads();
+      for (const plot of homes) {
+        if (plot.covered) standing.set(plotKey(plot.site), plot);
+      }
+      for (const camp of world.camps ?? []) {
+        const span = camp.roadworks?.bridge;
+        if (span && camera.contains(span.deck)) drawBridge(camp.site, span);
+        if (!camera.contains(camp.site) || !inUse(camp)) continue;
+        if (camp.shelter?.covered) standing.set(plotKey(camp.site), camp.shelter);
+      }
+      for (const { site } of [...standing.values()].sort((a, b) => a.site.y - b.site.y)) {
+        const house = place(site, roof);
+        house.scale.set(Math.min(2, Math.max(1, 9 / regional)));
+        if (crossings?.has(plotKey(site))) house.y -= 6;
+      }
+    }
+    if (!wide) {
+      const { tick } = world;
       if (!plan) {
         for (const plot of homes) {
           lots.set(plotKey(plot.site), "home");
@@ -377,13 +449,6 @@ export function openSites(scene: Container, planet: boolean) {
           place(plot.site, yard);
           standing.set(plotKey(plot.site), plot);
         }
-        world.shelters?.forEach((_, i, plots) => {
-          const p = world.people[i];
-          if (p.goal && !alive(p)) return;
-          if (p.base || dependent(world, p)) return;
-          const home = plots[p.claim?.plotId ?? i];
-          if (camera.contains(home.site)) occupied.add(plotKey(home.site));
-        });
         for (const camp of world.camps ?? []) {
           if (!camera.contains(camp.site)) continue;
           const id = plotKey(camp.site);
@@ -414,7 +479,7 @@ export function openSites(scene: Container, planet: boolean) {
         for (const patch of world.patches) {
           if (!camera.contains(patch.site) || (stock && !stock.has(patch.id))) continue;
           const id = plotKey(patch.site);
-          if (lots.has(id) || patch.orchard) branches.add(id);
+          if (lots.has(id) || patch.orchard || crossings?.has(id)) branches.add(id);
         }
         drawPaths();
         drawRoads();
@@ -432,12 +497,7 @@ export function openSites(scene: Container, planet: boolean) {
       const grounds: Camp[] = [];
       for (const camp of world.camps ?? []) {
         const span = camp.roadworks?.bridge;
-        if (span && camera.contains(span.deck)) {
-          const mask = spanMask(camp.site, span.deck, span.landing);
-          const image = bridges.get(mask) ?? pixelTexture(bridgeDeck(mask));
-          bridges.set(mask, image);
-          place(span.deck, image);
-        }
+        if (span && camera.contains(span.deck)) drawBridge(camp.site, span);
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
         if (!lifted) drawCamp(camp, ruined);
@@ -498,12 +558,27 @@ export function openSites(scene: Container, planet: boolean) {
             solid.push(pool);
           }
     }
-    for (let i = count; i < shapes.length; i++) {
-      shapes[i].visible = false;
-      shapes[i].texture = Texture.EMPTY;
-    }
+    hideUnused(shapes, count);
+    hideUnused(remnants, faded);
     for (const [plot, image] of beds) if (!visible.has(plot)) image.destroy(true);
     beds = visible;
+    if (cleared.size !== next.size || Array.from(cleared).some((key) => !next.has(key)))
+      cleared = next;
+
+    function drawBridge(bank: Cell, span: { deck: Cell; landing: Cell }) {
+      next.add(plotKey(span.deck));
+      const mask = spanMask(bank, span.deck, span.landing);
+      const image = bridges.get(mask) ?? pixelTexture(bridgeDeck(mask));
+      bridges.set(mask, image);
+      place(span.deck, image);
+    }
+  }
+
+  function hideUnused(pool: Sprite[], used: number) {
+    for (let i = used; i < pool.length; i++) {
+      pool[i].visible = false;
+      pool[i].texture = Texture.EMPTY;
+    }
   }
 
   function covers(x: number, y: number) {
@@ -514,5 +589,13 @@ export function openSites(scene: Container, planet: boolean) {
     });
   }
 
-  return { draw, fruit, entrances, covers };
+  return {
+    draw,
+    fruit,
+    entrances,
+    covers,
+    get cleared() {
+      return cleared;
+    },
+  };
 }

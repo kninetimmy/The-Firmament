@@ -1,10 +1,12 @@
 import { Container, Sprite } from "pixi.js";
-import { sapling, surface, tile, timberTree } from "./art";
+import { sapling, surface, tile } from "./art";
+import { atlas } from "./atlas";
+import { openForest } from "./forest";
 import { wash } from "./grove";
 import type { Monitor } from "./metrics";
 import { type Cell, element, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { relief, washGround, water, woodland } from "./terrain";
+import { relief, type TreeSite, treeSites, washGround, water, woodland } from "./terrain";
 import {
   grain,
   growingSeason,
@@ -93,36 +95,45 @@ type Survey = { rows: string[]; stems?: Set<number> };
 type Detail = {
   center: Survey;
   neighbors: Map<number, Survey>;
+  step: number;
   x: number;
   column: number;
   y: number;
 };
 
+function sampleAt({ center, neighbors }: Detail) {
+  const size = center.rows.length;
+  return (i: number, j: number, trunks = false) => {
+    const dx = Math.floor(i / size);
+    const dy = Math.floor(j / size);
+    const sample = dx || dy ? neighbors.get(dx + dy * 3) : center;
+    const row = j - dy * size;
+    const col = i - dx * size;
+    if (trunks && sample?.stems?.has(row * size + col)) return "timber";
+    return sample?.rows[row][col];
+  };
+}
+
 function paint(
-  { center, neighbors, column, y }: Detail,
+  detail: Detail,
   seed: number,
   period: number,
   season: NonNullable<World["season"]>,
   trees: HTMLCanvasElement[],
-  standing: HTMLCanvasElement | undefined,
   resolution: number,
 ) {
-  const { rows, stems } = center;
+  const {
+    column,
+    y,
+    center: { rows },
+  } = detail;
   const g = surface(size * resolution, size * resolution);
   let pattern = seed ^ Math.imul(column, 7919) ^ Math.imul(y, 104729);
   const rand = (n: number) => {
     pattern = (Math.imul(pattern, 1664525) + 1013904223) >>> 0;
     return Math.floor((pattern / 4294967296) * n);
   };
-  const ground = (i: number, j: number, excludeStems = false) => {
-    const dx = Math.floor(i / size);
-    const dy = Math.floor(j / size);
-    const sample = dx || dy ? neighbors.get(dx + dy * 3) : center;
-    const row = j - dy * size;
-    const col = i - dx * size;
-    if (excludeStems && sample?.stems?.has(row * size + col)) return;
-    return sample?.rows[row][col];
-  };
+  const ground = sampleAt(detail);
   const left = column * size;
   const top = y * size;
   const { meadow, grass } = vegetation(season);
@@ -207,10 +218,9 @@ function paint(
       }
     }
   }
-  woodland(g, ground, size, column, y, seed, period, trees);
-  if (standing && stems) {
-    for (const i of stems)
-      g.drawImage(standing, (i % size) * tile, Math.floor(i / size) * tile, tile, tile);
+  if (trees.length) {
+    g.imageSmoothingQuality = "high";
+    woodland(g, ground, size, column, y, seed, period, trees);
   }
   return g.canvas;
 }
@@ -219,6 +229,7 @@ type Region = {
   request: AbortController;
   rows?: string[];
   detail?: Detail;
+  grove?: TreeSite[];
   sprite?: Sprite;
   painted?: World["season"];
   failed?: boolean;
@@ -230,16 +241,24 @@ export function openFrontier(
   timber: boolean,
   seed = 0,
   meter?: Monitor,
+  density = 1,
 ) {
   const layer = scene.addChild(new Container());
   const period = planet ? circumference / tile : 0;
   let season = growingSeason(undefined);
-  let standing = timber ? timberTree(false, season) : undefined;
-  let trees = [0, 1, 2, 3].map((kind) => sapling(kind, season));
+  const ruins = timber ? scene.addChild(new Container()) : undefined;
+  const forest = timber ? openForest(scene, period) : undefined;
+  const treesForSeason = () => (timber ? [] : [0, 1, 2, 3].map((kind) => sapling(kind, season)));
+  let trees = treesForSeason();
+  let revision = 0;
+  const empty = new Set<string>();
   const regions = new Map<string, Region>();
   const backdrop = new Map<string, Region>();
+  let blending = false;
+  let opacity = 1;
   const recent = new Map<string, Region>();
   let currentStep = 0;
+  let lastScale = 0;
   let reused = 0;
   const repaint = new Set<Region>();
   const note = element("terrain-note");
@@ -276,10 +295,9 @@ export function openFrontier(
     const next = growingSeason(value);
     if (next === season) return;
     season = next;
-    if (timber) standing = timberTree(false, season);
-    trees = [0, 1, 2, 3].map((kind) => sapling(kind, season));
+    trees = treesForSeason();
     for (const entry of regions.values()) {
-      if (!entry.sprite || !entry.detail) continue;
+      if (!entry.sprite || !entry.detail || entry.detail.step > 8) continue;
       if (entry.painted !== season) repaint.add(entry);
     }
   }
@@ -311,9 +329,22 @@ export function openFrontier(
       else if (!entry.sprite) pending++;
     }
     meter?.terrain(pending, reused);
-    if (pending || failed) return;
-    for (const [key, entry] of backdrop) retire(key, entry);
-    backdrop.clear();
+    if (!backdrop.size || pending) return;
+    if (failed) {
+      // Keep the previous survey under gaps. Successful sheets and the
+      // "Region unavailable" readout still need to come through.
+      blending = false;
+      opacity = 0;
+      for (const { sprite } of backdrop.values()) {
+        if (!sprite) continue;
+        sprite.zIndex = -1;
+        sprite.alpha = 1;
+      }
+    } else if (planet) blending = true;
+    else {
+      for (const [key, entry] of backdrop) retire(key, entry);
+      backdrop.clear();
+    }
   }
 
   // Share just the immutable survey, not the neighbor's sprite or its own neighbors.
@@ -325,7 +356,7 @@ export function openFrontier(
       for (let dx = -1; dx <= 1; dx++) {
         const offset = dx + dy * 3;
         if (!offset) continue;
-        const other = regions.get(`1:${detail.x + dx},${detail.y + dy}`);
+        const other = regions.get(`${detail.step}:${detail.x + dx},${detail.y + dy}`);
         if (!other?.detail) continue;
         if (!detail.neighbors.has(offset)) {
           detail.neighbors.set(offset, other.detail.center);
@@ -355,9 +386,9 @@ export function openFrontier(
       const stems = Array.isArray(region) ? undefined : region.stems;
       if (entry.request.signal.aborted) return;
       entry.rows = rows;
-      if (step === 1) {
+      if (step === 1 || planet) {
         const center = { rows, stems: stems && new Set(stems) };
-        entry.detail = { center, x, column, y, neighbors: new Map() };
+        entry.detail = { center, x, column, y, step, neighbors: new Map() };
         join(entry);
         repaint.add(entry);
         return;
@@ -375,11 +406,29 @@ export function openFrontier(
     }
   }
 
-  function draw(width: number, height: number, scale: number, fitted: boolean) {
+  function draw(
+    width: number,
+    height: number,
+    scale: number,
+    fitted: boolean,
+    cleared: ReadonlySet<string> = empty,
+    reducedMotion = false,
+  ) {
     // Bound terrain requests by visible cells, including on ultrawide displays.
     const across = Math.max(width, height) / (scale * tile);
+    // Survey before a sample fills a large block of screen. Cap the number of
+    // sheets along the longer edge for high-density and ultrawide displays.
+    const samples = planet ? Math.min(640, Math.max(320, Math.max(width, height) / 1.8)) : 256;
     const step =
-      across <= 256 ? 1 : across <= 512 ? 2 : across <= 2048 ? 8 : across <= 8192 ? 32 : 64;
+      across <= 256
+        ? 1
+        : across <= 2 * samples
+          ? 2
+          : across <= 8 * samples
+            ? 8
+            : across <= 32 * samples
+              ? 32
+              : 64;
     const span = (step === 1 ? size : 128 * step) * tile;
     const limit = extent / span;
     const stop = planet ? 2 * limit : limit;
@@ -387,8 +436,19 @@ export function openFrontier(
     const keyAt = (x: number, y: number) => `${step}:${x},${y}`;
     const column = (x: number) => Math.floor((x - scene.x) / (scale * span));
     const row = (y: number) => Math.floor((y - scene.y) / (scale * span));
-    const resolution = across <= 28 ? 36 : across <= 80 ? tile : unit;
-    const pad = step === 1 ? 2 * scale * tile : 0;
+    const moving = lastScale !== scale;
+    lastScale = scale;
+    const resolution =
+      step === 1
+        ? across <= 28
+          ? 36
+          : across <= 80
+            ? tile
+            : unit
+        : moving
+          ? 2
+          : Math.min(6, 2 * Math.ceil((density * scale * tile * step) / 2.7));
+    const pad = step === 1 ? Math.max(2, Math.min(24, across / 8)) * scale * tile : 0;
     const left = column(-pad);
     const top = row(-pad);
     const right = column(width + pad);
@@ -396,9 +456,11 @@ export function openFrontier(
     const bounds = [step, resolution, left, top, right, bottom, wrap].join();
     if (previous !== bounds) {
       previous = bounds;
+      revision++;
       surveyKey.hidden = step < 32;
       // Keep one painted scale underneath incoming tiles, even through a fast pinch.
       const retain = step !== currentStep && !backdrop.size;
+      if (retain) opacity = 1;
       currentStep = step;
       const visible = new Set<string>();
       for (let y = Math.max(-limit, top); y <= Math.min(limit - 1, bottom); y++) {
@@ -410,6 +472,8 @@ export function openFrontier(
           if (regions.has(key)) continue;
           const cached = backdrop.get(key) ?? recent.get(key);
           if (cached?.sprite) {
+            cached.sprite.alpha = 1;
+            cached.sprite.zIndex = 0;
             backdrop.delete(key);
             recent.delete(key);
             regions.set(key, cached);
@@ -423,27 +487,59 @@ export function openFrontier(
         if (visible.has(key)) {
           if (
             entry.detail &&
-            (entry.painted !== season || entry.sprite?.texture.width !== size * resolution)
+            (entry.painted === undefined ||
+              (step <= 8 && entry.painted !== season) ||
+              ((!moving || step === 1) &&
+                entry.sprite?.texture.width !== entry.detail.center.rows.length * resolution))
           )
             repaint.add(entry);
           continue;
         }
         if (retain && entry.sprite) {
           repaint.delete(entry);
+          entry.sprite.zIndex = 1;
           backdrop.set(key, entry);
         } else retire(key, entry);
         regions.delete(key);
       }
       settle();
     }
-    // Coalesce arriving neighbors, zoom changes and seasonal repaints per frame.
-    let remaining = 4;
-    for (const entry of repaint) {
+    // Bring in new surveys during a pinch. Save the expensive redraws
+    // for the scale the viewer settles on.
+    const budget = step === 1 ? 4 : !moving && resolution <= 2 ? 3 : 1;
+    let remaining = budget;
+    // Fill the exposed edge of a pan before touching up the joins behind it.
+    const queue = [...repaint].sort((a, b) => Number(!!a.sprite) - Number(!!b.sprite));
+    for (const entry of queue) {
+      if (moving && step > 1 && entry.sprite) continue;
       repaint.delete(entry);
       if (!entry.detail) continue;
+      const { detail } = entry;
+      const side = detail.center.rows.length;
       const texture = pixelTexture(
-        paint(entry.detail, seed, period, season, trees, standing, resolution),
+        step === 1
+          ? paint(detail, seed, period, season, trees, resolution)
+          : atlas(
+              detail.center.rows,
+              colors,
+              resolution,
+              detail.column * side,
+              detail.y * side,
+              step,
+              seed,
+              period / step,
+              season,
+              sampleAt(detail),
+            ),
       );
+      if (forest && step === 1) {
+        entry.grove = treeSites(sampleAt(detail), size, detail.column, detail.y, seed, period);
+        for (const root of entry.grove) {
+          root[1] += detail.x * span;
+          root[2] += detail.y * span;
+        }
+        revision++;
+      }
       if (entry.sprite) {
         const old = entry.sprite.texture;
         entry.sprite.texture = texture;
@@ -452,11 +548,34 @@ export function openFrontier(
         entry.sprite = layer.addChild(new Sprite(texture));
         entry.sprite.position.set(entry.detail.x * span, entry.detail.y * span);
       }
-      entry.sprite.scale.set(tile / resolution);
+      entry.sprite.scale.set(span / texture.width);
       entry.painted = season;
       if (--remaining === 0) break;
     }
-    if (remaining < 4) settle();
+    if (remaining < budget) settle();
+    // The previous survey covers the incoming sheets until they can be
+    // revealed together. A rapid reversal can reuse either set immediately.
+    if (blending) {
+      opacity = reducedMotion ? 0 : Math.max(0, opacity - 0.25);
+      for (const [key, entry] of backdrop) {
+        if (entry.sprite) entry.sprite.alpha = opacity;
+        if (!opacity) retire(key, entry);
+      }
+      if (!opacity || !backdrop.size) {
+        backdrop.clear();
+        blending = false;
+      }
+    }
+    forest?.(
+      width,
+      height,
+      step === 1 ? scale : 0,
+      season,
+      cleared,
+      revision,
+      groves(),
+      backdrop.size ? 1 - opacity : 1,
+    );
     const point = cursor ?? { x: width / 2, y: height / 2 };
     const x = Math.floor((point.x - scene.x) / (scale * tile));
     const y = Math.floor((point.y - scene.y) / (scale * tile));
@@ -485,6 +604,10 @@ export function openFrontier(
     if (note.textContent !== text) note.textContent = text;
   }
 
+  function* groves() {
+    for (const entry of regions.values()) if (entry.grove) yield entry.grove;
+  }
+
   // Only fine terrain has individual river and woodland cells.
   function groundAt(x: number, y: number) {
     if (currentStep !== 1) return;
@@ -492,5 +615,5 @@ export function openFrontier(
     const ry = Math.floor(y / size);
     return regions.get(`1:${rx},${ry}`)?.rows?.[y - ry * size]?.[x - rx * size];
   }
-  return Object.assign(draw, { setSeason, groundAt });
+  return Object.assign(draw, { setSeason, groundAt, ruins });
 }

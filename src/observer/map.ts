@@ -100,7 +100,14 @@ export async function openMap(
   const scene = app.stage.addChild(new Container());
   const planet = isPlanet(initial.world);
   const frontier = initial.world.rules.startsWith("frontier-")
-    ? openFrontier(scene, planet, !!initial.world.fellings, initial.world.seed, meter)
+    ? openFrontier(
+        scene,
+        planet,
+        !!initial.world.fellings,
+        initial.world.seed,
+        meter,
+        app.renderer.resolution,
+      )
     : null;
   frontier?.setSeason(initial.world.season);
   const land = scene.addChild(new Sprite(pixelTexture(landscape(initial.world))));
@@ -168,7 +175,7 @@ export async function openMap(
       .stroke({ color: 0xffdf91, alpha: 0.95, pixelLine: true });
   }
 
-  const sites = openSites(scene, planet);
+  const sites = openSites(scene, planet, frontier?.ruins);
   const outdoors = countryside(scene);
   const ring = scene
     .addChild(new Graphics())
@@ -634,7 +641,6 @@ export async function openMap(
       offset(app.screen.width, width, focus.x),
       offset(app.screen.height, height, focus.y),
     );
-    frontier?.(app.screen.width, app.screen.height, s, zoom === 0);
     const current = level();
     // A full badge needs about 32 pixels to clear the next person's face.
     const compact = tile * s >= 20 && tile * s < 32;
@@ -658,7 +664,6 @@ export async function openMap(
     route.visible = current !== "world" && (!plan || wide) && !!course && course.length > 1;
     if (route.visible && course) route.position.set(near(center(course[0].x)), center(course[0].y));
     const beat = wide ? 0 : ambientBeat(now, frame.paused, reduced.matches);
-    breeze(frame.world, app.screen.width, app.screen.height, plan ? 0 : beat);
     outdoors.position(wide, near, beat);
     firelight.draw(frame, app.screen, near, wide || plan, beat, reduced.matches, progress);
     sites.draw(
@@ -670,6 +675,8 @@ export async function openMap(
       plan,
       outdoors.visitors,
     );
+    frontier?.(app.screen.width, app.screen.height, s, zoom === 0, sites.cleared, reduced.matches);
+    breeze(frame.world, app.screen.width, app.screen.height, plan ? 0 : beat);
     if (wide) {
       tags.finish();
       drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");

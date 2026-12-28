@@ -49,6 +49,8 @@ class Canvas {
   getContext() {
     return {
       ...drawingContext(this),
+      rect() {},
+      getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
       createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
       putImageData(image) { this.canvas.ground = image.data; },
       drawImage(image, x, y, w, h) {
@@ -137,4 +139,153 @@ test("Late woodland across the date line completes a riverside crown on both til
   assert.deepEqual(overhang(), crowns);
   assert.equal(draw.groundAt(32768, 7), "~");
   assert.equal(requests.mock.callCount(), 2, "season changes must reuse both surveys");
+});
+
+function frontierView(t, getRegion) {
+  const label = { classList: { add() {} }, removeAttribute() {}, replaceChildren() {}, append() {} };
+  globalThis.HTMLCanvasElement = Canvas;
+  globalThis.document = {
+    getElementById: () => label,
+    createElement: name => name === "canvas" ? new Canvas() : { style: {} },
+  };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.HTMLCanvasElement;
+  });
+  const steps = [];
+  t.mock.method(globalThis, "fetch", async path => {
+    const url = new URL(path, "http://localhost");
+    const step = Number(url.searchParams.get("step"));
+    steps.push(step);
+    const rows = getRegion(step, url.pathname);
+    return { ok: true, json: async () => rows };
+  });
+  const scene = { x: 0, y: 0, scale: { x: 1 }, layers: [], addChild(layer) { this.layers.push(layer); return layer; } };
+  const draw = openFrontier(scene, true, true, 63888948);
+  async function at(scale, width, height, x, y, cleared) {
+    scene.x = Math.round(width / 2 - (x + .5) * scale * 24);
+    scene.y = Math.round(height / 2 - (y + .5) * scale * 24);
+    scene.scale.x = scale;
+    for (let i = 0; i < 16; i++) {
+      draw(width, height, scale, false, cleared);
+      await setImmediate();
+    }
+  }
+  return { at, scene, steps, draw };
+}
+
+test("a small pinch brings out real coastline detail without stretching one pixel across the shore", async t => {
+  const { at, scene, steps } = frontierView(t, () => Array(128).fill("f".repeat(64) + "O".repeat(64)));
+  for (const scale of [.0209, .0211, .06, .012, .003]) {
+    await at(scale, 1033, 680, 31921, 1730);
+    const tiles = scene.layers[0].children.filter(s => s.visible && s.alpha > 0);
+    assert.ok(tiles.length);
+    for (const tile of tiles) {
+      const pixels = tile.width * scale / tile.texture.source.resource.width;
+      assert.ok(pixels <= 1.5, `scale ${scale}: a single source pixel covers ${pixels} CSS pixels`);
+    }
+  }
+  assert.ok(steps.includes(8) && steps.includes(2), "bring finer surveys in before the coarser one blurs");
+  assert.ok(steps.length < 100, "keep survey requests bounded during a pinch");
+});
+
+test("a path and a new yard clear the live forest, including timber regrowth without a new survey", async t => {
+  const stems = [5 * 32 + 5];
+  const { at, scene, steps } = frontierView(t, () => ({ rows: Array(32).fill("f".repeat(32)), stems }));
+  const show = cleared => at(3, 360, 360, 5, 5, cleared);
+  await show(new Set());
+  const forest = scene.layers.at(-1);
+  assert.ok(forest, "live trees must not be flattened into the ground");
+  const visible = () => forest.children.filter(s => s.visible);
+  const trees = visible();
+  const live = trees.map(s => [s.x, s.y, s.width, s.height]);
+  assert.ok(trees.length > 1);
+  const old = new Set(trees.map(s => `${Math.floor(s.x / 24)},${Math.floor(s.y / 24)}`));
+  assert.ok(old.has("5,5"), "surveyed timber grows here");
+  const shared = [...old].find(key => key !== "5,5");
+  const count = steps.length;
+  await show(new Set([shared, "5,5"]));
+  const roots = visible().map(s => `${Math.floor(s.x / 24)},${Math.floor(s.y / 24)}`);
+  assert.ok(!roots.includes(shared) && !roots.includes("5,5"));
+  await show(new Set());
+  assert.deepEqual(visible().map(s => [s.x, s.y, s.width, s.height]), live);
+  assert.equal(steps.length, count);
+});
+
+test("zoom retains an opaque shoreline until the finer sheets can blend in together", async t => {
+  const { scene, at, draw } = frontierView(t, () => Array(128).fill("g".repeat(64) + "O".repeat(64)));
+  const width = 560, height = 300;
+  await at(.008, width, height, 0, 0);
+  const layer = scene.layers[0];
+  const old = layer.children.slice();
+  assert.ok(old.length);
+  scene.x = width / 2;
+  scene.y = height / 2;
+  const zoom = () => draw(width, height, .012, false);
+  zoom();
+  assert.ok(old.every(s => s.parent === layer && s.alpha === 1));
+  await setImmediate();
+  let blended = false;
+  for (let i = 0; i < 20; i++) {
+    zoom();
+    const shared = old.filter(s => s.parent === layer);
+    if (shared.some(s => s.alpha < 1 && s.alpha > 0)) {
+      assert.equal(shared.length, old.length);
+      assert.equal(new Set(shared.map(s => s.alpha)).size, 1);
+      blended = true;
+    }
+  }
+  assert.ok(blended, "terrain snapped from one survey to the next");
+  assert.ok(old.every(s => s.parent !== layer));
+});
+
+test("a continuous pinch keeps adding survey detail and a rapid reversal restores the old sheet", async t => {
+  const { scene, draw, at, steps } = frontierView(t, () => Array(128).fill("b".repeat(64) + "o".repeat(64)));
+  await at(.008, 560, 300, 0, 0);
+  const layer = scene.layers[0];
+  const original = new Set(layer.children);
+  for (let i = 0; i < 12; i++) {
+    draw(560, 300, .011 + .001 * i, false);
+    await setImmediate();
+  }
+  assert.ok(layer.children.some(tile => !original.has(tile) && tile.visible),
+    "a continuous pinch stalled refinement until the fingers stopped");
+  const requests = steps.filter(step => step === 32).length;
+  await at(.008, 560, 300, 0, 0);
+  assert.ok(layer.children.every(tile => tile.alpha === 1 && tile.visible));
+  assert.equal(steps.filter(step => step === 32).length, requests, "the old coast is still cached");
+});
+
+test("a fast sideways pan has painted ground at its leading edge before the next reply", async t => {
+  const { scene, at, draw } = frontierView(t, () => ({ rows: Array(32).fill("g".repeat(32)), stems: [] }));
+  await at(.2, 960, 320, 111.5, 15.5);
+  scene.x += 96;
+  draw(960, 320, .2, false);
+  for (const y of [0, 160, 319]) {
+    const covered = scene.layers[0].children.some(s => {
+      const left = scene.x + s.x * .2, top = scene.y + s.y * .2;
+      return left <= 0 && left + s.width * .2 > 0 && top <= y && top + s.height * .2 > y;
+    });
+    assert.ok(covered, `exposed ground at ${y}`);
+  }
+});
+
+test("the atlas keeps water distinct and changes the surrounding woodland with the season", async t => {
+  const { at, scene, steps, draw } = frontierView(t, () => Array(128).fill("f".repeat(64) + "O".repeat(64)));
+  const show = async () => {
+    await at(.04, 400, 200, 128, 128);
+    const sheet = scene.layers[0].children.find(s => s.x === 0 && s.y === 0).texture.source.resource;
+    const row = sheet.width / 2;
+    const color = x => sheet.ground.slice((row * sheet.width + x) * 4, (row * sheet.width + x) * 4 + 3);
+    const [r, , b] = color(sheet.width * .75);
+    assert.ok(b > r + 50, "ocean is still water");
+    return color(sheet.width * .25);
+  };
+  const summer = await show();
+  const count = steps.length;
+  draw.setSeason("Winter");
+  assert.notDeepEqual(await show(), summer);
+  draw.setSeason("Summer");
+  assert.deepEqual(await show(), summer);
+  assert.equal(steps.length, count);
 });

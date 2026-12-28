@@ -1,10 +1,12 @@
 import { crown, fruitMark, tree, wash } from "./grove";
 import { illustration } from "./illustration";
 import type { World } from "./model";
-import { grain, growth, meadowPlant, plant, vegetation, woodlandFloor } from "./vegetation";
+import { grain, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
 export const tile = 24;
 export const margin = 6 * tile;
+// Up close a tree fills as much of the screen as a house, so ink it as finely.
+const treeDensity = 5;
 type Brush = CanvasRenderingContext2D;
 
 export function surface(width: number, height: number) {
@@ -19,7 +21,7 @@ export function block(g: Brush, color: string, x: number, y: number, w = 1, h = 
 export const oval = wash;
 
 export function sapling(kind: number, season?: World["season"]) {
-  const g = illustration(36, 44, 2);
+  const g = illustration(36, 44, treeDensity);
   tree(g, 18, 37, kind, season);
   return g.canvas;
 }
@@ -172,11 +174,11 @@ export function landscape(world: World) {
 }
 
 export function timberTree(cut: boolean, season?: World["season"]) {
-  const g = illustration(tile, tile, 2);
+  const g = illustration(tile, tile, treeDensity);
   if (cut) {
-    // Cover the survey's original tree, leaving a pale clearing around the stump.
-    wash(g, woodlandFloor(season), 12, 10.5, 11.2, 11.5);
-    wash(g, "#4b405329", 14, 17, 5.5, 2.4);
+    // The survey leaves a felled tree out, so only the stump needs its shadow.
+    wash(g, "#59477736", 15, 17.4, 7.4, 2.7);
+    wash(g, "#2c304138", 12.6, 17, 4.6, 1.6);
     block(g, "#614234", 9, 13, 6, 4);
     block(g, "#986143", 10, 13, 3.5, 4);
     wash(g, "#473134", 12, 13, 4, 2.4);
@@ -185,8 +187,17 @@ export function timberTree(cut: boolean, season?: World["season"]) {
     wash(g, "#ffda92", 12, 13, 1.4, 0.75);
   } else {
     wash(g, "#3b365632", 15, 19, 9, 3);
-    block(g, "#583835", 11, 13, 2.5, 7);
-    block(g, "#c38855", 11, 14, 1, 5);
+    for (const [color, width, x] of [
+      ["#303237", 3, 12],
+      ["#b7814f", 1.6, 11.7],
+    ] as const) {
+      g.beginPath();
+      g.moveTo(x, 19.4);
+      g.lineTo(x, 14);
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.stroke();
+    }
     crown(g, 12, 9.5, 9, false, season);
   }
   return g.canvas;
