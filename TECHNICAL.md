@@ -1284,6 +1284,38 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### From a path to a main road
+
+After [building the observer and host](#run-alder-vale), open a paused temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --town-centers --seed 2339 --watch-from 140
+```
+
+Open [the observer](http://127.0.0.1:5080/), choose **Settlements**, search for `Main road` and open `-30920, -5695`. Choose **Locate on map**, then **Town plan**. The road bends into the hall from the north. Tap the planted ground immediately east to open the settlement again. Follow **Road vote** to H131 or **Main road** to H132. Town plan hides the people and dims the surrounding homes and fruit. Turn it off to watch the traffic.
+
+`--town-centers` selects `frontier-99`. A meeting place needs a sound roof, enough food for those present, a builder, a willing helper and timber before it can have a hall. Each person gives an hour. A neighbor who walks over pays extra fatigue. The hall post holds decisions about shared work. Losing the covering suspends meetings. Ruin takes the hall and its marks.
+
+The last two steps of a walk into a meeting place can wear a path. A different approach breaks the run until three visits agree. The first mark on the hall post proposes that route. A different resident must give another hour to approve it. A worker can then spend an hour leveling it. Each step along the finished road saves one fatigue in either direction. A road gives nobody a map of an unfamiliar route.
+
+**Farmland.** A meeting place or granary can support up to two additional plots on neighboring ground. Sowing costs a worker's hour and a spare portion. Homes, other fields, nominated roads, water, timber and fruit compete for space. A plot yields two portions after 24 hours, or four if the grower clears weeds with a wooden plough. The point wears out after three uses. Frost, severe weather, an open roof or waiting too long can cost the crop. Each portion can be eaten in the field or carried to a shelf. It ages from ripening. Search for `Farmland` and follow the plot back to sowing.
+
+**Milling.** Try `--seed 1407 --watch-from 77`. Search for `Hand mill` and visit `12558, -6770`. A practiced fruit dryer fits the mill on a timber bed. Each load costs another bough or spare pole for fuel. One portion becomes one dried cake. It keeps for fourteen days from ripening or picking. Milling destroys the seed. The bed splits after four loads.
+
+**Herd meals.** Try `--seed 2326 --watch-from 553`. [Mara Reed](http://127.0.0.1:5080/?person=12) had no fruit in reach. The goats had been milked seven hours earlier. One of four goats fed Mara. The other three include the breeding pair. Another birth takes at least 72 hours. A caregiver can save a third of a portion for a child and spend the following hour feeding them.
+
+For the [sixty-year comparison](docs/settlement-survival.md#from-a-path-to-a-main-road), build the [settlement study](#the-two-joris) and run:
+
+```powershell
+foreach ($level in 'frontier-98', 'frontier-99') {
+    foreach ($seed in 1432, 2326, 2339, 94832131) {
+        dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
+    }
+}
+```
+
+`townHomes` reports populated meeting places, people whose homes are within 24 steps of one, and the largest such population. It uses the observer's nearest-center rule. `occupied` still counts exact founding addresses. `works.BuiltTownHall` counts both workers, `works.UsedMainRoad` counts individual steps, `works.HarvestedField` counts portions stored and `works.AteFieldCrop` counts portions eaten directly.
+
 ### Two notches on the stick
 
 After [building the observer and host](#run-alder-vale), open a paused, temporary world:

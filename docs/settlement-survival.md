@@ -209,3 +209,31 @@ At the end of year one (H672), the [observer](../src/observer/towns.ts) counted 
 The four worlds spent 26,819 hours marking tallies and 1,441 hours walking toward granaries. There were 14 reports of empty bins on those walks. Walks can take several hours or end when another need takes priority. The meal totals include people already standing beside a bin.
 
 All four worlds ended with more people and fewer occupied group-founded addresses. Hunger deaths rose on `94832131`. Fewer portions were eaten from granaries overall. These histories change the cost of counting, travel and household decisions together, so they cannot tell us which change accounts for the population gain. A resident can also move next door and leave the original founding address empty. Following nearby homes and their food routes would tell us more about how much of a town survived.
+
+### From a path to a main road
+
+On `2339`, Dina Cove and Rae Briar spent an hour each putting up a town hall at H68. They used the last repair pole. An hour later Rae sowed a field to the east. The fruit ripened at H93. Gwen Pike brought in the last portion at H124 and put it in the granary at H125. Hale Pike ate it at H139, two hours before it would have spoiled.
+
+The first road to that hall followed people fetching water. Ana Brook, Sela Brook and Tavi Briar came from the east and turned south. After the third trip, Dina and Gwen marked their support on the post in separate hours. [Revisit the road](../TECHNICAL.md#from-a-path-to-a-main-road) at H132. The [browser view](town-plan.png) at H140 matched the headless world and its 26,111 incidents after inspecting the plot and revisiting construction.
+
+Elsewhere, Una Brook picked fruit at H107. Una ground and dried it at H116. The fresh portion would have spoiled at H155. Lio Ash ate the cake at H381. At a different farm, Nell Pike used a spare pole for a plough at H451. Pulling it between the seedlings at H454 raised the expected harvest from two portions to four.
+
+#### Who lived near the hall?
+
+Four pairs of sixty-year histories started with the same founders and regrowth and received no observer inputs. Each arrow compares `frontier-98` with `frontier-99`. The census at H40320 assigns a person's home to the nearest active meeting place within 24 steps, counting a dependent with their living caregiver. Older sites win ties. This includes meeting places without halls. The first-year counts under `frontier-98` matched the observer on all four seeds. Hunger deaths cover the full sixty years.
+
+| Seed | Living | Populated meeting places | People near one | Largest nearby population | Hunger deaths | Group sites occupied / founded |
+|---|---:|---:|---:|---:|---:|---:|
+| 1432 | 1,242 → 1,238 | 14 → 18 | 596 → 628 | 99 → 111 | 186 → 156 | 7/25 → 6/22 |
+| 2326 | 830 → 709 | 12 → 10 | 251 → 310 | 55 → 61 | 91 → 107 | 2/7 → 2/10 |
+| 2339 | 1,466 → 1,428 | 13 → 7 | 267 → 181 | 47 → 43 | 177 → 184 | 1/10 → 3/10 |
+| 94832131 | 1,182 → 1,112 | 9 → 6 | 331 → 432 | 114 → 128 | 250 → 230 | 3/11 → 0/10 |
+| **Total** | **4,720 → 4,487** | **48 → 41** | **1,445 → 1,551** | | **704 → 677** | **13/53 → 11/52** |
+
+The share of people living near a meeting place rose from 30.6% to 34.6%. Every world ended with fewer living residents. Hunger deaths fell in two histories and rose in two. On `94832131`, none of the ten group-founded addresses still had a resident, yet 432 people lived near six meeting places.
+
+#### What the work bought
+
+Across the four new histories residents sowed 58,296 plots, including repeat plantings. They ploughed 3,679, stored 104,284 portions from the fields and ate 5,279 directly. The mills produced 4,851 cakes. Families took 356 goats for meat. The two builders' records for each hall account for 152 halls. Residents opened 118 main roads and saved effort on 86,218 individual steps. Ruin took 129 halls and 100 roads.
+
+Granaries received 123,722 deposits, up from 82,104, while portions eaten from them fell from 7,458 to 5,391. Of the new deposits, 106,217 expired under cover. The new rules change labor, land use, travel and food together. These histories leave open which costs drove the population decline and how to get a larger share of a harvest to hungry households in time.
