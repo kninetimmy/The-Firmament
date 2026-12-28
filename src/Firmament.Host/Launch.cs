@@ -180,6 +180,7 @@ internal sealed class Launch
                         "--sea-routes" => RuleSet.SeaRoutes,
                         "--port-yards" => RuleSet.PortYards,
                         "--port-watch" => RuleSet.PortWatch,
+                        "--town-work" => RuleSet.TownWork,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

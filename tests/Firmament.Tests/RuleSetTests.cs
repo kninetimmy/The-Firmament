@@ -106,6 +106,7 @@ public class RuleSetTests
     [InlineData(RuleSet.SeaRoutes, "frontier-94", "--sea-routes")]
     [InlineData(RuleSet.PortYards, "frontier-95", "--port-yards")]
     [InlineData(RuleSet.PortWatch, "frontier-96", "--port-watch")]
+    [InlineData(RuleSet.TownWork, "frontier-97", "--town-work")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -216,6 +217,7 @@ public class RuleSetTests
         Assert.Equal(version >= 94, level.HasSeaRoutes);
         Assert.Equal(version >= 95, level.HasPortYards);
         Assert.Equal(version >= 96, level.HasPortWatch);
+        Assert.Equal(version >= 97, level.HasTownWork);
     }
 
     [Fact]
@@ -313,7 +315,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-97")]
+    [InlineData("frontier-98")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -396,6 +398,7 @@ public class RuleSetTests
     [InlineData(RuleSet.SettlementPressure, 110, 95, true, "2339", "Hale Ash", "Nell Ash")]
     [InlineData(RuleSet.SeaRoutes, 110, 95, true, "2339", "Hale Ash", "Nell Ash")]
     [InlineData(RuleSet.PortYards, 110, 95, true, "2339", "Hale Ash", "Nell Ash")]
+    [InlineData(RuleSet.PortWatch, 110, 95, true, "2339", "Hale Ash", "Nell Ash")]
     [InlineData(null, 110, 95, true, "2339", "Hale Ash", "Nell Ash")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

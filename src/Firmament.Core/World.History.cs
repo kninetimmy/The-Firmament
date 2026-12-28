@@ -107,6 +107,7 @@ public sealed partial class World
             if (saved.Excavations != null)
                 foreach (var cut in saved.Excavations)
                     replay.workings.Add(cut.Site, (cut.Taken, replay.RichRock(cut.Site)));
+            ValidateWorkSightings(saved);
             replay.people = saved.People.Select(CopyPerson).ToArray();
             replay.patches = [.. saved.Patches];
             if (saved.Ecology != null) replay.biosphere!.Resume(saved.Ecology);

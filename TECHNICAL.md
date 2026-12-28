@@ -1284,6 +1284,22 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### Working for a new home
+
+After [building the observer and host](#run-alder-vale), open a temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --town-work --seed 2339 --watch-from 442
+```
+
+Open [Bela Briar's journal](http://127.0.0.1:5080/?person=116). Search **Migration journal** for `Moved for paid work`. At H155 Bela stands at the destination and still lives at the previous bed. At H156 the shelf has a dried portion and Bela has a wage and a new address. Follow the meal to H157. At H442, [Tavi Hill](http://127.0.0.1:5080/?person=169) changes address with a child in care.
+
+`--town-work` selects `frontier-97`. A resident at a farm, a rack, a granary, a meeting place, a group settlement or a charted port can call for help drying surplus fruit. A workshop with clay on the bench and spare fuel can call for a potter. A skilled resident at the bed can cover the work locally. Calls reach people at the site and one step away. Workers remember the place, trade and hour for up to 48 hours. They can follow a familiar trail or take the last visible step, subject to hunger, fatigue and thirst.
+
+A call reserves nothing. Local work goes first. The visitor checks the roof, water, fruit, shelf, people in need of a meal and room to feed the incoming household. Recent waste at the drinking place rules out a move. Shaping a pot consumes the clay; drying can wear out a rack. Either job pays one portion from another person's stock. A fruit worker with a sound base next door keeps it unless facing a shortage or a recent failed plot search. Search for `Worked next door` to follow Wren Hill at H84. A potter needs to return to fire the vessel. Accepting the wage and adopting the bed count as one use of the camp. Older saves keep their original rules.
+
+Run `dotnet test --no-build --filter-class 'Firmament.Tests.TownWorkTests'` for the unassisted move, a controlled pottery job and cases where conditions change before hiring. For the [settlement census](#the-two-joris), compare `frontier-96` and `frontier-97`. `shiftsNextDoor` counts paid visits that left a neighboring base unchanged. The `employment` object counts moves separately from workers. `paidAgain` counts moves followed by another paid shift at the same uninterrupted base. `heldYear` counts workers still alive at that base one year later, among moves with a full year of follow-up (`observedYear`). `beyond24` measures separation between old and new addresses in grid steps. `homeP90` and `past100` measure living residents' addresses from the first founder's starting home, with dependents counted at their caregiver's address.
+
 ### Who stayed behind
 
 Use `--port-watch` or `--rules frontier-96` for a new world. A supply crew marks the chart when boarding. In the last 24 hours before the landing falls to ruin, an available adult at the port can spend an hour clearing it. If nobody there can work, someone at a covered camp one step away can make the round trip in that hour. A meal due for the worker or a child takes priority. The work counts as one camp use. The roof still weathers normally. The latest request ends on that crew's return, on ruin or a year after provisioning.
@@ -1350,7 +1366,7 @@ To repeat the [settlement comparison](docs/settlement-survival.md), run the stud
 ```powershell
 dotnet restore tests/TimberStudy --locked-mode
 dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
-foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94', 'frontier-95', 'frontier-96') {
+foreach ($level in 'frontier-89', 'frontier-90', 'frontier-91', 'frontier-92', 'frontier-93', 'frontier-94', 'frontier-95', 'frontier-96', 'frontier-97') {
     foreach ($seed in 1432, 2326, 2339) {
         dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --settlements $level --seed $seed --years 60
     }

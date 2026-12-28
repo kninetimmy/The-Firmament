@@ -44,7 +44,8 @@ public sealed partial class World
     private readonly Dictionary<Cell, int> occupancy = [];
 
     public static bool IsExpansionEvent(Act code) =>
-        code is >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
+        code is Act.SoughtWork or Act.MovedForWork or
+            >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
             >= Act.WentExploring and <= Act.CrewRest or >= Act.FittedCasks and <= Act.WaitedForTrade or
             >= Act.ReportedLand and <= Act.FoundedTown or >= Act.LoadedFoundingCart and <= Act.VisitedRuin or
