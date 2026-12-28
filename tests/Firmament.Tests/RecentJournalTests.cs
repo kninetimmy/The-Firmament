@@ -9,6 +9,26 @@ namespace Firmament.Tests;
 public class RecentJournalTests
 {
     [Fact]
+    public void AFullRosterKeepsEveryoneInOrderAndEachReadersMemoriesSeparate()
+    {
+        var world = new World();
+        var state = world.Observe();
+        var founder = state.People[1];
+        var roster = Enumerable.Range(0, 2049).Select(id => founder with { Id = id }).ToArray();
+        World.ReplayIndex.Resume(world, state with { People = roster });
+
+        var first = world.Observe();
+        var second = world.Observe();
+        Assert.Equal(roster.Select(p => p.Id), first.People.Select(p => p.Id));
+        foreach (var person in first.People)
+            person.Memory[0] = person.Memory[0] with { Portions = 999 };
+
+        var sight = founder.Memory[0];
+        Assert.All(second.People, p => Assert.Equal(sight, p.Memory[0]));
+        Assert.All(world.Observe().People, p => Assert.Equal(sight, p.Memory[0]));
+    }
+
+    [Fact]
     public void PublishingTheRosterDefersLongFoodMemoriesUntilRead()
     {
         var state = new World().Observe();

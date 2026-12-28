@@ -84,7 +84,8 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         CancellationToken cancellation = default)
     {
         var counts = new int[state.People.Length];
-        var trail = new List<Incident>();
+        long available = state.IncidentCount - tailStart + earlier.Count;
+        var trail = new List<Incident>((int)Math.Min(6L * counts.Length, available));
         int remaining = counts.Length;
         int previous = earlier.Count - 1;
         var journal = state.Events as PagedJournal;
