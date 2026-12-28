@@ -19,6 +19,9 @@ public sealed partial class World
         string reason;
         if (p.Illness is { } sick) reason = $"I've been ill since hour {sick.Since}.";
         else if (LocalPressure(p) == Act.LeftDirtyWater) reason = "There's waste by our drinking place.";
+        else if (rules.HasFoodTallies && site != null && RequiredCamp(p.At) is { Commons: not null } town &&
+            TownFood(town) is var (available, present) && available <= present)
+            reason = $"I count {Portions(available)} for {present} of us at the meeting place. There's no extra portion.";
         else if (p.Pressure is { } shortage && shortage.Site == p.At && tick - shortage.Since < 24)
         {
             // Recheck after this hour's claims. A delivery or a ripening tree can change the answer.

@@ -8,7 +8,7 @@ public class SettlementPressureTests
     private static readonly Cell Bank = new(15064, -7680);
 
     private static Snapshot Decide(RuleSet level, int? denied = null, int? dirty = null, int fruit = 4,
-        bool family = false, bool hungryNeighbors = false, bool sick = false)
+        bool family = false, bool hungryNeighbors = false, bool sick = false, bool twoFamilies = false)
     {
         var world = new World(2326, rules: level);
         var start = world.Observe();
@@ -42,10 +42,10 @@ public class SettlementPressureTests
         World.ReplayIndex.Resume(world, start with
         {
             Tick = hour - 1,
-            People = [adult],
+            People = twoFamilies ? [adult, adult with { Id = 1, Name = start.People[1].Name }] : [adult],
             Fire = new Hearth(0, 1, 5, 0),
             Patches = [new(0, "Bank pears", Bank, fruit, 4, 0)],
-            Shelters = [land.Bed(Bank)],
+            Shelters = twoFamilies ? [land.Bed(Bank), land.Bed(Bank)] : [land.Bed(Bank)],
             Camps = [camp]
         });
         world.Advance();
@@ -71,6 +71,27 @@ public class SettlementPressureTests
     {
         Assert.Null(Decide(RuleSet.SettlementPressure, dirty: 179).People[0].Trek);
         Assert.Null(Decide(RuleSet.SettlementPressure, denied: 195, fruit: 1).People[0].Trek);
+    }
+
+    [Fact]
+    public void TheMeetingPlaceNeedsAnExtraPortionEvenWithoutAnEarlierShortage()
+    {
+        var before = Decide(RuleSet.TownWork, family: true, fruit: 1);
+        Assert.Contains(before.Events, e => e.Code == Act.Born);
+        var shortfall = Decide(RuleSet.FoodTallies, family: true, fruit: 1);
+        Assert.Single(shortfall.People);
+        Assert.Contains(shortfall.Events, e => e.Code == Act.DeferredFamily && e.CampSite == Bank);
+        var surplus = Decide(RuleSet.FoodTallies, family: true, fruit: 2);
+        Assert.Contains(surplus.Events, e => e.Code == Act.Born && e.CampSite == Bank);
+    }
+
+    [Fact]
+    public void TwoFamiliesCannotBothCountTheSameExtraPortion()
+    {
+        var state = Decide(RuleSet.FoodTallies, family: true, fruit: 3, twoFamilies: true);
+        Assert.Single(state.Events, e => e.Code == Act.Born);
+        Assert.Contains(state.Events, e => e.PersonId == 1 && e.Code == Act.DeferredFamily);
+        Assert.Equal(3, state.People.Length);
     }
 
     [Fact]

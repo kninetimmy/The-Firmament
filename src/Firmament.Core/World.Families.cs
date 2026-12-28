@@ -223,6 +223,8 @@ public sealed partial class World
             var parent = rules.HasSettlementPressure && p.NoPlotAt != null ? p with { NoPlotAt = null } : p;
             people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null), campSite: site);
             AddChild(rules.HasAspirations ? GiveAspiration(child) : child, former);
+            // The next family at this meeting place must count the newborn too.
+            if (rules.HasFoodTallies && camp >= 0) indexedLocations = false;
             Record(child, Act.Born, child.Goal.Reason, null, site);
         }
     }

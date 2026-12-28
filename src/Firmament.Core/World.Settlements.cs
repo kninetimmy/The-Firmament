@@ -7,6 +7,8 @@ public sealed partial class World
     internal const int WoodpileCapacity = 2;
 
     public static bool IsSettlementEvent(Incident e) =>
+        e.Code is >= Act.MarkedFoodTally and <= Act.PassedTown ||
+        e.Code == Act.DeferredFamily && e.CampSite != null ||
         e.Code is Act.SoughtWork or Act.MovedForWork or Act.WorkedNextDoor ||
         e.Code is Act.RequestedUpkeep or Act.TendedLanding ||
         e.Code is >= Act.PavedLane and <= Act.StayedForStores ||

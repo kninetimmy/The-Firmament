@@ -137,11 +137,14 @@ public sealed partial class World
 
     // Commitments and household claims come first. Needs already include
     // this hour's effort and weather; taking a meal uses the entire decision.
+    private bool FreeForGranary(Person p) =>
+        p.Goal.Since != tick && p.Fatigue < Tired && p.Thirst < Thirsty &&
+        p.TimberFrom == null && p.Ember == null && p.Rock == null && p.Provision is not { StoredAt: null } &&
+        p.Goal.Code is not (Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.SavedForNeighbor);
+
     private Decision? GranaryMealDecision(Person p)
     {
-        if (p.Goal.Since == tick || p.Fatigue >= Tired || p.Thirst >= Thirsty ||
-            p.TimberFrom != null || p.Ember != null || p.Rock != null || p.Provision is { StoredAt: null } ||
-            p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.SavedForNeighbor) return null;
+        if (!FreeForGranary(p)) return null;
         int index = GranaryInReach(p.At, stocking: false);
         if (index < 0) return null;
         var camp = camps[index];

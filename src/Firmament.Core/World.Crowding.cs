@@ -44,6 +44,7 @@ public sealed partial class World
     private readonly Dictionary<Cell, int> occupancy = [];
 
     public static bool IsExpansionEvent(Act code) =>
+        code is Act.PassedTown or Act.SoughtGranary or Act.FoundEmptyBin ||
         code is Act.SoughtWork or Act.MovedForWork or
             >= Act.TaughtSkill and <= Act.LostRation or Act.SurveyedSite or Act.WonderedAboutRiver or
             Act.FilledSkin or Act.CheckSupplies or Act.MovedPlot or Act.JoinedHarbour or
@@ -97,6 +98,7 @@ public sealed partial class World
             portions += bin.Stock.Count;
         }
 
+        if (rules.HasFoodTallies && !lost && ReliedOnTally(p, portions, nearby)) return;
         people[p.Id] = p with { Pressure = new(p.At, tick, nearby, portions) };
         string reason = lost ? "I came away empty-handed." : "There isn't a portion apiece.";
         Record(p, Act.FeltCrowded, $"At ({p.At.X}, {p.At.Y}) I see {NeighborsSeen(nearby)} and {Portions(portions)}. " +
