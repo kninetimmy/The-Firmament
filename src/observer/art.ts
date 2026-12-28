@@ -36,37 +36,52 @@ function crown(
   season?: World["season"],
 ) {
   const [shade, mid, light, tip] = vegetation(season).leaves[warm ? 0 : 1];
-  // Overlapping cut planes, with the top left edge catching the light.
-  for (let j = -size; j < size; j++) {
-    const half = size - Math.floor(Math.abs(j) * (j < 0 ? 0.74 : 0.62));
-    const notch = j === 3 || j === -4 ? 2 : 0;
-    const left = x - half + notch;
-    block(g, shade, left, y + j, half * 2 - notch);
-    if (j < size - 2) block(g, mid, left + 1, y + j, half * 2 - notch - 3);
-    if (j < 2) block(g, light, left + 1, y + j, half + Math.floor(-j / 2));
-    if (j < -2) block(g, tip, left + 1, y + j, j % 3 ? 1 : 3);
+  // The edge of each clump is scalloped. Break the highlight into small groups
+  // of sunlit leaves, leaving a solid shadow at the base of the crown.
+  for (let j = -size; j <= size; j++) {
+    const half = Math.round(Math.sqrt((size + 0.3) ** 2 - j * j));
+    const notch = (j + size) % 5 === 2;
+    const left = x - half + Number(notch);
+    const right = x + half - Number((j + size) % 4 === 0);
+    block(g, shade, left, y + j, right - left + 1);
+    if (j > size - 3) continue;
+    block(g, mid, left + 1, y + j, right - left - 2);
+    if (j > size / 3) continue;
+    const sun = Math.min(right - 2, x + Math.round(-0.5 * j) + ((j + size) % 3));
+    block(g, light, left + 1, y + j, sun - left);
+    if (j < 0 && !notch) block(g, tip, left + 1, y + j, j % 3 ? 2 : 4);
   }
-  block(g, tip, x - 4, y - 3, 3);
-  block(g, tip, x - 2, y - 4, 2);
+  block(g, tip, x - 3, y - 3, 3);
+  block(g, tip, x, y - 4, 2);
+  block(g, mid, x - 1, y + 1, 3);
   block(g, light, x + 2, y + 2, 3);
   block(g, light, x + 4, y + 1, 2);
-  block(g, shade, x - 2, y + 4, 2);
+  block(g, shade, x - 3, y + 4, 2);
 }
 
 function tree(g: Brush, x: number, y: number, kind: number, season?: World["season"]) {
-  oval(g, "#243e3e52", x + 4, y + 2, 14, 5);
+  oval(g, "#243e3e36", x + 5, y + 2, 13, 5);
+  oval(g, "#203a3a61", x + 2, y + 1, 9, 3);
   block(g, "#45343a", x - 2, y - 12, 5, 14);
   block(g, "#946044", x - 1, y - 9, 2, 10);
   block(g, "#694438", x - 4, y, 9, 2);
+  block(g, "#b7814d", x - 3, y, 3);
+  block(g, "#4c603e", x + 5, y - 1, 2);
   if (kind === 0) {
+    const frost = season === "Winter";
     for (let layer = 0; layer < 3; layer++) {
       const top = y - 21 - layer * 7;
       for (let i = 0; i < 15; i++) {
-        const w = Math.floor((i * (10 - layer * 2)) / 14);
-        block(g, "#173e3e", x - w, top + i, 2 * w + 1);
-        if (i < 12) block(g, "#266551", x - w, top + i, w + 2);
-        if (i < 12) block(g, "#72a765", x - w, top + i, Math.ceil(w / 2));
-        if (i % 5 === 3) block(g, season === "Winter" ? "#cbdad0" : "#acc36e", x - w, top + i, 2);
+        const w = Math.floor((i * (11 - layer * 2)) / 14);
+        const tooth = i % 4 === 3 ? 1 : 0;
+        block(g, "#173e3e", x - w - tooth, top + i, 2 * w + 1 + tooth);
+        if (i < 13) block(g, "#286653", x - w, top + i, w + 2 + tooth);
+        if (i < 12)
+          block(g, frost ? "#98bab0" : "#659b5c", x - w, top + i, Math.ceil(w / 2) + tooth);
+        if (tooth) {
+          block(g, frost ? "#e0eadb" : "#afc86c", x - w - 1, top + i, 3);
+          block(g, "#48865b", x + 1, top + i + 1, 2);
+        }
         if (i === 12) block(g, "#214e44", x - 2, top + i, 4, 2);
       }
     }
@@ -81,10 +96,25 @@ function tree(g: Brush, x: number, y: number, kind: number, season?: World["seas
       }
     }
   } else {
-    crown(g, x + 1, y - 15, 12, kind === 1, season);
-    crown(g, x - 7, y - 13, 7, kind === 1, season);
-    crown(g, x + 8, y - 14, 7, kind === 1, season);
-    crown(g, x, y - 23, 9, kind === 1, season);
+    const warm = kind === 1;
+    const lean = warm ? -1 : 1;
+    crown(g, x, y - 14, 11, warm, season);
+    crown(g, x + lean * 9, y - 13, 7, warm, season);
+    crown(g, x - lean * 8, y - 17, 8, warm, season);
+    crown(g, x + lean * 3, y - (warm ? 22 : 25), 9, warm, season);
+    crown(g, x - lean, y - 15, 6, warm, season);
+    if (warm && season === "Spring") {
+      for (const [dx, dy] of [
+        [-10, -25],
+        [-6, -23],
+        [4, -17],
+        [7, -20],
+        [-11, -14],
+      ]) {
+        block(g, "#ffd1a0", x + dx, y + dy, 2, 2);
+        block(g, "#fff1cf", x + dx - 1, y + dy, 2);
+      }
+    }
   }
 }
 
@@ -211,7 +241,11 @@ export function landscape(world: World) {
           const dy = py - (home.y + 0.5) * tile;
           return Math.abs(px - (home.x + 0.5) * tile) < 25 && dy > -20 && dy < 38;
         });
-        if (!obscures) tree(g, px, py, kind, season);
+        if (!obscures) {
+          const variation = grain(seed, px, py);
+          const species = variation < 0.15 ? (kind + 1) % 3 : kind;
+          tree(g, px, py, species, season);
+        }
       } else if (rand(10) === 0) {
         if (rand(2)) stone(g, px, py);
         else plant(g, "heather", px, py, grass);
@@ -230,49 +264,41 @@ export function landscape(world: World) {
   return g.canvas;
 }
 
-export function timberTree(cut: boolean) {
+export function timberTree(cut: boolean, season?: World["season"]) {
   const g = surface(12, 12);
-  oval(g, "#344c37", 6, 8, 5, 3);
-  oval(g, "#82964d", 6, 8, 4, 2);
+  oval(g, "#233e3975", 6, 9, 5, 2);
   if (cut) {
-    oval(g, "#78934e", 6, 5, 5, 5);
+    oval(g, vegetation(season).meadow[1], 6, 5, 5, 5);
     block(g, "#423427", 3, 6, 6, 4);
     block(g, "#90532d", 4, 6, 3, 3);
     oval(g, "#edb760", 5, 6, 3, 1);
     block(g, "#af693f", 4, 6, 3);
     block(g, "#ffe697", 4, 5, 3);
+    block(g, "#d18d4e", 9, 9, 2);
   } else {
+    const [shade, mid, light, tip] = vegetation(season).leaves[0];
     block(g, "#493525", 5, 4, 3, 6);
     block(g, "#f3bd70", 5, 5, 1, 4);
-    oval(g, "#234733", 6, 4, 4, 3);
-    oval(g, "#73a648", 5, 3, 3, 3);
-    block(g, "#c8de77", 4, 1, 3);
-    block(g, "#c8de77", 3, 2, 2);
+    oval(g, shade, 6, 4, 4, 3);
+    oval(g, mid, 5, 3, 3, 3);
+    block(g, light, 3, 1, 4, 2);
+    block(g, tip, 3, 1, 2);
+    block(g, light, 2, 4, 2);
+    block(g, mid, 7, 4, 3);
   }
   return g.canvas;
 }
 
-export function firelight(state: "flame" | "embers" | "ash") {
-  const g = surface(16, 22);
-  const cold = state === "ash";
-  if (!cold) oval(g, "#ffb72a60", 8, 15, 8, 6);
-  oval(g, "#32282b", 8, 17, 7, 3);
-  oval(g, cold ? "#887d70" : "#c14322", 8, 17, 6, 2);
-  for (let i = 0; i < 4; i++) {
-    block(g, "#423230", 2 + 3 * i, 15 + i, 4, 2);
-    block(g, cold ? "#c3baa4" : "#fa9042", 3 + 3 * i, 15 + i, 2);
-  }
-  if (cold) return g.canvas;
-  if (state === "flame") {
-    block(g, "#f5edd4a8", 6, 1, 4, 2);
-    block(g, "#fff6e3af", 9, 4, 2);
-  }
-  const heights = state === "flame" ? [5, 8, 6, 10, 12, 8, 5, 7, 4] : [2, 3, 2, 4, 5, 3, 3, 2, 1];
-  for (const [i, h] of heights.entries()) block(g, "#a53818", 3 + i, 17 - h, 3, h);
-  for (const [i, h] of heights.entries()) {
-    block(g, "#ff941c", 4 + i, 18 - h, 1, h - 1);
-    block(g, "#fff489", 4 + i, 17 - Math.floor(h / 2), 1, Math.floor(h / 2));
-  }
+// A soft edge of worn earth ties neighbouring roofs together without
+// drawing a path where the settlement has never built one.
+export function doorstep() {
+  const g = surface(36, 32);
+  oval(g, "#31472f44", 18, 17, 18, 14);
+  oval(g, "#a68852a1", 17, 17, 15, 12);
+  oval(g, "#d0a768ae", 17, 17, 13, 11);
+  block(g, "#80623f", 12, 27, 4);
+  block(g, "#f2cb80", 17, 26, 3);
+  block(g, "#583e29", 22, 25, 2);
   return g.canvas;
 }
 
@@ -284,6 +310,8 @@ export function stoneRing(ruins: boolean, debris = false) {
     oval(g, "#d9a25c", 14, 10, 8, 4);
     block(g, "#f5cd80", 10, 8, 8, 2);
     block(g, "#b97d43", 8, 11, 6);
+    block(g, "#f7ce81", 14, 12, 4);
+    block(g, "#824e35", 18, 9, 2);
   }
   if (debris) {
     block(g, "#493629", 6, 8, 15, 3);
@@ -297,7 +325,13 @@ export function stoneRing(ruins: boolean, debris = false) {
     const y = 10 + Math.round(6 * Math.sin((i * Math.PI) / 5));
     oval(g, "#343a36", x, y, 3, 2);
     block(g, ruins ? "#899376" : "#aaa58c", x - 2, y - 1, 4, 2);
-    block(g, "#e4dab7", x - 1, y - 2, 2);
+    block(g, ruins ? "#a8ae86" : "#e4dab7", x - 1, y - 2, 2);
+    if (ruins && i % 2 === 1) {
+      block(g, "#465c3f", x - 2, y, 3, 2);
+      block(g, "#93aa5c", x - 3, y, 3);
+    } else {
+      block(g, "#716154", x + 1, y, 2);
+    }
   }
   return g.canvas;
 }
@@ -306,16 +340,16 @@ export function fruitKind(patch: World["patches"][number]) {
   return patch.isBlackberry ? "blackberry" : patch.id === 0 ? "currant" : "pear";
 }
 
-export function food(patch: World["patches"][number], full: boolean) {
+export function food(patch: World["patches"][number], full: boolean, season?: World["season"]) {
   const g = surface(44, 44);
   const bush = fruitKind(patch) !== "pear";
   if (bush) {
     oval(g, "#38643f66", 22, 36, 20, 5);
-    crown(g, 13, 29, 9, false);
-    crown(g, 30, 29, 10, false);
-    crown(g, 21, 23, 10, false);
+    crown(g, 13, 29, 9, false, season);
+    crown(g, 30, 29, 10, false, season);
+    crown(g, 21, 23, 10, false, season);
   } else {
-    tree(g, 21, 37, 1);
+    tree(g, 21, 37, full && season === "Winter" ? 2 : 1, season);
   }
   if (full) {
     for (const [x, y] of [
