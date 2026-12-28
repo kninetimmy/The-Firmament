@@ -51,6 +51,14 @@ Try the [seasonal fixture](#a-year-in-alder-vale). Follow Pia at hour 167, choos
 
 `POST /api/pace/{secondsPerDay}` accepts `60`, `10` or `1`. Use `POST /api/pace/geological` for uncapped play. Both require `X-Observer: clock`. `GET /api/world` and `GET /api/map` report `secondsPerDay`, the rounded `tickMs` interval and the measured `hoursPerSecond` alongside the simulation data. Geological reports `secondsPerDay: null` and `tickMs: 0`. Each tick still advances one hour and named worlds save each hour. The map can skip intermediate frames; the journal retains every incident.
 
+#### A street at two scales
+
+[Compare the same hours before and after the art pass](docs/field-guide-comparison.png). Run `dotnet run --project src/Firmament.Host --no-build -- --town-centers --seed 2339 --watch-from 104`, then [follow Cai Hill](http://127.0.0.1:5080/?person=177). Switch between **Town** and **Person**. Look for the different rooflines along the river and the open passage on the east side of Cai’s unfinished home. The shape and colour of a roof stay with the plot and beam. The journal records what went into it.
+
+For [Kira’s fire](docs/kira-firelight.gif), use `--first-fire --seed 1429 --watch-from 40` and [follow Kira](http://127.0.0.1:5080/?person=10). Resume at **Intimate**. Sparks and smoke move between recorded hours. The last two hours of fuel show embers; after burnout only ash remains.
+
+The local light follows the hour, starting at dawn. Historical and Geological playback hold daylight steady. Pause or revisit an hour to see the light at that time. The system’s reduced motion preference keeps playback in daylight, disables ambient motion and shows people at their recorded positions. **Town plan** keeps a clear view of the streets at any hour.
+
 #### Measure the live map
 
 Open [the observer with timings](http://127.0.0.1:5080/?perf=1) or append `&perf=1` to a link that already selects a person. Remove the parameter to hide the panel. Measurements stay in the tab. For a useful comparison, zoom in while paused, return to the same view, then follow someone at Historical speed.
