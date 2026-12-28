@@ -24,7 +24,10 @@ function inspect({ world }: Frame, id: number) {
   const details = [];
   for (let i = world.events.length - 1; i >= 0 && world.events[i].tick === world.tick; i--) {
     const event = world.events[i];
-    if (event.personId === id && (event.code === "SkirtedPlot" || event.code === "UsedMainRoad")) {
+    if (
+      event.personId === id &&
+      ["SkirtedPlot", "UsedMainRoad", "UsedStreet"].includes(event.code)
+    ) {
       details.push(`H${world.tick} · ${event.detail}`);
       break;
     }

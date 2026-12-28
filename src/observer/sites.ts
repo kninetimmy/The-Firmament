@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { doorstep, food, fruitKind, stoneRing, tile, timberTree } from "./art";
+import { footpathCrossings, footpathTile, roadMouths, trailStyle } from "./footpaths";
 import { circumference, longitude } from "./frontier";
 import type { fruitStock } from "./fruit";
 import { cottage, earthworks } from "./home-art";
@@ -80,6 +81,8 @@ export function openSites(scene: Container, planet: boolean) {
   const bridges = new Map<number, Texture>();
   const lanes = new Map<string, Texture>();
   const streets = new Map<number, Texture>();
+  const paths = new Map<string, Texture>();
+  const mouths = new Map<string, Texture>();
   const hall = pixelTexture(townHall());
   const mill = pixelTexture(handMill());
   const water = pixelTexture(well());
@@ -99,6 +102,8 @@ export function openSites(scene: Container, planet: boolean) {
   let lastBounds = "";
   let previousStock: ReturnType<typeof fruitStock> | undefined;
   let previousVisitors: ReadonlyMap<string, number> | undefined;
+  // Halls, mills, bins and wells that stand on the streets of the town plan.
+  let solid: Sprite[] = [];
 
   function draw(
     world: World,
@@ -252,6 +257,21 @@ export function openSites(scene: Container, planet: boolean) {
     const inUse = (camp: Camp) =>
       !camp.debris && !(camp.well && !camp.uses) && campStatus(camp, world.tick, false) !== "ruins";
 
+    const crossings = wide ? null : footpathCrossings(world, camera.contains);
+
+    function drawPaths(paved?: boolean) {
+      if (!crossings) return;
+      for (const at of crossings.values()) {
+        const hasPaving = at.paved > 0;
+        if (paved !== undefined && paved !== hasPaving) continue;
+        const style = trailStyle(at.site);
+        const key = `${at.worn}:${at.paved}:${style}`;
+        const image = paths.get(key) ?? pixelTexture(footpathTile(at, style));
+        paths.set(key, image);
+        place(at.site, image);
+      }
+    }
+
     function drawRoads() {
       for (const camp of world.camps ?? []) {
         if (camp.mainRoad?.openedAt == null || campStatus(camp, world.tick, false) === "ruins")
@@ -263,10 +283,77 @@ export function openSites(scene: Container, planet: boolean) {
           const image = streets.get(mask) ?? pixelTexture(mainStreet(mask));
           streets.set(mask, image);
           place(site, image);
+          const at = crossings?.get(plotKey(site));
+          const worn = at ? at.worn & ~mask : 0;
+          const paved = at ? at.paved & ~mask : 0;
+          if (!worn && !paved) continue;
+          const key = `${worn}:${paved}`;
+          const mouth = mouths.get(key) ?? pixelTexture(roadMouths({ worn, paved }));
+          mouths.set(key, mouth);
+          place(site, mouth);
         }
       }
     }
 
+    function drawCamp(camp: Camp, ruined: boolean) {
+      const home = standing.get(plotKey(camp.site));
+      // A roofed home covers the stones of a camp on its plot.
+      if (!home || home === camp.shelter) {
+        const stones = camp.debris
+          ? plan
+            ? debris
+            : fallen[Number(camp.debris.pieces > 1)]
+          : rings[Number(ruined)];
+        const ring = place(camp.site, stones);
+        if (plan) ring.alpha = 0.35;
+        else {
+          building(ring, camp.site, stones.width, stones.height, false);
+          if (ruined || camp.debris) {
+            ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
+            ring.alpha = camp.debris ? 0.5 : 0.36;
+          }
+        }
+      }
+      if (plan && camp.shelter) bed(camp.shelter, false);
+    }
+
+    function drawCrowns() {
+      for (const patch of world.patches) {
+        if (!camera.contains(patch.site)) continue;
+        const sight = stock ? stock.get(patch.id) : patch;
+        if (!sight) continue;
+        const branch = branches.has(plotKey(patch.site));
+        const kind = `${fruitKind(patch)}:${world.season}:${branch}`;
+        let pair = crops.get(kind);
+        if (!pair) {
+          const drawFruit = branch ? bough : food;
+          pair = [
+            pixelTexture(drawFruit(patch, false, world.season)),
+            pixelTexture(drawFruit(patch, true, world.season)),
+          ];
+          crops.set(kind, pair);
+        }
+        const crown = place(patch.site, pair[Number(sight.portions > 0)], 0.8);
+        if (plan) crown.alpha = 0.18;
+        else if (branch) {
+          // Fruit picking and its highlight both use (sprite.x, sprite.y - 12).
+          crown.anchor.y = 1.5;
+          if (lots.has(plotKey(patch.site))) crown.x -= 8;
+          crown.y += 6;
+          crown.scale.y = 0.75;
+        } else if (nearLot(patch.site)) {
+          crown.scale.set(tile / crown.texture.width);
+          crown.anchor.y = 1;
+          crown.y += tile / 2;
+        }
+        fruit.set(patch.id, crown);
+      }
+    }
+
+    // A paid street usually joins two camps, often under a fruit tree. On the
+    // plan, lay those faint outlines first so that they cannot wash it out.
+    const lifted = plan && !!world.footpaths?.some((path) => path.pavedAt != null);
+    solid = [];
     fruit.clear();
     entrances.clear();
     // Region already has settlement counts. Reserve individual buildings for the local views.
@@ -329,9 +416,19 @@ export function openSites(scene: Container, planet: boolean) {
           const id = plotKey(patch.site);
           if (lots.has(id) || patch.orchard) branches.add(id);
         }
+        drawPaths();
         drawRoads();
+      } else {
+        for (const plot of homes) bed(plot, true);
+        drawPaths(false);
+        if (lifted) {
+          for (const camp of world.camps ?? [])
+            if (camera.contains(camp.site) && !(camp.well && !camp.uses))
+              drawCamp(camp, campStatus(camp, tick, false) === "ruins");
+          drawCrowns();
+          drawPaths(true);
+        }
       }
-      if (plan) for (const plot of homes) bed(plot, true);
       const grounds: Camp[] = [];
       for (const camp of world.camps ?? []) {
         const span = camp.roadworks?.bridge;
@@ -343,25 +440,7 @@ export function openSites(scene: Container, planet: boolean) {
         }
         if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
-        const home = standing.get(plotKey(camp.site));
-        // A roofed home covers the stones of a camp on its plot.
-        if (!home || home === camp.shelter) {
-          const stones = camp.debris
-            ? plan
-              ? debris
-              : fallen[Number(camp.debris.pieces > 1)]
-            : rings[Number(ruined)];
-          const ring = place(camp.site, stones);
-          if (plan) ring.alpha = 0.35;
-          else {
-            building(ring, camp.site, stones.width, stones.height, false);
-            if (ruined || camp.debris) {
-              ring.scale.set(ring.scale.x * (camp.debris ? 0.88 : 0.74));
-              ring.alpha = camp.debris ? 0.5 : 0.36;
-            }
-          }
-        }
-        if (plan && camp.shelter) bed(camp.shelter, false);
+        if (!lifted) drawCamp(camp, ruined);
         if (camp.roadworks && !ruined) place(camp.site, road);
         if (camp.street?.pavedAt != null && !ruined) {
           const style = laneStyle(camp.site, camp.street);
@@ -386,6 +465,7 @@ export function openSites(scene: Container, planet: boolean) {
       // A lane on the next plot can overlap the roof. Keep the hall and its
       // approach legible when looking down on a crowded neighborhood.
       if (plan) drawRoads();
+      const streetTop = count;
       for (const camp of world.camps ?? []) {
         if (!camp.hall && !camp.handMill && !camp.granary && !camp.well) continue;
         if (!camera.contains(camp.site)) continue;
@@ -408,40 +488,15 @@ export function openSites(scene: Container, planet: boolean) {
         if (camp.handMill) yardWork(camp, "mill", mill);
         if (camp.granary) yardWork(camp, "bin", bins[Number(camp.granary.stock.length > 0)]);
       }
-      for (const patch of world.patches) {
-        if (!camera.contains(patch.site)) continue;
-        const sight = stock ? stock.get(patch.id) : patch;
-        if (!sight) continue;
-        const branch = branches.has(plotKey(patch.site));
-        const kind = `${fruitKind(patch)}:${world.season}:${branch}`;
-        let pair = crops.get(kind);
-        if (!pair) {
-          const drawFruit = branch ? bough : food;
-          pair = [
-            pixelTexture(drawFruit(patch, false, world.season)),
-            pixelTexture(drawFruit(patch, true, world.season)),
-          ];
-          crops.set(kind, pair);
-        }
-        const crown = place(patch.site, pair[Number(sight.portions > 0)], 0.8);
-        if (plan) crown.alpha = 0.18;
-        else if (branch) {
-          // Fruit picking and its highlight both use (sprite.x, sprite.y - 12).
-          crown.anchor.y = 1.5;
-          if (lots.has(plotKey(patch.site))) crown.x -= 8;
-          crown.y += 6;
-          crown.scale.y = 0.75;
-        } else if (nearLot(patch.site)) {
-          crown.scale.set(tile / crown.texture.width);
-          crown.anchor.y = 1;
-          crown.y += tile / 2;
-        }
-        fruit.set(patch.id, crown);
-      }
+      if (plan) solid = shapes.slice(streetTop, count);
+      if (!lifted) drawCrowns();
       if (plan)
         for (const camp of world.camps ?? [])
-          if (camp.well && camp.uses === 0 && camera.contains(camp.site))
-            place(camp.site, water).scale.set(wellSize / water.width);
+          if (camp.well && camp.uses === 0 && camera.contains(camp.site)) {
+            const pool = place(camp.site, water);
+            pool.scale.set(wellSize / water.width);
+            solid.push(pool);
+          }
     }
     for (let i = count; i < shapes.length; i++) {
       shapes[i].visible = false;
@@ -450,5 +505,14 @@ export function openSites(scene: Container, planet: boolean) {
     for (const [plot, image] of beds) if (!visible.has(plot)) image.destroy(true);
     beds = visible;
   }
-  return { draw, fruit, entrances };
+
+  function covers(x: number, y: number) {
+    return solid.some((mark) => {
+      const left = mark.x - mark.anchor.x * mark.width;
+      const top = mark.y - mark.anchor.y * mark.height;
+      return x >= left && x < left + mark.width && y >= top && y < top + mark.height;
+    });
+  }
+
+  return { draw, fruit, entrances, covers };
 }
