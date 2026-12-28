@@ -86,7 +86,13 @@ public sealed partial class World
                         FindPeopleWithinStep(site, nearby);
                         watches.Add(new
                         {
-                            tick, id, site, e.Code, e.Detail, people[id].Hunger, people[id].Fatigue,
+                            tick,
+                            id,
+                            site,
+                            e.Code,
+                            e.Detail,
+                            people[id].Hunger,
+                            people[id].Fatigue,
                             households = nearby.Where(n => !people[n].Dead && people[n].Crossing == null &&
                                 people[n].Base?.Site == people[n].At && Adult(people[n], tick)).ToArray()
                         });
