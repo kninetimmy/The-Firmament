@@ -1845,14 +1845,14 @@ dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 - **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke doubles 160 people to 320 on dispersed and crowded banks. The matrix doubles 1,000 to 2,000 at both densities, then tests 5,000 at both densities and 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`) and checks three first-day births among 25,000 dispersed residents on `2326` (`frontier-81`). These larger populations are synthetic first-day loads. For each doubling, the ratio divides the larger population's median 24-hour total by the smaller one's. The slowest individual hour is reported separately.
 - **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
-For a large disposable population, use `synthetic REPEATS POPULATION [--dense] [--deceased COUNT]`. For example, compare two layouts at the same starting headcount:
+For a large disposable population, use `synthetic REPEATS POPULATION [--rules RULES] [--dense] [--deceased COUNT]`. The default is `frontier-81` for comparison with the original study. To exercise settlement streets, use `--rules frontier-101` on both layouts:
 
 ```powershell
-dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000
-dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --dense
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --rules frontier-101
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --rules frontier-101 --dense
 ```
 
-`POPULATION` includes the 127 coastal founders on seed `2326` (`frontier-81`) and must exceed 127. The study adds adults directly at hour zero. It searches the original 1,024-by-1,024 square first, then expands outwards as needed. Dispersed households settle along fresh water. `--dense` also fills nearby plots inland and requires an average of at least two neighboring homes per resident. Use a larger population if the original village dominates that average.
+`POPULATION` includes the 127 coastal founders on seed `2326` and must exceed 127. Choose a ruleset with coastal founders. The study adds adults directly at hour zero. It searches the original 1,024-by-1,024 square first, then expands outwards as needed. Dispersed households settle along fresh water. `--dense` also fills nearby plots inland and requires an average of at least two neighboring homes per resident. Use a larger population if the original village dominates that average.
 
 Only the starting population is prescribed. The simulation runs its usual first day, including births and deaths. The study checks each birth against the child's ID, parent and birth hour, checks the plots, and compares each run's full snapshot and ordered incidents with a warm-up. No save is opened or created. Use this to measure population and density; use a [saved week](#measure-the-saved-clock) to measure the cost of accumulated memories, history and durable writes.
 
