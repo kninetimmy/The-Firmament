@@ -30,6 +30,9 @@ import { plotKey } from "./plot-art";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
 
+// An adult stands about ten map units tall up close, half the height of a house.
+// The same figure fits the path around a wall.
+const closeUp = 0.375;
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
 
@@ -581,7 +584,10 @@ export async function openMap(
     );
     frontier?.(app.screen.width, app.screen.height, s, zoom === 0);
     const current = level();
+    // A full badge needs about 32 pixels to clear the next person's face.
+    const compact = tile * s >= 20 && tile * s < 32;
     labels.classList.toggle("distant", tile * s < 20);
+    labels.classList.toggle("compact", compact);
     const wide = current === "world" || current === "region";
     if (root.dataset.level !== current) {
       root.dataset.level = current;
@@ -619,6 +625,11 @@ export async function openMap(
     }
     const place = (label: HTMLElement, x: number, y: number) => {
       label.style.transform = `translate(${Math.round(scene.x + x * s)}px, ${Math.round(scene.y + y * s)}px) translateX(-50%)`;
+    };
+    // The count starts beside the widest hat unless a house needs more room.
+    const measure = (label: HTMLElement, body: number, badge = 0.22 * body) => {
+      label.style.setProperty("--body", `${body}px`);
+      label.style.setProperty("--badge", `${badge}px`);
     };
     const marker = inspected === undefined ? undefined : sites.fruit.get(inspected);
     const sight =
@@ -668,7 +679,7 @@ export async function openMap(
         }
         if (selected === p.id) ring.position.set(x, y + 1);
         if (tag) {
-          tag.style.setProperty("--body", `${Math.max(22, 30 * s)}px`);
+          measure(tag, Math.max(22, 30 * s));
           place(tag, x, y - Math.max(11 / s, 15));
         }
         continue;
@@ -694,7 +705,7 @@ export async function openMap(
         if (!mooring) {
           if (selected === p.id) ring.position.set(x, y + 1);
           if (tag) {
-            tag.style.setProperty("--body", `${Math.max(20, 22 * s)}px`);
+            measure(tag, Math.max(20, 22 * s));
             place(tag, x, y - Math.max(10 / s, 11));
           }
           continue;
@@ -709,10 +720,10 @@ export async function openMap(
       const seat = p.outside || (moving && progress < 1) ? undefined : homes.seats.get(p.id);
       // Preserve a legible silhouette at a distance and leave room for the
       // road behind each walker up close. The tag keeps its own tap target.
-      const adultSize = clamp(14 / (tile * s), 0.53, 1);
-      const size = seat
-        ? seat.scale * (sites.entrances.get(plotKey(p.at))?.scale.x ?? 1)
-        : adultSize * (baby ? 0.52 : p.outside ? 0.74 : small ? 0.7 : 1);
+      const adultSize = clamp(14 / (tile * s), closeUp, 1);
+      const outside = p.outside ? Math.max(0.74, closeUp / adultSize) : 1;
+      const house = seat ? (sites.entrances.get(plotKey(p.at))?.scale.x ?? 1) : 0;
+      const size = seat ? seat.scale * house : adultSize * (baby ? 0.52 : small ? 0.7 : outside);
       pose(moving ? progress : 1, size, baby, !!seat, beat);
       body.position.set(x, y);
       if (p.ember) ember?.position.set(x + 9, y - 5);
@@ -721,7 +732,9 @@ export async function openMap(
         ring.position.set(x, y + 5 * size);
       }
       // Leave the eaves and yard tappable beside a seated resident.
-      tag.style.setProperty("--body", `${32 * size * s}px`);
+      // Hang a household's count on the corner of the roof, clear of the door.
+      const overlap = compact ? 4 : 9;
+      measure(tag, 32 * size * s, seat && Math.max(7 * size * s, 11 * house * s - overlap));
       place(tag, x, y - 21 * size);
     }
     tags.finish();
