@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Commit-specific Source Link URLs also change the module ID via the debug symbols. -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Firmament.Host" />
     <InternalsVisibleTo Include="Firmament.Tests" />

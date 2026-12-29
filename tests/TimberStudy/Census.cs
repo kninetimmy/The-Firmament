@@ -23,24 +23,29 @@ public sealed partial class World
         if (args is ["--agriculture" or "--crop-storage" or "--grower-first", ..])
         {
             bool rowStudy = args[0] == "--agriculture";
-            if ((rowStudy && args is not [_, "frontier-79", ..]) ||
+            if ((rowStudy && args.Length < 2) ||
                 args[(rowStudy ? 2 : 1)..] is not ["--seed", var number, "--years", var span] ||
                 !int.TryParse(number, out int seed) || seed < 0 ||
                 !int.TryParse(span, out int years) || years is < 1 or > 500)
-                throw new ArgumentException("Usage: TimberStudy (--agriculture frontier-79 | --crop-storage | --grower-first) --seed N --years 1..500");
+                throw new ArgumentException("Usage: TimberStudy (--agriculture RULE | --crop-storage | --grower-first) --seed N --years 1..500");
+            var level = rowStudy ? RuleSets.Parse(args[1]) : RuleSet.Fertility;
+            if (level != RuleSet.Fertility && !level.HasReclamationExpeditions)
+                throw new ArgumentException("Use frontier-79 or frontier-106 and later for an agriculture study.");
             var (before, after) = args[0] switch
             {
                 "--crop-storage" => (RuleSet.Fertility, RuleSet.CropStorage),
                 "--grower-first" => (RuleSet.CropStorage, RuleSet.GrowerFirst),
-                _ => (RuleSet.Fertility, RuleSet.Fertility)
+                _ => (level, level)
             };
             foreach (bool baseline in new[] { true, false })
             {
                 var world = new World(seed, regrowth: true, baseline ? before : after, history: null)
                 {
-                    SuppressCropRows = !baseline && rowStudy
+                    SuppressCropRows = !baseline && rowStudy,
+                    DecisionWorkers = level.HasGranaries ? 1 : null
                 };
-                Console.WriteLine(JsonSerializer.Serialize(world.MeasureAgriculture(years)));
+                var result = world.rules.HasGranaries ? world.MeasureFood(years) : world.MeasureAgriculture(years);
+                Console.WriteLine(JsonSerializer.Serialize(result));
             }
             return;
         }
@@ -87,7 +92,7 @@ public sealed partial class World
         {
             [] => new[] { RuleSet.Settlements, RuleSet.TimberRegrowth },
             ["--decisions"] => new[] { RuleSet.TimberRegrowth, RuleSet.FoodAndWater },
-            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--settlements RULE --seed N --years 1..500|--agriculture frontier-79 --seed N --years 1..500|--crop-storage --seed N --years 1..500|--grower-first --seed N --years 1..500]")
+            _ => throw new ArgumentException("Usage: TimberStudy [--decisions|--families|--family-days|--households|--growth frontier-48/49/50/51/52 [--years 25|50|100]|--continent RULE --seed N --years 1..500|--trade-care RULE --seed N --years 1..500|--livelihoods RULE --seed N --years 1..500|--settlements RULE --seed N --years 1..500|--agriculture RULE --seed N --years 1..500|--crop-storage --seed N --years 1..500|--grower-first --seed N --years 1..500]")
         };
         var cases = from seed in Enumerable.Range(1421, 10)
                     from rules in pair
