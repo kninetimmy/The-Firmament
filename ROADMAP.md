@@ -2038,7 +2038,7 @@ Residents kept more seed in 19 of the 20 pairs. In `9017`, with 169 people at ye
 
 **Next question: does a summer shelf help?** Fresh fruit lasts 48 hours on the row. Shelve it in summer and it spoils 24 hours after ripening unless somebody dries or seals it. In a trial on the first ten seeds, leaving crops off the summer shelf cut deposits by 39% and crop meals by 1%. Combining that with this rule lowered both seed and meals. Refrigeration also remains open.
 
-**[Four fresh pairs](docs/summer-shelf.jsonl) · `frontier-81`, seeds `9021`–`9024`.** Leaving crops on the row in summer cost meals in every world by year 12 (846 → 722 in total). By year 40 **all four comparisons reversed**. More fruit ripened and more went to waste. Three histories recorded more hunger deaths. The improvement on `9023` alone accounts for the overall fall in deaths. Keep the existing choice while investigating what changed after year 12.
+**[Four fresh pairs](docs/summer-shelf.jsonl) · `frontier-81`, seeds `9021`–`9024`.** Leaving crops on the row in summer cost meals in every world by year 12 (846 → 722 in total). By year 25 **all four comparisons reversed** and the difference persisted through year 40. People ate 1,750 more portions straight from the row and 279 fewer from stores over the forty years. More fruit ripened (49,834 → 54,263), and more went to waste. Three histories recorded more hunger deaths. The improvement on `9023` alone accounts for the overall fall in deaths. Keep the existing choice while investigating what changed after year 12.
 
 | Through year 40 | Current shelf rule | No summer deposits |
 |---|---:|---:|
