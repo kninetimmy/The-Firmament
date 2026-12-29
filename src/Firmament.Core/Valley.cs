@@ -523,9 +523,12 @@ internal static class Valley
         using var buffers = WalkBuffers.Rent();
         var frontier = buffers.Frontier;
         var previous = buffers.Previous;
-        previous.Add(person.At, person.At);
         var streets = person.Streets.IsDefault ? null : buffers.Streets ??= new();
-        if (streets == null) frontier.Enqueue((person.At, person.At, 0));
+        if (streets == null)
+        {
+            previous.Add(person.At, person.At);
+            frontier.Enqueue((person.At, person.At, 0));
+        }
         else streets.Start(person);
         Span<Cell> neighbors = stackalloc Cell[4];
         (Cell Step, Cell Here, int Distance) path;
@@ -553,7 +556,7 @@ internal static class Valley
                 var first = distance == 0 ? next : step;
                 if (streets != null)
                 {
-                    if (streets.Offer(person, first, here, next, distance + 1)) previous[next] = here;
+                    if (streets.Offer(person, first, here, next, distance + 1) && course != null) previous[next] = here;
                 }
                 else if (previous.TryAdd(next, here)) frontier.Enqueue((first, next, distance + 1));
             }

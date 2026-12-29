@@ -73,4 +73,48 @@ public class FootpathTests
         Assert.Throws<InvalidDataException>(() => World.Restore(current with { Footpaths = [first with { To = first.From }] }));
         Assert.Throws<InvalidDataException>(() => World.Restore(earlier with { Footpaths = [first] }));
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AnOpenRoadReplacesOnlyUnpavedWearEvenAfterReopening(bool flooded, bool paved)
+    {
+        var world = new World(2326, rules: RuleSet.SettlementStreets);
+        Cell lane = new(4, 4), square = new(5, 4), via = new(6, 4), start = new(7, 4);
+        var camp = new Camp(square, 0, 2, 80, 10, 168)
+        {
+            Shelter = new(square, [], 0, false, []),
+            Commons = new(0, 6),
+            Hall = new(0, 8, 1, new(0, start, 7), 0, 66, 1, 67),
+            MainRoad = new([start, via, square], 3, 65, 80, 0),
+            Freight = new(3, 12, 14),
+            Roadworks = new(18),
+            Street = new(lane, 3, 22, 21, RunoffAt: flooded ? 24 : null, DetourAt: 22, GateAt: 23)
+        };
+        var faint = new Footpath(via, start, 1, 79, 0);
+        var shared = new Footpath(square, via, 3, 80, 0, 80);
+        var approach = new Footpath(lane, square, 3, 10, 0, 10);
+        if (paved) approach = approach with { PavedAt = 11, BuilderId = 0, HelperId = 1 };
+        World.ReplayIndex.Resume(world, world.Observe() with
+        {
+            Tick = 80,
+            Camps = [camp],
+            Footpaths = [faint, shared, approach]
+        });
+        var saved = world.Observe();
+        var reopened = new World(saved.Seed, rules: saved.Level);
+        World.ReplayIndex.Resume(reopened, saved);
+        DeepState.SameAhead(world, reopened, 1);
+        var after = reopened.Observe();
+        static Footpath? Track(Snapshot view, Cell from, Cell to) =>
+            view.Footpaths!.SingleOrDefault(p => p.From == from && p.To == to);
+        Assert.Null(Track(after, via, start));
+        Assert.Null(Track(after, square, via));
+        // A gate alone is not a road. Quiet wear behind it fades from the last walk, not the survey.
+        Assert.Equal(flooded || paved ? approach : null, Track(after, lane, square));
+        reopened.Advance();
+        Assert.Equal(paved ? approach : null, Track(reopened.Observe(), lane, square));
+        Assert.Equal([approach, shared, faint], saved.Footpaths!);
+    }
 }

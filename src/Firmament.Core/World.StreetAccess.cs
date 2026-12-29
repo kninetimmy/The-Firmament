@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
@@ -43,8 +44,8 @@ internal readonly record struct Passage(bool Road, bool Wall, Footing Ground, bo
 
     internal static Passage Between(Dictionary<Cell, StreetSight> map, Person p, Cell from, Cell to)
     {
-        map.TryGetValue(from, out var a);
-        map.TryGetValue(to, out var b);
+        bool known = map.TryGetValue(from, out var a);
+        if (!map.TryGetValue(to, out var b) && !known) return default;
         int exit = StreetSight.Side(from, to);
         int entry = StreetSight.Side(to, from);
         bool gate = ((a.Gates & exit) | (b.Gates & entry)) != 0;
@@ -92,10 +93,10 @@ public sealed partial class World
                 Join(site, lane.Approach, gate: true);
             if (rules.HasSettlementStreets && camp.Street is { PavedAt: int laid, RunoffAt: null } clear &&
                 laid < tick && BlockingWall(site, clear) == null)
-                Join(site, clear.Approach, gate: false);
+                SurveyRoad(site, clear.Approach);
             if (camp.MainRoad is not { OpenedAt: int opened } road || opened >= tick) continue;
-            Join(road.Course[0], road.Course[1], gate: false);
-            Join(road.Course[1], site, gate: false);
+            SurveyRoad(road.Course[0], road.Course[1]);
+            SurveyRoad(road.Course[1], site);
         }
         if (rules.HasSettlementStreets) SurveyFootpaths();
         for (int i = 0; i < people.Length; i++)
@@ -131,11 +132,11 @@ public sealed partial class World
 
         void Mark(Cell site, Cell next)
         {
-            var old = streets.GetValueOrDefault(site);
+            ref var sight = ref CollectionsMarshal.GetValueRefOrAddDefault(streets, site, out _);
             int side = StreetSight.Side(site, next);
-            streets[site] = gate ? old with { Site = site, Gates = old.Gates | side } :
-                path ? old with { Site = site, Paths = old.Paths | side } :
-                old with { Site = site, Roads = old.Roads | side };
+            sight = gate ? sight with { Site = site, Gates = sight.Gates | side } :
+                path ? sight with { Site = site, Paths = sight.Paths | side } :
+                sight with { Site = site, Roads = sight.Roads | side };
         }
     }
 
@@ -144,31 +145,29 @@ public sealed partial class World
         Span<Cell> visible = stackalloc Cell[5];
         Valley.FillNeighbors(at, true, visible);
         visible[4] = at;
-        Span<StreetSight> nearby = stackalloc StreetSight[5];
+        Span<StreetSight> known = stackalloc StreetSight[StreetMemory];
         int count = 0;
         foreach (var site in visible)
-            if (streets.TryGetValue(site, out var sight)) nearby[count++] = sight;
+            if (streets.TryGetValue(site, out var sight)) known[count++] = sight;
         int matches = 0;
         if (!memory.IsDefault)
             foreach (var old in memory)
             {
                 if (old.Site.Distance(at, true) > 1) continue;
-                if (!nearby[..count].Contains(old)) { matches = -1; break; }
+                if (!known[..count].Contains(old)) { matches = -1; break; }
                 matches++;
             }
         if (matches == count) return memory;
 
         // Keep a small set of observed plots. Remove a vanished obstacle
         // only when the walker sees the cleared ground for themselves.
-        var known = ImmutableArray.CreateBuilder<StreetSight>(StreetMemory);
-        known.AddRange(nearby[..count]);
         if (!memory.IsDefault)
             foreach (var old in memory)
             {
-                if (known.Count == StreetMemory) break;
-                if (old.Site.Distance(at, true) > 1) known.Add(old);
+                if (count == StreetMemory) break;
+                if (old.Site.Distance(at, true) > 1) known[count++] = old;
             }
-        return known.Count == 0 ? default : known.ToImmutable();
+        return count == 0 ? default : ImmutableArray.Create(known[..count]);
     }
 
     private Person TracePassage(Person before, Person next)

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Firmament.Core;
 
 internal sealed class WalkBuffers : IDisposable
@@ -16,12 +18,22 @@ internal sealed class WalkBuffers : IDisposable
         private readonly PriorityQueue<(Cell Step, Cell Here, int Distance), (int Cost, int Distance, int OffPath, int Order)> queue = new();
         private readonly Dictionary<Cell, (int Cost, int Distance, int OffPath)> costs = [];
         private readonly Dictionary<Cell, StreetSight> seen = [];
+        private ImmutableArray<StreetSight> indexed;
+        private (int Cost, int Distance, int OffPath, int Order) current;
         private int order;
+
+        internal int Capacity => costs.Capacity;
 
         internal void Start(Person p)
         {
-            seen.Clear();
-            foreach (var sight in p.Streets) seen.Add(sight.Site, sight);
+            // Only the immutable observations carry over, never the walker's costs or choices.
+            if (indexed != p.Streets)
+            {
+                indexed = default;
+                seen.Clear();
+                foreach (var sight in p.Streets) seen.Add(sight.Site, sight);
+                indexed = p.Streets;
+            }
             order = 0;
             costs.Clear();
             costs.Add(p.At, (0, 0, 0));
@@ -31,19 +43,20 @@ internal sealed class WalkBuffers : IDisposable
 
         internal bool Take(out (Cell Step, Cell Here, int Distance) path)
         {
-            while (queue.TryDequeue(out path, out var priority))
-                if (costs[path.Here] == (priority.Cost, path.Distance, priority.OffPath)) return true;
+            while (queue.TryDequeue(out path, out current))
+                if (costs[path.Here] == (current.Cost, path.Distance, current.OffPath)) return true;
             return false;
         }
 
         internal bool Offer(Person p, Cell step, Cell from, Cell to, int distance)
         {
-            // When time and effort tie, favor the ground others have worn smooth.
-            var prior = costs[from];
+            // Even a paved step costs at least one. No tie is possible in this case.
+            bool known = costs.TryGetValue(to, out var old);
+            if (known && old.Cost <= current.Cost) return false;
             var passage = Passage.Between(seen, p, from, to);
-            int cost = prior.Cost + passage.Cost;
-            int offPath = prior.OffPath + (passage.Path ? 0 : 1);
-            if (costs.TryGetValue(to, out var old) && old.CompareTo((cost, distance, offPath)) <= 0) return false;
+            int cost = current.Cost + passage.Cost;
+            int offPath = current.OffPath + (passage.Path ? 0 : 1);
+            if (known && old.CompareTo((cost, distance, offPath)) <= 0) return false;
             costs[to] = (cost, distance, offPath);
             queue.Enqueue((step, to, distance), (cost, distance, offPath, ++order));
             return true;
@@ -61,8 +74,8 @@ internal sealed class WalkBuffers : IDisposable
 
     public void Dispose()
     {
-        // One queue entry per discovered cell at most. Discard unusually large searches.
-        if (Previous.Capacity > 4096) return;
+        // Street walks without a requested course use only the cost index.
+        if (Previous.Capacity > 4096 || Streets?.Capacity > 4096) return;
         Frontier.Clear();
         Previous.Clear();
         spare = this;

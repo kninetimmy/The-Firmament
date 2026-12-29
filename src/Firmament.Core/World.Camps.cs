@@ -207,12 +207,21 @@ public sealed partial class World
             Valley.FillNeighbors(p.At, Wraps, neighbors);
             foreach (var neighbor in neighbors)
                 if (campIndexes.TryGetValue(neighbor, out int adjacent)) candidates.Add((adjacent, null));
+            // Reuse the resident's array only if every sighting is distant, still remembered
+            // and already in founding order. Even an unchanged visible bed gets a new hour.
+            bool unchanged = candidates.Count == 0 && p.Sites is not { Length: 0 };
             foreach (var sight in p.Sites ?? [])
             {
-                if (RememberCamp(p, sight) && p.At.Distance(sight.Site, Wraps) > 1 &&
-                    campIndexes.TryGetValue(sight.Site, out int remembered))
-                    candidates.Add((remembered, sight));
+                if (!RememberCamp(p, sight) || p.At.Distance(sight.Site, Wraps) <= 1 ||
+                    !campIndexes.TryGetValue(sight.Site, out int remembered))
+                {
+                    unchanged = false;
+                    continue;
+                }
+                if (unchanged && candidates.Count > 0 && candidates[^1].Index >= remembered) unchanged = false;
+                candidates.Add((remembered, sight));
             }
+            if (unchanged) continue;
 
             // Both the sightings and the journal use camp founding order.
             candidates.Sort(static (a, b) => a.Index.CompareTo(b.Index));
