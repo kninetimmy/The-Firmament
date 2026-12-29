@@ -76,13 +76,18 @@ export function groupNearby(world: World, selected: number, pixels: number, dist
   }
   // Let people and living settlements anchor badges before old ruins do.
   if (!distant) {
-    const sites = (world.camps ?? []).map((camp) => ({
-      site: camp.site,
-      status:
-        camp.well && camp.uses === 0
-          ? ("wells" as const)
-          : campStatus(camp, world.tick, homes.has(key(camp.site))),
-    }));
+    const sites = (world.camps ?? [])
+      // A water hole soon fills in. It never marks a region.
+      .filter((camp) => camp.uses !== 0 || (camp.well && camp.well.stage !== "hole"))
+      .map((camp) => ({
+        site: camp.site,
+        status:
+          camp.well && camp.uses === 0
+            ? camp.well.stage === "silted"
+              ? ("ruins" as const)
+              : ("wells" as const)
+            : campStatus(camp, world.tick, homes.has(key(camp.site))),
+      }));
     for (const { site, status } of sites) if (status !== "ruins") nearby(site)[status]++;
     for (const { site, status } of sites) if (status === "ruins") nearby(site).ruins++;
   }

@@ -13,6 +13,7 @@ const { drawBed } = await import("../src/observer/shelters.ts");
 const { bridgeDeck, spanMask } = await import("../src/observer/public-works.ts");
 const { openSites } = await import("../src/observer/sites.ts");
 const { countryside } = await import("../src/observer/countryside.ts");
+const { well } = await import("../src/observer/wells.ts");
 hooks.deregister();
 
 test.before(() => {
@@ -332,10 +333,40 @@ test("an empty camp loses its roof, then its mud walls, then its frame", () => {
   assert.deepEqual(drawBed({ ...planned, dwelling: house.dwelling }).pixels, drawBed(planned).pixels);
 });
 
-test("a well keeps its scale on bare ground, under fruit and in the busiest yard", () => {
+const stages = ["hole", "lined", "maintained", "silted"];
+
+test("each stage of a well looks different, and a hole is slighter than any stonework", () => {
+  const ink = (stage) => [...well(stage).pixels].filter(([, color]) => color.length === 7).length;
+  const drawings = [undefined, ...stages].map(stage => JSON.stringify([...well(stage).pixels].sort()));
+  assert.equal(new Set(drawings).size, 5, "an older world must not borrow a stage it never recorded");
+  for (const stage of [undefined, ...stages.slice(1)]) assert.ok(ink("hole") < ink(stage) / 2, stage);
+});
+
+test("a collapsed water hole leaves the plot to the woods, on the map and the plan", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
   const sites = openSites(scene, false);
-  const well = { dugAt: 1 };
+  const hole = { site: plot.site, uses: 0, lastUsed: 5, decayHours: 48, well: { dugAt: 5, stage: "hole" } };
+  const { well: _, ...collapsed } = hole;
+  const tree = { id: 0, site: { x: 0, y: 1 }, portions: 0 };
+  function paint(camp, tick, plan) {
+    sites.draw({ tick, patches: [tree], camps: [camp] }, 100, 100, false, undefined, plan);
+    return { marks: scene.layer.children.filter(s => s.visible).length, cleared: sites.cleared.has("0,0"),
+      crown: sites.fruit.get(0).width };
+  }
+  for (const plan of [false, true]) {
+    assert.equal(paint(hole, 20, plan).marks, 2, "the hole and the tree beside it");
+    for (const tick of [21, 500]) {
+      const { marks, cleared, crown } = paint(collapsed, tick, plan);
+      assert.equal(marks, 1, `a ghost at H${tick}`);
+      assert.equal(cleared, false);
+      assert.ok(crown > 24, "nothing is left for the tree to make room for");
+    }
+  }
+});
+for (const stage of [undefined, ...stages]) test(`a ${stage ?? "well of unknown stage"} keeps its scale on bare ground, under fruit and in the busiest yard`, () => {
+  const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const well = { dugAt: 1, stage };
   const camps = [
     { site: plot.site, well, uses: 0 },
     { site: { x: 1, y: 0 }, well, uses: 0 },

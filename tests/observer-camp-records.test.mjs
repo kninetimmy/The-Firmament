@@ -78,6 +78,17 @@ test("Camp records read sightings only while open and follow the displayed hour"
   assert.match(unremembered.children[2].textContent, /Nobody remembers$/);
   water.onclick();
   assert.deepEqual(visits, [well.site]);
+  world = { ...live, camps: [camp, { ...well, well: { ...well.well, stage: "hole" } }, other] };
+  update();
+  assert.equal(water.children[0].textContent, "Water hole (3, 4) · Locate");
+  assert.equal(water.children[2].textContent, "Shallow, muddy water");
+  world = { ...live, camps: [camp, { ...well, well: undefined }, other] };
+  update();
+  assert.equal(water.hidden, true, "a collapsed hole stays in the records");
+  assert.equal(unremembered.hidden, false);
+  world = live;
+  update();
+  assert.equal(water.hidden, false);
   const initialWrites = writes;
   world = { ...live, tick: 13 };
   update();

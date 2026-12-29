@@ -104,6 +104,26 @@ test("A close-up shows the home, camp, orchard and herd on one plot", (t) => {
   assert.ok(labels.includes("All settlements"));
 });
 
+test("The settlement record explains a well's condition and forgets a hole once it collapses", (t) => {
+  const { camp, world } = fixture(t);
+  function inspect(well) {
+    const root = element("div");
+    inspectSettlement(root, world, { ...camp, uses: 0, well }, {});
+    return rows(root);
+  }
+  const dug = { diggerId: 2, dugAt: 12 };
+  assert.ok(inspect(dug).includes("Well dug by Vale · H12"), "older worlds keep their wording");
+  assert.ok(inspect({ ...dug, stage: "silted" }).includes(
+    "Well dug by Vale · H12 · No water until someone clears the silt"));
+  const hole = inspect({ ...dug, stage: "hole" });
+  assert.ok(hole.includes("Water hole dug by Vale · H12 · Shallow, muddy water"));
+  assert.ok(hole.includes("Water hole history"));
+  const pit = { ...camp, uses: 0, site: away, well: { ...dug, stage: "hole" } };
+  const titles = () => settlementList({ ...world, camps: [camp, pit] }, () => {}).map((entry) => entry.title);
+  assert.equal(titles().length, 2);
+  delete pit.well;
+  assert.equal(titles().length, 1);
+});
 test("Fruit memory shows the last remembered count without current fruit or unknown patches", (t) => {
   const { camp, world } = fixture(t);
   for (const memory of [[], [{ patchId: 1, portions: 0, tick: 80 }]]) {
