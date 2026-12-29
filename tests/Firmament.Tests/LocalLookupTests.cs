@@ -296,6 +296,7 @@ public class LocalLookupTests
         people[1] = people[1] with { At = tree with { X = tree.X - 1 } };
         reveal(land);
         var fruit = Assert.Single(world.Observe().Patches, p => p.Site == tree);
+        Assert.Equal(fruit, world.Observe().Patches[fruit.Id]);
         reveal(land);
         Assert.Equal(fruit, Assert.Single(world.Observe().Patches, p => p.Site == tree));
     }

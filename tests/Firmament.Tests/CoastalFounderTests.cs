@@ -5,6 +5,25 @@ namespace Firmament.Tests;
 
 public class CoastalFounderTests
 {
+    [Fact]
+    public void TheSecondDiscoveryCanSupplyACaravanInTheSameHour()
+    {
+        var world = new World(2326, rules: RuleSet.SettlementStreets);
+        var before = world.Observe();
+        world.Advance();
+        var first = world.Observe();
+
+        Assert.Equal(23, before.Patches.Length);
+        Assert.Equal([new Cell(15077, -7624), new Cell(15084, -7616)],
+            first.Patches.Skip(23).Select(p => p.Site));
+        Assert.Equal([(116, 23), (124, 24)], first.Events
+            .Where(e => e.Tick == 1 && e.Code == Act.Saw && e.PatchId >= 23)
+            .Select(e => (e.PersonId, e.PatchId!.Value)));
+        Assert.Contains(first.Events, e => e.Code == Act.PackedCaravan && e.PersonId == 124 && e.PatchId == 24);
+        Assert.Equal(3, first.Patches[24].Portions);
+        DeepState.SameAhead(world, World.Restore(first), 24);
+    }
+
     [Theory]
     [InlineData(1667, 100)]
     [InlineData(1551, 250)]

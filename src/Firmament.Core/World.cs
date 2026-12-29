@@ -117,12 +117,7 @@ public sealed partial class World
         if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
         if (rules.HasEmbers) CoolEmbers();
-        var season = CurrentSeason;
-        for (int i = 0; i < patches.Length; i++)
-        {
-            var grown = patches[i].Grow(tick, season);
-            patches[i] = rules.HasWeather && tick % 24 == 0 ? WeatherFruit(grown) : grown;
-        }
+        GrowFruit();
         if (rules.HasFarming) GrowFields();
         if (rules.HasTownCenters) AgeFarmland();
         if (rules.HasHusbandry) TendHerds();

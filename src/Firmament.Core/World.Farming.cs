@@ -151,7 +151,7 @@ public sealed partial class World
 
         var orchard = new Orchard(p.Id, seedPatchId, tick, tick + CropHours);
         var fruit = new Patch(patches.Length, $"Orchard ({site.X}, {site.Y})", site, 0, 4, 12) { Orchard = orchard };
-        patchSites.Add(site, fruit.Id);
+        IndexPatch(fruit);
         patches = [.. patches, fruit];
         indexedPatches = patches;
         return fruit.Id;
@@ -160,8 +160,9 @@ public sealed partial class World
     private void GrowFields()
     {
         if (rules.HasOutposts)
-            foreach (var patch in patches)
+            foreach (int id in betweenDawns)
             {
+                var patch = patches[id];
                 if (patch.Orchard is not { } orchard || orchard.RipeAt != tick) continue;
                 patches[patch.Id] = patch with { Portions = 2 };
                 Record(people[orchard.GrowerId], Act.OrchardFruited,

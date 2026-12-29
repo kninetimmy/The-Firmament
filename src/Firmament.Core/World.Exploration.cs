@@ -4,6 +4,7 @@ public sealed partial class World
 {
     private Patch[]? indexedPatches;
     private readonly Dictionary<Cell, int> patchSites = [];
+    private readonly List<int> betweenDawns = [];
     private HashSet<Cell> surveyed = [];
     private HashSet<Cell> lastSurvey = [];
 
@@ -35,8 +36,32 @@ public sealed partial class World
         if (indexedPatches == patches) return;
         surveyed.Clear();
         patchSites.Clear();
-        foreach (var patch in patches) patchSites.Add(patch.Site, patch.Id);
+        betweenDawns.Clear();
+        foreach (var patch in patches) IndexPatch(patch);
         indexedPatches = patches;
+    }
+
+    private void IndexPatch(Patch patch)
+    {
+        patchSites.Add(patch.Site, patch.Id);
+        // Wild fruit grows on whole days, even in winter. Orchards use their own planting hour.
+        if (patch.Orchard != null || patch.RegrowHours % 24 != 0) betweenDawns.Add(patch.Id);
+    }
+
+    private void GrowFruit()
+    {
+        IndexPatches();
+        var season = CurrentSeason;
+        if (tick % 24 != 0)
+        {
+            foreach (int i in betweenDawns) patches[i] = patches[i].Grow(tick, season);
+            return;
+        }
+        for (int i = 0; i < patches.Length; i++)
+        {
+            var grown = patches[i].Grow(tick, season);
+            patches[i] = rules.HasWeather ? WeatherFruit(grown) : grown;
+        }
     }
 
     private bool FruitAt(Cell site)
@@ -56,6 +81,7 @@ public sealed partial class World
         // discovery here: Perceive still reads the current fruit at every visit.
         (lastSurvey, surveyed) = (surveyed, lastSurvey);
         surveyed.Clear();
+        List<Patch>? discoveries = null;
         Span<Cell> nearby = stackalloc Cell[5];
         foreach (var person in people)
         {
@@ -68,14 +94,17 @@ public sealed partial class World
             foreach (var site in nearby[..(count + 1)])
             {
                 if (Frontier.InVale(site) || patchSites.ContainsKey(site)) continue;
-                var patch = land.WildFruit(site, patches.Length, patches[0].RegrowHours > 0,
+                var patch = land.WildFruit(site, patchSites.Count, patches[0].RegrowHours > 0,
                     rules.HasRiverbanks, rules.HasBlackberries);
                 if (patch == null) continue;
-                patches = [.. patches, rules.HasWeather ? WeatherFruit(patch) : patch];
-                patchSites.Add(site, patch.Id);
-                indexedPatches = patches;
+                // Reserve the ID now so overlapping views agree. Publish the batch before anyone decides.
+                IndexPatch(patch);
+                (discoveries ??= []).Add(rules.HasWeather ? WeatherFruit(patch) : patch);
             }
         }
+        if (discoveries == null) return;
+        patches = [.. patches, .. discoveries];
+        indexedPatches = patches;
     }
 
     // Both ends of the step must be visible. All walks are already decided:
