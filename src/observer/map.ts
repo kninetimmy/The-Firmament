@@ -23,6 +23,7 @@ import {
   type Frame,
   isPlanet,
   type Person,
+  vanished,
   type World,
 } from "./model";
 import { motionDuration, motionOrigin, outsideStep } from "./motion";
@@ -498,7 +499,7 @@ export async function openMap(
       };
       const camps = frame.world.camps;
       const camp =
-        camps?.find((c) => hit(c.site)) ??
+        camps?.find((c) => hit(c.site) && !vanished(c)) ??
         camps?.find((c) => c.farmland?.some((plot) => hit(plot.site))) ??
         camps?.find((c) => c.mainRoad?.openedAt != null && c.mainRoad.course.some(hit));
       const plot =

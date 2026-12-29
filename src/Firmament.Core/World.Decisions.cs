@@ -101,6 +101,8 @@ public sealed partial class World
             (observations ??= []).Add(fire);
             person = person with { SawFireAt = tick };
         }
+        if (rules.HasWellLifecycle && !person.KnownWells.IsDefault)
+            person = ForgetDryWells(person, person.At, observations ??= []);
         if (person.Base is { } camp) person = ReconsiderCamp(person, camp, ref observations);
         return (person, observations);
     }
@@ -235,6 +237,17 @@ public sealed partial class World
         if (endedSearch != null) person = person with { Goal = endedSearch };
         if (person.Thirst >= Thirsty && person.Hunger < 100)
         {
+            if (rules.HasWellLifecycle)
+            {
+                var water = WaterRoute(person);
+                if (CanTryEmergencyWell(person, water, thirstCost)) return new(() => (DigWell(person), null));
+                if (water == null)
+                {
+                    if (person.Hunger >= Hungry && FruitInReach(person) is { } meal)
+                        return new(() => (person, meal.PatchId), true);
+                    return new(() => (SeekWater(person, thirstCost), null), true);
+                }
+            }
             if (rules.HasFoodAndWater && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
                 return new(ChooseFoodOrWater(person, fruit, thirstCost), true);
             return new(() => (SeekWater(person, thirstCost), null), true);
@@ -260,6 +273,7 @@ public sealed partial class World
         if (endedSearch != null) return new(() => (person, null));
         if (rules.HasReclamationExpeditions && person.Rebuild is { } trip)
             return new(() => (ContinueRebuild(person, trip), null));
+        if (rules.HasWellLifecycle && WellWork(person) is { } wellWork) return new(wellWork);
         if (rules.HasTownWork && SeekTownWork(person, thirstCost) is { } work) return new(work, true);
         if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return new(join, true);

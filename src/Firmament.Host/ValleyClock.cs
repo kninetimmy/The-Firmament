@@ -122,6 +122,17 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
             ? e.PersonId == trade.BuyerId && trade.From == site || e.PersonId == trade.SellerId && trade.To == site
             : e.CampSite == site);
 
+    internal static IEnumerable<Incident>? CampHistory(Snapshot state, Cell site, int through)
+    {
+        if (through < 0 || through > state.Tick) return null;
+        var records = CampEvents(state, site, through);
+        if (state.CampRows?.Any(c => c.Site == site && c.Founded <= through) == true) return records;
+        if (!state.Level.HasWellLifecycle) return null;
+        // A historical selection can outlive the standalone camp row.
+        var past = records.ToArray();
+        return past.Any(e => e.Code == Act.DugWell) ? past : null;
+    }
+
     public void Advance()
     {
         if (Mode != ClockMode.Running || Failure != null || !CanAdvance()) return;

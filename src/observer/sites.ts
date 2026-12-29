@@ -13,6 +13,8 @@ import {
   dependent,
   type HomePlan,
   type ShelterPlot,
+  vanished,
+  type WellStage,
   type World,
 } from "./model";
 import { pixelTexture } from "./pixel-texture";
@@ -29,10 +31,10 @@ import {
   spanMask,
   streetMask,
   townHall,
-  well,
   windbreak,
 } from "./public-works";
 import { drawBed, treeCover } from "./shelters";
+import { well } from "./wells";
 
 // Pad by two cells for crowns, roofs and the raised touch target above a tree.
 export function visibleCells(
@@ -87,7 +89,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
   const mouths = new Map<string, Texture>();
   const hall = pixelTexture(townHall());
   const mill = pixelTexture(handMill());
-  const water = pixelTexture(well());
+  const waters = new Map<WellStage | undefined, Texture>();
   const roof = pixelTexture(regionalRoof(), true);
   const bins = [pixelTexture(grainBin(false)), pixelTexture(grainBin(true))];
   const walls = {
@@ -266,8 +268,17 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
       sprite.scale.set(slot.scale);
     }
 
+    function water({ well: source }: Camp) {
+      const stage = source?.stage;
+      // Without mipmaps the faint edge of a hole breaks into specks at town scale.
+      const image = waters.get(stage) ?? pixelTexture(well(stage), stage === "hole");
+      waters.set(stage, image);
+      return image;
+    }
+
+    // Nobody has slept at a site with no uses. At most it has a well.
     const inUse = (camp: Camp) =>
-      !camp.debris && !(camp.well && !camp.uses) && campStatus(camp, world.tick, false) !== "ruins";
+      !camp.debris && camp.uses !== 0 && campStatus(camp, world.tick, false) !== "ruins";
 
     const crossings = wide && !regional ? null : footpathCrossings(world, camera.contains);
 
@@ -450,7 +461,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
           standing.set(plotKey(plot.site), plot);
         }
         for (const camp of world.camps ?? []) {
-          if (!camera.contains(camp.site)) continue;
+          if (!camera.contains(camp.site) || vanished(camp)) continue;
           const id = plotKey(camp.site);
           if (!lots.has(id)) lots.set(id, "camp");
           const busy =
@@ -488,7 +499,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
         drawPaths(false);
         if (lifted) {
           for (const camp of world.camps ?? [])
-            if (camera.contains(camp.site) && !(camp.well && !camp.uses))
+            if (camera.contains(camp.site) && camp.uses !== 0)
               drawCamp(camp, campStatus(camp, tick, false) === "ruins");
           drawCrowns();
           drawPaths(true);
@@ -498,7 +509,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
       for (const camp of world.camps ?? []) {
         const span = camp.roadworks?.bridge;
         if (span && camera.contains(span.deck)) drawBridge(camp.site, span);
-        if (!camera.contains(camp.site) || (camp.well && !camp.uses)) continue;
+        if (!camera.contains(camp.site) || camp.uses === 0) continue;
         const ruined = campStatus(camp, world.tick, false) === "ruins";
         if (!lifted) drawCamp(camp, ruined);
         if (camp.roadworks && !ruined) place(camp.site, road);
@@ -532,10 +543,10 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
         if (camp.well && !plan) {
           const id = plotKey(camp.site);
           if (camp.uses || lots.get(id) === "home" || visitors?.has(id))
-            yardWork(camp, "well", water);
+            yardWork(camp, "well", water(camp));
           else {
-            const pool = place(camp.site, water);
-            pool.scale.set(wellSize / water.width);
+            const pool = place(camp.site, water(camp));
+            pool.scale.set(wellSize / pool.texture.width);
             if (branches.has(id)) pool.x += 4;
           }
         }
@@ -553,8 +564,8 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
       if (plan)
         for (const camp of world.camps ?? [])
           if (camp.well && camp.uses === 0 && camera.contains(camp.site)) {
-            const pool = place(camp.site, water);
-            pool.scale.set(wellSize / water.width);
+            const pool = place(camp.site, water(camp));
+            pool.scale.set(wellSize / pool.texture.width);
             solid.push(pool);
           }
     }

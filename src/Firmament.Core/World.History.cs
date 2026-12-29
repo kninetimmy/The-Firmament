@@ -111,6 +111,7 @@ public sealed partial class World
             ValidateWorkSightings(saved);
             ValidateFoodTallies(saved);
             ValidateTownCenters(saved);
+            ValidateWells(saved);
             if (saved.Footpaths != null)
                 foreach (var path in saved.Footpaths) replay.footpaths.Add((path.From, path.To), path);
             replay.people = saved.People.Select(CopyPerson).ToArray();

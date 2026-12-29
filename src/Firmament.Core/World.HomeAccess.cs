@@ -57,7 +57,7 @@ public sealed partial class World
 
             if (lane != null)
             {
-                bool publicPlace = FindCamp(next) is { Well: not null } or { Commons: not null };
+                bool publicPlace = WellAt(next) || FindCamp(next) is { Commons: not null };
                 access[i] = lane.RunoffAt != null ? 1 : publicPlace ? 7 : 6;
                 continue;
             }

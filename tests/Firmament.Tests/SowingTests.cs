@@ -120,7 +120,10 @@ public class SowingTests
         var resident = state.People[0] with { Home = site, At = site, Trail = [site], Base = new(site, 0, 4) };
         var vale = state with
         {
-            Camps = [camp], People = [resident], Shelters = [bed], Patches = [state.Patches[0] with { Site = site }]
+            Camps = [camp],
+            People = [resident],
+            Shelters = [bed],
+            Patches = [state.Patches[0] with { Site = site }]
         };
         Weather(vale, WeatherKind.Storm);
         var after = Next(vale);
@@ -233,7 +236,8 @@ public class SowingTests
         var grower = state.People[1] with { Base = null, Goal = new(Act.Died, "Died of old age.", 60) };
         Snapshot Try(Camp site, RuleSet rules) => Next(state with
         {
-            Rules = rules.Label(), Camps = [site],
+            Rules = rules.Label(),
+            Camps = [site],
             People = [resident, rules.HasSowingDiscovery ? grower with { Sowing = Find(camp.Site) } : grower]
         });
         var seed = new SeedLot(1, 0, 25, 56);
@@ -270,7 +274,10 @@ public class SowingTests
         var crew = start.People[..2];
         World.ReplayIndex.Resume(world, start with
         {
-            People = crew, Shelters = start.Shelters![..2], Events = [], Fire = new(0, 1, 5, 0),
+            People = crew,
+            Shelters = start.Shelters![..2],
+            Events = [],
+            Fire = new(0, 1, 5, 0),
             Patches = wildFruit ? [.. start.Patches, pears] : start.Patches
         });
         world.Advance();
@@ -316,13 +323,23 @@ public class SowingTests
         var food = new Provision(0, 10) { DriedAt = 11 };
         var walker = state.People[0] with
         {
-            Home = home, At = beach, Trail = [home, beach], Hunger = 0, Thirst = 0, Fatigue = 0,
-            Lesson = new(1, null), Memory = [],
+            Home = home,
+            At = beach,
+            Trail = [home, beach],
+            Hunger = 0,
+            Thirst = 0,
+            Fatigue = 0,
+            Lesson = new(1, null),
+            Memory = [],
             Trek = new(12, home, 0, null, null, 2) { Caravan = new("Looking for water.", [home, beach], [food]) }
         };
         Snapshot Walk(Person p) => Next(state with
         {
-            Tick = 64, People = [p], Shelters = [state.Shelters![0]], Events = [], Fire = new(0, 3, 7, 2)
+            Tick = 64,
+            People = [p],
+            Shelters = [state.Shelters![0]],
+            Events = [],
+            Fire = new(0, 3, 7, 2)
         });
         var passing = Walk(walker);
         Assert.DoesNotContain(passing.Events, e => e.Code is Act.DugWell or Act.PlantedOrchard);
@@ -420,7 +437,8 @@ public class SowingTests
         Assert.Throws<InvalidDataException>(() => Next(state with { Camps = [camp with { SeedHeap = new(0, 10) }] }));
         Assert.Throws<InvalidDataException>(() => Next(state with
         {
-            Rules = RuleSet.RememberedTimber.Label(), People = [p with { Sowing = skill }]
+            Rules = RuleSet.RememberedTimber.Label(),
+            People = [p with { Sowing = skill }]
         }));
     }
 }

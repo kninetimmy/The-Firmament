@@ -289,6 +289,9 @@ public sealed partial class World
                 done ? "Stepped the mast and rigged the sail on the lashed hull." :
                     "Spent an hour binding the hull and fitting the crosspieces.", done ? p.At : null);
         }
+        if (rules.HasWellLifecycle && LaunchWater(p.At) != ship.WaterFrom)
+            return BoatGoal(p with { Crossing = null }, Act.FailedCrossing,
+                $"We can't provision the ship. The watering place at {BoatPoint(ship.WaterFrom)} is dry.", p.At);
         if (ship.OceanRig && work <= fitting + CaskHours)
         {
             int drinks = (work - fitting) * CaskLoad;
@@ -340,7 +343,7 @@ public sealed partial class World
         // Only inspect ground visible from the landing, never a distant coast.
         var plots = frontier!.Neighbors(p.At).Where(c => !Frontier.Water(frontier.Terrain(c)) &&
             !(rules.HasTownCenters && (IsFarmland(c) || OnMainRoad(c))) &&
-            LastHomeAt(c) < 0 && CampIndex(c) < 0 && !FruitAt(c))
+            LastHomeAt(c) < 0 && !BlocksBed(c) && !FruitAt(c))
             .Take(2).ToArray();
         if (plots.Length < 2 || LastHomeAt(p.At) >= 0 || FindCamp(p.At) is { Uses: > 0 })
             return TurnShip(p, ship, "No room here for a bed and two plots.");

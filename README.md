@@ -2,6 +2,10 @@
 
 *An artificial civilization attempting to understand the universe containing it.*
 
+![A riverside village seen from above in spring. Colourful roofs line both banks, dirt paths join the yards, goats stand beside the wells and one boat is out on the water.](docs/estuary-678.webp)
+
+*Day 29. This village began with 245 people and not one roof. Nobody told them where to build.*
+
 You move an old iPhone six inches to the left to wipe the dust off your desk.
 
 By breakfast, two hundred years of accepted astronomy are in serious trouble.
@@ -12,11 +16,54 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **That's the experience we're building.**
 
+## What is this?
+
+The Firmament is a world you watch. In the village above, a few hundred people start out by the water with no houses and little knowledge of the land beyond their homes. They get hungry, cut timber, wear paths into the ground, vote on who gets the last pear and teach their children what they know. Some of what they know is wrong. You look down from above and give no orders.
+
+It runs on your own PC and opens in a browser. People act on what they have seen, remembered or been taught. There is no language model involved. The same seed, rules and recorded inputs reproduce the same history, so you can visit any of the [histories below](#histories-you-can-visit) yourself.
+
+### Zoom in until it's one person
+
+![Sela Brook stands on a path just north of the ruin. Her field journal is open beside the map at hour 774: "Even with 3 pieces under the stones, I'm one pole short of a roof. I'll look for a straight stem and bring it back."](docs/sela-774.webp)
+
+Three pieces of timber lie under the stones. Sela Brook needs four. The journal on the right gives her reason for the walk she is about to take, recorded in the hour she decided. She has already failed twice. This time she comes back with a pole at hour 784. Ten hours later the house has a roof. [Follow her there](TECHNICAL.md#one-pole-short).
+
+### Zoom out until it's a planet
+
+![The whole planet: oceans, forests, deserts and ice, with a single gold label reading 295 people.](docs/planet-794.webp)
+
+The same world on the day Sela finishes her roof. Everyone alive fits under the gold label. Nobody down there has seen the whole planet.
+
 ## What you can play today
 
-**[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
+The village is running today. The astronomers in the opening story are where we hope it goes.
 
-Under `--reclamation-expeditions` (`frontier-106`), [follow Sela Brook back to a ruin](TECHNICAL.md#one-pole-short) on seed `2330`. Three pieces of timber lie under the stones. Sela needs four. After two failed trips she brings back a pole at hour 784. Ten hours later the house has a roof.
+| Playable now | Still ahead |
+|---|---|
+| People who eat, sleep, age, raise children, die and pass on what they know | Writing, science and the first instrument |
+| Homes, wells, fields, boats, kilns, councils and streets, all made by residents | The Monolith, and the phone on your desk behind it |
+| A journal for every person, with the reason behind each decision | The Aether, the Oracle and the Great Library |
+| Saved worlds you can leave running for generations | One permanent world whose history we intend to keep |
+
+### Try it
+
+You need the .NET 10 SDK and Node 24 with npm. From the repository root in PowerShell:
+
+```powershell
+dotnet restore --locked-mode
+npm --prefix src/observer ci --ignore-scripts --no-fund
+npm --prefix src/observer run build
+dotnet build --no-restore -warnaserror
+dotnet run --project src/Firmament.Host --no-build -- --reclamation-expeditions --seed 2330 --watch-from 773
+```
+
+Open [Sela’s journal](http://127.0.0.1:5080/?person=138) and press **Resume**. She inspects the ruin in the next hour. This world is temporary; [save one](TECHNICAL.md#save-and-resume) when you find people you'd like to come back to.
+
+**[Setup and controls](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
+
+### Histories you can visit
+
+Each set of rules adds something new for people to do, and a world keeps the rules it was born with. To see Sela’s trip exactly as it happened above, choose `--reclamation-expeditions` (`frontier-106`).
 
 Under `--aging-homes` (`frontier-105`), [visit Vale Cove’s camp](TECHNICAL.md#after-the-roof-wears-out) on seed `1667`. The covering goes at hour 755, the walls at 2112 and the frame at 2784. For a while the house has an excellent view of the sky.
 
@@ -28,7 +75,10 @@ Under `--settlement-streets` (`frontier-101`), [watch a street grow before anyon
 
 Under `--town-centers` (`frontier-99`), [follow the first road to the hall](TECHNICAL.md#from-a-path-to-a-main-road). Ana, Sela and Tavi wore the same bend into the ground on their way to the well. Dina put a mark on the hall post. Gwen added another. Hale saved some effort on the way out.
 
-![Town plan at hour 140: the road bends toward the hall, with the granary beside it and a field to the east](docs/town-plan.png)
+![Town plan at hour 140: a paved road bends into the blue-roofed hall, with the granary beside it and a field to the east. The surrounding homes are dimmed.](docs/town-plan-140.webp)
+
+<details>
+<summary><b>Earlier histories</b>: two notches on a stick, a port with nobody left to mind it and a beam that outlived its builder</summary>
 
 Under `--food-tallies` (`frontier-98`), [follow two people to the same granary](TECHNICAL.md#two-notches-on-the-stick). Dina Cove cut two marks into a stick. Wren Hill got a meal. By the time Lio Ash came to check, the stick was the only thing left to count.
 
@@ -52,21 +102,15 @@ Under the earlier `--rack-study` rules, [follow Kira Brook](TECHNICAL.md#the-bra
 
 For thirty foragers, choose `--branches` and [trace Ivo's settlement back to the first roof](TECHNICAL.md#founding-journeys). A child who always takes the shortest walk to supper can grow up wanting to follow the river. A neighbour can show her how to pack for the trip. The neighbour cannot promise there will still be pears when she gets there.
 
-![New tributaries enter the lake near five inhabited camps in Alder Vale](docs/waterways-240.png)
-
 Rae and Vale spent an hour packing enough food for two. Thirty-five hours later both had chosen the same bed. See [what happened to the other expeditions](ROADMAP.md#beyond-the-founding-river).
 
 People remember who helped them, trade food for timber and teach children their camp's rule for the last pear. A woodland bush can stand bare all winter while someone still [remembers a summer's worth of berries](ROADMAP.md#four-berries-in-memory). A builder can [bring a pole back from an expedition](TECHNICAL.md#timber-expeditions) and [leave it in the camp woodpile](TECHNICAL.md#shared-woodpiles). If the pile holds two poles, a resident can [give one to a passing builder](TECHNICAL.md#sharing-a-spare-pole) and keep one for the camp roof. Five years after the cut, [a new stem grows at the same spot](TECHNICAL.md#returning-timber).
 
 A builder who left nobody at the bed can [turn back empty-handed](ROADMAP.md#one-hour-to-spare). Cora went out for a spare pole and came home just in time to keep the roof she already had.
 
-Follow a person, close the viewer for the night and come back to investigate a decision hour by hour. The astronomy and the phone in the opening story are still ahead of us.
-
 The [regional survey](TECHNICAL.md#fields-herds-and-weather) follows wild goats, horses and pasture all the way around the planet. A herd can run out of grass and cross a boundary generations before a human sees it. A hurricane can cost a family its roof and the meal underneath it.
 
-![Ari shelters beside a field and a goat at hour 312](docs/ari-field-312.png)
-
-Ari saw a whole crop rot. At hour 289 she tried again, spending one of her two stored portions on seed. The new row is due in an hour. It is raining.
+Ari saw a whole crop rot. At hour 289 she tried again, spending one of her two stored portions on seed. By hour 312 the new row is an hour from ripe. It is raining.
 
 After [building the observer and host](TECHNICAL.md#run-alder-vale), start a temporary world and open [the viewer](http://127.0.0.1:5080/). This walk uses `--timber-return` to preserve Ari and Yara's history.
 
@@ -80,11 +124,13 @@ At hour 209, open **Settlements** and find **Yara**. A visitor has just bought o
 
 For [Jori's handoff from Dara](ROADMAP.md#a-pole-for-jori), use the earlier [`--pole-sharing` rules](TECHNICAL.md#sharing-a-spare-pole) with the same seed.
 
-![Uma under the roof she repaired. The field journal credits Rae for the post and beam, and Uma for the new covering.](docs/uma-8712.png)
+![Uma in the doorway of the house she repaired, in winter. Her field journal says she reused the old beam and names the previous resident, Rae, who died at hour 3518.](docs/uma-roof-8712.webp)
 
 Under the earlier `--inheritance` rules on seed `1430`, Uma was born under a shared roof. Fifty hours later, elsewhere in the valley, Rae put up a beam. By the time Uma found the empty frame, Rae had been dead for nearly eight years.
 
 Uma knew what to do. Quin, her parent, had practiced roofing with her. She gathered the last bough on the plot and laid it across Rae's beam. [The field journal lets you follow both contributions](ROADMAP.md#the-beam-rae-left).
+
+</details>
 
 ### Can they keep a settlement alive?
 
@@ -124,7 +170,9 @@ Imagine a hand-coloured atlas seen from **almost directly overhead**. North is u
 
 **A field guide in motion.** Give people an ink-dark outline and clothes you can recognise in a crowd. Carry a hat brim, a bright scarf or a braid from the map into the portrait. Layer moss and sage washes over the tree crowns. Let the same pale light catch a pear, a strand of hair and the lip of the riverbank. From across the room you should be able to tell which way someone is walking. Up close you should recognize them when they turn their back.
 
-![A coastal settlement in the illustrated atlas.](docs/living-atlas.jpg)
+![The village from the top of this page, now in winter: bare trees, pale ground, open frames where roofs used to be and a boat still out on the river.](docs/estuary-1254.webp)
+
+*The same bend 24 days later. This world now has 28 more people and 74 fewer roofs.*
 
 [The original walk study](docs/field-guide.gif) shows how Ana, Bram, Cora and Ivo turn, walk and come to rest at the ford. In the valley, the simulation decides where people go. The observer fits their footfalls to the ground they actually cover.
 
@@ -146,6 +194,14 @@ Start with a small original tile set, simple animated figures, a few building pa
 **Show me what they think is true.**
 
 Pick a person, settlement or school. See their geography instead of yours. Their map may end at a river you can see across. It may show a nonexistent island reported by a sailor. Two towns may disagree on where the border lies. An astronomer might have an excellent reconstruction of the far side of your desk and no idea that anyone lives on the other side of her own mountains.
+
+The first piece of this works today. Pick a person and switch the fruit on the map from **Actual** to their memory.
+
+| What is there | What Sela remembers |
+|---|---|
+| ![The edge of the village at hour 774, with pear trees and blackberry bushes in fruit.](docs/pears-actual-774.webp) | ![The same ground drawn from Sela's memory. Most of the fruit is missing.](docs/pears-remembered-774.webp) |
+
+You can see ripe fruit beside the path. Sela has no record of it there. She can go hungry a short walk from a pear.
 
 The observer can compare physical truth, someone's belief, and the evidence available to them at the time. A mistake is often more interesting than the answer.
 

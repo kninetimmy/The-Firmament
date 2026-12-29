@@ -116,11 +116,14 @@ public sealed partial class World
     // Ruined camps and the homes of the dead still count.
     private bool NewCampSite(Person p)
     {
-        if (CampIndex(p.At) >= 0 || LastHomeAt(p.At) >= 0) return false;
+        if (BlocksBed(p.At) || LastHomeAt(p.At) >= 0) return false;
         Span<Cell> neighbors = stackalloc Cell[4];
         Valley.FillNeighbors(p.At, Wraps, neighbors);
         foreach (var site in neighbors)
-            if (CampIndex(site) >= 0) return false;
+            if (BlocksBed(site)) return false;
         return true;
     }
+
+    private bool BlocksBed(Cell site) =>
+        FindCamp(site) is { } camp && (!rules.HasWellLifecycle || camp.Uses > 0);
 }
