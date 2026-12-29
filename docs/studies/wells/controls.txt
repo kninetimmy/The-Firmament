@@ -1,0 +1,20 @@
+2339 share=False ordinary Esme Ash at H201: thirst=6, skins=3, known water=2
+H202 DugWell -31058/-5711 thirst=9 Spent an hour digging at (-31058, -5711). Fresh water seeped into the hole.
+H205 Adopt -31058/-5711 thirst=18 After 106 steps on the road from (-30952, -5711), I cleared a bed at (-31058, -5711). 1 portion left at Wild pears (-31058, -5710). Fresh water beside the bed. Home is 106 steps away. I'll come back here to sleep.
+H215 Drank -31058/-5711 thirst=0 Summer heat. Thirst rises by 3 an hour here. Drank at the well at (-31058, -5711). Thirst fell from 48 to 0.
+1422 share=False 3897/-2011: DryWell, TurnedShip: We found no drinking water on this shore. Retracing the bearing to (3850, -1983).
+1422 share=False 3899/-2015: DugWell, SurveyedSite: Checked for a lasting source of food beside the bed.
+2339 share=True ordinary Esme Ash at H201: thirst=6, skins=3, known water=2
+H202 Ate -31058/-5711 thirst=9 Took one portion at Wild pears (-31058, -5710). Hunger fell from 39 to 0.
+H203 Adopt -31058/-5711 thirst=12 After 106 steps on the road from (-30952, -5711), I cleared a bed at (-31058, -5711). 1 portion left at Wild pears (-31058, -5710). Fresh water 2 steps away. Home is 106 steps away. I'll come back here to sleep.
+H215 SeekWater -31058/-5710 thirst=48 Summer heat. Thirst rises by 3 an hour here. Thirst reached 48. My route to fresh water takes 4 steps.
+H216 SeekWater -31058/-5711 thirst=51 Summer heat. Thirst rises by 3 an hour here. Thirst reached 48. My route to fresh water takes 4 steps.
+H217 SeekWater -31057/-5711 thirst=54 Summer heat. Thirst rises by 3 an hour here. Thirst reached 48. My route to fresh water takes 4 steps.
+H218 SeekWater -31056/-5711 thirst=57 Summer heat. Thirst rises by 3 an hour here. Thirst reached 48. My route to fresh water takes 4 steps.
+H219 Drank -31056/-5711 thirst=0 Summer heat. Thirst rises by 3 an hour here. Drank at the well at (-31056, -5711). Thirst fell from 60 to 0.
+2339 share=True forgot Esme Ash at H201: thirst=6, skins=3, known water=109
+H202 DugWell -31058/-5711 thirst=9 Spent an hour digging at (-31058, -5711). Fresh water seeped into the hole.
+2339 share=True urgent Esme Ash at H201: thirst=44, skins=0, known water=2
+H202 DugWell -31058/-5711 thirst=47 Spent an hour digging at (-31058, -5711). Fresh water seeped into the hole.
+1422 share=True 3897/-2011: DryWell, TurnedShip: We found no drinking water on this shore. Retracing the bearing to (3850, -1983).
+1422 share=True 3899/-2015: DugWell, SurveyedSite: Checked for a lasting source of food beside the bed.
