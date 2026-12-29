@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](docs/failed-walks.md#where-the-mature-week-goes). A saved week with 14,188 living residents at open took 31.10 seconds against seven for Historical pace. Only 18 searches failed in that week. Measure which decisions still need resident order and why before changing the worker count.
+**Next engineering work:** [The mature clock](docs/decision-order.md). In a saved week with 14,188 living residents at open, 43,047 caravan decisions left another 95,737 decisions waiting for resident order. Test whether travellers can plan a private step early while preserving every shared claim, personal observation and incident in order. The control took 25.47 seconds against seven for Historical pace.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -1871,7 +1871,7 @@ The same founders under `frontier-104` had different lives. Sol Briar fired a po
 
 These are completed actions over each history. A workshop can fall to ruin. On `2326`, Ana Reed helped Nell Reed line a pit at H4364, learned to light shavings and later dug rock. On `11608202`, the journal recorded 75 winter hearth lightings by friction and no helper learning that technique. The settlements can lose a skill with the last person who practiced it.
 
-At H49300 the fitted smelter was gone. Five kilns still stood and one living resident had made copper. Seed `11608202` had 253 living people out of 449 recorded under the earlier rules and 200 out of 389 under the new rules. Roof renewals fell from 1,500 to 1,036. The populations followed different histories, so the totals alone cannot establish a change in survival or work per household.
+At H49300 the fitted smelter was gone. Five kilns still stood and one living resident had made copper. Seed `11608202` had 253 living people out of 449 recorded under the earlier rules and 200 out of 389 under the new rules. The [paired census](docs/craft-survival.md) found 60 fewer births, 15 fewer hunger deaths and eight more deaths from old age. Roof renewals fell from 29.38 to 23.56 per 100 occupied camp bed-years. The population difference varied by seed and year.
 
 **An hour at the wall.** On `65795824`, Bela Cove helped vote Cora Pike into office at H29 on `frontier-103`. On `frontier-104`, Bela packed mud walls at H27 and was asleep during the vote. At another camp, Wren Pike still taught Una Pike the outcome of the H118 vote at H136 in both histories.
 
