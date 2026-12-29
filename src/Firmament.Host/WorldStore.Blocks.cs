@@ -9,6 +9,7 @@ namespace Firmament.Host;
 public sealed partial class WorldStore
 {
     private bool compressed;
+    private JsonSerializerOptions JournalFormat => format == Facts ? IncidentWriter.Options : format;
 
     // Archived states use the nonnegative hour just before a new age begins.
     private const int Current = -1;
@@ -39,7 +40,7 @@ public sealed partial class WorldStore
             if (keyed && history) HashHistoryRow(hour, index, block.Length, (byte[])bytes.Value);
         });
         if (value is Snapshot state) SnapshotWriter.Write(output, state, keyed ? StartingFacts : Facts);
-        else JsonSerializer.Serialize(output, value, Facts);
+        else JsonSerializer.Serialize(output, value, JournalFormat);
         output.Finish();
     }
 
@@ -77,7 +78,7 @@ public sealed partial class WorldStore
     {
         if (compressed) WriteBlocks(transaction, tick, batch, history: true);
         else if (Execute(transaction, "INSERT INTO history VALUES ($hour, $events)",
-            ("$hour", tick), ("$events", JsonSerializer.SerializeToUtf8Bytes(batch, format))) != 1)
+            ("$hour", tick), ("$events", JsonSerializer.SerializeToUtf8Bytes(batch, JournalFormat))) != 1)
             throw new IOException("Could not commit the hourly journal.");
     }
 
