@@ -155,7 +155,7 @@ To create a world in an older format, add `--compressed-save` or `--weekly-check
 Each hour, its incidents and the clock setting still commit to the save before anyone sees them. Once a week the host holds that hour still, writes it to a separate file and records a receipt in the save with a later hour. If the next checkpoint falls due first, the clock waits for the earlier one. **Save & exit** and Ctrl+C leave a checkpoint at the last hour, so the next open has nothing to replay.
 
 - **Opening:** the host checks the newest checkpoint, all earlier history and the page index. It then decides every later hour again and compares it with the journal. The terminal reports **Verified checkpoint at hour …** and how many hours ran. If that checkpoint fails, the host tries the one before it, then audits from founding.
-- **After a host update:** checkpoints open only with the exact build that wrote them. The first open with a new build audits from founding and leaves a new checkpoint before it serves the map. Allow for this in an old world: a large one can take more than an hour.
+- **After a host update:** checkpoints still require the exact Core and Host module IDs and the same culture. Documentation and viewer-only updates no longer invalidate them just by changing the Git revision. When either module ID changes, the first open audits from founding and leaves a new checkpoint before it serves the map. Upgrading from a build that embedded its Git revision requires this audit once. Allow for this in an old world: a large one can take more than an hour.
 - **First open of an older format 5 save:** keep a [closed backup](#restore-a-separate-backup). The host replays from founding and checks each receipt using its original version. The earliest receipts check wording too. The host can reproduce regional differences in minus signs. Only after the entire history passes does it replace the receipts in one transaction. The world stays in format 5. If verification fails, keep the backup and the original host.
 - **Historical visits:** an audit rebuilds retained shortcuts whose wording or file layout has changed. Allow temporary space for the replacements alongside the old files. The host installs them after the receipt transaction succeeds. If a shortcut is unavailable, a visit can replay from founding.
 - **Full audit:** add `--full-audit` to `--open` to decide every hour again from founding, check every receipt and rebuild the readable journal pages. Use it when you want fresh proof, or if the host reports a changed journal page. A quick open checks the index of old pages but not their text.
@@ -167,6 +167,14 @@ Each hour, its incidents and the clock setting still commit to the save before a
 The host always keeps the two newest checkpoints for recovery. When a new checkpoint is recorded, it counts those files against `FIRMAMENT_REPLAY_GB` (4 GB by default). Zero keeps just those two. Within the remaining space it favors weekly checkpoints from the last simulated year (four weeks), newest first. For older visits, it keeps weeks divisible by larger powers of two first, breaking ties in favor of the newer week. An extra checkpoint from closing the host can give way to a weekly one. All receipts stay in the save for audit. A change of policy cannot recover files already discarded.
 
 To stop a historical visit, close the journal or select another hour. The observer cancels the request. The host checks cancellation while reading the checkpoint index, between chunks of the saved state, between hours and while checking and collecting incidents. Work already inside a chunk or simulation step can finish first. [Measure a checkpoint visit](#measure-a-checkpoint-visit) to compare the response with uninterrupted play.
+
+#### Check checkpoint compatibility across published builds
+
+Builds and publishes include `Firmament.Host.revision` next to `Firmament.Host.dll`. It records the source checkout's Git revision (or `unavailable` when the SDK has no revision), not whether the worktree was clean. A publish with `--no-build` reuses the stamp of the earlier build. Core and Host omit both the revision in the assembly's informational version and Source Link's commit-specific debugger URLs; either can change the compiled module ID on a documentation-only commit. Debug symbols still build. The stamp is for provenance only: authentication, exact module IDs, culture binding, and the full-audit fallback are unchanged. The same build identity applies to the optional cache for formats 1 to 4.
+
+1. In a disposable checkout, build the observer, then publish with `dotnet publish src/Firmament.Host -c Release --no-restore -o <output-A>`. Run the published host from its output folder with `--new <unused-name> --seed 2326 --ticks 24 --paused`. Open that same disposable save with `--open <unused-name> --paused` and choose **Save & exit**.
+2. Commit a documentation-only edit and publish into `<output-B>` without cleaning or rebuilding the observer. Compare `Firmament.Host.revision` with `git rev-parse HEAD` at each build: the revisions must differ even though the Core and Host module IDs match. Open the save with B: expect `Verified checkpoint at hour 24; replayed 0 hours.` Repeat with a viewer-only edit, rebuilding the observer before publishing.
+3. Publish again after a one-line compiled change (for example, edit the text of an error unrelated to this seed). Change Core and Host in separate trials if checking both. In the same culture, open a copy of the closed save and its checkpoint folder with the new build, or do this last: the terminal must report an audit from founding and still recover hour 24. An audit replaces the recovery checkpoint, so keep the original closed fixture when comparing more than one build.
 
 #### Restore a separate backup
 
@@ -2134,7 +2142,7 @@ dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output
 dotnet run -c Release --file tests/MeasureSaveGrowth.cs --artifacts-path $output -- recovery alder
 ```
 
-Each trial creates a disposable world or copies the named file under a fresh name. The runner requires exclusive read access and rejects SQLite sidecars. Only the disposable file goes to the host. The runner removes its copy on exit.
+Each trial creates a disposable world or copies the named file under a fresh name. The runner requires exclusive read access and rejects SQLite sidecars. Only the disposable file goes to the host. The runner removes its copy on exit and reports the Host revision from its build sidecar.
 
 The timer starts at process launch and stops after the client receives and parses a full, paused `/api/map` response for that copy. It excludes fixture preparation and browser drawing. Peak resident bytes cover the host through that response. A failed audit or two minutes without a startup message fails the trial.
 
@@ -2142,7 +2150,7 @@ Read the phase durations alongside the two cumulative timers. Advancing hours me
 
 #### Test a local recovery cache
 
-`RecoveryStudy` exercises the host’s recovery code on disposable copies without starting an HTTP server. It leaves automatic cache refresh off so the measurement covers one open. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for the disposable database, authenticated cache, temporary journal and replay shortcuts. For a large study, set `TEMP` and `TMP` to a private directory on the study drive before starting.
+`RecoveryStudy` exercises the host’s recovery code on disposable copies without starting an HTTP server. It reports the revision in its own assembly’s informational version and leaves automatic cache refresh off so the measurement covers one open. Run the generated weekly control first. For the last command, replace `alder` with a closed development save. Allow room for the disposable database, authenticated cache, temporary journal and replay shortcuts. For a large study, set `TEMP` and `TMP` to a private directory on the study drive before starting.
 
 ```powershell
 dotnet restore tests/RecoveryStudy --locked-mode

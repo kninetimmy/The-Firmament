@@ -106,7 +106,8 @@ static async Task MeasureRecovery(string? source)
 
         var host = typeof(WorldStore).Assembly;
         var build = host.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        Console.WriteLine($"Host {build}, {RuntimeInformation.FrameworkDescription}, {RuntimeInformation.OSDescription}, " +
+        var revision = File.ReadAllText(Path.ChangeExtension(host.Location, ".revision")).Trim();
+        Console.WriteLine($"Host {build} (source {revision}), {RuntimeInformation.FrameworkDescription}, {RuntimeInformation.OSDescription}, " +
             $"{RuntimeInformation.ProcessArchitecture}, {Environment.ProcessorCount} logical CPUs, {new FileInfo(path).Length} SQLite B");
         await OpenMap(host.Location, name);
     }
