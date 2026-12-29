@@ -136,12 +136,11 @@ public sealed partial class World
                 if (burning && reader.NearbyFire(p) >= 0) break;
                 int carer = links[id].Carer;
                 var guardian = carer >= 0 ? plans[carer].Person : null;
-                var choice = reader.SelectDecision(p, partners[id], guardian, packers, requests, summerThirst, out var observations);
                 // From the first shared action on, this group's later readers
                 // must see its effects. Leave the entire suffix for resident order.
-                if (!choice.Independent) break;
-                if (observations != null) reader.events.AddRange(observations);
-                plans[id] = choice.Execute();
+                if (reader.Decide(p, partners[id], guardian, packers, requests, summerThirst, independentOnly: true)
+                    is not { } plan) break;
+                plans[id] = plan;
                 if (reader.events.Count == 0) continue;
                 notes[id] = [.. reader.events];
                 reader.events.Clear();
