@@ -1298,6 +1298,34 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### After the roof wears out
+
+`--aging-homes` selects `frontier-105`. An overnight stop still leaves a short-lived ring. Finishing a camp roof gives the frame three years from the last use, or five with a brace. Coverings last one year from installation, two with a brace and three with a door. Walls crumble after a further year beyond the corresponding roof lifespan, counted from the last use. Storms can still strip a roof early. Losing the walls also loses the door. Only the surviving timbers can be recovered at collapse.
+
+Private plots count vacancy from the last occupant’s death or the release of a claim when settling overseas. A living claimant keeps the frame while travelling. A footing can outlast its walls. Earlier saves retain their original rules, including the one-season limit for a finished `frontier-104` camp.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --aging-homes --seed 1667 --watch-from 2784 --port 5699
+```
+
+Open [Vale Cove’s journal](http://127.0.0.1:5699/?person=51) and follow the site at `(-26842, 1084)`. Revisit hours 755, 2112 and 2784 for the exposed walls, bare frame and rubble. To see a repair, run `--aging-homes --seed 63460485 --watch-from 722` and visit `(12547, -916)` at hours 721 and 722.
+
+At hour 755, a roofed private home shares Vale’s plot and takes precedence on the map. Select the camp in the journal to see its walls. The next camp west, `(-26843, 1084)`, lost its covering in the same hour and shows the open room directly on the map.
+
+### One pole short
+
+`--reclamation-expeditions` selects `frontier-106` and includes [staged deterioration](#after-the-roof-wears-out). A builder can go next door to inspect a remembered ruin after a meal or a drink. At the site, the builder counts the supports and recoverable wood. If the roof is one pole short, a builder without a base can seek a stem, cut it and carry it back. A sighting lasts 48 hours. Food, water, fatigue, weather and other commitments can interrupt the trip.
+
+The journey reserves neither the tree nor the ground. On return the builder checks the fallen frame, food, water, access and competing claims again. Clearing the stones and delivering the new pole each take time. Only the surviving timber can be salvaged, and the roof still needs to be built.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --reclamation-expeditions --seed 2330 --watch-from 794 --port 5700
+```
+
+Open [Sela Brook’s journal](http://127.0.0.1:5700/?person=138). Search for `(22883, -1530)` and follow the site before and after clearance. Compare with `--aging-homes` at the same hour. Start a fresh world for each comparison; a saved world always reopens under its recorded rules.
+
+To repeat the [housing counts](ROADMAP.md#one-pole-short), run `World.Advance()` from founding with regrowth, no interventions and one decision worker. Use seeds `1667`, `63460485`, `2330` and `2338` through hour 6720; continue `63460485` through hour 13440. For each `Observe()` snapshot, collect the distinct `Base.Site` values of living residents. Count camps at those sites with `Shelter.Covered`, and separately count all camps with `Debris`. Count `SoughtRebuildTimber` and `AbandonedRebuild` in the ordered journal. The [checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) follows the same pole through a save at hour 779.
+
 ### From the household pit to a smelter
 
 Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.

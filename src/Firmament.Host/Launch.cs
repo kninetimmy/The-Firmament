@@ -188,6 +188,8 @@ internal sealed class Launch
                         "--household-crafts" => RuleSet.HouseholdCrafts,
                         "--kilns" => RuleSet.Kilns,
                         "--durable-homes" => RuleSet.DurableHomes,
+                        "--aging-homes" => RuleSet.AgingHomes,
+                        "--reclamation-expeditions" => RuleSet.ReclamationExpeditions,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

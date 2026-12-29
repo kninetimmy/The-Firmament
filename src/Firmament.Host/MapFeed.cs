@@ -164,6 +164,7 @@ internal sealed class MapFeed
         Trek = null,
         Boat = p.Voyage == null ? null : p.Boat,
         Expedition = null,
+        Rebuild = null,
         TimberFrom = null,
         Pressure = null,
         LocalWeather = default,

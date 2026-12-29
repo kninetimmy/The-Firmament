@@ -108,7 +108,9 @@ public enum RuleSet
     SettlementStreets = 101,
     HouseholdCrafts = 102,
     Kilns = 103,
-    DurableHomes = 104
+    DurableHomes = 104,
+    AgingHomes = 105,
+    ReclamationExpeditions = 106
 }
 
 public static class RuleSets
@@ -234,5 +236,7 @@ public static class RuleSets
         public bool HasHouseholdCrafts => level >= RuleSet.HouseholdCrafts;
         public bool HasKilns => level >= RuleSet.Kilns;
         public bool HasDurableHomes => level >= RuleSet.DurableHomes;
+        public bool HasAgingHomes => level >= RuleSet.AgingHomes;
+        public bool HasReclamationExpeditions => level >= RuleSet.ReclamationExpeditions;
     }
 }

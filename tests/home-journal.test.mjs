@@ -129,3 +129,21 @@ test("an earlier home and a shared camp keep their own frame records without a p
   assert.equal(fields["camp-roof"].textContent, "Shared frame");
   assert.equal(fields["camp-parts"].children.length, 2);
 });
+
+test("a shared camp without its roof is described by what still stands", (t) => {
+  const fields = journal(t);
+  const world = snapshot();
+  const site = { x: 1, y: 2 };
+  world.people[cai].base = { site };
+  const dwelling = { mud: { diggerId: ana, dugAt: 70 }, brace: { personId: cai, tick: 80 }, door: null };
+  const beam = { ...north, kind: "Beam", builderId: cai, tick: 60 };
+  const shelter = { ...bed, site, plan: undefined, parts: [...bed.parts, beam] };
+  function condition(shelter) {
+    world.camps = [{ site, lastUsed: 104, decayHours: 48, shelter }];
+    inspectBed(world, cai);
+    return fields["camp-roof"].textContent;
+  }
+  assert.equal(condition({ ...shelter, covered: true, dwelling }), "Timber shack");
+  assert.equal(condition({ ...shelter, dwelling }), "Roofless walls");
+  assert.equal(condition({ ...shelter, dwelling: { ...dwelling, mud: null } }), "Shared frame");
+});

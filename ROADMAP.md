@@ -1854,6 +1854,25 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
+#### The beam that stayed
+
+**[Staged deterioration](TECHNICAL.md#after-the-roof-wears-out) · `frontier-105`.** Vale Cove laid a roof at hour 83 on seed `1667`. The covering wore out at 755. The mud walls lasted until 2112 and the frame until 2784. At the same address, two pieces of timber remained under the stones. On seed `63460485`, Nell Brook’s roof wore out at 721. Cai Briar put a new covering on the beam at 722.
+
+#### One pole short
+
+**[Reclamation expeditions](TECHNICAL.md#one-pole-short) · `frontier-106`.** On seed `2330`, Sela Brook inspected the rubble at `(22883, -1530)`. Three pieces of timber lay under the stones. After two failed trips, Sela left at hour 774, cut a stem at 779 and came back with it at 784. Clearing took hour 785. Delivering the pole took 786. At 794 the same site had a roof. Under `frontier-105` the timber was still buried.
+
+**After ten years.** Each cell compares `frontier-104` → `105` → `106`. Count a camp once if at least one living person calls it home. A roof can shelter several residents. Count every camp with timber under the stones, including abandoned ones. The four seeds include two selected because someone completed a rebuilding trip.
+
+| Seed | Occupied camps with a roof | Sites with debris |
+|---|---:|---:|
+| 1667 | 32 → 29 → 25 | 69 → 57 → 55 |
+| 63460485 | 36 → 43 → 33 | 135 → 89 → 99 |
+| 2330 | 51 → 51 → 62 | 169 → 138 → 131 |
+| 2338 | 39 → 43 → 42 | 88 → 67 → 63 |
+
+Staged deterioration alone reduced debris on all four seeds. Roof counts varied. At year 20 on `63460485`, 95 → 114 → 126 occupied camps had roofs, with 273 → 218 → 190 sites holding debris. Of 38 searches for the missing pole, 37 ended in abandonment. Esme Brook set out at 8708, cleared the site at 8735 and roofed it at 8740. Most clearances still use local materials. A change in the number of roofs across divergent histories cannot be attributed to that one trip.
+
 #### What the household kept
 
 [Reproduce the comparison](TECHNICAL.md#from-the-household-pit-to-a-smelter). At H22262 on `frontier-101`, Mina Briar had two portions of fruit, both her own. She could shape another pot. The workshop check required someone else's contribution, even to dig the pit.

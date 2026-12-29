@@ -14,6 +14,19 @@ public sealed partial class World
         bed.Parts is [.., { Kind: PartKind.Roof } roof] && hour - roof.Tick >= bed.RoofHours
             ? bed with { Parts = bed.Parts[..^1] } : bed;
 
+    private ShelterPlot WearRoof(ShelterPlot bed, int hour, Cell? camp = null)
+    {
+        var after = Weather(bed, hour);
+        if (rules.HasAgingHomes && after != bed)
+        {
+            var roof = bed.Parts[^1];
+            Record(people[roof.BuilderId], Act.RoofDecayed,
+                $"The covering laid at hour {roof.Tick} at {BoatPoint(bed.Site)} wore out. The beam still stands.",
+                null, camp);
+        }
+        return after;
+    }
+
     private void WeatherRoofs(int hour)
     {
         // A new covering will last until at least the next survey. Group this
@@ -22,11 +35,16 @@ public sealed partial class World
         {
             roofWear.Clear();
             nextRoofSurvey = (long)hour + Frontier.HoursPerYear;
+            // A claimant may have died since the last hour with living residents.
+            if (rules.HasAgingHomes) indexedHomes = 0;
             void Schedule(ShelterPlot bed, int index, bool camp)
             {
-                if (bed.Parts is not [.., { Kind: PartKind.Roof } roof]) return;
-                long due = Math.Max(hour, (long)roof.Tick + bed.RoofHours);
+                long due;
+                if (bed.Parts is [.., { Kind: PartKind.Roof } roof]) due = (long)roof.Tick + bed.RoofHours;
+                else if (rules.HasAgingHomes && !camp) due = VacantHomeDue(index, bed);
+                else return;
                 if (due >= nextRoofSurvey) return;
+                due = Math.Max(hour, due);
                 if (!roofWear.TryGetValue(due, out var plots)) roofWear.Add(due, plots = []);
                 plots.Add((index, camp));
             }
@@ -41,11 +59,13 @@ public sealed partial class World
         {
             if (!shared)
             {
-                shelters![i] = Weather(shelters[i], hour);
+                var plot = shelters![i];
+                shelters[i] = rules.HasAgingHomes && VacantHomeDue(i, plot) <= hour
+                    ? AgeVacantHome(plot) : WearRoof(plot, hour);
                 continue;
             }
             var camp = camps[i];
-            var bed = Weather(camp.Shelter!, hour);
+            var bed = WearRoof(camp.Shelter!, hour, camp.Site);
             if (bed != camp.Shelter)
             {
                 if (rules.HasConstruction) camp = LoseGlass(camp);

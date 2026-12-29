@@ -33,7 +33,13 @@ public sealed partial class World
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
-            if (!camp.IsRuin(hour) || camp.Shelter is not { } bed) continue;
+            if (camp.Shelter is not { } bed) continue;
+            if (!camp.IsRuin(hour))
+            {
+                if (rules.HasAgingHomes && bed.Walled && hour - camp.LastUsed >= bed.WallHours)
+                    camps[i] = camp with { Shelter = LoseWalls(bed, camp.Site) };
+                continue;
+            }
             if (rules.HasReclamation && (bed.Gathered || bed.Parts.Length > 0))
                 camp = Collapse(camp, bed, hour);
             if (camp.Woodpile != null) LoseWoodpile(camp);

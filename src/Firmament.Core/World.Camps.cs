@@ -71,22 +71,31 @@ public sealed partial class World
         return SetGoal(camper, Act.Camped, reason, campSite: site);
     }
 
+    private int RingHours(Cell site) => frontier!.Terrain(site) switch
+    {
+        'm' or 'f' => 48,
+        'd' or 's' => 120,
+        _ => 72
+    };
+
+    private Camp UseBed(Camp camp, int hour)
+    {
+        // Clearing a fallen frame starts with a stone ring again.
+        if (rules.HasAgingHomes && camp.IsRuin(hour) && camp.DecayHours >= Frontier.HoursPerYear)
+            camp = camp with { DecayHours = RingHours(camp.Site) };
+        return camp.Use(hour);
+    }
+
     private void UseCamp(Cell site, int personId, int hour, Well? well = null)
     {
         int index = CampIndex(site);
         if (index < 0)
         {
-            int decay = frontier!.Terrain(site) switch
-            {
-                'm' or 'f' => 48,
-                'd' or 's' => 120,
-                _ => 72
-            };
-            camps.Add(new(site, personId, hour, hour, well == null ? 1 : 0, decay)
+            camps.Add(new(site, personId, hour, hour, well == null ? 1 : 0, RingHours(site))
             {
                 Well = well,
                 Origin = origins.GetValueOrDefault(site),
-                Shelter = rules.HasSharedCamps ? frontier.Bed(site) : null
+                Shelter = rules.HasSharedCamps ? frontier!.Bed(site) : null
             });
             return;
         }
@@ -100,7 +109,7 @@ public sealed partial class World
                 Founded = hour,
                 Origin = origins.GetValueOrDefault(site)
             };
-        else camps[index] = camp.Use(hour);
+        else camps[index] = UseBed(camp, hour);
     }
 
     private void IndexCamps()
@@ -129,12 +138,12 @@ public sealed partial class World
     {
         foreach (var (index, bed) in campWork)
         {
-            var camp = camps[index].Use(tick);
-            // A completed frame can survive a season between visits. The
-            // covering still wears out and disasters can strip it early.
-            if (rules.HasBranches && bed.Covered && camp.DecayHours < Frontier.HoursPerYear / 4)
-                camp = camp with { DecayHours = Frontier.HoursPerYear / 4 };
-            camps[index] = camp with { Shelter = bed };
+            var camp = UseBed(camps[index], tick);
+            // Keep the frame's deadline even after a storm strips the covering.
+            int decay = camp.DecayHours;
+            if (rules.HasBranches && bed.Covered)
+                decay = rules.HasAgingHomes ? bed.FrameHours : Math.Max(decay, Frontier.HoursPerYear / 4);
+            camps[index] = camp with { Shelter = bed, DecayHours = decay };
         }
         campWork.Clear();
 

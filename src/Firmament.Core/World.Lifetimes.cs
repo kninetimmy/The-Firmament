@@ -89,6 +89,7 @@ public sealed partial class World
                 Lead = null,
                 Sites = null,
                 TimberFrom = null,
+                Rebuild = null,
                 Rock = null,
                 Mount = null,
                 Provision = null,
