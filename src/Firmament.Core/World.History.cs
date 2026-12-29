@@ -103,7 +103,7 @@ public sealed partial class World
             else replay.events = saved.Events.ToImmutableList().ToBuilder();
 
             replay.tick = saved.Tick;
-            replay.nextRoofWear = 0;
+            replay.nextRoofSurvey = 0;
             if (saved.Withdrawals != null) replay.RestoreBoatWithdrawals(saved.Withdrawals);
             if (saved.Excavations != null)
                 foreach (var cut in saved.Excavations)

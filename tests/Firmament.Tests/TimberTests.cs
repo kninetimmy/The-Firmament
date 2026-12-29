@@ -92,6 +92,21 @@ public class TimberTests
     }
 
     [Fact]
+    public void ReopeningBetweenRoofDeadlinesKeepsTheSameWearHours()
+    {
+        var world = Run(1430, 861);
+        var saved = world.CaptureKeyframe();
+        var resumed = new World(saved.Seed, rules: saved.Level);
+        World.ReplayIndex.Resume(resumed, saved);
+        var site = new Cell(30, 7);
+        bool Covered() => resumed.Observe().Camps!.Single(c => c.Site == site).Shelter!.Covered;
+        DeepState.SameAhead(world, resumed, 1);
+        Assert.True(Covered());
+        DeepState.SameAhead(world, resumed, 1);
+        Assert.False(Covered());
+    }
+
+    [Fact]
     public void TheRoofWearsOutAndItsReplacementRequiresANewStem()
     {
         var world = Run(1430, 862);

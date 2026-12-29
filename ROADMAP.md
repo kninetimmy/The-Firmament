@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#one-hour-four-readers). A saved week with 14,188 living residents at open took 34.31 seconds against seven for Historical pace. Profile individual choices in a large, older settlement with streets. The first `frontier-101` town profile covers 336 residents.
+**Next engineering work:** [The mature clock](#a-door-along-a-familiar-walk). A saved week with 14,188 living residents at open took 31.19 seconds against seven for Historical pace. Measure how much time long unsuccessful searches consume in older settlements before adding a second route index.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -665,6 +665,43 @@ These twelve proposals cover phases 2 and 3 of the AGY plan. The numbers are ran
 The 48-hour runs and the mature week requested the full recent journal and counted the living every hour. The 24-hour trials followed the [live map protocol](TECHNICAL.md#compare-a-saved-town-with-and-without-map-readers). Preparing 96 updates for four map readers took 559 → 406 ms, excluding transport and drawing. All eight mature runs matched on 170 compressed history blocks, the checkpoint receipt, private state, recent trails and 1,485,636 new incidents through reopening.
 
 The large settlement reached **4.90 simulated hours per second**. Historical requires 24. The table uses the repeat after tests and builds finished. The first batch overlapped the test suite and other development work and showed the opposite result on the large world (37.67 → 40.10 seconds). Both batches are in the data. Allocated bytes measure cumulative work; peak working set measures resident memory.
+
+#### A door along a familiar walk
+
+Someone walking past a house can follow the outside wall. Someone starting inside needs the door. Both can know the same trail and remember the same building. [The next step can still differ](tests/Firmament.Tests/RouteObservationTests.cs).
+
+The clock can reuse the rest of a long walk while the remembered streets, bridges, address and access still agree. A new well can change a water route. A fresh search and a remembered walk agreed on 31,579 queries across 400 generated trails. The test included changes of starting point and whether the walker was outside.
+
+With the same information for an entire journey, 80 walks home took a median **752 → 16 ms** for 12,720 steps. This deliberately favors reuse. A survey that reveals a changed street forces another search.
+
+Two older `frontier-101` towns grew from founding. In the separately timed [profiles](docs/engine-agy-clock.jsonl), the cost of a choice includes seeing the hour, checking existing commitments, choosing and carrying out the action. The street survey only updates what each person can see. The walk itself belongs to the decision.
+
+| Seed · starting hour | Living at open | Decisions over a week | Street surveys | Incidents after reopening |
+|---|---:|---:|---:|---:|
+| `65795824` · 12,011 | 330 | 1,827 ms | 63 ms | 2,664,804 |
+| `2339` · 14,527 | 627 | 1,114 ms | 120 ms | 4,246,031 |
+
+The smaller town spent longer deciding. Both were below the threshold for parallel decisions. In a separate trace of the smaller town, 26,425 searches for a destination examined 2,754,228 cells. The traveller can use only personal knowledge, even if another resident already knows a shortcut. Both builds produced the same private state, recent trail and complete journal in each town, including after 85 and 81 hours of replay respectively.
+
+**[Saved clock comparison](TECHNICAL.md#check-the-saved-clock-after-agy) · `f30ecdb` → `31fe287`.** Two fresh processes per build, with the order reversed on the repeat. Each time includes the wait for the last checkpoint. The earlier trials shared the machine with development work and are kept separately in the data.
+
+| Workload | Mean elapsed | Less time | Allocated | Peak working set |
+|---|---:|---:|---:|---:|
+| 14,188 living · 168 hours · `frontier-81` | 34.05 → 31.19 s | 8.4% | 22.24 → 20.96 GB | 4.20 → 4.15 GB |
+| 25,000 founders · 48 hours · `frontier-101` | 11.39 → 10.68 s | 6.2% | 6.02 → 5.52 GB | 0.87 → 0.84 GB |
+| 1,000 living, 100,000 former · 48 hours · `frontier-101` | 4.71 → 4.36 s | 7.3% | 3.98 → 3.73 GB | 0.99 → 1.03 GB |
+
+The mature world reached **5.39 simulated hours per second**. Historical requires 24. The remaining checkpoint wait fell from 1.51 to 0.81 seconds, although the hour that started the checkpoint took longer (250 → 314 ms). Ordinary hours averaged 188 → 174 ms. All four trials matched the 170 compressed history blocks, checkpoint digests, private state, recent trail and 1,485,636 new incidents through reopening.
+
+**What changed from the AGY proposals.** A yearly survey schedules roof wear in plot order. Early repairs and storms still count. Teachers look up eligible pupils near them. A child still notices the fruit before following a caregiver. The clock resolves that turn directly and keeps a continuing goal's wording. A shared action still waits for earlier residents. The journal writes numeric facts directly. The checkpoint writer uses one traversal to produce the file and its replay receipt. The independent replay encoder checks the same evidence as before.
+
+The clock still checks space before starting the next hour. Starting decisions while the previous write could fail would break that guarantee. The resident records and saved formats stay intact. A full split of resident data into separate arrays and speculative reservations for shared work remain unproven.
+
+**Long trails.** In another week on `65795824`, starting at hour 2,000, only one of 19,119 successful searches traversed three or more 32-by-32 areas. The longest personal trail had 406 cells. One resident accounted for 55% of the search visits outside the starting, destination and remembered street areas. That resident made 206 unsuccessful searches. A hierarchy of shortcuts needs evidence from longer trails.
+
+**Larger populations.** On a synthetic settlement of about 14,370 living people, grouping camp observations by 8-by-8 squares won 23 of 48 paired hours. With sorting and returning the notices to birth order, the median paired cost rose 5.1%. The ordinary order stays. Terrain lookups missed the cache 3.38% of the time. Generating every cell in the 239 affected 32-by-32 areas would have sampled 244,736 cells for 22,466 distinct misses. No GPU code ran.
+
+**One million founders.** Two builds reached hour four with 1,000,000 living residents and the same 1,724,200 ordered incidents, private state and recent trail. Both finished a checkpoint. On `31fe287` the last two hours took 17.45 seconds plus 9.22 seconds to finish the checkpoint. This was one short synthetic run with other work on the machine. It says little about an old world with long memories, descendants and centuries of records.
 
 ### What stays in memory
 

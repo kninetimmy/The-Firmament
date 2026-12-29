@@ -10,7 +10,8 @@ public sealed partial class World
         p.Goal.Code != Act.SavedForNeighbor &&
         !(p.Goal.Code is Act.TakeIn or Act.FedNeighbor && p.Goal.Since == tick) &&
         p.Fatigue + FatigueCost(p) < Tired && p.Hunger + 1 < Hungry &&
-        p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty;
+        // Only residents who could go thirsty on the driest ground need a terrain lookup.
+        (p.Thirst + HourlyThirst('d') < Thirsty || p.Thirst + HourlyThirst(frontier!.Terrain(p.At)) < Thirsty);
 
     // Match before anyone moves. A lesson takes the whole hour from both
     // people, so neither can also walk, eat, sleep or work on another roof.
@@ -42,7 +43,10 @@ public sealed partial class World
     private bool BuiltRoof(Person teacher, Cell site, int hour)
     {
         var plot = site == Residence(teacher) ? shelters![teacher.PlotId] : FindCamp(site)?.Shelter;
-        return plot?.Parts.Any(p => p.Kind == PartKind.Roof && p.BuilderId == teacher.Id && p.Tick < hour) == true;
+        if (plot == null) return false;
+        foreach (var part in plot.Parts)
+            if (part.Kind == PartKind.Roof && part.BuilderId == teacher.Id && part.Tick < hour) return true;
+        return false;
     }
 
     private static string ShowRoof(Person student, Cell site) =>

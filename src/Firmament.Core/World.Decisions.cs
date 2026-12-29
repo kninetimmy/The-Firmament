@@ -8,43 +8,63 @@ public sealed partial class World
     // execution waits for all earlier residents, including in other settlements.
     private delegate (Person Person, int? Claim) Decision();
 
-    private readonly struct Choice
-    {
-        private readonly Decision? execute;
-        private readonly Person? result;
-        internal bool Independent { get; }
-
-        internal Choice(Decision execute, bool independent = false) =>
-            (this.execute, Independent) = (execute, independent);
-
-        // An already arranged hour needs no deferred action when its result
-        // depends only on the perceived resident.
-        internal Choice(Person result) => (this.result, Independent) = (result, true);
-
-        internal (Person Person, int? Claim) Execute() => result != null ? (result, null) : execute!();
-    }
+    private readonly record struct Choice(Decision Execute, bool Independent = false);
 
     private int SummerThirst => CurrentSeason == Season.Summer ? 1 : 0;
 
     private int HourlyThirst(char terrainHere) => Frontier.ThirstCost(terrainHere) + SummerThirst;
 
-    private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian,
-        List<(int Id, int Patch)> packers, List<int> requests)
+    private (Person Person, int? Claim)? Decide(Person previous, Person? partner, Person? guardian,
+        List<(int Id, int Patch)> packers, List<int> requests, int summerThirst, bool independentOnly)
     {
         if (previous.Dead) return (previous, null);
-        var choice = SelectDecision(previous, partner, guardian, packers, requests, SummerThirst, out var observations);
-        if (observations != null) events.AddRange(observations);
-        return choice.Execute();
-    }
+        // The march takes precedence even over an arranged hour or a caregiver.
+        if (independentOnly && previous.Trek?.March != null) return null;
 
-    private Choice SelectDecision(Person previous, Person? partner, Person? guardian, List<(int Id, int Patch)> packers,
-        List<int> requests, int summerThirst, out List<Incident>? observations)
-    {
         int thirstCost = Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.') + summerThirst;
-        var (person, seen) = Perceive(previous, guardian, thirstCost);
-        observations = seen;
-        return Commitment(person, partner, guardian, thirstCost, packers)
-            ?? ChooseAction(person, partner, thirstCost, packers, requests);
+        var (person, observations) = Perceive(previous, guardian, thirstCost);
+        void PublishObservations()
+        {
+            if (observations != null) events.AddRange(observations);
+        }
+
+        if (person.Trek is { March: { } march } forming)
+        {
+            PublishObservations();
+            return (TravelToSettle(person, forming, march), null);
+        }
+
+        // These hours are already decided. Keep them out of the closures for
+        // travel and work, but record what the child saw before following.
+        var arranged = ArrangedHour(person, guardian);
+        if (arranged != null || guardian != null)
+        {
+            PublishObservations();
+            return (arranged ?? Accompany(person, guardian!, partner), null);
+        }
+
+        if ((person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare || HasAnimalShare(person)) &&
+            ChildOf(person.Id, tick) is { } child)
+        {
+            PublishObservations();
+            return (SetGoal(person, Act.Feed, Feeding(child), person.Goal.PatchId), null);
+        }
+        if (person.Goal.Code is Act.Offer or Act.WaitForShare && person.Goal.MealPartnerId is int id &&
+            !people[id].Dead)
+        {
+            PublishObservations();
+            return (HandOver(person, people[id]), null);
+        }
+
+        // Only packing after a meal can start a trip in TravelDecision.
+        bool travelling = person.Crossing != null || person.Trek != null || person.Voyage != null ||
+            person.Trip != null || person.Expedition != null ||
+            rules.HasHomeProvisions && person.Goal.Code is Act.Ate or Act.TrailMeal;
+        var travel = travelling ? TravelDecision(person, partner, thirstCost, packers) : null;
+        var choice = travel ?? ChooseAction(person, partner, thirstCost, packers, requests);
+        if (independentOnly && !choice.Independent) return null;
+        PublishObservations();
+        return choice.Execute();
     }
 
     private (Person Person, List<Incident>? Observations) Perceive(Person previous, Person? guardian, int thirstCost)
@@ -143,44 +163,37 @@ public sealed partial class World
         (observations ??= []).Add(new(tick, personId, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
     }
 
-    private Choice? Commitment(Person person, Person? partner, Person? guardian, int thirstCost,
-        List<(int Id, int Patch)> packers)
+    private Person? ArrangedHour(Person person, Person? guardian)
     {
-        if (person.Trek is { March: { } march } forming)
-            return new(() => (TravelToSettle(person, forming, march), null));
-        if (rules.HasModularHomes && person.Goal.Since == tick && person.Goal.Code == Act.PlannedHome &&
-            person.Claim?.Since == tick)
-            return new(() => (person with { At = Residence(person) }, null), true);
-        if (person.Goal.Since == tick && rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary)
-            return new(person);
-        if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)
-            return new(() => (person with { At = invitations.GetValueOrDefault(person.Id, person.At) }, null), true);
-        if (person.Goal.Code == Act.WaitedForTrade && person.Goal.Since == tick)
-            return new(RestOnRoad(person));
-        if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
-            Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
-            Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
-            Act.OpenedWorkshop or Act.DugClay or Act.ShapedPot or Act.FiredPot or Act.SealedPot or
-            Act.SmeltedCopper or Act.FailedSmelt or Act.TaughtSmelting or Act.LearnedSmelting or
-            Act.MadeBlade or Act.RepairedBlade or >= Act.MouldedBricks and <= Act.RefittedGlass &&
-            person.Goal.Since == tick)
-            return new(person);
-        if (guardian != null) return new(() => (Accompany(person, guardian, partner), null), true);
-        if (person.Wage != null) return new(person);
-        if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
-            return new(() => (person with { At = Residence(person) }, null), true);
-        if (person.Goal.Code is Act.TakeIn or Act.FedNeighbor or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
-            person.Goal.Since == tick)
-            return new(person);
-        if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute && person.Goal.Since == tick)
-            return new(person with { Fatigue = person.Fatigue + 1 });
-        if ((person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare || HasAnimalShare(person)) &&
-            ChildOf(person.Id, tick) is { } child)
-            return new(() => (SetGoal(person, Act.Feed, Feeding(child), person.Goal.PatchId), null), true);
-        if (person.Goal.Code is Act.Offer or Act.WaitForShare && person.Goal.MealPartnerId is int id &&
-            !people[id].Dead)
-            return new(() => (HandOver(person, people[id]), null), true);
+        if (person.Goal.Since == tick)
+        {
+            if (rules.HasModularHomes && person.Goal.Code == Act.PlannedHome && person.Claim?.Since == tick)
+                return person with { At = Residence(person) };
+            if (rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary) return person;
+            if (person.Goal.Code == Act.SharedChart)
+                return person with { At = invitations.GetValueOrDefault(person.Id, person.At) };
+            if (person.Goal.Code == Act.WaitedForTrade) return RestOnRoad(person);
+            if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
+                Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
+                Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
+                Act.OpenedWorkshop or Act.DugClay or Act.ShapedPot or Act.FiredPot or Act.SealedPot or
+                Act.SmeltedCopper or Act.FailedSmelt or Act.TaughtSmelting or Act.LearnedSmelting or
+                Act.MadeBlade or Act.RepairedBlade or >= Act.MouldedBricks and <= Act.RefittedGlass)
+                return person;
+        }
+        if (guardian != null) return null;
+        if (person.Wage != null) return person;
+        if (person.Goal.Since != tick) return null;
+        if (person.Goal.Code == Act.Reclaimed) return person with { At = Residence(person) };
+        if (person.Goal.Code is Act.TakeIn or Act.FedNeighbor or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal)
+            return person;
+        if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute)
+            return person with { Fatigue = person.Fatigue + 1 };
+        return null;
+    }
 
+    private Choice? TravelDecision(Person person, Person? partner, int thirstCost, List<(int Id, int Patch)> packers)
+    {
         if (person.Crossing != null) return new(() => TravelBySea(person));
         if (rules.HasHomeProvisions)
         {

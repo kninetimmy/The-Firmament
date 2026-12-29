@@ -84,7 +84,7 @@ public sealed partial class World
 
     private Person ReconsiderCamp(Person person, CampBase camp, ref List<Incident>? observations)
     {
-        var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
+        var sight = PriorSighting(person, camp.Site);
         var food = KnownFruit(person, camp.PatchId);
         bool empty = food.Portions == 0 && (food.Tick == tick || rules.HasSharedCamps);
         bool ruined = sight?.Ruins == true;
@@ -138,9 +138,12 @@ public sealed partial class World
         int index = CampIndex(site);
         if (rules.HasSharedCamps && WorkAtCamp(person, index) is { } working) return working;
         if (person.Fatigue < Tired && person.Goal.Code is not (Act.Sleep or Act.SleepUnderRoof))
+        {
+            if (KeepsGoal(person, forRoof ? Act.UnderRoof : Act.AtCamp)) return person;
             return waiting ? SetGoal(person, Act.AtCamp, "Waiting for the first fruit in the orchard.") :
                 forRoof ? SetGoal(person, Act.UnderRoof, "The tree was empty. The roof is still here.") :
                 SetGoal(person, Act.AtCamp, $"Staying near {patches[camp.PatchId].Name} and fresh water.");
+        }
 
         bool covered = camps[index].Shelter?.Covered == true;
         if (rules.HasConstruction && covered && camps[index].Windbreak?.Fitted is { } seal &&

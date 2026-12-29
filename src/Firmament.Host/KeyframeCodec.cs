@@ -52,6 +52,11 @@ internal static class KeyframeCodec
         TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
     };
 
+    private static readonly JsonSerializerOptions Checkpoint = new(Json)
+    {
+        TypeInfoResolver = Json.TypeInfoResolver!.WithAddedModifier(KeyframeProse.Mark)
+    };
+
     private static readonly JsonSerializerOptions PreviousDecisions = new(Original)
     {
         TypeInfoResolver = Original.TypeInfoResolver!.WithAddedModifier(WorldStore.ProjectDecisions)
@@ -70,6 +75,7 @@ internal static class KeyframeCodec
     {
         internal readonly ArrayBufferWriter<byte> Text = new(1 << 20);
         internal readonly Columns Columns = new();
+        internal readonly KeyframeProse Prose = new();
     }
 
     // Paging leaves at least one full page's worth of incidents in memory. The
@@ -79,11 +85,11 @@ internal static class KeyframeCodec
     // Returns the digest. Without a writer nothing is compressed. The recent trail is
     // the last six incidents per person, which reopening shows before reading old pages.
     internal static byte[] Encode(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
-        CancellationToken cancellation = default) =>
-        EncodeParts(state, recent, lanes, write, cancellation, Json, Magic);
+        CancellationToken cancellation = default, IncrementalHash? replay = null) =>
+        EncodeParts(state, recent, lanes, write, cancellation, replay == null ? Json : Checkpoint, Magic, replay);
 
     private static byte[] EncodeParts(Snapshot state, Incident[] recent, int lanes, Action<ReadOnlyMemory<byte>>? write,
-        CancellationToken cancellation, JsonSerializerOptions options, byte[] prefix)
+        CancellationToken cancellation, JsonSerializerOptions options, byte[] prefix, IncrementalHash? replay = null)
     {
         long incidents = state.IncidentCount;
         int pages = PagesBefore(incidents);
@@ -95,7 +101,10 @@ internal static class KeyframeCodec
             recent.Length, state.Fire, state.Kindled, state.NewAges, state.Excavations, state.Ecology,
             taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)), state.Footpaths);
 
-        var plan = new List<Func<Scratch, Chunk>> { s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, options), write != null) };
+        var plan = new List<Func<Scratch, (Chunk File, Chunk Replay)>>
+        {
+            s => Pack(s, Part.World, 1, w => JsonSerializer.Serialize(w, summary, options), write != null)
+        };
         void Rows<T>(Part part, T[]? rows, int size)
         {
             for (int start = 0; start < rows?.Length; start += size)
@@ -120,12 +129,14 @@ internal static class KeyframeCodec
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(prefix);
+        replay?.AppendData(ReceiptPrefix);
         write?.Invoke(prefix);
         InOrder(plan.Count, lanes, (scratch, i) => plan[i](scratch), chunk =>
         {
-            Absorb(hash, chunk);
-            write?.Invoke(Frame(chunk));
-            write?.Invoke(chunk.Packed);
+            Absorb(hash, chunk.File);
+            if (replay != null) Absorb(replay, chunk.Replay);
+            write?.Invoke(Frame(chunk.File));
+            write?.Invoke(chunk.File.Packed);
         }, cancellation);
         return hash.GetHashAndReset();
     }
@@ -133,11 +144,12 @@ internal static class KeyframeCodec
     private static KeyValuePair<Cell, int>[] Sorted(KeyValuePair<Cell, int>[] entries) =>
         [.. entries.OrderBy(e => e.Key.X).ThenBy(e => e.Key.Y)];
 
-    private static Chunk Pack(Scratch scratch, Part part, int count, Action<Utf8JsonWriter> body, bool compress)
+    private static (Chunk File, Chunk Replay) Pack(Scratch scratch, Part part, int count, Action<Utf8JsonWriter> body, bool compress)
     {
         scratch.Text.ResetWrittenCount();
         scratch.Columns.Reset();
         Columns.Current = scratch.Columns;
+        KeyframeProse.Current = scratch.Prose;
         try
         {
             using (var writer = new Utf8JsonWriter(scratch.Text)) body(writer);
@@ -145,11 +157,15 @@ internal static class KeyframeCodec
         finally
         {
             Columns.Current = null;
+            KeyframeProse.Current = null;
         }
         int json = scratch.Text.WrittenCount;
         scratch.Text.Write(scratch.Columns.Written);
         var raw = scratch.Text.WrittenSpan;
-        return new(part, count, json, raw.Length, SHA256.HashData(raw), compress ? JournalCompression.Pack(raw) : []);
+        var file = new Chunk(part, count, json, raw.Length, SHA256.HashData(raw), compress ? JournalCompression.Pack(raw) : []);
+        if (scratch.Prose.Empty) return (file, file);
+        var (removed, digest) = scratch.Prose.Replay(raw);
+        return (file, new(part, count, json - removed, raw.Length - removed, digest, []));
     }
 
     private static byte[] Frame(Chunk chunk)
@@ -337,10 +353,11 @@ internal static class KeyframeCodec
     // A few chunks run ahead; results leave in order. Dedicated threads keep this
     // work out of the pool that residents' camp sightings use. Keep normal priority:
     // opens, visits and sometimes the clock wait here, and a busy PC starves anything lower.
-    private static void InOrder(int count, int lanes, Func<Scratch, int, Chunk> work, Action<Chunk> take, CancellationToken cancellation)
+    private static void InOrder<T>(int count, int lanes, Func<Scratch, int, T> work, Action<T> take, CancellationToken cancellation)
+        where T : struct
     {
         lanes = Math.Clamp(lanes, 1, Math.Max(1, count));
-        var ready = new Chunk?[count];
+        var ready = new T?[count];
         var gate = new object();
         using var room = new SemaphoreSlim(2 * lanes);
         int next = -1;
@@ -388,7 +405,7 @@ internal static class KeyframeCodec
             for (int i = 0; i < count; i++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                Chunk chunk;
+                T chunk;
                 lock (gate)
                 {
                     while (ready[i] == null && failure == null) Monitor.Wait(gate);

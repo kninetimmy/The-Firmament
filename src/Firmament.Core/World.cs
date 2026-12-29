@@ -179,6 +179,7 @@ public sealed partial class World
         var plans = new (Person Person, int? Claim)[people.Length];
         int workers = DecisionWorkers ?? CampGroupCount(people.Length, Environment.ProcessorCount);
         var notes = workers > 1 && rules.HasCoastalFounders ? PlanIndependent(partners!, plans, workers) : null;
+        int summerThirst = SummerThirst;
         foreach (var p in people)
         {
             // Adults precede dependents in birth order. A child follows the
@@ -186,7 +187,7 @@ public sealed partial class World
             if (plans[p.Id].Person == null)
             {
                 var guardian = Dependent(p, tick) ? plans[CarerId(p)].Person : null;
-                plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests);
+                plans[p.Id] = Decide(p, partners?[p.Id], guardian, packers, requests, summerThirst, independentOnly: false)!.Value;
             }
             else if (notes?[p.Id] is { } incidents) events.AddRange(incidents);
             if (p.Wage != null && p.Goal.Since < tick) (wages ??= []).Add(p.Id);

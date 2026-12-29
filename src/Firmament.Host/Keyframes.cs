@@ -95,7 +95,8 @@ internal sealed partial class Keyframes(string directory) : IDisposable
         Console.Error.WriteLine(warning);
     }
 
-    private byte[] WriteFile(string temp, Snapshot state, Incident[] recent, Action<long> checkSpace)
+    private byte[] WriteFile(string temp, Snapshot state, Incident[] recent, Action<long> checkSpace,
+        IncrementalHash? replay = null)
     {
         checkSpace(0);
         using var file = Create(temp);
@@ -104,7 +105,7 @@ internal sealed partial class Keyframes(string directory) : IDisposable
         {
             if (++writes % 32 == 0) checkSpace(file.Position + bytes.Length);
             file.Write(bytes.Span);
-        }, stop.Token);
+        }, stop.Token, replay);
         file.Flush(flushToDisk: true);
         return fileDigest;
     }
@@ -116,8 +117,10 @@ internal sealed partial class Keyframes(string directory) : IDisposable
         try
         {
             var recent = job.Recent.InOrder();
-            var fileDigest = WriteFile(temp, job.State, recent, job.CheckSpace);
-            var digest = KeyframeCodec.ReplayDigest(job.State, recent, Lanes, stop.Token);
+            using var replay = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var fileDigest = WriteFile(temp, job.State, recent, job.CheckSpace, replay);
+            stop.Token.ThrowIfCancellationRequested();
+            var digest = replay.GetHashAndReset();
             // The keyframe refers to journal pages by count. Make those durable first.
             job.Archive.SyncLog();
             File.Move(temp, PathFor(hour), overwrite: true);

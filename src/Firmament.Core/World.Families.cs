@@ -328,19 +328,20 @@ public sealed partial class World
                 : SetGoal(child, Act.WithoutCare, $"{adult.Name} is gone. I have nobody to bring me food.");
         }
 
-        child = child with { At = adult.At };
-        if (adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail or Act.MadeWaystation)
-            child = child with { Fatigue = Math.Min(child.Fatigue, adult.Fatigue) };
+        int fatigue = adult.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof or Act.Rested or Act.RestedOnTrail or Act.MadeWaystation
+            ? Math.Min(child.Fatigue, adult.Fatigue) : child.Fatigue;
+        int thirst = adult.Goal.Code is Act.Drank or Act.UsedSkin && adult.Goal.Since == tick ? 0 : child.Thirst;
+        if (child.At != adult.At || fatigue != child.Fatigue || thirst != child.Thirst)
+            child = child with { At = adult.At, Fatigue = fatigue, Thirst = thirst };
         if (adult.Goal.Code == Act.Feed && adult.Goal.Since == tick)
         {
             int hunger = Math.Max(0, child.Hunger - ShareSize);
             return SetGoal(child with { Hunger = hunger }, Act.Fed,
                 $"{Receiving(adult)} Hunger fell from {child.Hunger} to {hunger}.");
         }
-        if (adult.Goal.Code is Act.Drank or Act.UsedSkin && adult.Goal.Since == tick)
-            child = child with { Thirst = 0 };
         if (child.Hunger == 100) return Stranded();
         if (partner != null) return TakeLesson(child, partner);
+        if (KeepsGoal(child, Act.InCare)) return child;
         return SetGoal(child, Act.InCare, $"Travelling and resting with {adult.Name}.");
     }
 
