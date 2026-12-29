@@ -1829,6 +1829,14 @@ Within each saved hour, time archive trimming and snapshot capture after collect
 
 For fresh `frontier-96` controls, use 2,500 and 10,000 people for 48 timed hours on each build. Check H50 against [the earlier digests](docs/engine-capacity.jsonl). For the rules comparison, run seed `2326` for 72 hours with four decision workers requested, every `RuleSet` and both regrowth settings. Compare `DeepState.Read`, the full ordered journal, `ValleyClock.Recent(snapshot)` and the complete observation between builds. This short check covers the start of each history; the mature replay covers `frontier-81` only.
 
+#### Compare large settlements
+
+Use the [saved clock procedure](#measure-capacity-at-each-pace) on both builds. For the mature week keep the original `frontier-81` world and check the three hours replayed on reopen. For fresh populations use `frontier-101`, seed `2326`, and the same plot generator. Time hours 3–50 with a recent view after every hour and include the wait for the final checkpoint. Verify identical ordered incidents, recent trails and private state before comparing times.
+
+Run the reference, candidate, candidate and reference in fresh processes for the mature week, 25,000 dispersed founders and 1,000 living with 100,000 former residents. Run these comparisons serially. At 15,000 and 100,000, repeat the fresh comparison in reverse order. Use single comparisons at the other sizes to check that histories still match. Timings at one population do not establish a speed limit for older settlements.
+
+The saved clock excludes the first two hours, when many wild patches first enter the world. To measure those discoveries too, use the same version of `MeasureScale.cs` on both builds with `synthetic 1 100000 --rules frontier-101`. Its allocation counter covers the simulation thread; the saved clock counts allocations across the process. Neither figure measures retained memory.
+
 ### Measure population scale
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.

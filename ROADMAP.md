@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#resting-at-home). At 14,188 living residents the saved week averaged 28.52 seconds against seven for Historical pace. Measure the work before decisions, starting with shelter, camp and crop updates.
+**Next engineering work:** [The mature clock](#two-discoveries-in-one-hour). In the latest comparison the saved week took 35.75 seconds against seven for Historical pace. Measure how much time individual decisions and street surveys take in an older settlement under `frontier-101`.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -615,6 +615,26 @@ The [saved week](docs/engine-resident-clock.jsonl) needed **145,509 retries, dow
 The changes together cut mean elapsed time **10.7%**, with a higher peak working set. The controls and candidates matched on all 170 compressed history blocks, checkpoint digests, private state, recent trail and 1,485,636 ordered incidents, including after reopening. Short comparisons also matched under all 98 rulesets with regrowth both on and off.
 
 **Historical remains open.** The mean week took 28.52 seconds against seven. A [separate profile](TECHNICAL.md#check-the-resident-clock) spent 7.39 seconds before decision groups formed. Even completely overlapping journal encoding and compression with trimming and observation could have saved only 1.07 seconds at those measured costs. The next measurement should split the work before decisions, starting with the hourly passes over shelters, camps and crops.
+
+#### Two discoveries in one hour
+
+People still see fruit in the order they find it. The survey reserves a patch number as soon as someone sees a tree and adds all the new trees to the roster together. At hour one on `2326`, resident 116 saw patch 23 and resident 124 saw patch 24. The second discovery [supplied a caravan that same hour](tests/Firmament.Tests/CoastalFounderTests.cs).
+
+On [100,000 dispersed founders](TECHNICAL.md#compare-large-settlements) under `frontier-101`, the first day allocated **6.06 GB → 4.42 GB** on the simulation thread with the fruit changes alone, then **4.04 GB** with the combined changes. All three snapshots matched, including 842,492 ordered incidents. These are cumulative allocations, measured over one day in memory. The saved clock starts timing after the first two hours.
+
+The living roster keeps birth order. A former resident still has a history and can leave a claim on a plot. At a meeting place, a birth under the shared roof triggers a new headcount. A private birth joins the next count. [The distinction changes whether a second family finds a portion to spare](tests/Firmament.Tests/HouseholdStreetTests.cs).
+
+Roof wear waits until a covering can expire. Storms can still strip it early. Camps with work due share a single list in founding order, including abandoned plots whose soil can recover. Walkers reuse street observations while choosing the next step in the same order as before.
+
+| [Saved clock](docs/engine-population-clock.jsonl) · mean of two runs per build | `dba1964` | `eca042a` | Less elapsed time |
+|---|---:|---:|---:|
+| Mature week, 14,188 living at open · `frontier-81` | 37.35 s | 35.75 s | 4.3% |
+| Fresh 48 hours, 25,000 living · `frontier-101` | 12.83 s | 12.16 s | 5.3% |
+| Fresh 48 hours, 1,000 living and 100,000 former residents · `frontier-101` | 7.28 s | 5.74 s | 21.1% |
+
+The [paired runs](TECHNICAL.md#compare-large-settlements) reversed build order and included checkpoint completion. Peak working set rose from 4.26 to 4.38 GB on the mature week and from 0.99 to 1.17 GB with 100,000 former residents. At 100,000 **living** residents the first control shared the machine with other work (89.26 s versus 60.40 s). The reverse comparison took 62.50 s on the reference and 59.12 s on the candidate. The difference between controls makes a single speedup estimate unreliable.
+
+The mature week reached **4.70 simulated hours per second**. Historical pace still requires 24. Compare against the control in this table; the earlier 28.52-second result came from a different build and run. All four mature copies matched on 170 compressed history blocks, checkpoint digests, private state, recent trails and 1,485,636 ordered incidents through reopening. The short checks matched across 103 rulesets with regrowth on and off.
 
 ### What stays in memory
 
