@@ -16,9 +16,12 @@ public sealed partial class World
     private readonly Hearth? lightning;
     // Index zero is the original strike. A relit site gets a new journal identity.
     private readonly List<Hearth> fires = [];
+    // Keep the journal IDs, but skip the cold prefix when looking for heat.
+    private int firstWarm;
 
     public static bool IsFireEvent(Act kind) =>
-        kind is Act.SawFire or Act.Tended or Act.TookEmber or Act.Carrying or Act.Kindled or Act.LostEmber or Act.Cooled;
+        kind is Act.SawFire or Act.Tended or Act.TookEmber or Act.Carrying or Act.Kindled or Act.LostEmber or
+            Act.Cooled or Act.FiredPot or Act.LitHearth or Act.LearnedFiring;
 
     // One strike in the first three days. Neither attendance nor the state
     // of construction influences where or when the fallen limb catches.
@@ -64,18 +67,19 @@ public sealed partial class World
     {
         if (lightning == null || hour < lightning.LitAt) return;
         if (fires.Count == 0) fires.Add(lightning);
-        for (int i = 0; i < fires.Count; i++)
+        for (int i = firstWarm; i < fires.Count; i++)
         {
             var fire = fires[i];
             if (hour >= fire.OutAt && fire.WoodAtBurnout == null)
                 fires[i] = fire with { WoodAtBurnout = Fuel(fire).Branches };
+            if (i == firstWarm && hour >= fire.OutAt) firstWarm++;
         }
     }
 
     private int NearbyFire(Person p)
     {
         // Lightning precedes decisions. A neighbour's new flame is visible next hour.
-        for (int i = 0; i < fires.Count; i++)
+        for (int i = firstWarm; i < fires.Count; i++)
         {
             var fire = fires[i];
             if (tick < fire.OutAt && (i == 0 || fire.LitAt < tick) &&
@@ -132,7 +136,7 @@ public sealed partial class World
     {
         if (p.TimberFrom != null || p.Fatigue >= Tired || p.Goal.Code is Act.Resting or Act.Sleep or Act.SleepUnderRoof) return null;
         int index = NearbyFire(p);
-        if (index < 0) return null;
+        if (index < 0) return rules.HasHouseholdCrafts ? WinterHearth(p) : null;
         if (rules.HasEmbers && p.At != (p.Base?.Site ?? Residence(p)) && AvailableEmber(p, index, tick) is { } ember)
             return () =>
             {

@@ -88,6 +88,23 @@ const world = {
   reserveCapacity: 3,
 };
 
+test("The settlement links kiln lining, the draft channel and the pole behind the next firing", (t) => {
+  documentFor(t);
+  const root = element();
+  const visits = [];
+  const kiln = {
+    lining: { diggerId: 1, bank: site, dugAt: 12 },
+    flue: { personId: 2, tick: 17 },
+    fuel: { pole: fired.fuel, savedAt: 16 },
+  };
+  const workshop = { builderId: 0, builtAt: 10, practiceAt: 4, load: null, kiln };
+  inspectSettlement(root, world, { ...camp, workshop }, { revisit: (...args) => visits.push(args) });
+  row(root, "Clay-lined kiln").onclick();
+  row(root, "Smelter").onclick();
+  row(root, "Charcoal from a pole").onclick();
+  assert.deepEqual(visits, [[12, 1], [17, 2], [8, 1]]);
+});
+
 test("Settlement stores trace the pot and its spent pole without counting its food as reserve", (t) => {
   documentFor(t);
   const root = element();
@@ -223,6 +240,10 @@ for (const bead of [true, false]) {
     assert.deepEqual(visits, [[14, 0]]);
     const pit = copperStory(state, worker);
     assert.equal(pit.heading, "At the firing pit");
+    const banked = copperStory({
+      ...state, events: [{ personId: 0, tick: 16, smelt: { ...batch, tick: 16, charcoalAt: 14 } }],
+    }, worker);
+    assert.match(banked.notes.at(-1).detail, /charcoal saved at H14/);
     const links = pit.notes.flatMap(n => n.links);
     const evidence = links.filter(l => l.person != null).map(l => [l.hour, l.person]);
     assert.deepEqual(evidence, [[9, 1], [2, 1], [6, 1], [8, 1], [11, 2], [13, 2]]);

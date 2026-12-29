@@ -45,6 +45,7 @@ export type FieldBlade = {
   repair: BladeWork | null;
 };
 type Smelt = {
+  charcoalAt?: number;
   makerId: number;
   tick: number;
   load: RockLoad;
@@ -77,6 +78,11 @@ export type HomePlan = {
   opening: HomePiece | null;
 };
 export type ShelterPlot = {
+  dwelling?: {
+    mud: { diggerId: number; bank: Cell; dugAt: number } | null;
+    brace: MasonryWork | null;
+    door: MasonryWork | null;
+  };
   plan?: HomePlan;
   site: Cell;
   forks: Corner[];
@@ -118,6 +124,7 @@ type CampPortion = {
   food: Provision;
 };
 type CampPot = {
+  charcoalAt?: number;
   makerId: number;
   clay: Cell;
   shapedAt: number;
@@ -267,6 +274,11 @@ export type Camp = {
   woodpile?: CampPole[];
   rack?: DryingRack;
   workshop?: {
+    kiln?: {
+      lining: { diggerId: number; bank: Cell; dugAt: number };
+      flue: MasonryWork | null;
+      fuel: { savedAt: number; pole: CampPole } | null;
+    };
     builderId: number;
     builtAt: number;
     practiceAt: number;
@@ -555,6 +567,14 @@ export type Frame = {
   failure: string | null;
   storageWarning?: string | null;
 };
+
+export function dwellingName(bed: ShelterPlot) {
+  const work = bed.dwelling;
+  if (!bed.covered || !work) return;
+  if (work.door) return "Enclosed house";
+  if (work.brace) return "Timber shack";
+  if (work.mud) return "Mud hut";
+}
 
 export function hearths(world: World) {
   return world.fire ? [world.fire, ...(world.kindled ?? [])] : [];

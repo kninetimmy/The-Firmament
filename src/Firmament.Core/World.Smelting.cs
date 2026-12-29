@@ -5,7 +5,11 @@ namespace Firmament.Core;
 public sealed record SmeltingLesson(int TeacherId, int BeadAt, int Tick);
 public sealed record SmeltingSkill(int? FirstBeadAt = null, SmeltingLesson? Lesson = null);
 public sealed record Smelt(int MakerId, int Tick, RockLoad Load, CampPole Fuel, Felling? Cut,
-    int? PracticeAt, SmeltingLesson? Lesson, bool Bead);
+    int? PracticeAt, SmeltingLesson? Lesson, bool Bead)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CharcoalAt { get; init; }
+}
 
 public partial record Person
 {
@@ -41,7 +45,8 @@ public sealed partial class World
             if (worker.LastPotFiredAt == null && worker.Smelting == null) continue;
             int index = LocalWorkCamp(worker);
             if (index < 0 || camps[index] is not { Workshop: not null } camp || RoofDue(camp.Shelter!)) continue;
-            bool ready = !camp.Ore.IsDefaultOrEmpty && HasSpare(index);
+            bool ready = !camp.Ore.IsDefaultOrEmpty && camp.Workshop.Kiln is not { Flue: null } &&
+                (HasSpare(index) || camp.Workshop.Kiln?.Fuel != null);
             if (!ready && worker.Smelting?.FirstBeadAt == null) continue;
             var residents = ResidentsAtShelf(camp.Site, nearby);
             if (residents.Any(MealDue)) continue;
@@ -70,13 +75,16 @@ public sealed partial class World
 
     private void FireRock(int index, Person p)
     {
-        var fuel = RemoveSpare(index);
+        var fuel = KilnFuel(index, out int? savedAt);
         var camp = camps[index];
         var load = camp.Ore[0];
         var cut = fellings.LastOrDefault(f => f.Site == fuel.Tree && f.Tick <= fuel.StoredAt);
         // Until this point the worker knew only the color, even on a repeat visit.
         bool bead = workings[load.Sight.Site].Rich;
-        var batch = new Smelt(p.Id, tick, load, fuel, cut, p.LastPotFiredAt, p.Smelting?.Lesson, bead);
+        var batch = new Smelt(p.Id, tick, load, fuel, cut, p.LastPotFiredAt, p.Smelting?.Lesson, bead)
+        {
+            CharcoalAt = savedAt
+        };
         camps[index] = camp with
         {
             Ore = camp.Ore.Length == 1 ? default : camp.Ore.RemoveAt(0),
@@ -87,8 +95,12 @@ public sealed partial class World
             ? $"{people[lesson.TeacherId].Name} showed me at hour {lesson.Tick}."
             : $"I fired a pot at hour {p.LastPotFiredAt}.";
         string result = bead ? "A copper bead cooled in the ashes." : "Only ash and broken stone. No metal.";
-        string detail = $"{source} Spent an hour at the pit with the rock {people[load.DiggerId].Name} " +
-            $"brought at hour {load.DeliveredAt}. {result} Burned one spare pole for charcoal. {Origin(fuel)}";
+        string heat = savedAt != null ? $"Used charcoal banked at hour {savedAt}." :
+            camp.Workshop?.Kiln != null ? "Banked charcoal from the spare pole for another firing." :
+            "Burned one spare pole for charcoal.";
+        string place = camp.Workshop?.Kiln?.Flue is { } flue ? $"smelter fitted at hour {flue.Tick}" : "pit";
+        string detail = $"{source} Spent an hour at the {place} with the rock {people[load.DiggerId].Name} " +
+            $"brought at hour {load.DeliveredAt}. {result} {heat} {Origin(fuel)}";
         var action = bead ? Act.SmeltedCopper : Act.FailedSmelt;
         events.Add(new(tick, p.Id, action, detail) { CampSite = camp.Site, Tree = fuel.Tree, Smelt = batch });
         var skill = p.Smelting;

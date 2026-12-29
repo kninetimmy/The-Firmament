@@ -52,6 +52,14 @@ function fixture(t) {
   return { camp, world };
 }
 
+test("A shared house keeps the times of its walls, frame and door", (t) => {
+  const { camp, world } = fixture(t);
+  camp.shelter.dwelling = { mud: { dugAt: 32 }, brace: { tick: 45 }, door: { tick: 76 } };
+  const root = element("div");
+  inspectSettlement(root, world, camp, {}, {});
+  assert.match(rows(root).join(" "), /Enclosed house.*mud walls H32.*brace H45.*door H76/);
+});
+
 test("A close-up shows the home, camp, orchard and herd on one plot", (t) => {
   const { camp, world } = fixture(t);
   const root = element("div");

@@ -1854,6 +1854,27 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
+#### What the household kept
+
+[Reproduce the comparison](TECHNICAL.md#from-the-household-pit-to-a-smelter). At H22262 on `frontier-101`, Mina Briar had two portions of fruit, both her own. She could shape another pot. The workshop check required someone else's contribution, even to dig the pit.
+
+The same founders under `frontier-104` had different lives. Sol Briar fired a pot at H14932 and kept the pit two hours later. Una Briar closed a house at H18036 using a brace from H17952. Fen Cove dug rock at H34692 and fitted a draft channel at H34695. The fuel came much later. At H34782 a bead cooled in the ashes. At H35216 Fen made a field blade.
+
+| Seed | Through hour | Rules | Workshops opened | Kilns lined | Smelters fitted | Copper beads made | Houses enclosed |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 11608202 | 49300 | frontier-101 | 0 | 0 | 0 | 0 | 0 |
+| 11608202 | 49300 | frontier-104 | 15 | 14 | 1 | 3 | 19 |
+| 2326 | 13440 | frontier-101 | 0 | 0 | 0 | 0 | 0 |
+| 2326 | 13440 | frontier-104 | 1 | 1 | 1 | 0 | 4 |
+| 1667 | 13440 | frontier-101 | 0 | 0 | 0 | 0 | 0 |
+| 1667 | 13440 | frontier-104 | 5 | 5 | 2 | 0 | 5 |
+
+These are completed actions over each history. A workshop can fall to ruin. On `2326`, Ana Reed helped Nell Reed line a pit at H4364, learned to light shavings and later dug rock. On `11608202`, the journal recorded 75 winter hearth lightings by friction and no helper learning that technique. The settlements can lose a skill with the last person who practiced it.
+
+At H49300 the fitted smelter was gone. Five kilns still stood and one living resident had made copper. Seed `11608202` had 253 living people out of 449 recorded under the earlier rules and 200 out of 389 under the new rules. Roof renewals fell from 1,500 to 1,036. The populations followed different histories, so the totals alone cannot establish a change in survival or work per household.
+
+**An hour at the wall.** On `65795824`, Bela Cove helped vote Cora Pike into office at H29 on `frontier-103`. On `frontier-104`, Bela packed mud walls at H27 and was asleep during the vote. At another camp, Wren Pike still taught Una Pike the outcome of the H118 vote at H136 in both histories.
+
 #### The bead and the unfired pot
 
 **5.7 · Prospecting, mining and metallurgy · [Follow the firing](TECHNICAL.md#the-bead-and-the-unfired-pot) · `frontier-71` · seed `2326`.** Quin Pike examined a green streak at `(15086, -7619)` at H962. Quin returned at H969, dug one load at H970, walked it home at H971 and delivered it at H972. Cora Briar had fired a pot at H150. At H973 she tried the rock in the workshop pit and found a copper bead in the ashes.

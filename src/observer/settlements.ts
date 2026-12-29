@@ -51,6 +51,23 @@ export function potteryShelf(
       load ? "One load of clay ready" : "No clay on the bench",
     );
     link(`${builder}’s earlier firing · H${practiceAt}`, practiceAt, builderId);
+    if (workshop.kiln) {
+      const { lining, flue, fuel } = workshop.kiln;
+      link(
+        `Clay-lined kiln · H${lining.dugAt}`,
+        lining.dugAt,
+        lining.diggerId,
+        `Bank at ${address(lining.bank)}`,
+      );
+      if (flue) link(`Smelter · H${flue.tick}`, flue.tick, flue.personId);
+      if (fuel)
+        link(
+          `Charcoal from a pole stored at H${fuel.pole.storedAt}`,
+          fuel.pole.storedAt,
+          fuel.pole.supplierId,
+          `Pole from ${address(fuel.pole.tree)} · Banked at H${fuel.savedAt}`,
+        );
+    }
     if (load)
       link(
         `Clay brought by ${world.people[load.diggerId].name} · H${load.dugAt}`,
@@ -121,7 +138,7 @@ export function potteryShelf(
     link(`Fired in a pit · H${firedAt}`, firedAt, makerId, portion ? undefined : "Empty");
   if (fuel)
     link(
-      `Spare pole burned · Stored by ${world.people[fuel.supplierId].name} · H${fuel.storedAt}`,
+      `${pot.charcoalAt == null ? "Spare pole burned" : `Charcoal saved at H${pot.charcoalAt}`} · Stored by ${world.people[fuel.supplierId].name} · H${fuel.storedAt}`,
       fuel.storedAt,
       fuel.supplierId,
       `Tree at ${address(fuel.tree)}`,

@@ -185,6 +185,9 @@ internal sealed class Launch
                         "--town-centers" => RuleSet.TownCenters,
                         "--street-access" => RuleSet.StreetAccess,
                         "--settlement-streets" => RuleSet.SettlementStreets,
+                        "--household-crafts" => RuleSet.HouseholdCrafts,
+                        "--kilns" => RuleSet.Kilns,
+                        "--durable-homes" => RuleSet.DurableHomes,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
