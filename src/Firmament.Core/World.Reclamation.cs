@@ -20,7 +20,8 @@ public partial record Camp
 
 public sealed partial class World
 {
-    private static bool IsReclamationEvent(Act code) => code is Act.FallenFrame or Act.ClearedRuin or Act.Dismantled;
+    private static bool IsReclamationEvent(Act code) => code is Act.FallenFrame or Act.ClearedRuin or Act.Dismantled or
+        Act.SoughtRebuildTimber or Act.ReturnedToRuin or Act.AbandonedRebuild;
 
     // Leaf coverings rot. The posts, beam and any unused bough can be cut free.
     private static int Salvage(ShelterPlot bed) =>
@@ -33,11 +34,13 @@ public sealed partial class World
     // Check the food, water and competing claims on arrival, just as a visitor would.
     private Decision? InspectRuinNextDoor(Person p)
     {
-        if (p.Base != null || p.Lesson == null || p.Goal.Code != Act.Rested || !HasSpareHour(p) ||
-            p.At != Residence(p) || p.Sites == null || shelters![p.PlotId].Parts.Length > 0) return null;
+        bool passing = rules.HasReclamationExpeditions && p.Goal.Code is Act.Ate or Act.Drank;
+        if (p.Base != null || p.Lesson == null || p.Sites == null || !passing && p.Goal.Code != Act.Rested ||
+            !HasSpareHour(p) || !passing && (p.At != Residence(p) || shelters![p.PlotId].Parts.Length > 0)) return null;
         foreach (var sight in p.Sites)
         {
             if (!sight.Ruins || sight.Site.Distance(p.At, Wraps) != 1 ||
+                rules.HasReclamationExpeditions && !p.AllowsBridgeStep(p.At, sight.Site) ||
                 FindCamp(sight.Site)?.Debris is not { Pieces: > 0 } ruin) continue;
             return () => (SetGoal(p with { At = sight.Site }, Act.VisitedRuin,
                 $"My bed is open. I see {Pieces(ruin.Pieces)} of timber next door. I'll check whether I can rebuild there.",
@@ -63,12 +66,14 @@ public sealed partial class World
     private Decision? ReclaimSite(Person p)
     {
         if (p.Base != null && p.Base.Site != p.At || p.Base == null && (p.SawHomeRoof || p.Claim != null) ||
-            p.TimberFrom != null || p.Provision != null || !Adult(p, tick)) return null;
+            p.TimberFrom != null && !(rules.HasReclamationExpeditions && p.Rebuild?.Site == p.At) ||
+            p.Provision != null || !Adult(p, tick)) return null;
         int index = CampIndex(p.At);
         if (index < 0) return rules.HasTowns ? InspectRuinNextDoor(p) : null;
         if (campWork.ContainsKey(index)) return null;
         var camp = camps[index];
-        if (camp.Uses == 0 || camp.Debris == null && !camp.IsRuin(tick) || !HasSpareHour(p)) return null;
+        if (camp.Uses == 0 || camp.Debris == null && !camp.IsRuin(tick) ||
+            p.Rebuild == null && !HasSpareHour(p)) return null;
 
         var bed = camp.Shelter!;
         var ruin = camp.Debris ?? new FallenTimber(camp.LastUsed + camp.DecayHours, 0, null);
@@ -79,9 +84,19 @@ public sealed partial class World
         {
             // Decide from the ground underfoot. Do not clear a neighbor's plot
             // or a site without a credible way to eat, drink and finish a roof.
-            if (p.Lesson == null && bed.Forks.Length < 2 || wood + bed.Forks.Length < 4 ||
+            bool shortOne = rules.HasReclamationExpeditions && camp.Debris is { Pieces: > 0 } &&
+                p.Lesson != null && bed.PiecesToCover == wood + (bed.Gathered ? 1 : 0) + 1;
+            if (p.Lesson == null && bed.Forks.Length < 2 || wood + bed.Forks.Length < 4 && !shortOne ||
                 FruitInReach(p) is not { } food || WaterRoute(p) is not { Distance: <= MaxWaterWalk } ||
                 ClaimedGround(p.At, p.Id)) return null;
+            if (p.Rebuild is { } trip)
+            {
+                // The site is still viable. Rest this hour if a meal or drink is due next hour.
+                if (p.TimberFrom == null && !CanCut(p, p.At)) return null;
+                if (!HasSpareHour(p)) return () => (RestOnRebuildTrip(p, trip), null);
+                if (p.TimberFrom == null) return () => (FindRebuildTimber(p, trip, canCut: true), null);
+            }
+            else if (shortOne) return SeekRebuildTimber(p, ruin, food);
             home = new CampBase(p.At, food.PatchId, tick);
         }
 
@@ -95,7 +110,8 @@ public sealed partial class World
             if (p.Base == null)
                 Record(p, Act.Adopt, $"My bed is uncovered. I can rebuild here near {patches[home.PatchId].Name} " +
                     "and fresh water.", home.PatchId, p.At);
-            return (SetGoal(p with { Base = home, Fatigue = p.Fatigue + 1 }, Act.ClearedRuin, reason,
+            // The carried pole still needs its own delivery hour through BringTimber.
+            return (SetGoal(p with { Base = home, Rebuild = null, Fatigue = p.Fatigue + 1 }, Act.ClearedRuin, reason,
                 home.PatchId, p.At), null);
         };
     }

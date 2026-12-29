@@ -16,6 +16,7 @@ public sealed partial class World
         ValidateFootpaths(state);
         ValidateKilns(state);
         ValidateHomes(state);
+        ValidateReclamationExpeditions(state);
     }
 
     public static bool IsSettlementEvent(Incident e) =>

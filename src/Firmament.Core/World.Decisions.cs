@@ -18,14 +18,26 @@ public sealed partial class World
         List<(int Id, int Patch)> packers, List<int> requests, int summerThirst, bool independentOnly)
     {
         if (previous.Dead) return (previous, null);
-        // The march takes precedence even over an arranged hour or a caregiver.
-        if (independentOnly && previous.Trek?.March != null) return null;
+        // A march can claim a site. A returning builder can claim the same ground.
+        if (independentOnly && (previous.Trek?.March != null || previous.Rebuild != null)) return null;
 
         int thirstCost = Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.') + summerThirst;
         var (person, observations) = Perceive(previous, guardian, thirstCost);
         void PublishObservations()
         {
             if (observations != null) events.AddRange(observations);
+        }
+
+        Goal? endedSearch = null;
+        if (rules.HasReclamationExpeditions && person.Rebuild is { } trip &&
+            (partner != null || person.Goal.Since == tick || !CanKeepRebuilding(person, trip)))
+        {
+            // A new commitment can end the trip, but the builder keeps any pole already cut.
+            string why = $"I can't spare another hour for the ruin at {BoatPoint(trip.Site)}.";
+            (observations ??= []).Add(new Incident(tick, person.Id, Act.AbandonedRebuild, why) { CampSite = trip.Site });
+            if (person.Goal.Since != tick && person.Goal.Code is Act.SeekWood or Act.Discover)
+                endedSearch = new(Act.AbandonedRebuild, why, tick);
+            person = person with { Rebuild = null };
         }
 
         if (person.Trek is { March: { } march } forming)
@@ -61,7 +73,7 @@ public sealed partial class World
             person.Trip != null || person.Expedition != null ||
             rules.HasHomeProvisions && person.Goal.Code is Act.Ate or Act.TrailMeal;
         var travel = travelling ? TravelDecision(person, partner, thirstCost, packers) : null;
-        var choice = travel ?? ChooseAction(person, partner, thirstCost, packers, requests);
+        var choice = travel ?? ChooseAction(person, partner, thirstCost, packers, requests, endedSearch);
         if (independentOnly && !choice.Independent) return null;
         PublishObservations();
         return choice.Execute();
@@ -217,8 +229,10 @@ public sealed partial class World
     }
 
     private Choice ChooseAction(Person person, Person? partner, int thirstCost,
-        List<(int Id, int Patch)> packers, List<int> requests)
+        List<(int Id, int Patch)> packers, List<int> requests, Goal? endedSearch)
     {
+        // Don't let a stale search turn a meal into a trail meal or start another timber walk.
+        if (endedSearch != null) person = person with { Goal = endedSearch };
         if (person.Thirst >= Thirsty && person.Hunger < 100)
         {
             if (rules.HasFoodAndWater && person.Hunger >= Hungry && FruitInReach(person) is { } fruit)
@@ -243,6 +257,9 @@ public sealed partial class World
         if (person.Ember is { } ember) return new(() => (BringEmber(person, ember), null));
         if (person.Rock is { } rock) return new(() => (BringRock(person, rock), null));
         if (rules.HasWeather && ShelterFromWeather(person) is { } shelter) return new(shelter, true);
+        if (endedSearch != null) return new(() => (person, null));
+        if (rules.HasReclamationExpeditions && person.Rebuild is { } trip)
+            return new(() => (ContinueRebuild(person, trip), null));
         if (rules.HasTownWork && SeekTownWork(person, thirstCost) is { } work) return new(work, true);
         if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);
         if (rules.HasHouseholds && JoinFamilyCamp(person) is { } join) return new(join, true);

@@ -439,7 +439,10 @@ public enum Act
     BracedHome = 464,
     HungDoor = 465,
     RoofDecayed = 466,
-    WallsDecayed = 467
+    WallsDecayed = 467,
+    SoughtRebuildTimber = 468,
+    ReturnedToRuin = 469,
+    AbandonedRebuild = 470
 }
 
 internal static class ActLabels
@@ -878,6 +881,9 @@ internal static class ActLabels
         Act.HungDoor => "Enclosed a house",
         Act.RoofDecayed => "Roof wore away",
         Act.WallsDecayed => "Walls fell away",
+        Act.SoughtRebuildTimber => "Sought timber for a ruin",
+        Act.ReturnedToRuin => "Returned to the ruin",
+        Act.AbandonedRebuild => "Gave up rebuilding",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

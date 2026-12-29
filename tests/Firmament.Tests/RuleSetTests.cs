@@ -115,6 +115,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Kilns, "frontier-103", "--kilns")]
     [InlineData(RuleSet.DurableHomes, "frontier-104", "--durable-homes")]
     [InlineData(RuleSet.AgingHomes, "frontier-105", "--aging-homes")]
+    [InlineData(RuleSet.ReclamationExpeditions, "frontier-106", "--reclamation-expeditions")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -234,17 +235,18 @@ public class RuleSetTests
         Assert.Equal(version >= 103, level.HasKilns);
         Assert.Equal(version >= 104, level.HasDurableHomes);
         Assert.Equal(version >= 105, level.HasAgingHomes);
+        Assert.Equal(version >= 106, level.HasReclamationExpeditions);
         Assert.Equal(version >= 101, state.Footpaths != null);
     }
 
     [Fact]
-    public void AgingActionsKeepTheirJournalIds()
+    public void AgingAndRebuildingKeepTheirJournalIds()
     {
         Act[] codes =
         [
-            Act.RoofDecayed, Act.WallsDecayed
+            Act.RoofDecayed, Act.WallsDecayed, Act.SoughtRebuildTimber, Act.ReturnedToRuin, Act.AbandonedRebuild
         ];
-        Assert.Equal(Enumerable.Range(466, 2), codes.Select(code => (int)code));
+        Assert.Equal(Enumerable.Range(466, 5), codes.Select(code => (int)code));
         foreach (var code in codes)
             Assert.True(World.IsSettlementEvent(new Incident(1, 0, code, code.Label())));
     }
@@ -344,7 +346,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-106")]
+    [InlineData("frontier-107")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -437,6 +439,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Kilns, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     [InlineData(RuleSet.Kilns, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(RuleSet.DurableHomes, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
+    [InlineData(RuleSet.AgingHomes, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(null, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
