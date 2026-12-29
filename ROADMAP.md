@@ -2190,6 +2190,10 @@ Set the delivery hour when the machine accepts the question. Send the request im
 
 Record the question, evidence, machine revision, submission and delivery hours, and the reply or timeout. Deliver the result to whoever has access when it arrives. Replay at a different pace with zero model calls and verify that the same people learn the same thing at the same hour.
 
+**[Offline delivery trial](docs/studies/research/Trial.cs) · seed `1407`.** Run `dotnet run --no-cache -c Release --file docs/studies/research/Trial.cs`. A test predictor outside the simulation repeats the last fruit count supplied by its questioner. Each simulated hour of work costs one fixture energy unit. Four requests exhaust 1,002 units. A fifth cannot start. The trial uses a fixed deadline with no wall-clock wait.
+
+At hour 1 nobody is at Ana's starting position to read the first answer. A second request times out. At hour 300 Ana is there. The machine predicts six portions from her original sighting. She saw three at hour 285. At hour 700 it still predicts six; she saw five at 698. The recorded results, readers and ordered world journal match when replayed in batches of 24 hours with zero new requests. The fixture tests delivery and contrary evidence. Invention, real power, experiments by the inhabitants and any external adapter remain future work.
+
 #### Environmental consequences
 
 Begin with the first felled tree. Track what changes in the landscape, what people notice, who benefits and who pays to put it right. Effects can cross borders before news of their cause does.
