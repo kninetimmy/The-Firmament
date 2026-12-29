@@ -16,21 +16,49 @@ Open [Cora’s journal](http://127.0.0.1:5080/?person=2) and resume for one hour
 
 Knowledge stays with the person. A farmer can die before teaching anyone. A new sprout can start the process again. People can still pick a crop they did not sow or settle near wild fruit. Planting a household row, a town field, clover or an orchard requires a discovery or a lesson.
 
+## What changed over forty years?
+
+Every one of the ten villages sowed a household row within the first two years. In all ten, someone learned from a neighbour and went on to harvest a row of their own. Both counts exceeded the target of eight villages: a first row within ten years and a pupil harvesting within forty. The study checked the actor’s prior knowledge at every planting.
+
+**The discovery came with a survival cost in these histories.** Hunger took a larger share of living hours in nine of ten pairs. Recorded starvation deaths rose from 1,493 to 1,783. The difference varied by seed: 106 more deaths on `9008`, 35 fewer on `9006`. The histories diverge after the first different choice, so they cannot isolate the contribution of fewer orchards, delayed sowing or changes in where people settled.
+
+Each arrow compares `frontier-108` → `frontier-109` through hour 26,880. The first row and pupil columns show `109` alone. Hunger is the share of living person-hours spent at or above 40. The pooled row weights each hour equally.
+
+| Seed | First row (hour) | Pupils harvesting / taught | Living | Starved | Hungry |
+|---|---:|---:|---:|---:|---:|
+| 9001 | 484 | 39 / 189 | 627 → 617 | 193 → 188 | 3.491% → 3.774% |
+| 9002 | 148 | 15 / 67 | 474 → 336 | 181 → 269 | 2.997% → 3.278% |
+| 9003 | 124 | 14 / 65 | 462 → 434 | 108 → 92 | 5.358% → 5.899% |
+| 9004 | 148 | 19 / 76 | 396 → 426 | 95 → 71 | 4.165% → 4.261% |
+| 9005 | 892 | 35 / 140 | 402 → 340 | 246 → 271 | 3.094% → 3.768% |
+| 9006 | 148 | 24 / 97 | 481 → 463 | 139 → 104 | 2.405% → 2.784% |
+| 9007 | 340 | 19 / 85 | 519 → 487 | 113 → 115 | 3.445% → 3.119% |
+| 9008 | 340 | 22 / 92 | 458 → 336 | 83 → 189 | 5.729% → 6.220% |
+| 9009 | 100 | 27 / 168 | 703 → 625 | 211 → 257 | 2.839% → 3.402% |
+| 9010 | 364 | 14 / 59 | 466 → 362 | 124 → 227 | 3.879% → 4.027% |
+| **Pooled** | | **228 / 1,038** | **4,988 → 4,426** | **1,493 → 1,783** | **3.676% → 4.000%** |
+
+Across the ten discovery runs, 2,144 residents found sprouts and 376 people taught at least once. Of 1,038 pupils, 228 harvested a row they had sown. Nobody triggered the recorded loss of the last local sower. A [controlled test](../tests/Firmament.Tests/SowingTests.cs) covers a death, a survivor with no inherited knowledge and a later discovery.
+
+People sowed 36,330 → 24,850 household rows from reserves and 24,814 → 14,655 town fields. Orchard plantings fell from 2,950 to 2,102. The final occupied roof count fell from 1,258 to 1,165. Group founding events rose from 51 to 61, while new ports fell from 11 to 4. [All twenty histories](sowing-census.jsonl) include the interim counts.
+
 ## Repeat the count
 
-From the repository root in PowerShell, build the [study](../tests/TimberStudy/Census.cs) once. Each invocation runs one independent disposable world, keeps crops and boats enabled and prints one JSON line. No preview or saved world is needed.
+Run the [study](../tests/TimberStudy/Census.cs) at `8f989e0` from the repository root with PowerShell, .NET 10 and one decision worker per world. Each pair starts from identical founders with regrowth, boats and crops enabled. No observer inputs, new ages or saved worlds are involved.
 
 ```powershell
 $project = 'tests/TimberStudy/TimberStudy.csproj'
 dotnet restore $project --locked-mode
 dotnet build $project -c Release --no-restore -warnaserror
 foreach ($seed in 9001..9010) {
-    dotnet run --project $project -c Release --no-build -- --sowing frontier-109 --seed $seed --years 10
-    if ($LASTEXITCODE) { throw "Census failed on seed $seed" }
+    foreach ($rules in 'frontier-108','frontier-109') {
+        dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --sowing $rules --seed $seed --years 40
+        if ($LASTEXITCODE) { throw "Census failed on $rules seed $seed" }
+    }
 }
 ```
 
-Use the last `census` entry per seed. The ten-year target is at least eight seeds with `sown > 0` by hour 6,720. This counts the first household rows, not clover, replants, town fields or orchards. For a survival comparison **after frontier-108 is integrated**, run the same seeds for 40 years under each of `frontier-108` and `frontier-109` from the same build. Compare within seeds, not just pooled totals. Record the commit, rules and duration with the results.
+Use the last `census` entry in each line. Check `firstRow` against hour 6,720 and `pupilGrowers` against zero in the discovery runs. The first-row measure excludes clover, replants, town fields and orchards.
 
 Only `--sowing` adds these discovery and settlement counters. Under discovery rules it checks every row, replant, town field, clover sowing and orchard planting against the actor's knowledge hour, even if the crop is gone by the next census. `--agriculture` keeps the original [granary study](studies/granary/access.md) format.
 
