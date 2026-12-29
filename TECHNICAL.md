@@ -1365,25 +1365,31 @@ On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a th
 
 ### Watering holes and maintained wells
 
-`--well-lifecycle` selects `frontier-108`. Earlier rules keep their original wells and JSON. A successful dig still costs one hour and supplies fresh water for the road, a new bed or a shore landing. The unlined hole fills in after five days, enough for a caravan's four-day wait beside a planted row. A resident with no short known walk to water can dig again at home; a severely thirsty traveller can still risk a dig if the familiar way is too long. No one is sent to a well they have never seen.
+`--well-lifecycle` selects `frontier-108`. Earlier rules keep their original wells and JSON. A successful dig still costs one hour and supplies fresh water for the road, a new bed or a shore landing. The unlined hole fills in after five days, enough for a caravan's four-day wait beside a planted row. A resident with no short known walk to water can dig again at home; a severely thirsty traveller can still risk a dig if the familiar way is too long. A failed dig leaves a personal memory of dry ground, not a mark on anyone else's map. It rules out another dig there, not clearing a silted well. A field can block the attempt without creating a memory that the ground is dry.
 
-At a lived-in site without a fresh bank, a resident spends one hour collecting and sorting stones and another fitting them around the hole with a real pole. A worker can use carried timber, take an actual spare, cut a visible stem or spend the local supply of driftwood. Urgent food, water and rest come first. A lined well is usable for a week; an hour clearing it makes it reliable for two weeks. A neglected lining silts up and is unusable. Someone on site can clear it during the following week; after that the lining collapses. A collapsed standalone hole takes its map marker with it. A settled camp keeps its bed, history and site even after its well fails.
+At a lived-in site without a fresh bank, a resident spends one hour collecting and sorting stones and another fitting them around the hole with a real pole. A worker can use carried timber, take an actual spare, cut a reachable stem with a wedge or spend the local supply of driftwood. Making a wedge takes its own logged hour and requires the existing timber lesson. Urgent food, water and rest come first. A lined well is usable for a week; an hour clearing it makes it reliable for two weeks. A neglected lining silts up and is unusable. Someone on site can clear it during the following week; after that the lining collapses. A collapsed standalone hole takes its map marker with it. A settled camp keeps its bed, history and site even after its well fails.
 
-The map and checkpoints expose `camp.well.stage` as `hole`, `lined`, `maintained` or `silted` under the new rules; no well has no object. Changes to sources are observed locally. A remembered shallow hole has a known useful lifetime, while a durable source may still send someone to investigate a remembered place. Arriving at a dry hole or silted well does not fill a skin. A crew still at the launch checks its source again before loading water. The journal records collection, lining, clearing, silting and collapse against the site, even when no marker remains.
+The map and checkpoints expose `camp.well.stage` as `hole`, `lined`, `maintained` or `silted` under the new rules; no well has no object. Changes to sources are observed locally. A remembered shallow hole has a known useful lifetime. Personal memories of water can inform a scout's report from the granary or a household's choice of plot, even if the real source has since disappeared unseen. Arriving at a dry hole or silted well does not fill a skin. A crew still at the launch checks its source again before loading water. The journal records collection, lining, clearing, silting and collapse against the site, even when no marker remains.
 
 The paired check starts disposable `frontier-107` and `frontier-108` worlds at seeds `2339`, `2326`, `1432` and `94832131`. Use ordinary regrowth, one decision worker (`DOTNET_PROCESSOR_COUNT=1`) and no input through hour 2,688. Count visible watering places from the final camp directory, including silted sites; count live occupied beds by distinct `Base.Site`. Thirst rates count end-of-hour living person-hours at or above 48, and at the cap of 100. A dry dig spends time but does not add a marker. The figures are short, diverging histories, not estimates of a single feature's effect on later founding or deaths.
 
-| Seed | Markers | Without a bed | Thirst ≥48 | Thirst at 100 | Occupied beds |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `2339` | 110 → 52 | 32 → 3 | 10.21% → 10.41% | 0.39% → 0.13% | 134 → 128 |
-| `2326` | 31 → 14 | 10 → 4 | 9.48% → 9.88% | 0.63% → 0.14% | 53 → 57 |
-| `1432` | 49 → 23 | 6 → 1 | 9.35% → 9.71% | 0.16% → 0.07% | 100 → 105 |
-| `94832131` | 53 → 31 | 20 → 3 | 13.99% → 12.48% | 1.34% → 0.38% | 74 → 61 |
-| **Pooled** | 243 → 120 | 68 → 11 | 10.88% → 10.74% | 0.63% → 0.19% | 361 → 351 |
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '1'
+dotnet run -c Release --file tests/MeasureWellLifecycle.cs -- frontier-107
+dotnet run -c Release --file tests/MeasureWellLifecycle.cs -- frontier-108
+```
 
-44 holes, 3 lined wells, 67 maintained wells and 6 silted wells remain. Of 1,065 successful digs, 155 are caravan digs (down from 189), and 851 are new emergency or household digs outside a travelling party. Failed digs rose from 85 to 324. Work and churn went up even though the map has fewer marks. The journal recorded 945 collapses, 30 cases of silting and 2 reopenings. 548 clearing jobs kept linings in service before they went dry.
+| Seed | Markers | Without a bed | Thirst ≥48 | Thirst at 100 | Failed digs | Occupied beds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2339` | 110 → 60 | 32 → 3 | 10.21% → 10.23% | 0.39% → 0.10% | 30 → 59 | 134 → 127 |
+| `2326` | 31 → 17 | 10 → 2 | 9.48% → 9.69% | 0.63% → 0.05% | 19 → 26 | 53 → 67 |
+| `1432` | 49 → 25 | 6 → 0 | 9.35% → 9.89% | 0.16% → 0.09% | 8 → 20 | 100 → 111 |
+| `94832131` | 53 → 27 | 20 → 2 | 13.99% → 13.21% | 1.34% → 0.51% | 28 → 44 | 74 → 77 |
+| **Pooled** | 243 → 129 | 68 → 7 | 10.88% → 10.89% | 0.63% → 0.20% | 85 → 149 | 361 → 382 |
 
-The same number of distinct beds was adopted (665), but 361 → 351 were occupied at the last hour. Group-founded towns fell from 3 to 0. None of these runs had a sea landfall, so the comparison says nothing about missed landings; a controlled shore landing still succeeds, and a crew cannot fill its skins at a launch after its source dries. The four `frontier-107` runs matched the serialized snapshot, including the journal, from the original `b4cab2a` build. The [weekly-checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Wells.cs) resumes with fresh holes present and checks the next 72 hours against uninterrupted play.
+The revised runs ended with 52 holes, 2 lined wells, 69 maintained wells and 6 silted wells. Of 1,185 successful digs, 164 were caravan digs (down from 189) and 936 were emergency or household digs outside a travelling party. The journal recorded 1,056 collapses, 37 silting events, 1 reopening and 557 clearings before a lining went dry. Failed digs dropped from 324 in the first lifecycle implementation (`e0c2d65`) to 149 in this one. The first implementation had only 139 distinct person/site pairs; in the revised runs nobody dug twice at the same failed site.
+
+Adopted beds rose from 665 to 724; group-founded towns numbered 3 in both rule sets, compared with zero in the first lifecycle trial. Thirst at 100 fell on every seed. Ordinary thirst rose slightly in the pooled count. None of the runs had a sea landfall, so the comparison says nothing about missed landings; controlled shore landing and expired-launch tests cover those behaviors. All four `frontier-107` runs matched the serialized snapshot, including the journal, from the original `b4cab2a` build. The [weekly-checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Wells.cs) reopens with shallow holes and dry dig memories, then compares the next 72 hours with uninterrupted play.
 
 ### From the household pit to a smelter
 
