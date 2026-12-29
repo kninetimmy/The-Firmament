@@ -11,6 +11,10 @@ public sealed partial class World
         long expired = 0, roof = 0, ruins = 0, travellingMeals = 0, travellingLosses = 0;
         Dictionary<Act, long> counts = [];
         Dictionary<int, Provision> travelling = [];
+        HashSet<int> teachers = [];
+        HashSet<Cell> lost = [];
+        int? firstFind = null, firstRow = null, firstLesson = null;
+        int rediscoveries = 0;
         List<object> census = [];
         long Count(Act action) => counts.GetValueOrDefault(action);
 
@@ -26,6 +30,20 @@ public sealed partial class World
                 counts[e.Code] = Count(e.Code) + 1;
                 switch (e.Code)
                 {
+                    case Act.FoundSeedling:
+                        firstFind ??= tick;
+                        if (lost.Remove(e.CampSite!.Value)) rediscoveries++;
+                        break;
+                    case Act.Sowed:
+                        firstRow ??= tick;
+                        break;
+                    case Act.TaughtSowing:
+                        teachers.Add(e.PersonId);
+                        firstLesson ??= tick;
+                        break;
+                    case Act.LostSowing:
+                        lost.Add(e.CampSite!.Value);
+                        break;
                     case Act.LostGranaryFood:
                         if (e.Detail.StartsWith("The food was too old.", StringComparison.Ordinal)) expired++;
                         else if (e.Detail.StartsWith("The roof gave way.", StringComparison.Ordinal)) roof++;
@@ -78,6 +96,12 @@ public sealed partial class World
                 travelling.Any(t => people[t.Key].Trek?.Food != t.Value))
                 throw new InvalidDataException($"Unbalanced granaries on seed {seed} at H{tick}.");
 
+            var survivors = people.Where(p => !p.Dead).ToArray();
+            var homes = survivors.Select(p => p.Base?.Site).ToHashSet();
+            var pupils = people.Where(p => p.Sowing?.Lesson != null).ToArray();
+            if (pupils.Length != Count(Act.LearnedSowing) || pupils.Length != Count(Act.TaughtSowing) ||
+                people.Count(p => p.Sowing?.Find != null) != Count(Act.FoundSeedling))
+                throw new InvalidDataException($"Unbalanced sowing lessons on seed {seed} at H{tick}.");
             census.Add(new
             {
                 year,
@@ -94,6 +118,20 @@ public sealed partial class World
                 storedFields,
                 launches = Count(Act.LaunchedBoat),
                 orchards = Count(Act.PlantedOrchard),
+                firstFind,
+                firstRow,
+                firstLesson,
+                finds = Count(Act.FoundSeedling),
+                teachers = teachers.Count,
+                pupils = pupils.Length,
+                pupilGrowers = pupils.Count(p => p.Farming is { Harvests: > 0 }),
+                knowers = survivors.Count(p => p.Sowing != null),
+                losses = Count(Act.LostSowing),
+                rediscoveries,
+                occupiedRoofs = camps.Count(c => c.Shelter?.Covered == true && !c.IsRuin(tick) && homes.Contains(c.Site)),
+                towns = Count(Act.FoundedTown),
+                ports = Count(Act.FoundedPort),
+                townHomes = CountTownHomes(survivors),
                 shelfLosses = Count(Act.CampLoss),
                 walks = Count(Act.SoughtGranary),
                 deposits,

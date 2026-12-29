@@ -82,6 +82,17 @@ test("Current rules suppress both kinds of sowing, not boats, orchards or granar
   assert.deepEqual([off.deposits, off.meals, off.travellingMeals, off.remaining], [335, 57, 16, 13]);
 });
 
+test("The sowing census follows one history, counting teachers and pupils separately", () => {
+  const runs = run("--sowing", "frontier-109", "--seed", "9006", "--years", "1");
+  assert.equal(runs.length, 1);
+  const [c] = runs[0].census;
+  assert.ok(c.firstFind > 0 && c.firstFind < c.firstRow && c.firstRow < c.firstLesson);
+  assert.ok(c.sown > 0 && c.teachers > 0 && c.teachers <= c.pupils);
+  assert.ok(c.pupilGrowers <= c.pupils && c.knowers <= c.finds + c.pupils);
+  assert.ok(c.rediscoveries <= c.losses && c.occupiedRoofs > 0);
+  assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
+});
+
 test("The four access pairs reconcile with the independent 40-year granary counts", () => {
   const path = new URL("../../docs/studies/granary/access.jsonl", import.meta.url);
   const runs = readFileSync(path, "utf8")
