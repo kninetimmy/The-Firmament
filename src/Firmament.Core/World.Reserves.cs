@@ -76,6 +76,9 @@ public sealed partial class World
             var portion = stock[lost++];
             Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion),
                 portion.Food.PatchId, camp.Site, portion.Food.Crop);
+            if (rules.HasSowingDiscovery && camp.SeedHeap?.WetAt == null && portion.Food.MillerId == null &&
+                tick == portion.Food.SpoilsAt && patches[portion.Food.PatchId].RegrowHours > 0 && Arable(camp.Site))
+                camp = camp with { SeedHeap = WeatherHeap(camp, new(portion.Food.PatchId, tick)) };
         }
         if (lost != 0) camps[index] = camp with { Reserve = lost == stock.Length ? null : stock[lost..] };
     }

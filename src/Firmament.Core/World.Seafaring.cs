@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 // A straight bearing can be retraced without treating any sea cell as a footpath.
-// Both sailors carry the same manifest: two meals and one portion for planting.
+// Both sailors carry the same manifest. Only a trained navigator can sow the extra portion.
 public sealed record SeaCrossing(int Since, int LeaderId, int MateId, Cell Launch, int Heading,
     Cell WaterFrom, Provision Food, int Drinks = 0, bool Ate = false, bool Returning = false,
     int? LandedAt = null, bool Damaged = false)
@@ -160,8 +160,9 @@ public sealed partial class World
                 Pressure = null,
                 LastTrekAt = tick
             };
-            string stores = timber == null ? $"Packed three portions from {fruit.Name}: two meals and seed." :
-                $"Packed two crew meals from {fruit.Name}.";
+            string stores = timber != null ? $"Packed two crew meals from {fruit.Name}." :
+                KnowsSowing(p) ? $"Packed three portions from {fruit.Name}: two meals and seed." :
+                $"Packed three portions from {fruit.Name}. We'll need to find fruit on the far shore.";
             people[p.Id] = BoatGoal(Pack(p), Act.TriedSkill, $"{material} {stores} Left {Portions(fruit.Portions)}.",
                 hull == null ? p.At : null, patchId: fruit.Id);
             if (timber != null)
@@ -317,7 +318,8 @@ public sealed partial class World
     private Person SeaMeal(Person p, SeaCrossing ship) =>
         BoatGoal(p with { Hunger = AfterMeal(p, false), Crossing = ship with { Ate = true } }, Act.SeaMeal,
             $"Ate my portion dried at hour {ship.Food.DriedAt}." +
-            (ship.SupplyShore == null ? " One portion left for seed." : ""), p.At, patchId: ship.Food.PatchId);
+            (ship.SupplyShore == null && KnowsSowing(people[ship.LeaderId]) ? " One portion left for seed." : ""),
+            p.At, patchId: ship.Food.PatchId);
 
     private Person TurnShip(Person p, SeaCrossing ship, string reason) =>
         BoatGoal(p with { Crossing = ship with { Returning = true } }, Act.TurnedShip,
@@ -358,7 +360,7 @@ public sealed partial class World
             int planted = fruit == null && tick < seedExpiry ? PlantOrchard(p, ship.Food.PatchId) : -1;
             if (planted >= 0)
                 return BoatGoal(p, Act.PlantedOrchard, $"Planted the seed portion from {patches[ship.Food.PatchId].Name} " +
-                    $"beside fresh water at {BoatPoint(p.At)}.", p.At, patchId: planted);
+                    $"beside fresh water at {BoatPoint(p.At)}." + SowingSource(p), p.At, patchId: planted);
             return BoatGoal(p, Act.SurveyedSite, "Checked for a lasting source of food beside the bed.", p.At);
         }
 

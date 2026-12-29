@@ -108,7 +108,7 @@ public sealed partial class World
 #if TIMBER_STUDY
         !SuppressCropRows &&
 #endif
-        CurrentSeason != Season.Winter && (CurrentSeason != Season.Autumn || p.Farming?.AvoidAutumn != true);
+        KnowsSowing(p) && CurrentSeason != Season.Winter && (CurrentSeason != Season.Autumn || p.Farming?.AvoidAutumn != true);
 
     // Leave food for anyone here who could need a meal, regardless of decision order.
     private bool MealDueAtCamp(Person p, Camp camp) =>
@@ -133,7 +133,7 @@ public sealed partial class World
         camps[index] = camp with { Field = row, TwinSeed = null };
         if (learned) source += " Left more room between the seeds so the plants won't crowd each other.";
         else if (action == Act.Sowed) source += " Trying to grow food from the seeds.";
-        return FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, action, source, crop);
+        return FieldAction(p with { Fatigue = p.Fatigue + 1 }, camp, row, action, source + SowingSource(p), crop);
     }
 
     // The traveller supplies one already harvested portion and spends the hour
@@ -141,7 +141,7 @@ public sealed partial class World
     private int PlantOrchard(Person p, int seedPatchId)
     {
         var site = p.At;
-        if (!rules.HasOutposts || patches[0].RegrowHours == 0 || !Arable(site) ||
+        if (!rules.HasOutposts || !KnowsSowing(p) || patches[0].RegrowHours == 0 || !Arable(site) ||
             rules.HasTownCenters && IsFarmland(site) ||
             seedPatchId < 0 || seedPatchId >= patches.Length ||
             !WellAt(site) && FreshAtLaunch(site) == null) return -1;

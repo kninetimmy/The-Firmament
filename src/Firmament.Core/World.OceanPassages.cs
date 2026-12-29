@@ -26,7 +26,8 @@ public sealed partial class World
             people[mate.Id] = mate with { Crossing = vessel };
             events.Add(new(tick, leader.Id, Act.FittedCasks,
                 $"We can sail open water. Took extra driftwood at {BoatPoint(site)} for a larger rig and casks. " +
-                (ship.SupplyShore == null ? "We'll keep planting seed dry for two years." : "We can bring supplies back."),
+                (ship.SupplyShore != null ? "We can bring supplies back." :
+                    KnowsSowing(leader) ? "We'll keep planting seed dry for two years." : "We can carry more drinking water."),
                 ship.Food.PatchId)
             { RiverStep = site });
         }

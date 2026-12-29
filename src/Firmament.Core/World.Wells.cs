@@ -19,8 +19,10 @@ public partial record Person
 
 public sealed partial class World
 {
-    private bool Arable(Cell site) => !Frontier.InVale(site) && Frontier.Contains(site, Wraps) &&
-        frontier!.Terrain(site) is 'f' or 'g' or 'm' or 's' or 'p' or 'b';
+    private bool Arable(Cell site) => Arable(frontier!, site);
+
+    private static bool Arable(Frontier land, Cell site) => !Frontier.InVale(site) && Frontier.Contains(site, land.Wraps) &&
+        land.Terrain(site) is 'f' or 'g' or 'm' or 's' or 'p' or 'b';
 
     private bool CanSinkWell(Cell site) => rules.HasOutposts && Arable(site) &&
         frontier!.Sample(site.X, site.Y, 91) < 208 && !(rules.HasTownCenters && IsFarmland(site));

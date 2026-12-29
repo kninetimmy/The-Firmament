@@ -53,6 +53,8 @@ test("Removing rows keeps the same founders, boats and orchard planting", () => 
 
 test("Current rules suppress both kinds of sowing, not boats, orchards or granaries", () => {
   const runs = run("--agriculture", "frontier-106", "--seed", "2326", "--years", "3");
+  const archive = new URL("../../docs/studies/granary/access.jsonl", import.meta.url);
+  const first = JSON.parse(readFileSync(archive, "utf8").split(/\r?\n/)[0]);
   assert.deepEqual(
     runs.map((r) => r.rows),
     [true, false],
@@ -62,6 +64,7 @@ test("Current rules suppress both kinds of sowing, not boats, orchards or granar
     assert.equal(run.seed, 2326);
     assert.equal(run.founders, 127);
     const [c] = run.census;
+    assert.deepEqual(Object.keys(c), Object.keys(first.census[0]));
     assert.equal(c.year, 3);
     assert.ok(c.launches > 0 && c.orchards > 0 && c.walks > 0);
     assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
@@ -80,6 +83,17 @@ test("Current rules suppress both kinds of sowing, not boats, orchards or granar
     0,
   );
   assert.deepEqual([off.deposits, off.meals, off.travellingMeals, off.remaining], [335, 57, 16, 13]);
+});
+
+test("The sowing census follows one history, counting teachers and pupils separately", () => {
+  const runs = run("--sowing", "frontier-109", "--seed", "9006", "--years", "1");
+  assert.equal(runs.length, 1);
+  const [c] = runs[0].census;
+  assert.ok(c.firstFind > 0 && c.firstFind < c.firstRow && c.firstRow < c.firstLesson);
+  assert.ok(c.sown > 0 && c.teachers > 0 && c.teachers <= c.pupils);
+  assert.ok(c.pupilGrowers <= c.pupils && c.knowers <= c.finds + c.pupils);
+  assert.ok(c.rediscoveries <= c.losses && c.occupiedRoofs > 0);
+  assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
 });
 
 test("The four access pairs reconcile with the independent 40-year granary counts", () => {

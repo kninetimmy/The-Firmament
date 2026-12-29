@@ -104,6 +104,7 @@ public sealed partial class World
                 Cargo = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
+            if (rules.HasSowingDiscovery && p.Sowing != null) NoteSowingLoss(p);
             roster.RecordDeath(p);
         }
         if (kept < roster.Living.Count)

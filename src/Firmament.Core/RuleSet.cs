@@ -112,7 +112,8 @@ public enum RuleSet
     AgingHomes = 105,
     ReclamationExpeditions = 106,
     RememberedTimber = 107,
-    WellLifecycle = 108
+    WellLifecycle = 108,
+    SowingDiscovery = 109
 }
 
 public static class RuleSets
@@ -242,5 +243,6 @@ public static class RuleSets
         public bool HasReclamationExpeditions => level >= RuleSet.ReclamationExpeditions;
         public bool HasRememberedTimber => level >= RuleSet.RememberedTimber;
         public bool HasWellLifecycle => level >= RuleSet.WellLifecycle;
+        public bool HasSowingDiscovery => level >= RuleSet.SowingDiscovery;
     }
 }

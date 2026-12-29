@@ -118,6 +118,7 @@ public class RuleSetTests
     [InlineData(RuleSet.ReclamationExpeditions, "frontier-106", "--reclamation-expeditions")]
     [InlineData(RuleSet.RememberedTimber, "frontier-107", "--remembered-timber")]
     [InlineData(RuleSet.WellLifecycle, "frontier-108", "--well-lifecycle")]
+    [InlineData(RuleSet.SowingDiscovery, "frontier-109", "--sowing-discovery")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -240,6 +241,7 @@ public class RuleSetTests
         Assert.Equal(version >= 106, level.HasReclamationExpeditions);
         Assert.Equal(version >= 107, level.HasRememberedTimber);
         Assert.Equal(version >= 108, level.HasWellLifecycle);
+        Assert.Equal(version >= 109, level.HasSowingDiscovery);
         Assert.Equal(version >= 101, state.Footpaths != null);
     }
 
@@ -350,7 +352,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-109")]
+    [InlineData("frontier-110")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -446,7 +448,10 @@ public class RuleSetTests
     [InlineData(RuleSet.AgingHomes, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(RuleSet.ReclamationExpeditions, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(RuleSet.RememberedTimber, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
-    [InlineData(null, 70, 61, true, "65795824", "Finn Briar", "Ivo Briar")]
+    [InlineData(RuleSet.WellLifecycle, 70, 61, true, "65795824", "Finn Briar", "Ivo Briar")]
+    // Under discovery rules Finn learns the same vote later. Wren teaches Una at H210.
+    [InlineData(RuleSet.SowingDiscovery, 135, 61, true, "65795824", "Finn Briar", "Ivo Briar")]
+    [InlineData(null, 210, 118, true, "65795824", "Una Pike", "Wren Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {
