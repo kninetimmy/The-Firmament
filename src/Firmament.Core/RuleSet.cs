@@ -110,7 +110,8 @@ public enum RuleSet
     Kilns = 103,
     DurableHomes = 104,
     AgingHomes = 105,
-    ReclamationExpeditions = 106
+    ReclamationExpeditions = 106,
+    RememberedTimber = 107
 }
 
 public static class RuleSets
@@ -238,5 +239,6 @@ public static class RuleSets
         public bool HasDurableHomes => level >= RuleSet.DurableHomes;
         public bool HasAgingHomes => level >= RuleSet.AgingHomes;
         public bool HasReclamationExpeditions => level >= RuleSet.ReclamationExpeditions;
+        public bool HasRememberedTimber => level >= RuleSet.RememberedTimber;
     }
 }

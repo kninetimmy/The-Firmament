@@ -1334,6 +1334,35 @@ Open [Sela Brook’s journal](http://127.0.0.1:5700/?person=138). Search for `(2
 
 To repeat the [housing counts](ROADMAP.md#one-pole-short), run `World.Advance()` from founding with regrowth, no interventions and one decision worker. Use seeds `1667`, `63460485`, `2330` and `2338` through hour 6720; continue `63460485` through hour 13440. For each `Observe()` snapshot, collect the distinct `Base.Site` values of living residents. Count camps at those sites with `Shelter.Covered`, and separately count all camps with `Debris`. Count `SoughtRebuildTimber` and `AbandonedRebuild` in the ordered journal. The [checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) follows the same pole through a save at hour 779.
 
+### A remembered stem
+
+`--remembered-timber` selects `frontier-107`. A walker remembers usable stems underfoot and one step away, with the hour of each sighting. A sighting is useful for five years, the usual regrowth interval. A distant cut or regrowth does not update the memory. Inspecting a ruin one pole short no longer starts a blind search. The builder chooses the nearest remembered stem within 20 walking steps, counting the last step off the trail if needed. Only a visit can reveal that somebody else got there first. A stump can send the builder to another remembered stem without resetting the clock.
+
+The trip has 96 hours. Before leaving and on the way out, the builder budgets the known walk there and back, time for a wedge if needed, a cut and clearance, and stops for meals, drinks and rest. The estimate uses current needs and the local cost of thirst; detours or weather can still make it wrong. Other commitments still take precedence. The builder keeps the dated sighting of this ruin while away, even after ordinary camp memories expire at 48 hours. The builder still has to check the ground again on return.
+
+Repeat the comparison at `3028cf6` from founding with regrowth and no interventions. The `frontier-106` counts also matched the original build at `f2fdc4f`. The [counter](tests/MeasureRebuildTrips.cs) reads only the public snapshot and journal. The number after the horizon classifies timeouts; it does not set the simulation's deadline.
+
+```powershell
+dotnet run -c Release --file tests/MeasureRebuildTrips.cs -- frontier-106 6720 48 2330
+dotnet run -c Release --file tests/MeasureRebuildTrips.cs -- frontier-106 13440 48 1667 2326 2330 11608202 63460485
+dotnet run -c Release --file tests/MeasureRebuildTrips.cs -- frontier-107 13440 96 1667 2326 2330 11608202 63460485
+```
+
+At hour 6,720 the `frontier-106` check on `2330` gives 62 occupied camps with a roof and 131 sites with debris. At hour 13,440 (20 years) the five seeds give these trip counts. Each pair reads `frontier-106` → `frontier-107`.
+
+| Seed | Left | Cut | Cleared | Timed out | Other endings | Still out | Hours away |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `1667` | 12 → 2 | 3 → 1 | 2 → 1 | 9 → 0 | 1 → 1 | 0 → 0 | 463 → 83 |
+| `2326` | 43 → 0 | 0 → 0 | 0 → 0 | 33 → 0 | 10 → 0 | 0 → 0 | 1,786 → 0 |
+| `2330` | 11 → 7 | 4 → 5 | 3 → 4 | 5 → 1 | 3 → 2 | 0 → 0 | 311 → 321 |
+| `11608202` | 48 → 4 | 0 → 2 | 0 → 2 | 36 → 0 | 10 → 2 | 2 → 0 | 1,913 → 192 |
+| `63460485` | 38 → 3 | 2 → 2 | 1 → 1 | 29 → 0 | 8 → 2 | 0 → 0 | 1,570 → 153 |
+| **Total** | **152 → 16** | **9 → 10** | **6 → 8** | **112 → 1** | **32 → 7** | **2 → 0** | **6,043 → 749** |
+
+Count a trip from `SoughtRebuildTimber` until the same person clears the same site, abandons the trip or dies. Count at most one cut per trip. Hours sum the end hour minus the departure hour for finished trips only. Clearing does not mean the roof went up. Half the new trips cleared the ruin, but there were only 16 trips; `1667` had fewer clearances and `2326` had no departures. The five worlds ended with fewer occupied roofed camps overall (451 → 419) and more sites with debris (719 → 746). More efficient trips did not imply better housing across these histories.
+
+On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
+
 ### From the household pit to a smelter
 
 Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.
