@@ -65,6 +65,12 @@ Open [Sela’s journal](http://127.0.0.1:5080/?person=138) and press **Resume**.
 
 Each set of rules adds something new for people to do, and a world keeps the rules it was born with. To see Sela’s trip exactly as it happened above, choose `--reclamation-expeditions` (`frontier-106`).
 
+Under `--sowing-discovery` (`frontier-109`), [follow Cora Reed after a storm](docs/sowing-discovery.md#the-sprout-beside-the-shelf). A piece of fruit has gone bad. The seed inside it is doing rather well.
+
+Under `--well-lifecycle` (`frontier-108`), [visit four watering places at the same hour](TECHNICAL.md#watering-holes-and-maintained-wells). Rae dug a shallow hole in the woods. The well at Ena’s camp gets regular attention. Silt has already claimed Esme’s.
+
+Under `--remembered-timber` (`frontier-107`), [watch Sela try again](TECHNICAL.md#a-remembered-stem) on seed `2330`. She remembers where she saw timber. At the first two sites she finds stumps.
+
 Under `--aging-homes` (`frontier-105`), [visit Vale Cove’s camp](TECHNICAL.md#after-the-roof-wears-out) on seed `1667`. The covering goes at hour 755, the walls at 2112 and the frame at 2784. For a while the house has an excellent view of the sky.
 
 [Follow a household from the first pot to a smelter](TECHNICAL.md#from-the-household-pit-to-a-smelter). Under `--household-crafts` (`frontier-102`), a potter can keep a firing pit and light a winter hearth. With `--kilns` (`frontier-103`), a helper can learn to light the shavings and take the lesson home. Under `--durable-homes` (`frontier-104`), families can pack mud between the posts, brace the beam and hang a door.

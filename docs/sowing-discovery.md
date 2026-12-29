@@ -2,6 +2,20 @@
 
 `frontier-109` (`--sowing-discovery`) starts with no sowers. At a roofed camp on arable ground, an unmilled portion that expires on the household shelf can leave seeds beside it. A storm must wet them within 48 hours. Look for `FoundSeedling` 4–17 hours after the last wet hour, then follow that resident's `Sowed` entries. `TaughtSowing` and `LearnedSowing` are the two accounts of **one** lesson. The teacher must have harvested an earlier row and be able to show their own tended row.
 
+## The sprout beside the shelf
+
+On seed `9006`, Cora Reed’s camp lost a portion to rot at hour 122. Rain soaked the seeds at 143. At 147 Cora pulled up the sprout and saw where its root began. At 148 she spent a different portion to try growing a row. Two portions remained on the shelf.
+
+After [building Alder Vale](../TECHNICAL.md#run-alder-vale) in Release, run:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --sowing-discovery --seed 9006 --watch-from 147
+```
+
+Open [Cora’s journal](http://127.0.0.1:5080/?person=2) and resume for one hour. For a lesson at another camp, start the same seed with `--watch-from 328` and open [Finn Reed’s journal](http://127.0.0.1:5080/?person=6). Ena Reed had already harvested a row of her own. She showed Finn where she sowed the next one at hour 299 and tended it at 303.
+
+Knowledge stays with the person. A farmer can die before teaching anyone. A new sprout can start the process again. People can still pick a crop they did not sow or settle near wild fruit. Planting a household row, a town field, clover or an orchard requires a discovery or a lesson.
+
 ## Repeat the count
 
 From the repository root in PowerShell, build the [study](../tests/TimberStudy/Census.cs) once. Each invocation runs one independent disposable world, keeps crops and boats enabled and prints one JSON line. No preview or saved world is needed.
