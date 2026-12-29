@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 function pair(...options) {
@@ -79,6 +80,59 @@ test("Current rules suppress both kinds of sowing, not boats, orchards or granar
     0,
   );
   assert.deepEqual([off.deposits, off.meals, off.travellingMeals, off.remaining], [335, 57, 16, 13]);
+});
+
+test("The four access pairs reconcile with the independent 40-year granary counts", () => {
+  const path = new URL("../../docs/studies/granary/access.jsonl", import.meta.url);
+  const runs = readFileSync(path, "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line));
+  const sum = (values) => values.reduce((a, b) => a + b, 0);
+  const total = (table) => sum(Object.values(table).flatMap(Object.values));
+  const column = (table, key) => sum(Object.values(table).map((row) => row[key] ?? 0));
+  let deposits = 0, lost = 0, farm = 0, farmLost = 0;
+  assert.deepEqual(
+    runs.map((r) => [r.seed, r.rows]),
+    [1667, 2326, 2330, 11608202].flatMap((seed) => [
+      [seed, true],
+      [seed, false],
+    ]),
+  );
+  for (const [i, r] of runs.entries()) {
+    assert.equal(r.rules, "frontier-106");
+    if (!r.rows) assert.equal(r.founders, runs[i - 1].founders);
+    const c = r.census.at(-1);
+    const { choices, distances, gates, outcomes, missed } = r.access;
+    assert.equal(c.year, 40);
+    assert.equal(r.access.entryThrough, 2688);
+    assert.equal(r.census[0].year, 4);
+    assert.equal(total(r.access.entryHours), r.census[0].deposits);
+    for (const histogram of Object.values(r.access.entryHours))
+      assert.ok(Object.keys(histogram).every((hours) => Number(hours) > 1));
+    assert.equal(sum(Object.values(distances)), choices);
+    assert.equal(total(gates), choices);
+    assert.equal(sum(Object.values(gates.here)), distances[0]);
+    assert.equal(sum(Object.values(gates.next)), distances[1]);
+    assert.equal(column(gates, "meal"), c.meals);
+    assert.equal(column(gates, "walk"), c.walks);
+    assert.equal(total(missed), c.expired + c.roof + c.ruins);
+    assert.equal(total(outcomes), c.deposits);
+    assert.equal(c.travellingMeals + c.travellingLosses + c.inTransit, c.packed);
+    for (const key of ["expired", "roof", "ruins", "packed", "remaining", "meal"])
+      assert.equal(column(outcomes, key), key === "meal" ? c.meals : c[key]);
+    for (const [source, row] of Object.entries(outcomes)) {
+      if (!/^(row|field)\./.test(source)) continue;
+      assert.ok(r.rows);
+      farm += sum(Object.values(row));
+      farmLost += (row.expired ?? 0) + (row.roof ?? 0) + (row.ruins ?? 0);
+    }
+    if (r.rows) {
+      deposits += c.deposits;
+      lost += c.expired + c.roof + c.ruins;
+    }
+  }
+  assert.deepEqual([deposits, lost, farm, farmLost], [49556, 44909, 17407, 16980]);
 });
 
 test("Crop storage counts each portion once after it leaves the field", () => {
