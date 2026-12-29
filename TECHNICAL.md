@@ -1298,6 +1298,27 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### From the household pit to a smelter
+
+Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.
+
+```powershell
+dotnet run --project src/Firmament.Host --no-build -- --durable-homes --seed 1667 --watch-from 388
+```
+
+- **Household work** (`--household-crafts`, `frontier-102`). A potter with surplus fruit and a spare pole can prepare a bench. A full pot and more fresh fruit can also justify banking the old pit. The household pays in time. A hired potter still needs somebody else's food. A tired potter in winter can use friction and a loose bough or spare pole to light a hearth. Anyone sleeping under that roof can benefit from the warmth.
+- **Kilns** (`--kilns`, `frontier-103`). A potter can line a working pit with local clay. Once the lining dries, a load of rock can prompt a draft channel. A helper gives up the hour and can carry the lighting method home. The kiln banks one extra charge of charcoal per fresh pole. The next pot or smelt can spend it once. Ore grade stays hidden until firing. A miner who has moved beyond walking range of a remembered streak can examine one near the new bed.
+- **Homes** (`--durable-homes`, `frontier-104`). Cold or sharing a bed can justify mud walls. Repairs or sharing can justify timber bracing even without clay. A braced, walled home can take a door. A brace doubles the normal life of a covering to two years; a fitted door brings it to three. Severe weather can still strip the roof. Walls improve rest, and timber can be recovered from a collapse.
+
+To repeat the [unattended comparisons](ROADMAP.md#what-the-household-kept), run the same starting populations on each set of rules. The study keeps the journal in memory and prints event counts and the first account of each kind. The longer run can take several minutes and several GB of memory.
+
+```powershell
+foreach ($rules in 'frontier-101', 'frontier-104') {
+    dotnet run -c Release --file tests/MeasureCrafts.cs -- $rules 13440 2326 1667
+    dotnet run -c Release --file tests/MeasureCrafts.cs -- $rules 49300 11608202
+}
+```
+
 ### Streets before a town hall
 
 Start a temporary village with `--settlement-streets` (`frontier-101`). The same seed under `--street-access` (`frontier-100`) gives you the same founders and shoreline. Existing saves keep their recorded rules.
