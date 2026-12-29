@@ -64,20 +64,26 @@ public sealed partial class World
     // trail and reveals terrain, water and the current stock along it.
     private void ShareRoads(Person?[] partners)
     {
-        List<int> nearby = [];
         bool Free(Person p) => partners[p.Id] == null && p.Goal.Since != tick && HasSpareHour(p) &&
             p.TimberFrom == null && p.Provision == null && p.Ember == null;
 
-        foreach (var teacher in people)
+        IndexLocations();
+        foreach (int teacherId in Residents.Living)
         {
+            var teacher = people[teacherId];
             if (teacher.Road is not { } road || teacher.At != road.Course[^1] || !Free(teacher) ||
                 !Adult(teacher, tick) || teacher.Base?.Site != teacher.At) continue;
-            // A child who stops for a lesson while their carer walks on misses a step of the trail.
-            FindPeopleWithinStep(teacher.At, nearby);
-            var pupil = nearby.Select(id => people[id]).FirstOrDefault(q => q.Road == null && q.At == teacher.At && Free(q) &&
-                (!rules.HasLivelihoods || !Dependent(q, tick) || CarerId(q) == teacher.Id) &&
-                CanLearn(q, tick) && (q.ParentId == teacher.Id || q.Base?.Site == teacher.At ||
-                    q.Pursuit!.Aim == Ambition.Explore));
+            // The map can only be shown at this plot. Its chain is already in birth order.
+            Person? pupil = null;
+            for (int id = peopleAt.GetValueOrDefault(teacher.At, -1); id >= 0; id = nextAtSite[id])
+            {
+                var q = people[id];
+                if (q.Road != null || q.At != teacher.At || !Free(q) || !CanLearn(q, tick) ||
+                    rules.HasLivelihoods && Dependent(q, tick) && CarerId(q) != teacher.Id ||
+                    q.ParentId != teacher.Id && q.Base?.Site != teacher.At && q.Pursuit!.Aim != Ambition.Explore) continue;
+                pupil = q;
+                break;
+            }
             if (pupil == null) continue;
             string path = $"{Steps(road.Course.Count - 1)} to ({road.Course[0].X}, {road.Course[0].Y}), " +
                 $"mapped by {people[road.MapperId].Name} at hour {road.MappedAt}.{StopReport(road)}";

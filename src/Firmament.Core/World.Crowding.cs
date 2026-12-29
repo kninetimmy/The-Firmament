@@ -76,11 +76,16 @@ public sealed partial class World
         // Everyone has moved. Count independent people once, on the first
         // observation this hour, and leave the observer out of their own count.
         if (occupancy.Count == 0)
-            foreach (var other in people)
-                if (!other.Dead && !Dependent(other, tick))
+            foreach (int resident in Residents.Living)
+            {
+                var other = people[resident];
+                if (!Dependent(other, tick))
                     occupancy[other.At] = occupancy.GetValueOrDefault(other.At) + 1;
+            }
         int nearby = occupancy[p.At] - 1;
-        foreach (var site in Valley.Neighbors(p.At, Wraps)) nearby += occupancy.GetValueOrDefault(site);
+        Span<Cell> neighbors = stackalloc Cell[4];
+        Valley.FillNeighbors(p.At, Wraps, neighbors);
+        foreach (var site in neighbors) nearby += occupancy.GetValueOrDefault(site);
         if (nearby < (lost ? 1 : 2)) return;
         int portions = 0;
         foreach (int id in VisiblePatches(p.At, stackalloc int[5])) portions += patches[id].Portions;
