@@ -6,6 +6,25 @@ namespace Firmament.Tests;
 
 public class DurableHomeTests
 {
+    [Fact]
+    public void BuildingTheWallChangesWhoIsAwakeToVote()
+    {
+        static Snapshot ToVote(RuleSet level)
+        {
+            var world = new World(65795824, rules: level);
+            for (int i = 0; i < 29; i++) world.Advance();
+            return world.Observe();
+        }
+
+        var before = ToVote(RuleSet.Kilns);
+        var after = ToVote(RuleSet.DurableHomes);
+        Assert.Equal("Bela Cove", after.People[56].Name);
+        Assert.Contains(before.Events, e => e.PersonId == 56 && e.Tick == 29 && e.Code == Act.Voted);
+        Assert.Contains(after.Events, e => e.PersonId == 56 && e.Tick == 27 && e.Code == Act.PackedMud);
+        Assert.Equal(Act.SleepUnderRoof, after.People[56].Goal.Code);
+        Assert.DoesNotContain(after.Events, e => e.PersonId == 56 && e.Tick == 29 && e.Code == Act.Voted);
+    }
+
     private static Snapshot Roof(RuleSet level = RuleSet.DurableHomes)
     {
         var start = CampAt(level);

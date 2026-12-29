@@ -421,7 +421,8 @@ public class RuleSetTests
     [InlineData(RuleSet.SettlementStreets, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     [InlineData(RuleSet.HouseholdCrafts, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     [InlineData(RuleSet.Kilns, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
-    [InlineData(null, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
+    [InlineData(RuleSet.Kilns, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
+    [InlineData(null, 136, 118, true, "65795824", "Una Pike", "Wren Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
     {
