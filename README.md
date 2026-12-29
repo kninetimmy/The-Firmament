@@ -16,6 +16,12 @@ You have no idea any of this has happened. You're looking for the charger.
 
 **[Run Alder Vale](TECHNICAL.md#run-alder-vale)** · [Save and resume](TECHNICAL.md#save-and-resume) · [Follow a scout](TECHNICAL.md#beyond-alder-vale) · [Visit a camp family](TECHNICAL.md#camp-births-and-reclaimed-homes)
 
+Under `--reclamation-expeditions` (`frontier-106`), [follow Sela Brook back to a ruin](TECHNICAL.md#one-pole-short) on seed `2330`. Three pieces of timber lie under the stones. Sela needs four. After two failed trips she brings back a pole at hour 784. Ten hours later the house has a roof.
+
+Under `--aging-homes` (`frontier-105`), [visit Vale Cove’s camp](TECHNICAL.md#after-the-roof-wears-out) on seed `1667`. The covering goes at hour 755, the walls at 2112 and the frame at 2784. For a while the house has an excellent view of the sky.
+
+[Follow a household from the first pot to a smelter](TECHNICAL.md#from-the-household-pit-to-a-smelter). Under `--household-crafts` (`frontier-102`), a potter can keep a firing pit and light a winter hearth. With `--kilns` (`frontier-103`), a helper can learn to light the shavings and take the lesson home. Under `--durable-homes` (`frontier-104`), families can pack mud between the posts, brace the beam and hang a door.
+
 Under `--settlement-streets` (`frontier-101`), [watch a street grow before anyone builds a hall](TECHNICAL.md#streets-before-a-town-hall). Cora Pike reserves a plot beside a worn path. Across the village, Ivo and Hale spend an hour laying stone where people have walked fourteen times. Tavi is on it the next hour.
 
 ![Footpaths, paved approaches and homes on both banks at hour 672.](docs/settlement-streets.jpg)
