@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 
 function pair(...options) {
-  const args = [...options, "--seed", "2339", "--years", "1"];
+  return run(...options, "--seed", "2339", "--years", "1");
+}
+
+function run(...args) {
   const output = execFileSync("dotnet", ["run", "-c", "Release", "--no-build", "--", ...args], {
     cwd: import.meta.dirname,
     encoding: "utf8",
@@ -45,6 +48,37 @@ test("Removing rows keeps the same founders, boats and orchard planting", () => 
     control.sown + control.replanted + control.ripened + control.eaten + control.fieldHours,
     0,
   );
+});
+
+test("Current rules suppress both kinds of sowing, not boats, orchards or granaries", () => {
+  const runs = run("--agriculture", "frontier-106", "--seed", "2326", "--years", "3");
+  assert.deepEqual(
+    runs.map((r) => r.rows),
+    [true, false],
+  );
+  for (const run of runs) {
+    assert.equal(run.rules, "frontier-106");
+    assert.equal(run.seed, 2326);
+    assert.equal(run.founders, 127);
+    const [c] = run.census;
+    assert.equal(c.year, 3);
+    assert.ok(c.launches > 0 && c.orchards > 0 && c.walks > 0);
+    assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
+    assert.equal(c.deposits, c.expired + c.roof + c.ruins + c.meals + c.packed + c.remaining);
+    assert.equal(c.packed, c.travellingMeals + c.travellingLosses + c.inTransit);
+  }
+  const [on, off] = runs.map((r) => r.census[0]);
+  assert.deepEqual(
+    [on.sown, on.replanted, on.sownFields, on.storedRows, on.storedFields],
+    [173, 1, 72, 30, 132],
+  );
+  assert.deepEqual([on.deposits, on.meals, on.travellingMeals, on.remaining], [411, 68, 6, 13]);
+  assert.equal(
+    off.sown + off.replanted + off.sownFields + off.rowMeals + off.fieldMeals +
+      off.storedRows + off.storedFields,
+    0,
+  );
+  assert.deepEqual([off.deposits, off.meals, off.travellingMeals, off.remaining], [335, 57, 16, 13]);
 });
 
 test("Crop storage counts each portion once after it leaves the field", () => {
