@@ -124,6 +124,10 @@ public sealed partial class World
                 !Frontier.InVale(cell) && !Frontier.Water(frontier!.Terrain(cell)) &&
                 (frontier.Shore(cell) is { } shore && Frontier.Fresh(shore.Code) ||
                 !scout.KnownWells.IsDefault && scout.KnownWells.Contains(cell));
+            // A bank outside the vale must be on the scout's trail or underfoot.
+            // The walk still decides reachability and breaks ties between banks.
+            bool KnownBank(Cell cell) => (cell == scout.At || Valley.OnTrail(scout, cell)) && Bank(cell);
+            if (!KnownBank(bush) && !frontier!.Neighbors(bush).Any(KnownBank)) continue;
             List<Cell> course = [];
             if (Valley.Walk(terrain, scout, Wraps, Bank, course) == null) continue;
             if (scout.At != origin) course.Insert(0, scout.At);
