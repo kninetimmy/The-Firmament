@@ -10,6 +10,42 @@ namespace Firmament.Tests;
 public sealed partial class BackgroundCheckpointTests
 {
     [Fact]
+    public void AnUnavailableKeyDirectoryCostsAnAuditButNoHours()
+    {
+        using (var session = Found(1407, RuleSet.Branches))
+        {
+            session.Run(24);
+            session.Store.Settle(session.World);
+            Assert.Equal(24, Assert.Single(session.Store.Receipts()).Hour);
+        }
+
+        // Block both reading a seal and creating a replacement in this disposable save.
+        string keys = Path.Combine(Folder, "keys");
+        string saved = Path.Combine(Folder, "saved-keys");
+        Directory.Move(keys, saved);
+        File.WriteAllText(keys, "unavailable");
+        using (var session = Reopen())
+        {
+            Assert.Null(session.Replayed);
+            session.Run(2);
+            Assert.Contains("journal is safe", session.Clock.StorageWarning);
+            Assert.Equal(26, session.Clock.Published.Tick);
+        }
+
+        File.Delete(keys);
+        Directory.Move(saved, keys);
+        var control = DeepState.Control(1407, RuleSet.Branches, 26);
+        using (var restored = Reopen())
+        {
+            Assert.Null(restored.Store.KeyframeWarning);
+            DeepState.Same(control, restored.World);
+        }
+        using var next = Reopen();
+        Assert.Equal(0, next.Replayed);
+        DeepState.SameAhead(control, next.World, 12);
+    }
+
+    [Fact]
     public void ReplayChecksActionsAndPrivateMemoriesWhileTheFileChecksEveryWord()
     {
         var state = DeepState.Control(1407, RuleSet.Branches, 24).CaptureKeyframe();

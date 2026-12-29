@@ -47,9 +47,11 @@ public class RouteSearchTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public void LongUnreachableWalkDoesNotGrowSearchBuffers(int reach)
+    [InlineData(0, 7000, 100)]
+    [InlineData(1, 7000, 100)]
+    [InlineData(0, 700, 101)]
+    [InlineData(1, 700, 102)]
+    public void LongUnreachableWalkDoesNotGrowSearchBuffers(int reach, int x, int y)
     {
         var trail = Enumerable.Range(700, 6000).Select(x => new Cell(x, 100)).ToArray();
         var walker = new World().Observe().People[0] with { Home = trail[0], At = trail[0], Trail = trail };
@@ -57,7 +59,7 @@ public class RouteSearchTests
         // Build the immutable index outside the measurement. A full search would outgrow the pool.
         Assert.True(new TrailLookup(trail, buildIndex: true).Contains(trail[^1]));
         long before = GC.GetAllocatedBytesForCurrentThread();
-        var route = Valley.Route([], walker, new(7000, 100), reach, false);
+        var route = Valley.Route([], walker, new(x, y), reach, false);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Null(route);
         Assert.True(allocated < 8192, $"An unreachable route allocated {allocated} bytes.");

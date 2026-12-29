@@ -510,9 +510,9 @@ internal static class Valley
             if (index >= 0) return (route.Steps[index + 1], route.Steps.Count - index - 1);
         }
         var lookup = new TrailLookup(trail, buildIndex: true);
-        // A long search can't arrive unless some destination cell is on familiar ground or the trail.
+        // Even a nearby unknown destination can exhaust the walker's entire trail.
         // Arrival at the starting cell was checked above. Bridges can only remove edges.
-        if (lookup.IsIndexed && distance >= 8 && reach is 0 or 1 &&
+        if (lookup.IsIndexed && reach is 0 or 1 &&
             Frontier.Contains(target, wraps) && Frontier.Contains(person.At, wraps) &&
             !HasKnownApproach(person.Home, lookup, target, reach, wraps)) return null;
 

@@ -202,6 +202,12 @@ Task Scheduler launches the published host at boot, before sign-in, under that u
 
 Check **The Firmament - Alder Vale** in Task Scheduler. If startup fails, run `.\Firmament.Host.exe --open alder --boot` in the published folder to see the error. To disable automatic startup, use `Disable-ScheduledTask -TaskName 'The Firmament - Alder Vale'`. This does not end an active session.
 
+**If the checkpoint keys are unavailable.** The [recovery test](tests/Firmament.Tests/BackgroundCheckpointTests.Receipts.cs) blocks access to the key directory in a disposable save at hour 24. The host audits from founding, warns that the journal is safe and saves two more hours. After restoring access, the next audit leaves a checkpoint that opens without replay. This tests the fallback. Whether Task Scheduler can use the account's Windows-protected keys before sign-in remains unverified.
+
+**Signed-in control.** With only the disposable host's data directory redirected to the study drive, `--new boot-check --seed 1407 --ticks 168` produced a checkpoint. Opening it with `--open boot-check --boot` replayed zero hours. The running observer’s `/api/world` matched the complete headless `world` at hour 168. `POST /api/suspend` returned hour 168 and the next boot honored the suspension.
+
+To test that separately, use an isolated Windows account with no existing Alder Vale task and a disposable format 5 world. Establish a successful manual checkpoint open first. Leave the clock running when stopping the host; a deliberately suspended world stays asleep at boot. Register the task as above, restart and allow time for at least one weekly boundary before signing in. Record the task start time, the checkpoint hours written before sign-in, the observer's storage warning and the last saved hour. After a clean stop, compare the reopened journal and state with a full audit of a separate copy. A running host alone cannot establish that checkpoints worked.
+
 #### Recovery contract
 
 New worlds use **[save format 5](#checkpoints-in-the-background)**. Formats 1 to 4 remain readable and writable. From format 2 on, each incident, goal and remembered encounter has a permanent numeric `Act` code. The database keeps IDs, hours and recorded data such as `MealChoice`. Replay reconstructs the journal wording and checks every recorded batch and the final checkpoint. The observer receives both the action code and the human-readable account.

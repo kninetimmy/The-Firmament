@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#a-door-along-a-familiar-walk). A saved week with 14,188 living residents at open took 31.19 seconds against seven for Historical pace. Measure how much time long unsuccessful searches consume in older settlements before adding a second route index.
+**Next engineering work:** [The mature clock](docs/failed-walks.md#where-the-mature-week-goes). A saved week with 14,188 living residents at open took 31.10 seconds against seven for Historical pace. Only 18 searches failed in that week. Measure which decisions still need resident order and why before changing the worker count.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -698,6 +698,8 @@ The mature world reached **5.39 simulated hours per second**. Historical require
 The clock still checks space before starting the next hour. Starting decisions while the previous write could fail would break that guarantee. The resident records and saved formats stay intact. A full split of resident data into separate arrays and speculative reservations for shared work remain unproven.
 
 **Long trails.** In another week on `65795824`, starting at hour 2,000, only one of 19,119 successful searches traversed three or more 32-by-32 areas. The longest personal trail had 406 cells. One resident accounted for 55% of the search visits outside the starting, destination and remembered street areas. That resident made 206 unsuccessful searches. A hierarchy of shortcuts needs evidence from longer trails.
+
+**[A fruit tree one step too far](docs/failed-walks.md).** A nearby tree can be completely cut off from the land its visitor knows. The clock now checks for a familiar approach even on a short walk. A scout looking for a bank by a remembered bush first checks whether any of the five possible sites could qualify. In two weeks in different towns these checks avoided 1,008 failed searches and 566,321 visits to cells. The same people took the same steps. Private state and all 102,853 new incidents matched.
 
 **Larger populations.** On a synthetic settlement of about 14,370 living people, grouping camp observations by 8-by-8 squares won 23 of 48 paired hours. With sorting and returning the notices to birth order, the median paired cost rose 5.1%. The ordinary order stays. Terrain lookups missed the cache 3.38% of the time. Generating every cell in the 239 affected 32-by-32 areas would have sampled 244,736 cells for 22,466 distinct misses. No GPU code ran.
 
@@ -2038,6 +2040,20 @@ Residents kept more seed in 19 of the 20 pairs. In `9017`, with 169 people at ye
 
 **Next question: does a summer shelf help?** Fresh fruit lasts 48 hours on the row. Shelve it in summer and it spoils 24 hours after ripening unless somebody dries or seals it. In a trial on the first ten seeds, leaving crops off the summer shelf cut deposits by 39% and crop meals by 1%. Combining that with this rule lowered both seed and meals. Refrigeration also remains open.
 
+**[Four fresh pairs](docs/summer-shelf.jsonl) · `frontier-81`, seeds `9021`–`9024`.** Leaving crops on the row in summer cost meals in every world by year 12 (846 → 722 in total). By year 25 **all four comparisons reversed** and the difference persisted through year 40. People ate 1,750 more portions straight from the row and 279 fewer from stores over the forty years. More fruit ripened (49,834 → 54,263), and more went to waste. Three histories recorded more hunger deaths. The improvement on `9023` alone accounts for the overall fall in deaths. Keep the existing choice while investigating what changed after year 12.
+
+| Through year 40 | Current shelf rule | No summer deposits |
+|---|---:|---:|
+| Put on the shelf | 8,664 | 6,866 |
+| Selected seed kept | 1,187 | 1,403 |
+| Crop portions eaten | 15,317 | 16,788 |
+| Lost on the row or shelf | 32,300 | 35,200 |
+| Share of living hours hungry, pooled | 3.68% | 3.45% |
+| Hunger deaths | 398 | 379 |
+| Living | 3,169 | 3,226 |
+
+**Repeat the comparison.** Use two disposable copies of `b3e435a` with regrowth and two logical processors. In the second copy only, return `null` at the start of `StoreCrop` in `World.CropStorage.cs` if `CurrentSeason == Season.Summer`. Run [the grower census](TECHNICAL.md#cai-eats-first) with `--grower-first --seed N --years 40` on each copy. Compare just the `frontier-81` rows. The study ran both choices in one Release executable by selecting `GrowerFirst` twice and guarding that return with a study-only flag. Meals add `eaten`, `meals` and `trailMeals`; losses add `lostRipe` and `losses`. Both arms account for every ripe and shelved portion. Separate 12-year trials matched all eight histories at years 4, 8 and 12. Controls on `9011` and `9012` matched the published grower census at years 4 and 8.
+
 **Verification.** In Chrome at widths of 1,280 and 390 pixels, the settlement history showed why Cai’s and Lio’s rows were waiting. The paused world matched headless replay through H227 and all 20,600 incidents. A weekly SQLite save reopened at H170 kept the same seed at H172 and matched the uninterrupted world at H207. H672 snapshots on `2339` under `frontier-79` and `frontier-80`, and on `2473` under `frontier-80`, matched `c1e125a` byte for byte.
 
 **Cost.** On `2473` at H134–157 the median of three Release runs after warm-up was 21.3 ms under `frontier-80` with two crop deposits and 16.0 ms under `frontier-81` with none. Three previews were running, so the difference does not establish a speedup. To repeat it, use `work 3 frontier-80 2473 133 StoredCrop 2` and `work 3 frontier-81 2473 133 StoredCrop 0` in the [scale study](TECHNICAL.md#measure-population-scale) with two logical processors and tiered compilation off.
@@ -2190,6 +2206,10 @@ Set the delivery hour when the machine accepts the question. Send the request im
 
 Record the question, evidence, machine revision, submission and delivery hours, and the reply or timeout. Deliver the result to whoever has access when it arrives. Replay at a different pace with zero model calls and verify that the same people learn the same thing at the same hour.
 
+**[Offline delivery trial](docs/studies/research/Trial.cs) · seed `1407`.** Run `dotnet run --no-cache -c Release --file docs/studies/research/Trial.cs`. A test predictor outside the simulation repeats the last fruit count supplied by its questioner. Each simulated hour of work costs one fixture energy unit. Four requests exhaust 1,002 units. A fifth cannot start. The trial uses a fixed deadline with no wall-clock wait.
+
+At hour 1 nobody is at Ana's starting position to read the first answer. A second request times out. At hour 300 Ana is there. The machine predicts six portions from her original sighting. She saw three at hour 285. At hour 700 it still predicts six; she saw five at 698. The recorded results, readers and ordered world journal match when replayed in batches of 24 hours with zero new requests. The fixture tests delivery and contrary evidence. Invention, real power, experiments by the inhabitants and any external adapter remain future work.
+
 #### Environmental consequences
 
 Begin with the first felled tree. Track what changes in the landscape, what people notice, who benefits and who pays to put it right. Effects can cross borders before news of their cause does.
@@ -2239,6 +2259,10 @@ On `65795824` at H4357, 179 of 207 home plans mention a path or road outside the
 
 On `73165888` even the largest paved stretch got smaller. Births, hunger, movement and work all change together. To repeat, run the host with `--rules frontier-101 --seed 65795824 --ticks 4357` and substitute each rule, seed and hour above. Join each active camp's paved `street` to its `approach` and consecutive points of its opened `mainRoad.course`. Add `footpaths` with a `pavedAt` hour for paving, or all with a `sharedAt` hour for the wider network. Count `ExtendedStreet` and `Starved` in the journal.
 
+**[Leaving a route open](docs/studies/streets/streets.md).** In three paired 14-year histories, families waited if the only remaining plot crossed a remembered route. Detours around buildings fell from 184.7 to 173.8 per 1,000 steps, births fell from 688 to 601 and hunger deaths rose from 247 to 253. Keep the option to take the last plot.
+
+**[Walking to a shared well](docs/studies/wells/wells.md).** Esme knew a well two steps from the proposed bed. By the time Esme was thirsty, it was four steps away. Across four paired histories of four years each, only five decisions changed. Both groups ended with 242 wells and the share of hours spent thirsty rose from 10.92% to 11.12%. Keep the current digging rule.
+
 **Around the house · `frontier-100`.** [Walk with Ena Reed](TECHNICAL.md#walking-around-a-house) on seed `73165888` at H320. She needs timber. The next address has a roof, so she walks around it and spends five extra fatigue. In [a six-plot test](tests/Firmament.Tests/StreetAccessTests.cs), seeing a roof turns a two-step walk into four. A traveller without a known back lane can still pass along the edge. A gate opens the direct approach. The vote for the last meal on `2339` now happens at H87; Nell Ash teaches it to Hale at H107. Under `frontier-99` the same two meet at H110 after the H95 vote.
 
 **Who actually used the streets?** Two pairs of one-year histories started with the same founders on each seed. Each arrow compares `frontier-99` with `frontier-100` at H672. Uses count incidents over the year. Main roads serve the meeting place; a paved delivery lane connects the last leg of a delivery.
@@ -2252,6 +2276,8 @@ On `2339` the first new road opened at H494. The first recorded step on it came 
 
 **Cost and replay.** Doubling dispersed founders from 256 to 512 on `2326` took the first day from 19.9 to 36.8 ms, against 19.3 to 42.7 ms under the earlier rules. On `73165888`, H297–320 took 66.8 ms with 1,038 passages around obstacles, against 55.9 ms on `frontier-99`. These are medians of three Release runs after warm-up with two logical processors and tiered compilation off. The busy histories differ in population and travel. Each repeat matched its warm-up. Use [MeasureScale](TECHNICAL.md#measure-population-scale) with `work 3 frontier-100 2326 0 BuiltMainRoad 0 256`, then `512`, and `work 3 frontier-100 73165888 296 SkirtedPlot 1038`. For `frontier-99` use zero passages. The browser and headless run matched at H324, including all 76,161 incidents.
 
+**[Who got the fruit?](docs/studies/harvest/harvest.md)** In four one-year trials on `frontier-99`, 751 of 1,172 ripe portions expired unpicked. In the sharing trial Kira took a portion from Gwen’s row to the next house at hour 444. Dara ate it two hours later. All 16 barter offers fell through because the receiving household lacked a spare pole.
+
 **From a path to a main road · `frontier-99`.** [Visit the town](TECHNICAL.md#from-a-path-to-a-main-road) on `2339`. Three residents walked the same bend to the well at H126, H127 and H129. Dina Cove put a proposal on the hall post at H130. Gwen Pike approved it the next hour. Dina leveled the road at H132 and Hale Brook used it at H134. [Town plan](docs/town-plan.png) shows the hall, the bend and the field to the east. [Four paired histories](docs/settlement-survival.md#from-a-path-to-a-main-road) track the households around the meeting places as well as the original founding addresses.
 
 **Cost and replay.** With 256 and 512 dispersed founders on `2326`, the first day took 18.6 and 43.0 ms on `frontier-99`, against 17.0 and 39.7 ms on `frontier-98`. Nobody built a hall. The day H119–142 on `2339` took 48.9 ms with one new road and 55.7 ms under the earlier rules. These are medians of three Release runs with two logical processors, tiered compilation off and other studies running. Each repeat matched its own warm-up. These timings cannot isolate the cost of the road. Repeat the [scale study](TECHNICAL.md#measure-population-scale) with `work 3 frontier-99 2326 0 BuiltTownHall 0 256`, then `512` in the last position, and `work 3 frontier-99 2339 118 BuiltMainRoad 1`. Expect zero roads on `frontier-98`. The earlier `2339` snapshot at H270 still matched all 10,268,715 bytes from `4501580`.
@@ -2259,6 +2285,8 @@ On `2339` the first new road opened at H494. The first recorded step on it came 
 **Two notches on the stick · `frontier-98`.** [Revisit the granary](TECHNICAL.md#two-notches-on-the-stick) on `2339`. At H168 Dina Cove counted two portions. At H179 Wren Hill ate. Lio Ash read the same tally and arrived at an empty bin at H186. At H264 Tavi Hill counted four portions for ten people and put off starting a family. [The settlement study](docs/settlement-survival.md#two-notches-on-the-stick) follows the consequences over sixty years.
 
 **Cost.** With 256 and 512 dispersed founders on `2326`, the first day took 20.3 and 39.8 ms on `frontier-98`, against 19.8 and 40.2 ms on `frontier-97`. Nobody marked a tally. The natural day H168–191 on `2339` took 54.1 ms with nine hours of walking toward a granary, against 51.7 ms with none. Each figure is the median of three Release runs after warm-up, with two logical processors and tiered compilation off. Repeats matched their own ordered history. Other studies ran concurrently. To repeat the [scale study](TECHNICAL.md#measure-population-scale), use `work 3 frontier-98 2326 0 MarkedFoodTally 0 256`, then `512` in the last position, and `work 3 frontier-98 2339 167 SoughtGranary 9`. For `frontier-97`, expect zero walks.
+
+**[How far does a job offer travel?](docs/studies/workers/workers.md)** In four paired five-year trials on `frontier-101`, people passed on firsthand accounts of work. One report travelled 37 cells. A worker could set out from at most 18 steps away before hunger ruled out the journey. Paid moves rose from 54 to 67. None crossed 24 cells.
 
 **A job at the next farm · `frontier-97`.** On `2339`, Wren Hill walked one step to dry Dara Hill's fruit and kept the old bed. [Bela Briar](TECHNICAL.md#working-for-a-new-home) heard about work at H143, walked two steps at H154–155 and moved in after earning a meal at H156. [The settlement study](docs/settlement-survival.md#working-for-a-new-home) follows the workers who stayed, those who moved on and the reach of the new towns.
 
