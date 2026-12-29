@@ -1371,6 +1371,10 @@ At a lived-in site without a fresh bank, a resident spends one hour collecting a
 
 The map and checkpoints expose `camp.well.stage` as `hole`, `lined`, `maintained` or `silted` under the new rules; no well has no object. Changes to sources are observed locally. A remembered shallow hole has a known useful lifetime. Personal memories of water can inform a scout's report from the granary or a household's choice of plot, even if the real source has since disappeared unseen. Arriving at a dry hole or silted well does not fill a skin. A crew still at the launch checks its source again before loading water. The journal records collection, lining, clearing, silting and collapse against the site, even when no marker remains.
 
+![Four sites at hour 433: a small water hole in the woods, a stone well by a house, a maintained well with a roof and a silted well beside a fallen frame.](docs/water-433.jpg)
+
+These four sites coexist on seed `2339` at hour **433**. Run `dotnet run --project src/Firmament.Host -c Release --no-build -- --well-lifecycle --seed 2339 --watch-from 433`, open **Settlements** and search by coordinates. From left to right: Rae’s water hole `(-30921, -5682)`, Dina’s lined well `(-31056, -5711)`, Ena’s maintained well `(-30920, -5695)` and Esme’s silted well `(-30855, -5695)`. To see a hole disappear, revisit hour 303 at `(-30850, -5695)` and compare it with hour 433.
+
 The paired check starts disposable `frontier-107` and `frontier-108` worlds at seeds `2339`, `2326`, `1432` and `94832131`. Use ordinary regrowth, one decision worker (`DOTNET_PROCESSOR_COUNT=1`) and no input through hour 2,688. Count visible watering places from the final camp directory, including silted sites; count live occupied beds by distinct `Base.Site`. Thirst rates count end-of-hour living person-hours at or above 48, and at the cap of 100. A dry dig spends time but does not add a marker. The figures are short, diverging histories, not estimates of a single feature's effect on later founding or deaths.
 
 ```powershell
