@@ -20,7 +20,8 @@ public sealed partial class World
     private int firstWarm;
 
     public static bool IsFireEvent(Act kind) =>
-        kind is Act.SawFire or Act.Tended or Act.TookEmber or Act.Carrying or Act.Kindled or Act.LostEmber or Act.Cooled or Act.LitHearth;
+        kind is Act.SawFire or Act.Tended or Act.TookEmber or Act.Carrying or Act.Kindled or Act.LostEmber or
+            Act.Cooled or Act.FiredPot or Act.LitHearth or Act.LearnedFiring;
 
     // One strike in the first three days. Neither attendance nor the state
     // of construction influences where or when the fallen limb catches.

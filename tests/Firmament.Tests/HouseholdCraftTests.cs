@@ -93,7 +93,13 @@ public class HouseholdCraftTests
         Assert.Equal((531, 535), (hearth.LitAt, hearth.OutAt));
         Assert.Equal(Site, hearth.CampSite);
         Assert.Equal(1, after.Camps![0].Shelter!.Branches);
-        Assert.Contains(after.Events, e => e.Code == Act.LitHearth && e.FireId == 1 && e.Detail.Contains("101"));
+        var lit = Assert.Single(after.Events, e => e.Code == Act.LitHearth);
+        Assert.Equal(Site, lit.CampSite);
+        Assert.Equal(1, lit.FireId);
+        Assert.Contains("101", lit.Detail);
+        Assert.True(World.IsFireEvent(lit.Code));
+        Assert.True(World.IsFireEvent(Act.FiredPot));
+        Assert.True(World.IsFireEvent(Act.LearnedFiring));
         Assert.Null(Next(before with { People = [maker with { LastPotFiredAt = null }] }).Kindled);
         Assert.Null(Next(before with { Rules = RuleSet.SettlementStreets.Label() }).Kindled);
         var sleepy = after with { People = [after.People[0] with { Fatigue = 30 }] };

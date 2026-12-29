@@ -26,6 +26,7 @@ public sealed partial class World
         {
             var hearth = new Hearth(p.PlotId, tick, tick + BurnHours) { CampSite = p.At };
             string fuel;
+            Cell? tree = null;
             if (bed.Branches > 0)
             {
                 SpendBough(hearth, bed, tick, restoring: false);
@@ -34,6 +35,7 @@ public sealed partial class World
             else
             {
                 var pole = RemoveSpare(index);
+                tree = pole.Tree;
                 fuel = $"Burned the spare pole. {Origin(pole)}";
             }
             fires.Add(hearth);
@@ -42,7 +44,8 @@ public sealed partial class World
                 : $"{people[p.FiringLesson!.TeacherId].Name} showed me how to light shavings at hour {p.FiringLesson.Tick}.";
             string detail = $"{source} " +
                 $"Tried it again at {BoatPoint(p.At)} for warmth before sleep. {fuel} Enough until hour {hearth.OutAt}.";
-            return (FireGoal(p, Act.LitHearth, detail, fires.Count - 1), null);
+            events.Add(FireRecord(p, Act.LitHearth, detail, fires.Count - 1) with { CampSite = p.At, Tree = tree });
+            return (p with { Goal = new(Act.LitHearth, detail, tick) }, null);
         };
     }
 }
