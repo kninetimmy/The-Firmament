@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#a-door-along-a-familiar-walk). A saved week with 14,188 living residents at open took 31.19 seconds against seven for Historical pace. Measure how much time long unsuccessful searches consume in older settlements before adding a second route index.
+**Next engineering work:** [The mature clock](docs/failed-walks.md#where-the-mature-week-goes). A saved week with 14,188 living residents at open took 31.10 seconds against seven for Historical pace. Only 18 searches failed in that week. Measure which decisions still need resident order and why before changing the worker count.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 

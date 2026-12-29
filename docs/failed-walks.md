@@ -47,3 +47,27 @@ Use Release `b3e435a` with .NET 10.0.16 on Windows x64, server GC, two logical p
 In a disposable build, label `Valley.Search` by caller. Count a cell each time the walk takes a valid entry from the queue, including the start. The same cell can count on many walks. Start the timer before renting the buffers and stop at successful return after course reconstruction or when the queue empties. Exclude recording the counters, returning the buffers, hits on a remembered path, arrivals at the start and pre-search rejections. The 128-cell threshold describes work, not distance.
 
 Compare the final `DeepState.Read` and the ordered incidents since the start of the window with a separate build without counters. The [measurements](failed-walks.jsonl) include SHA-256 digests of both, using the default JSON serializer. Other studies ran concurrently. These are approximate costs within a trace; the runs cannot establish a speedup.
+
+## Where the mature week goes
+
+**Historical remains out of reach.** The updated clock took 31.10 seconds for a saved week, or 5.40 simulated hours per second against the target of 24. The baseline averaged 31.23 seconds. The first pair favored the change by 0.41 seconds, the second favored the baseline by 0.15 seconds. This comparison shows no consistent speedup in the mature world.
+
+| Mean of two fresh processes | `b3e435a` | `230c301` |
+|---|---:|---:|
+| 168 hours including checkpoint completion | 31.23 s | 31.10 s |
+| Ordinary hour, excluding the living count | 173.98 ms | 172.41 ms |
+| Hour starting the checkpoint, excluding the living count | 188.90 ms | 268.00 ms |
+| Remaining wait for the checkpoint | 0.84 s | 0.94 s |
+| Allocated across threads | 20.96 GB | 20.95 GB |
+
+[Saved clock runs](engine-route-clock.jsonl) in order: baseline, update, update, baseline. The four trials, two profiles and a separate pilot matched the [previous reference](engine-agy-clock.jsonl) for all 170 compressed history blocks, the checkpoint digest, private state, recent trail and 1,485,636 new incidents in order. Reopening reproduced those results. An active desktop can affect timings. The 38.45-second pilot overlapped builds and other studies and is excluded from the comparison.
+
+The older `frontier-81` world at hour 93,913 has 14,188 living residents. It predates the newer settlement streets and scouting parties. Two newer towns suggested that failed searches might be costly. **The mature world made only 18 failed searches in 168 measured hours** (23,706 cells; 4.19 ms summed over workers). The 307,615 successful searches examined 20,679,063 cells and took 6.89 worker-seconds. Worker timers overlap, so these figures cannot be subtracted from elapsed time.
+
+In a separate instrumented run of the update, the passes between the start of pairing for lessons and the end of arranging drying took 6.61 seconds in total. The three longest were arranging treks (1.49 s), pairing for lessons (1.12 s) and arranging drying (1.12 s). The subsequent individual decision passes took 5.32 s for parallel work and 5.76 s to finish in resident order. Trace the decisions still made serially before changing the worker count. Other work ran during profiling. These observations rank costs within a run.
+
+### Reproduction
+
+Follow [the saved clock procedure](../TECHNICAL.md#check-the-saved-clock-after-agy) for the mature world only. Use separate disposable copies of the same audited prefix, which predates the private roof-memory fix. Build the observer, then the Release host. Use Windows x64, .NET 10.0.16, server GC, eight logical processors, an 8 GiB heap limit and tiered compilation disabled. Start at 93,913 with no hours replayed. Warm up two hours. Time 93,916 through 94,083, including the `Recent()` view and living count each hour, then wait for the background checkpoint to finish. Reopen from 94,080 and require exactly three hours of replay. Startup and verification are outside the timer.
+
+For the search profile, collect elapsed ticks and dequeue counts per thread inside `Valley.Search`, dividing successful calls from exhausted searches. For the separate timing of individual passes, record elapsed wall time at their boundaries in `World.AdvanceHour`. The remaining decisions include the resident-order loop that appends the workers' incidents. Both profiles include publication, saving, `Recent()` and materializing the public roster for the living count. Keep both profiles separate from the comparison.
