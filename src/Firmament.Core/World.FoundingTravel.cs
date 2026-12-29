@@ -75,7 +75,8 @@ public sealed partial class World
                         $"I found fresh water and {Portions(patch.Portions)} after walking {Steps(march.Step)} " +
                         $"with {leader.Name}'s party from ({trek.From.X}, {trek.From.Y}). We cleared a common bed.");
                 }
-                if (!fresh && Arable(p.At) && march.DugAtStep != march.Step && RoadSite(leader, trek))
+                if (!fresh && Arable(p.At) && march.DugAtStep != march.Step && RoadSite(leader, trek) &&
+                    (!rules.HasWellLifecycle || CanTryDig(leader)))
                     return SetGoal(p with { Trek = trek with { March = march with { DugAtStep = march.Step } } },
                         Act.SurveyedSite, "There is food here. We'll stop while the guide tries for water.", patch.PatchId);
             }

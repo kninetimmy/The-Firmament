@@ -15,6 +15,7 @@ public sealed partial class BackgroundCheckpointTests
         var before = control.Observe();
         Assert.Contains(before.Camps!, c => c.Well?.Stage == Well.Hole);
         Assert.Contains(before.People, p => !p.WaterHoles.IsDefault);
+        Assert.Contains(before.People, p => !p.DryDigs.IsDefault);
         using (var first = Found(seed, rules))
         {
             first.Run(hour);
