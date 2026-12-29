@@ -331,7 +331,8 @@ public sealed partial class World
         int hours = tick - ship.LandedAt!.Value;
         if (hours == 1)
         {
-            if (leader && FreshAtLaunch(p.At) == null && !WellAt(p.At)) return DigWell(p);
+            if (leader && FreshAtLaunch(p.At) == null && !WellAt(p.At) &&
+                (!rules.HasWellLifecycle || CanTryDig(p))) return DigWell(p);
             return BoatGoal(p, Act.SurveyedSite, $"Checked the ground around {BoatPoint(p.At)} for a bed.", p.At);
         }
         if (!WellAt(p.At) && FreshAtLaunch(p.At) == null)

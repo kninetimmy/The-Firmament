@@ -143,9 +143,15 @@ public class WellLifecycleTests
         var stones = world.Observe();
         Assert.Equal(stones.Tick, Assert.Single(stones.Camps!).Well!.StoneAt);
         Assert.Equal(0, Assert.Single(stones.Events, e => e.Code == Act.GatheredWellStone).PersonId);
+        var serialMap = new MapFeed();
+        var workerMap = new MapFeed();
+        serialMap.Read(stones, "before", null, 0);
+        workerMap.Read(parallel.Observe(), "before", null, 0);
 
         DeepState.SameAhead(world, parallel, 1);
         var lined = world.Observe();
+        Assert.Equal(JsonSerializer.Serialize(serialMap.Read(lined, "after", "before", 0), MapFeed.Options),
+            JsonSerializer.Serialize(workerMap.Read(parallel.Observe(), "after", "before", 0), MapFeed.Options));
         var well = Assert.Single(lined.Camps!).Well!;
         Assert.Equal(Well.Lined, well.Stage);
         Assert.Null(well.StoneAt);
@@ -164,7 +170,7 @@ public class WellLifecycleTests
         Assert.Contains(silted.Events, e => e.Code == Act.SiltedWell);
         Assert.True(silted.People[0].KnownWells.IsDefault);
 
-        var ready = silted.People[0] with { At = Beach, Base = host.Base, Thirst = 75, KnownWells = [Beach] };
+        var ready = silted.People[0] with { At = Beach, Base = host.Base, Thirst = 75, KnownWells = [Beach], DryDigs = [Beach] };
         var recovering = Resume(silted with { People = [ready], Shelters = [silted.Shelters![0]] });
         recovering.Advance();
         var cleared = recovering.Observe();
@@ -234,6 +240,197 @@ public class WellLifecycleTests
         Assert.Contains(ValleyClock.CampEvents(settled, camp.Site, port.Tick), e => e.Code == Act.DugWell);
         Assert.True(camp.Uses >= 2);
         Assert.NotNull(camp.Well);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShortReturnDoesNotMakeADiggerForgetDryGround(bool caravan)
+    {
+        var site = new Cell(41, -20);
+        var home = new Cell(42, -20);
+        var start = Start(1);
+        var walker = start.People[0] with
+        {
+            At = site,
+            Home = home,
+            Trail = [home, site],
+            Thirst = 76,
+            Trek = caravan ? new(0, home, 0, null, null, 0) { Caravan = new("Crossing dry ground.", [home, site], []) } : null
+        };
+        var first = Resume(start with { People = [walker], Shelters = [new(home, [], 0, false, [])] });
+        first.Advance();
+        var dry = first.Observe();
+        Assert.Contains(dry.Events, e => e.Code == Act.DryWell && e.CampSite == site);
+
+        // Keep everything the digger learned. Resume at the same site after
+        // a short detour, with a travel goal rather than yesterday's dig.
+        var traveler = dry.People[0] with
+        {
+            Goal = new(Act.SeekWater, "Back from checking the next cell.", dry.Tick + 2)
+        };
+        var returned = dry with { Tick = dry.Tick + 2, People = [traveler], Shelters = [dry.Shelters![0]] };
+        var retry = Resume(returned);
+        retry.Advance();
+        var after = retry.Observe();
+        Assert.Single(after.Events, e => e.Code == Act.DryWell && e.CampSite == site);
+        if (!caravan) Assert.NotEqual(site, after.People[0].At);
+        Assert.True(after.People[0].Thirst >= traveler.Thirst);
+    }
+
+    [Fact]
+    public void AReportedWellDoesNotRevealItsDistantLossAndMustBeCheckedOnArrival()
+    {
+        var trail = Enumerable.Range(0, 45).Reverse().Select(i => Beach with { X = Beach.X + i }).ToArray();
+        var origin = trail[0];
+        var pole = new CampPole(0, origin, 11);
+        var granary = new Camp(origin, 0, 10, 203, 12, 168)
+        {
+            Shelter = new(origin, [Corner.NW, Corner.NE], 0, false,
+                [new(PartKind.Beam, Corner.NW, Corner.NE, 0, 11), new(PartKind.Roof, Corner.NW, Corner.NE, 0, 12)]),
+            Granary = new(0, 13, pole, [])
+        };
+        var source = CampAt(Beach, new(0, 120) { Stage = Well.Maintained, ChangedAt = 180 }, uses: 1);
+        var start = Start(203, granary, source);
+        var scout = start.People[0] with
+        {
+            At = origin,
+            Home = origin,
+            Trail = trail,
+            KnownWells = [Beach],
+            Memory = [new(0, 4, 203), new(1, 4, 190)]
+        };
+        start = start with
+        {
+            People = [scout],
+            Shelters = [new(origin, [], 0, false, [])],
+            Patches = [new(0, "At the granary", origin, 4, 4, 12), new(1, "On the shore", Beach, 4, 4, 12)]
+        };
+        var watered = Resume(start);
+        var gone = Resume(start with { Camps = [granary, source with { Well = null }] });
+        watered.Advance();
+        gone.Advance();
+        var report = Assert.IsType<LandReport>(watered.Observe().Camps![0].Proposal);
+        Assert.Equal(Beach, report.Course[^1]);
+        var dryReport = Assert.IsType<LandReport>(gone.Observe().Camps![0].Proposal);
+        Assert.Equal(report with { Course = dryReport.Course }, dryReport);
+        Assert.Equal(report.Course, dryReport.Course.AsEnumerable());
+        Assert.Equal(
+            watered.ReadJournal().Events.Single(e => e.Code == Act.ReportedLand),
+            gone.ReadJournal().Events.Single(e => e.Code == Act.ReportedLand));
+
+        var expired = Resume(start with
+        {
+            Camps = [granary],
+            People = [scout with { WaterHoles = [new(Beach, 204)] }]
+        });
+        expired.Advance();
+        Assert.DoesNotContain(expired.ReadJournal().Events, e => e.Code == Act.ReportedLand);
+
+        var road = gone.Observe();
+        var arriving = Enumerable.Range(0, 3).Select(id => scout with
+        {
+            Id = id,
+            Name = $"Founder {id}",
+            At = Beach,
+            Thirst = 18,
+            KnownWells = id == 0 ? scout.KnownWells : default,
+            Trek = new(204, origin, 0, null, null, 2)
+            {
+                FromCamp = true,
+                March = new(report.Course.Count, 0, id == 0 ? report : null, id == 0 ? [0, 1, 2] : null)
+            }
+        }).ToArray();
+        var checking = Resume(road with
+        {
+            Tick = 205,
+            People = arriving,
+            Shelters = [start.Shelters![0], start.Shelters[0], start.Shelters[0]]
+        });
+        checking.Advance();
+        var arrived = checking.Observe();
+        Assert.DoesNotContain(arrived.Events, e => e.Tick == arrived.Tick && e.Code is Act.Drank or Act.FoundedTown);
+        Assert.All(arrived.People.Take(3), p => Assert.Null(p.Base));
+        Assert.Contains(arrived.Events, e => e.Tick == arrived.Tick && e.Code == Act.LostWater && e.CampSite == Beach);
+    }
+
+    [Fact]
+    public void LiningWithAStandingStemFirstRequiresDiscoveringAWedge()
+    {
+        var land = new Frontier(1422, true, true);
+        var site = Enumerable.Range(31, 60).Select(x => new Cell(x, -20)).First(c =>
+            land.HasTimber(c) && land.Sample(c.X, c.Y, 32) < 128 &&
+            (land.Shore(c) is not { } water || !Frontier.Fresh(water.Code)) &&
+            land.Neighbors(c).Prepend(c).All(s => land.Terrain(s) != 'b'));
+        var start = Start(8, CampAt(site, new(0, 2) { Stage = Well.Hole, StoneAt = 7 }, uses: 1));
+        var builder = start.People[0] with
+        {
+            At = site,
+            Home = site,
+            Trail = [site],
+            Base = new(site, 0, 3),
+            Lesson = new(3, null),
+            WedgeAt = null
+        };
+        var world = Resume(start with { People = [builder], Shelters = [land.Bed(site)] });
+        world.Advance();
+        var learning = world.Observe();
+        Assert.Contains(learning.Events, e => e.Code == Act.Discover && e.PersonId == builder.Id && e.Tick == learning.Tick);
+        Assert.Equal(learning.Tick, learning.People[0].WedgeAt);
+        Assert.Equal(Well.Hole, Assert.Single(learning.Camps!).Well!.Stage);
+        Assert.Empty(learning.Fellings!);
+        world.Advance();
+        var built = world.Observe();
+        Assert.Equal(Well.Lined, Assert.Single(built.Camps!).Well!.Stage);
+        var cut = Assert.Single(built.Fellings!);
+        Assert.Equal(built.Tick, cut.Tick);
+        Assert.Contains(built.Events, e => e.Code == Act.LinedWell && e.Tree == cut.Site && e.PersonId == cut.PersonId);
+    }
+
+    [Fact]
+    public void LosingAFarmMakesItsGroundAvailableToDigAgain()
+    {
+        var farm = new Camp(Inland, 0, 2, 8, 3, 72)
+        {
+            Shelter = new(Inland, [Corner.NW, Corner.NE], 0, false,
+                [new(PartKind.Beam, Corner.NW, Corner.NE, 0, 3), new(PartKind.Roof, Corner.NW, Corner.NE, 0, 4)]),
+            Commons = new(0, 5),
+            Farmland = [new(Beach, 0, 0, 6, 30)]
+        };
+        var start = Start(8, farm);
+        var digger = start.People[0] with { Thirst = 78 };
+        var planted = Resume(start with { People = [digger] });
+        planted.Advance();
+        var passed = planted.Observe();
+        Assert.DoesNotContain(passed.Events, e => e.Code is Act.DugWell or Act.DryWell);
+        var later = Resume(passed with
+        {
+            People = [passed.People[0] with { At = Beach }],
+            Shelters = [passed.Shelters![0]],
+            Camps = [farm with { Farmland = null }]
+        });
+        later.Advance();
+        Assert.Contains(later.ReadJournal().Events, e => e.Code == Act.DugWell && e.CampSite == Beach);
+    }
+
+    [Fact]
+    public void WellsContinueToAgeAfterTheLastResidentDies()
+    {
+        const int before = 337;
+        var empty = Start(before,
+            CampAt(Beach, new(0, 218) { Stage = Well.Hole }),
+            CampAt(Inland, new(0, 1) { Stage = Well.Maintained, ChangedAt = 2 }, uses: 1));
+        var world = Resume(empty with { People = [empty.People[0] with { Goal = new(Act.Died, "Last resident.", before) }] });
+        world.Advance();
+        var silted = world.Observe();
+        Assert.Equal(before, silted.ExtinctAt);
+        Assert.Equal(Well.Silted, Assert.Single(silted.Camps!).Well!.Stage);
+        Assert.Contains(silted.Events, e => e.Code == Act.CollapsedWell && e.CampSite == Beach);
+        for (int i = 0; i < 7 * 24; i++) world.Advance();
+        var after = world.Observe();
+        Assert.Equal(Inland, Assert.Single(after.Camps!).Site);
+        Assert.Null(after.Camps![0].Well);
+        Assert.Contains(after.Events, e => e.Code == Act.CollapsedWell && e.CampSite == Inland);
     }
 
     [Fact]

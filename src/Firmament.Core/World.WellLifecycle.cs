@@ -32,6 +32,9 @@ public partial record Person
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<WaterHole> WaterHoles { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<Cell> DryDigs { get; init; }
 }
 
 public sealed partial class World
@@ -108,7 +111,7 @@ public sealed partial class World
     }
 
     private bool CanTryEmergencyWell(Person p, (Cell Step, int Distance)? water, int thirstCost) =>
-        Adult(p, tick) && p.Goal.Code != Act.DryWell && Arable(p.At) && !IsFarmland(p.At) &&
+        Adult(p, tick) && Arable(p.At) && CanTryDig(p) &&
         (p.Base?.Site == p.At && (water == null || water.Value.Distance > MaxWaterWalk) ||
             p.Thirst >= 72 && (water == null || (long)water.Value.Distance * thirstCost > 100 - p.Thirst));
 
@@ -147,12 +150,18 @@ public sealed partial class World
             var pole = RemoveSpare(index);
             return (LineWell(p, index, well, pole.Tree, $"Used a spare pole. {Origin(pole)}"), null);
         };
+        Cell? leaningStem = null;
         foreach (var site in frontier!.Neighbors(p.At).Prepend(p.At))
         {
+            if (!p.AllowsBridgeStep(p.At, site)) continue;
             if (CanCut(p, site, beforeClaims: false))
-                return () => TryFell(site, tick, p.Id)
-                    ? (LineWell(p, index, well, site, $"Cut a stem at {BoatPoint(site)} for the well."), null)
-                    : throw new InvalidOperationException($"The well pole at {BoatPoint(site)} was already claimed.");
+            {
+                if (p.WedgeAt < tick)
+                    return () => TryFell(site, tick, p.Id)
+                        ? (LineWell(p, index, well, site, $"Cut a stem at {BoatPoint(site)} for the well."), null)
+                        : throw new InvalidOperationException($"The well pole at {BoatPoint(site)} was already claimed.");
+                if (p.WedgeAt == null && p.Lesson?.Tick < tick) leaningStem ??= site;
+            }
             if (frontier.Terrain(site) == 'b' && BoatStockReady(BoatMaterials, site, ShoreRecoveryHours))
                 return () =>
                 {
@@ -160,7 +169,7 @@ public sealed partial class World
                     return (LineWell(p, index, well, site, $"Used a piece of driftwood from {BoatPoint(site)}.", driftwood: true), null);
                 };
         }
-        return null;
+        return leaningStem is Cell stem ? () => (TimberGoal(p with { WedgeAt = tick }, Act.Discover, stem), null) : null;
     }
 
     private Person LineWell(Person p, int index, Well well, Cell source, string material, bool driftwood = false)
@@ -197,7 +206,12 @@ public sealed partial class World
         }
         foreach (var p in saved.PersonRows)
         {
-            if (p == null || p.WaterHoles.IsDefault) continue;
+            if (p == null) continue;
+            if (!p.DryDigs.IsDefault && (!saved.Level.HasWellLifecycle || p.DryDigs.IsEmpty ||
+                p.DryDigs.Distinct().Count() != p.DryDigs.Length ||
+                p.DryDigs.Any(site => !Frontier.Contains(site, saved.Wraps) || Frontier.InVale(site))))
+                throw new InvalidDataException($"Invalid dry dig memory for {p.Name} at hour {saved.Tick}.");
+            if (p.WaterHoles.IsDefault) continue;
             if (!saved.Level.HasWellLifecycle || p.WaterHoles.IsEmpty || p.KnownWells.IsDefault ||
                 p.WaterHoles.Select(h => h?.Site).Distinct().Count() != p.WaterHoles.Length ||
                 p.WaterHoles.Any(h => h == null || !Frontier.Contains(h.Site, saved.Wraps) || !p.KnownWells.Contains(h.Site) ||

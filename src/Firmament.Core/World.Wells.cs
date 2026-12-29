@@ -40,6 +40,18 @@ public sealed partial class World
         return Valley.ToWater(terrain, p, frontier, course, rules.HasOutposts ? p.KnownWells : default);
     }
 
+    private bool CanTryDig(Person p) => rules.HasWellLifecycle
+        ? !IsFarmland(p.At) && (p.DryDigs.IsDefault || !p.DryDigs.Contains(p.At) ||
+            FindCamp(p.At)?.Well?.Stage == Well.Silted)
+        : p.Goal.Code != Act.DryWell;
+
+    private bool RemembersWell(Person p, Cell site)
+    {
+        if (rules.HasWellLifecycle && p.At.Distance(site, Wraps) <= 1) return WellAt(site);
+        return !p.KnownWells.IsDefault && p.KnownWells.Contains(site) &&
+            (!rules.HasWellLifecycle || p.WaterHoles.IsDefault || !p.WaterHoles.Any(h => h.Site == site && tick >= h.Until));
+    }
+
     private Person DigWell(Person p)
     {
         if (!rules.HasOutposts) throw new InvalidOperationException("These rules do not support wells.");
@@ -66,6 +78,11 @@ public sealed partial class World
         {
             action = Act.DryWell;
             detail = $"Dug for an hour at {place}. The hole stayed dry.";
+            if (rules.HasWellLifecycle && Frontier.Contains(site, Wraps) && !Frontier.InVale(site) && !IsFarmland(site))
+            {
+                if (p.DryDigs.IsDefault) p = p with { DryDigs = [site] };
+                else if (!p.DryDigs.Contains(site)) p = p with { DryDigs = p.DryDigs.Add(site) };
+            }
         }
         Record(p, action, detail, null, site);
         return p with { Fatigue = Math.Min(100, p.Fatigue + 1), Goal = new(action, detail, tick) };

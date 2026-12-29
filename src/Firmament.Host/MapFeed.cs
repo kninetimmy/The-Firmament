@@ -162,6 +162,7 @@ internal sealed class MapFeed
         Trail = null,
         KnownWells = default,
         WaterHoles = default,
+        DryDigs = default,
         KnownStems = default,
         Streets = default,
         KnownBridges = default,
