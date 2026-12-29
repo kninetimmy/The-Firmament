@@ -52,7 +52,7 @@ public sealed partial class World
     // A lost covering suspends meetings. Ruin takes the frame and its marks.
     private void AgeTownHalls()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.Hall is not { } hall || !camp.IsRuin(tick)) continue;

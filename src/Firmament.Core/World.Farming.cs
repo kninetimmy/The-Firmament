@@ -171,7 +171,7 @@ public sealed partial class World
             }
 
         List<(int Index, Canal Canal)>? intakes = null;
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             if (rules.HasFertility && camps[i].Field == null && camps[i].Soil is { } soil)
                 RestGround(i, soil);

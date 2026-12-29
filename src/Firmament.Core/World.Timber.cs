@@ -7,18 +7,32 @@ public sealed partial class World
     private readonly List<Felling> fellings = [];
     private readonly Dictionary<Cell, int> lastCut = [];
 
+    private long nextRoofWear;
+
     private static ShelterPlot Weather(ShelterPlot bed, int hour) =>
-        bed.Parts.LastOrDefault() is { Kind: PartKind.Roof } roof && hour - roof.Tick >= Frontier.HoursPerYear
+        bed.Parts is [.., { Kind: PartKind.Roof } roof] && hour - roof.Tick >= Frontier.HoursPerYear
             ? bed with { Parts = bed.Parts[..^1] } : bed;
 
     private void WeatherRoofs(int hour)
     {
-        // The leafy covering lasts a year. The beam and supports stay in place.
-        for (int i = 0; i < shelters!.Length; i++) shelters[i] = Weather(shelters[i], hour);
+        // A roof laid or renewed after this pass cannot wear out sooner than a year from now.
+        // Storms and collapse can remove a covering early, leaving a harmless extra check.
+        if (hour < nextRoofWear) return;
+        nextRoofWear = (long)hour + Frontier.HoursPerYear;
+        ShelterPlot Check(ShelterPlot bed)
+        {
+            if (bed.Parts is not [.., { Kind: PartKind.Roof } roof]) return bed;
+            long due = (long)roof.Tick + Frontier.HoursPerYear;
+            if (due <= hour) return Weather(bed, hour);
+            nextRoofWear = Math.Min(nextRoofWear, due);
+            return bed;
+        }
+
+        for (int i = 0; i < shelters!.Length; i++) shelters[i] = Check(shelters[i]);
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
-            var bed = Weather(camp.Shelter!, hour);
+            var bed = Check(camp.Shelter!);
             if (bed != camp.Shelter)
             {
                 if (rules.HasConstruction) camp = LoseGlass(camp);

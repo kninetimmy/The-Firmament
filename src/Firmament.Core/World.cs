@@ -105,7 +105,11 @@ public sealed partial class World
         if (rules.HasTimberRules) WeatherRoofs(tick);
         if (rules.HasHusbandry) AdvanceRegions();
         if (rules.HasFoodStorage) SpoilFood();
-        if (rules.HasCampStores) SpoilCampStores();
+        if (rules.HasCampStores)
+        {
+            IndexCampUpkeep();
+            SpoilCampStores();
+        }
         if (rules.HasGranaries) AgeGranaries();
         if (rules.HasSettlementStreets) AgeFootpaths();
         if (rules.HasTownCenters)

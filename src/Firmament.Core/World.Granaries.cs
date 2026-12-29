@@ -19,7 +19,7 @@ public sealed partial class World
     // The frame itself can be used again after a repair, but not after ruin.
     private void AgeGranaries()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.Granary is not { } bin) continue;

@@ -40,7 +40,7 @@ public sealed partial class World
     private void Convene(Person?[] partners)
     {
         List<int> nearby = [];
-        for (int index = 0; index < camps.Count; index++)
+        foreach (int index in campsToTend)
         {
             var camp = camps[index];
             if (camp.Mandate != null || MealStock(camp) is not { } stock) continue;
@@ -103,7 +103,7 @@ public sealed partial class World
 
     private void CloseOffices()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.Mandate is not { } mandate) continue;
