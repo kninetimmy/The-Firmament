@@ -434,7 +434,10 @@ public enum Act
     LitHearth = 459,
     LinedKiln = 460,
     BuiltSmelter = 461,
-    LearnedFiring = 462
+    LearnedFiring = 462,
+    PackedMud = 463,
+    BracedHome = 464,
+    HungDoor = 465
 }
 
 internal static class ActLabels
@@ -868,6 +871,9 @@ internal static class ActLabels
         Act.LinedKiln => "Lined a pit kiln",
         Act.BuiltSmelter => "Fitted a draft channel",
         Act.LearnedFiring => "Learned to light a fire",
+        Act.PackedMud => "Packed mud walls",
+        Act.BracedHome => "Braced a timber shack",
+        Act.HungDoor => "Enclosed a house",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

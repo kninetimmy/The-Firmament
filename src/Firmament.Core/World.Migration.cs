@@ -156,13 +156,17 @@ public sealed partial class World
                     "Recovering sixteen fatigue per hour.", camp.PatchId, site, glazedAt: seal.Tick);
         }
         bool warm = covered && rules.HasHouseholdCrafts && CurrentSeason == Season.Winter && WarmBed(site);
-        int fatigue = Math.Max(0, person.Fatigue - 1 - (warm ? 16 : covered ? 12 : 8));
+        var walls = covered ? camps[index].Shelter?.Dwelling : null;
+        int recovery = warm || walls?.Door != null ? 16 : walls?.Mud != null ? 14 : covered ? 12 : 8;
+        int fatigue = Math.Max(0, person.Fatigue - 1 - recovery);
         var rested = person with { Fatigue = fatigue };
         if (covered)
             return fatigue == 0
                 ? SetGoal(rested, Act.Rested, "Woke under the shared roof with no fatigue.")
                 : SetGoal(rested, Act.SleepUnderRoof, warm
                     ? $"Beside the winter hearth at {BoatPoint(site)}. Recovering sixteen fatigue per hour."
+                    : walls?.Door != null ? $"Behind the door at {BoatPoint(site)}. Recovering sixteen fatigue per hour."
+                    : walls?.Mud != null ? $"Inside the mud walls at {BoatPoint(site)}. Recovering fourteen fatigue per hour."
                     : $"Under the shared roof at ({site.X}, {site.Y}). Recovering twelve fatigue per hour.",
                     camp.PatchId, site);
         return fatigue == 0

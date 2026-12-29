@@ -15,10 +15,11 @@ public sealed partial class World
         ValidateMainRoads(state);
         ValidateFootpaths(state);
         ValidateKilns(state);
+        ValidateHomes(state);
     }
 
     public static bool IsSettlementEvent(Incident e) =>
-        e.Code is >= Act.LitHearth and <= Act.LearnedFiring ||
+        e.Code is >= Act.LitHearth and <= Act.HungDoor ||
         e.Code is >= Act.MadePlough and <= Act.UsedStreet ||
         e.Code is >= Act.MarkedFoodTally and <= Act.PassedTown ||
         e.Code == Act.DeferredFamily && e.CampSite != null ||
@@ -34,7 +35,7 @@ public sealed partial class World
         e.Code is Act.StockRun or Act.StoredPole or Act.Renewed or Act.LostPole or Act.GavePole or Act.GotPole || e.Exchange != null ||
         e.Tree != null && e.CampSite != null && IsWork(e.Code);
 
-    private bool RoofDue(ShelterPlot bed) => !bed.Covered || tick - bed.Parts[^1].Tick >= Frontier.HoursPerYear - 24;
+    private bool RoofDue(ShelterPlot bed) => !bed.Covered || tick - bed.Parts[^1].Tick >= bed.RoofHours - 24;
 
     // Only the builder standing at the bed can inspect the stock. Reserve the
     // same work slot as a delivery, a fire or construction on the common frame.
@@ -44,6 +45,7 @@ public sealed partial class World
         {
             if (rules.HasReclamation && WeatheredBeam(p, bed) is { } beam)
                 return () => (Dismantle(p, bed, beam), null);
+            if (rules.HasDurableHomes && bed.Covered) return ImproveShelter(p, bed, index);
             if (bed.Covered || bed.Gathered || bed.Branches != 0 || p.Sites == null) return null;
             foreach (var sight in p.Sites)
             {
@@ -61,6 +63,7 @@ public sealed partial class World
             return () => (RenewRoof(p, bed, index), null);
 
         if (rules.HasTextiles && CloakDecision(p, index, camp) is { } cloak) return cloak;
+        if (rules.HasDurableHomes && ImproveShelter(p, bed, index) is { } improve) return improve;
 
         // A beach has no standing timber. Use the same stranded wood a boat
         // builder could have claimed, with the same recovery time.

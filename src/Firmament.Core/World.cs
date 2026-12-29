@@ -298,12 +298,14 @@ public sealed partial class World
         if (bed != null && MayWorkOnShelter(person) && WorkOnShelter(person, bed) is { } working) return working;
 
         // Rest offsets this hour's effort before recovering fatigue.
-        bool enclosed = rules.HasModularHomes && covered && bed?.Plan?.Enclosed == true;
-        int fatigue = Math.Max(0, person.Fatigue - 1 - (enclosed ? 14 : covered ? 12 : 8));
+        bool enclosed = rules.HasModularHomes && covered && bed?.Walled == true;
+        bool closed = covered && bed?.Dwelling?.Door != null;
+        int fatigue = Math.Max(0, person.Fatigue - 1 - (closed ? 16 : enclosed ? 14 : covered ? 12 : 8));
         var rested = person with { Fatigue = fatigue };
         if (covered)
             return SetGoal(rested, fatigue == 0 ? Act.Rested : Act.Resting,
-                (enclosed ? "Out of the wind behind the wall." : "Under the supported roof at home.") +
+                (closed ? "Out of the wind behind the closed door." :
+                    enclosed ? "Out of the wind behind the wall." : "Under the supported roof at home.") +
                 $" Recovered {person.Fatigue - 1 - fatigue} fatigue.");
         return fatigue == 0
             ? SetGoal(rested, Act.Rested, "Woke under the trees with no fatigue.")

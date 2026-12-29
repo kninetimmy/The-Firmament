@@ -113,6 +113,7 @@ public class RuleSetTests
     [InlineData(RuleSet.SettlementStreets, "frontier-101", "--settlement-streets")]
     [InlineData(RuleSet.HouseholdCrafts, "frontier-102", "--household-crafts")]
     [InlineData(RuleSet.Kilns, "frontier-103", "--kilns")]
+    [InlineData(RuleSet.DurableHomes, "frontier-104", "--durable-homes")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -230,6 +231,7 @@ public class RuleSetTests
         Assert.Equal(version >= 101, level.HasSettlementStreets);
         Assert.Equal(version >= 102, level.HasHouseholdCrafts);
         Assert.Equal(version >= 103, level.HasKilns);
+        Assert.Equal(version >= 104, level.HasDurableHomes);
         Assert.Equal(version >= 101, state.Footpaths != null);
     }
 
@@ -328,7 +330,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-104")]
+    [InlineData("frontier-105")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -418,6 +420,7 @@ public class RuleSetTests
     [InlineData(RuleSet.StreetAccess, 107, 87, true, "2339", "Hale Ash", "Nell Ash")]
     [InlineData(RuleSet.SettlementStreets, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     [InlineData(RuleSet.HouseholdCrafts, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
+    [InlineData(RuleSet.Kilns, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     [InlineData(null, 35, 29, true, "65795824", "Bela Cove", "Cora Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

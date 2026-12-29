@@ -14,6 +14,7 @@ import {
   alive,
   type Corner,
   dependent,
+  dwellingName,
   element,
   type HomePiece,
   type Person,
@@ -261,7 +262,7 @@ export function inspectBed(world: World, id: number) {
     element("camp-roof").textContent = ruins
       ? "Stone ring"
       : covered
-        ? "Shared roof"
+        ? (dwellingName(camp.shelter) ?? "Shared roof")
         : parts.length
           ? "Shared frame"
           : "Cleared bed";
@@ -347,7 +348,8 @@ export function inspectBed(world: World, id: number) {
     }
     showWork(world, camp.shelter, "camp");
   }
-  const state = showHomePlan(world, bed);
+  const plan = showHomePlan(world, bed);
+  const state = dwellingName(bed) ?? plan;
   element("bed-art").replaceChildren(drawBed(bed));
   element("bed-name").textContent = `${state} · Locate (${bed.site.x}, ${bed.site.y})`;
   showWork(world, bed, "bed");
@@ -440,5 +442,19 @@ function showWork(world: World, bed: ShelterPlot, prefix: "camp" | "bed") {
     }
     return row;
   });
+  const { mud, brace, door } = bed.dwelling ?? {};
+  function addition(label: string, id: number, tick: number) {
+    const row = document.createElement("li");
+    const hour = document.createElement("button");
+    hour.type = "button";
+    hour.dataset.hour = String(tick);
+    hour.dataset.relative = String(id);
+    hour.textContent = `H${tick}`;
+    row.append(label, world.people[id].name, hour);
+    rows.push(row);
+  }
+  if (mud) addition("Mud walls", mud.diggerId, mud.dugAt);
+  if (brace) addition("Timber brace", brace.personId, brace.tick);
+  if (door) addition("Fitted door", door.personId, door.tick);
   element(`${prefix}-parts`).replaceChildren(...rows);
 }

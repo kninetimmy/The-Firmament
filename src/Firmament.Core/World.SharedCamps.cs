@@ -69,7 +69,7 @@ public sealed partial class World
                 camp.Rack != null || camp.Workshop != null || camp.Blade != null || camp.Windbreak != null)
                 camps[i] = camp with
                 {
-                    Shelter = bed with { Gathered = false, Parts = [] },
+                    Shelter = bed with { Gathered = false, Parts = [], Dwelling = null },
                     Woodpile = null,
                     Tally = null,
                     Rack = null,

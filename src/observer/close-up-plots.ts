@@ -2,6 +2,7 @@ import {
   alive,
   type Cell,
   dependent,
+  dwellingName,
   orchardAt,
   type Person,
   type ShelterPlot,
@@ -37,6 +38,11 @@ export function plotOccupancy(site: Cell, residents: Person[]) {
 
 export function shelterPieces(bed: ShelterPlot) {
   const pieces: string[] = [];
+  const dwelling = dwellingName(bed);
+  if (dwelling) pieces.push(dwelling);
+  if (bed.dwelling?.mud) pieces.push(`mud walls H${bed.dwelling.mud.dugAt}`);
+  if (bed.dwelling?.brace) pieces.push(`brace H${bed.dwelling.brace.tick}`);
+  if (bed.dwelling?.door) pieces.push(`door H${bed.dwelling.door.tick}`);
   for (const kind of ["Post", "Beam", "Roof"]) {
     const count = bed.parts.filter((part) => part.kind === kind).length;
     if (count) pieces.push(`${count} ${kind.toLowerCase()}${count === 1 ? "" : "s"}`);
@@ -53,7 +59,10 @@ export function shelterPieces(bed: ShelterPlot) {
   return pieces.length ? `Pieces: ${pieces.join(" · ")}` : "No built pieces";
 }
 
-function homeCondition({ covered, plan, parts, gathered }: ShelterPlot) {
+function homeCondition(bed: ShelterPlot) {
+  const { covered, plan, parts, gathered } = bed;
+  const dwelling = dwellingName(bed);
+  if (dwelling) return dwelling;
   if (plan) {
     if (!covered) return "Unfinished · No roof";
     return plan.foundation && plan.wall && plan.opening

@@ -26,6 +26,12 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HomePlan? Plan { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dwelling? Dwelling { get; init; }
+
+    internal bool Walled => Dwelling?.Mud != null || Plan?.Enclosed == true;
+    internal int RoofHours => Frontier.HoursPerYear * (Dwelling?.Door != null ? 3 : Dwelling?.Brace != null ? 2 : 1);
+
     // Published plots expose both arrays, so a single element can change in place.
     public bool Covered => Roofed(Forks, Parts);
 
@@ -64,7 +70,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
     internal ShelterPlot Copy() => this with { Forks = [.. Forks], Parts = [.. Parts] };
 
     internal bool Matches(ShelterPlot? other) =>
-        other?.Forks != null && other.Parts != null && other.Site == Site && other.Plan == Plan &&
+        other?.Forks != null && other.Parts != null && other.Site == Site && other.Plan == Plan && other.Dwelling == Dwelling &&
         other.Branches == Branches && other.Gathered == Gathered &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 

@@ -24,7 +24,8 @@ public sealed partial class World
 
     // Leaf coverings rot. The posts, beam and any unused bough can be cut free.
     private static int Salvage(ShelterPlot bed) =>
-        bed.Parts.Count(part => part.Kind != PartKind.Roof) + (bed.Gathered ? 1 : 0);
+        bed.Parts.Count(part => part.Kind != PartKind.Roof) + (bed.Gathered ? 1 : 0) +
+        (bed.Dwelling?.Brace != null ? 1 : 0) + (bed.Dwelling?.Door != null ? 1 : 0);
 
     private static string Pieces(int count) => count == 1 ? "one piece" : $"{count} pieces";
 
@@ -111,7 +112,7 @@ public sealed partial class World
     private Person Dismantle(Person p, ShelterPlot bed, ShelterPart beam)
     {
         int recovered = Salvage(bed);
-        shelters![p.PlotId] = bed with { Parts = [], Gathered = false, Branches = bed.Branches + recovered };
+        shelters![p.PlotId] = bed with { Parts = [], Gathered = false, Branches = bed.Branches + recovered, Dwelling = null };
         return SetGoal(p with { Fatigue = p.Fatigue + 1 }, Act.Dismantled,
             $"The empty frame at {BoatPoint(bed.Site)} weathered for a year. Spent an hour taking down " +
             $"the beam from hour {beam.Tick} and its supports. Kept {Pieces(recovered)} for a new frame here.");

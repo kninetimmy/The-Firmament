@@ -11,7 +11,7 @@ public sealed partial class World
     private readonly Dictionary<long, List<(int Index, bool Camp)>> roofWear = [];
 
     private static ShelterPlot Weather(ShelterPlot bed, int hour) =>
-        bed.Parts is [.., { Kind: PartKind.Roof } roof] && hour - roof.Tick >= Frontier.HoursPerYear
+        bed.Parts is [.., { Kind: PartKind.Roof } roof] && hour - roof.Tick >= bed.RoofHours
             ? bed with { Parts = bed.Parts[..^1] } : bed;
 
     private void WeatherRoofs(int hour)
@@ -25,7 +25,7 @@ public sealed partial class World
             void Schedule(ShelterPlot bed, int index, bool camp)
             {
                 if (bed.Parts is not [.., { Kind: PartKind.Roof } roof]) return;
-                long due = Math.Max(hour, (long)roof.Tick + Frontier.HoursPerYear);
+                long due = Math.Max(hour, (long)roof.Tick + bed.RoofHours);
                 if (due >= nextRoofSurvey) return;
                 if (!roofWear.TryGetValue(due, out var plots)) roofWear.Add(due, plots = []);
                 plots.Add((index, camp));
