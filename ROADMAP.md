@@ -2038,6 +2038,20 @@ Residents kept more seed in 19 of the 20 pairs. In `9017`, with 169 people at ye
 
 **Next question: does a summer shelf help?** Fresh fruit lasts 48 hours on the row. Shelve it in summer and it spoils 24 hours after ripening unless somebody dries or seals it. In a trial on the first ten seeds, leaving crops off the summer shelf cut deposits by 39% and crop meals by 1%. Combining that with this rule lowered both seed and meals. Refrigeration also remains open.
 
+**[Four fresh pairs](docs/summer-shelf.jsonl) · `frontier-81`, seeds `9021`–`9024`.** Leaving crops on the row in summer cost meals in every world by year 12 (846 → 722 in total). By year 40 **all four comparisons reversed**. More fruit ripened and more went to waste. Three histories recorded more hunger deaths. The improvement on `9023` alone accounts for the overall fall in deaths. Keep the existing choice while investigating what changed after year 12.
+
+| Through year 40 | Current shelf rule | No summer deposits |
+|---|---:|---:|
+| Put on the shelf | 8,664 | 6,866 |
+| Selected seed kept | 1,187 | 1,403 |
+| Crop portions eaten | 15,317 | 16,788 |
+| Lost on the row or shelf | 32,300 | 35,200 |
+| Share of living hours hungry, pooled | 3.68% | 3.45% |
+| Hunger deaths | 398 | 379 |
+| Living | 3,169 | 3,226 |
+
+**Repeat the comparison.** Use two disposable copies of `b3e435a` with regrowth and two logical processors. In the second copy only, return `null` at the start of `StoreCrop` in `World.CropStorage.cs` if `CurrentSeason == Season.Summer`. Run [the grower census](TECHNICAL.md#cai-eats-first) with `--grower-first --seed N --years 40` on each copy. Compare just the `frontier-81` rows. The study ran both choices in one Release executable by selecting `GrowerFirst` twice and guarding that return with a study-only flag. Meals add `eaten`, `meals` and `trailMeals`; losses add `lostRipe` and `losses`. Both arms account for every ripe and shelved portion. Separate 12-year trials matched all eight histories at years 4, 8 and 12. Controls on `9011` and `9012` matched the published grower census at years 4 and 8.
+
 **Verification.** In Chrome at widths of 1,280 and 390 pixels, the settlement history showed why Cai’s and Lio’s rows were waiting. The paused world matched headless replay through H227 and all 20,600 incidents. A weekly SQLite save reopened at H170 kept the same seed at H172 and matched the uninterrupted world at H207. H672 snapshots on `2339` under `frontier-79` and `frontier-80`, and on `2473` under `frontier-80`, matched `c1e125a` byte for byte.
 
 **Cost.** On `2473` at H134–157 the median of three Release runs after warm-up was 21.3 ms under `frontier-80` with two crop deposits and 16.0 ms under `frontier-81` with none. Three previews were running, so the difference does not establish a speedup. To repeat it, use `work 3 frontier-80 2473 133 StoredCrop 2` and `work 3 frontier-81 2473 133 StoredCrop 0` in the [scale study](TECHNICAL.md#measure-population-scale) with two logical processors and tiered compilation off.
