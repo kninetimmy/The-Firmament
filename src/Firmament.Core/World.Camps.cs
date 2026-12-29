@@ -50,6 +50,7 @@ public sealed partial class World
     private const int RememberCampHours = 48;
     private readonly List<Camp> camps = [];
     private readonly Dictionary<Cell, int> campIndexes = [];
+    private CampSight?[] recentCampSightings = [];
 
     private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
@@ -159,6 +160,9 @@ public sealed partial class World
 
         if (camps.Count == 0) return;
         IndexCamps();
+        if (recentCampSightings.Length < camps.Count)
+            recentCampSightings = new CampSight?[Math.Max(camps.Count, recentCampSightings.Length * 2)];
+        else Array.Clear(recentCampSightings);
 
         var offers = rules.HasTownWork ? WorkOffers() : null;
         int groups = CampSightingGroups ?? CampGroupCount(living.Count, Environment.ProcessorCount);
@@ -243,38 +247,52 @@ public sealed partial class World
                     }
                     if (camp.Uses == 0) continue;
                     var old = PriorSighting(p, camp.Site);
-                    bool ruins = camp.IsRuin(tick);
-                    if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
+                    var sight = CurrentCampSighting(index, camp, offers);
+                    if (old?.Ruins != sight.Ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
-                        if (ruins && camp.Debris != null)
+                        if (sight.Ruins && camp.Debris != null)
                             Notice(p, Act.FoundRuins, $"A fallen frame lies among the stones at {place}.", camp.Site);
-                        else if (ruins)
+                        else if (sight.Ruins)
                             Notice(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?");
                         else
                             Notice(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.");
                     }
-                    bool roofed = camp.Shelter?.Covered == true;
-                    if (roofed && old?.Roofed != true)
+                    if (sight.Roofed && old?.Roofed != true)
                         Notice(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).");
                     if (rules.HasFoodTallies && p.Goal.Code == Act.SoughtGranary && old?.FoodTally is { } report &&
                         camp.Granary is not { Stock.Count: > 0 })
                         Notice(p, Act.FoundEmptyBin,
                             $"The tally at {BoatPoint(camp.Site)} showed {Portions(report.Portions)} at hour {report.MarkedAt}. " +
                             "I got here and found nothing to eat.", camp.Site);
-                    memories.Add(new(camp.Site, tick, ruins)
-                    {
-                        Roofed = roofed,
-                        FoodTally = !ruins && roofed && camp.Granary is { Stock.Count: > 0 } &&
-                            camp.Commons?.FoodTally is { } tally && tick < tally.Until ? tally : null,
-                        Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
-                    });
+                    memories.Add(sight);
                 }
                 else memories.Add(distant);
             }
             if (memories.Count > 0 || p.Sites != null || wells != p.KnownWells)
                 p = p with { Sites = memories.Count == 0 ? null : memories.ToArray(), KnownWells = wells };
         }
+    }
+
+    private CampSight CurrentCampSighting(int index, Camp camp, Dictionary<Cell, TownTrade>? offers)
+    {
+        // The camps and offers are settled for this entire pass. A racing worker
+        // may build an equal sighting; the resident's own prior evidence still decides what gets reported.
+        ref var slot = ref recentCampSightings[index];
+        var sight = Volatile.Read(ref slot);
+        if (sight != null) return sight;
+
+        bool ruins = camp.IsRuin(tick);
+        bool roofed = camp.Shelter?.Covered == true;
+        sight = new(camp.Site, tick, ruins)
+        {
+            Roofed = roofed,
+            FoodTally = !ruins && roofed && camp.Granary is { Stock.Count: > 0 } &&
+                camp.Commons?.FoodTally is { } tally && tick < tally.Until ? tally : null,
+            Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
+        };
+        Volatile.Write(ref slot, sight);
+        return sight;
     }
 
     // Only the current cell and its four neighbors need a prior sighting.

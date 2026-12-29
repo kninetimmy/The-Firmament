@@ -95,8 +95,12 @@ public sealed partial class World
         if (person.Fatigue >= Tired) return null;
         var step = TimberStep(person);
         if (step == null) return null;
-        return new(() => (SetGoal(person with { At = step.Value }, Act.SeekWood,
-            $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null), true);
+        return new(() =>
+        {
+            var walker = person with { At = step.Value };
+            return (KeepsGoal(walker, Act.SeekWood) ? walker : SetGoal(walker, Act.SeekWood,
+                $"No loose wood left at ({bed.X}, {bed.Y}). I need a straight stem for the shelter."), null);
+        }, true);
     }
 
     private Cell? TimberStep(Person person) =>
@@ -120,7 +124,9 @@ public sealed partial class World
         {
             var route = Valley.Route(terrain, person, bed, 0, Wraps)
                 ?? throw new InvalidOperationException($"No timber route back for {person.Name}.");
-            return SetGoal(person with { At = route.Step }, Act.HaulingTimber,
+            var carrier = person with { At = route.Step };
+            if (KeepsGoal(carrier, Act.HaulingTimber)) return carrier;
+            return SetGoal(carrier, Act.HaulingTimber,
                 $"Carrying one pole from ({source.X}, {source.Y}) to ({bed.X}, {bed.Y}). {Steps(route.Distance)} to go.");
         }
         if (person.Base == null) shelters![person.PlotId] = Stock(shelters[person.PlotId]);

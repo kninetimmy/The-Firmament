@@ -2,6 +2,8 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    private Sighting?[] recentSightings = [];
+
     // Selection never spends resources or queues work. Unless explicitly independent,
     // execution waits for all earlier residents, including in other settlements.
     private delegate (Person Person, int? Claim) Decision();
@@ -52,28 +54,21 @@ public sealed partial class World
             (observations ??= []).Add(fire);
             person = person with { SawFireAt = tick };
         }
-        if (person.Base is { } camp)
-        {
-            if (ReconsiderCamp(person, camp) is { } leave)
-            {
-                if (rules.HasTowns && WaitForRepairs(person, camp) is { } repair)
-                {
-                    if (camp.RepairBy == null)
-                        (observations ??= []).Add(new(tick, person.Id, Act.AwaitedRepair,
-                            $"Our roof is open and I last saw the tree empty. I'll give the neighbors until hour {repair.RepairBy} to put things right.",
-                            camp.PatchId)
-                        { CampSite = camp.Site });
-                    person = person with { Base = repair };
-                }
-                else
-                {
-                    (observations ??= []).Add(leave);
-                    person = person with { Base = null };
-                }
-            }
-            else if (camp.RepairBy != null) person = person with { Base = camp with { RepairBy = null } };
-        }
+        if (person.Base is { } camp) person = ReconsiderCamp(person, camp, ref observations);
         return (person, observations);
+    }
+
+    private Sighting CurrentSighting(Patch patch)
+    {
+        // New orchards can appear during decisions. A shared slot is only a hint:
+        // parallel readers may miss it, and a harvest can change the count in this hour.
+        if (patch.Id >= recentSightings.Length) return new(patch.Id, patch.Portions, tick);
+        ref var slot = ref recentSightings[patch.Id];
+        var sight = Volatile.Read(ref slot);
+        if (sight != null && sight.Tick == tick && sight.Portions == patch.Portions) return sight;
+        sight = new(patch.Id, patch.Portions, tick);
+        Volatile.Write(ref slot, sight);
+        return sight;
     }
 
     private Sighting[] ObserveFruit(Person person, ref List<Incident>? observations)
@@ -83,8 +78,9 @@ public sealed partial class World
         if (ids.Length == 1)
         {
             var patch = patches[ids[0]];
-            var memory = RememberSight(person, patch, out var old);
-            NoteSighting(person.Id, patch, old, ref observations);
+            var sight = CurrentSighting(patch);
+            var memory = RememberSight(person, sight, out var old);
+            NoteSighting(person.Id, patch, sight, old, ref observations);
             return memory;
         }
 
@@ -111,15 +107,16 @@ public sealed partial class World
             written += keep;
 
             var patch = patches[ids[i]];
-            updated[written++] = new(patch.Id, patch.Portions, tick);
-            NoteSighting(person.Id, patch, replace ? known[index] : null, ref observations);
+            var sight = CurrentSighting(patch);
+            updated[written++] = sight;
+            NoteSighting(person.Id, patch, sight, replace ? known[index] : null, ref observations);
             read = replace ? index + 1 : index;
         }
         known.AsSpan(read).CopyTo(updated.AsSpan(written));
         return updated;
     }
 
-    private void NoteSighting(int personId, Patch patch, Sighting? old, ref List<Incident>? observations)
+    private void NoteSighting(int personId, Patch patch, Sighting sight, Sighting? old, ref List<Incident>? observations)
     {
         bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
         if (old?.Portions == patch.Portions && !revisited) return;
@@ -127,7 +124,7 @@ public sealed partial class World
             ? old.Portions == 0
                 ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
                 : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
-            : Evidence(patch, new(patch.Id, patch.Portions, tick));
+            : Evidence(patch, sight);
         (observations ??= []).Add(new(tick, personId, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
     }
 

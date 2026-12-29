@@ -82,7 +82,7 @@ public sealed partial class World
         return SetGoal(person with { Base = camp }, Act.Adopt, reason, patch, camp.Site);
     }
 
-    private Incident? ReconsiderCamp(Person person, CampBase camp)
+    private Person ReconsiderCamp(Person person, CampBase camp, ref List<Incident>? observations)
     {
         var sight = person.Sites?.FirstOrDefault(s => s.Site == camp.Site);
         var food = KnownFruit(person, camp.PatchId);
@@ -90,14 +90,26 @@ public sealed partial class World
         bool ruined = sight?.Ruins == true;
         if (rules.HasSharedCamps && person.At.Distance(camp.Site, Wraps) <= 1)
             ruined = RequiredCamp(camp.Site).IsRuin(tick);
-        if (!ruined && (!empty || sight?.Roofed == true || WaitingForOrchard(camp))) return null;
+        if (!ruined && (!empty || sight?.Roofed == true || WaitingForOrchard(camp)))
+            return camp.RepairBy == null ? person : person with { Base = camp with { RepairBy = null } };
+
+        if (rules.HasTowns && WaitForRepairs(person, camp) is { } repair)
+        {
+            if (camp.RepairBy == null)
+                (observations ??= []).Add(new(tick, person.Id, Act.AwaitedRepair,
+                    $"Our roof is open and I last saw the tree empty. I'll give the neighbors until hour {repair.RepairBy} to put things right.",
+                    camp.PatchId)
+                { CampSite = camp.Site });
+            return person with { Base = repair };
+        }
 
         string why = empty ? $"Found {patches[camp.PatchId].Name} empty." : "Only the stone ring remains.";
         if (rules.HasSharedCamps && ruined) why = "Only the stone ring remains.";
         else if (empty && food.Tick < tick) why = $"I last saw {patches[camp.PatchId].Name} empty and remember no roof.";
-        return new Incident(tick, person.Id, Act.Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
+        (observations ??= []).Add(new(tick, person.Id, Act.Leave, $"{why} Giving up the bed at ({camp.Site.X}, {camp.Site.Y}). " +
             "I'll return to my old home for rest.", camp.PatchId)
-        { CampSite = camp.Site };
+        { CampSite = camp.Site });
+        return person with { Base = null };
     }
 
     private bool WaitingForOrchard(CampBase camp) =>
@@ -113,10 +125,13 @@ public sealed partial class World
         {
             var walk = Valley.Route(terrain, person, site, 0, Wraps)
                 ?? throw new InvalidOperationException($"No known route to {person.Name}'s camp.");
+            var action = forRoof ? Act.ReturnToRoof : Act.ReturnToCamp;
+            var walker = person with { At = walk.Step };
+            if (KeepsGoal(walker, action, camp.PatchId)) return walker;
             string why = waiting ? "The orchard is still growing beside the bed." :
                 forRoof ? $"I last saw the tree empty at hour {food.Tick}. I'm going back for the roof." :
                 $"I remember fruit at {patches[camp.PatchId].Name} and water nearby.";
-            return SetGoal(person with { At = walk.Step }, forRoof ? Act.ReturnToRoof : Act.ReturnToCamp,
+            return SetGoal(walker, action,
                 $"Heading back to ({site.X}, {site.Y}), {Steps(walk.Distance)} along my trail. {why}", camp.PatchId);
         }
 
