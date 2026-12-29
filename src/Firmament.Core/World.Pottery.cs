@@ -8,6 +8,9 @@ public sealed record ClayPot(int MakerId, Cell Clay, int ShapedAt, int? FiredAt 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PotteryJob? Job { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CharcoalAt { get; init; }
+
     public long? SpoilsAt => Portion is { } stock ? (long)stock.Food.FreshFrom + 14 * 24 : null;
 }
 
@@ -40,7 +43,7 @@ public sealed partial class World
             var camp = camps[index];
             var pot = camp.Pot;
             if (pot?.Portion != null || camp.Reserve is not { Length: >= 2 } shelf ||
-                RoofDue(camp.Shelter!) || pot?.FiredAt == null && !HasSpare(index)) continue;
+                RoofDue(camp.Shelter!) || pot?.FiredAt == null && !HasSpare(index) && camp.Workshop?.Kiln?.Fuel == null) continue;
             int spare = Array.FindLastIndex(shelf, s => s.Food.DriedAt == null);
             if (spare < 0 || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
 
@@ -58,12 +61,16 @@ public sealed partial class World
             else if (pot.FiredAt == null)
             {
                 if (pot.MakerId != p.Id || tick - pot.ShapedAt < 2) continue;
-                var fuel = RemoveSpare(index);
+                var fuel = KilnFuel(index, out int? savedAt);
                 camp = camps[index];
-                pot = pot with { FiredAt = tick, Fuel = fuel };
+                pot = pot with { FiredAt = tick, Fuel = fuel, CharcoalAt = savedAt };
                 action = Act.FiredPot;
-                detail = $"Spent an hour firing the pot I shaped at hour {pot.ShapedAt}. " +
-                    "I shaved the spare pole, lit the shavings by friction and burned the rest in a pit. " + Origin(fuel);
+                string firing = savedAt != null
+                    ? $"Lit shavings by friction and used the charcoal banked at hour {savedAt}. "
+                    : camp.Workshop?.Kiln != null
+                        ? "Lit shavings by friction and banked charcoal from the spare pole in the kiln. "
+                        : "I shaved the spare pole, lit the shavings by friction and burned the rest in a pit. ";
+                detail = $"Spent an hour firing the pot I shaped at hour {pot.ShapedAt}. " + firing + Origin(fuel);
             }
             else
             {

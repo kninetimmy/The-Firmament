@@ -431,7 +431,10 @@ public enum Act
     ExtendedStreet = 456,
     HelpedStreet = 457,
     UsedStreet = 458,
-    LitHearth = 459
+    LitHearth = 459,
+    LinedKiln = 460,
+    BuiltSmelter = 461,
+    LearnedFiring = 462
 }
 
 internal static class ActLabels
@@ -862,6 +865,9 @@ internal static class ActLabels
         Act.HelpedStreet => "Helped pave a street",
         Act.UsedStreet => "Used a street",
         Act.LitHearth => "Lit a hearth by friction",
+        Act.LinedKiln => "Lined a pit kiln",
+        Act.BuiltSmelter => "Fitted a draft channel",
+        Act.LearnedFiring => "Learned to light a fire",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

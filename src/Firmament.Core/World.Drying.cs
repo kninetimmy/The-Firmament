@@ -72,6 +72,7 @@ public sealed partial class World
         if (rules.HasDryingRacks) ArrangeRacks(available, Free);
         if (rules.HasRackStudy) StudyRacks(available);
         if (rules.HasPottery) ArrangePottery(available, nearby);
+        if (rules.HasKilns) ImprovePits(available, Free, nearby);
         if (rules.HasCopper) ArrangeSmelting(available, Free, nearby);
         if (rules.HasConstruction) ArrangeConstruction(available, nearby);
         if (rules.HasTownWork) HireVisitors(partners, nearby);

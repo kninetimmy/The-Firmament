@@ -85,7 +85,10 @@ export function copperStory(world: World, person: Person): Story | undefined {
     if (practiceAt != null) links.push(atHour("Earlier pottery firing", practiceAt));
     notes.push({
       label: `${batch.bead ? "One copper bead" : "No metal"} · H${batch.tick}`,
-      detail: "One load of rock, one spare pole for charcoal and one hour at the pit.",
+      detail:
+        batch.charcoalAt == null
+          ? "One load of rock, one spare pole for charcoal and one hour at the pit."
+          : `One load of rock and one hour using charcoal saved at H${batch.charcoalAt}.`,
       links,
     });
   }

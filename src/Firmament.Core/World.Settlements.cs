@@ -14,9 +14,11 @@ public sealed partial class World
         ValidateTownHalls(state);
         ValidateMainRoads(state);
         ValidateFootpaths(state);
+        ValidateKilns(state);
     }
 
     public static bool IsSettlementEvent(Incident e) =>
+        e.Code is >= Act.LitHearth and <= Act.LearnedFiring ||
         e.Code is >= Act.MadePlough and <= Act.UsedStreet ||
         e.Code is >= Act.MarkedFoodTally and <= Act.PassedTown ||
         e.Code == Act.DeferredFamily && e.CampSite != null ||

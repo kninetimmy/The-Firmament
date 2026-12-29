@@ -16,7 +16,7 @@ public sealed partial class World
     // roof's last pole and don't start a fire until somebody needs warmth.
     private Decision? WinterHearth(Person p)
     {
-        if (p.LastPotFiredAt is not int practice || CurrentSeason != Season.Winter ||
+        if (p.LastPotFiredAt == null && p.FiringLesson == null || CurrentSeason != Season.Winter ||
             p.Fatigue < Tired - 2 || p.Base?.Site != p.At || MealDue(p)) return null;
         int index = LocalWorkCamp(p);
         if (index < 0 || RoofDue(camps[index].Shelter!)) return null;
@@ -37,7 +37,10 @@ public sealed partial class World
                 fuel = $"Burned the spare pole. {Origin(pole)}";
             }
             fires.Add(hearth);
-            string detail = $"I lit shavings by friction to fire a pot at hour {practice}. " +
+            string source = p.LastPotFiredAt is int practice
+                ? $"I lit shavings by friction to fire a pot at hour {practice}."
+                : $"{people[p.FiringLesson!.TeacherId].Name} showed me how to light shavings at hour {p.FiringLesson.Tick}.";
+            string detail = $"{source} " +
                 $"Tried it again at {BoatPoint(p.At)} for warmth before sleep. {fuel} Enough until hour {hearth.OutAt}.";
             return (FireGoal(p, Act.LitHearth, detail, fires.Count - 1), null);
         };

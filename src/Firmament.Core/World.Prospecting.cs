@@ -55,7 +55,8 @@ public sealed partial class World
 
         if (p.At != home.Site)
         {
-            if (p.Streak == null && p.At.Distance(home.Site, Wraps) <= 4 && GreenStreak(p.At))
+            if (CanExamineRock(p, home.Site) && p.At.Distance(home.Site, Wraps) <= 4 &&
+                p.Streak?.Site != p.At && GreenStreak(p.At))
                 return () => (Examine(p, p.At, home.Site), null);
             return null;
         }
@@ -63,10 +64,10 @@ public sealed partial class World
         int index = LocalWorkCamp(p);
         if (index < 0 || camps[index] is not { Workshop: not null } camp ||
             RoofDue(camp.Shelter!) || !camp.Ore.IsDefaultOrEmpty) return null;
-        if (p.Streak == null)
+        if (CanExamineRock(p, home.Site))
         {
             foreach (var site in frontier!.Neighbors(p.At))
-                if (GreenStreak(site)) return () => (Examine(p, site, home.Site), null);
+                if (site != p.Streak?.Site && GreenStreak(site)) return () => (Examine(p, site, home.Site), null);
             return null;
         }
         if (p.Streak is not { SpentAt: null } sight) return null;
@@ -82,6 +83,11 @@ public sealed partial class World
             $"Returning to the green streak at {BoatPoint(sight.Site)} I examined at hour {sight.SeenAt}.",
             campSite: home.Site), null);
     }
+
+    // Moving to another settlement used to leave a distant streak in the
+    // only spot in memory, even while the worker stood on a new outcrop.
+    private bool CanExamineRock(Person p, Cell home) =>
+        p.Streak == null || rules.HasKilns && p.Streak.Site.Distance(home, Wraps) is 0 or > 4;
 
     private Person Examine(Person p, Cell site, Cell camp) =>
         SetGoal(p with { Streak = new(site, tick) }, Act.ExaminedRock,

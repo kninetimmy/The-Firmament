@@ -3,7 +3,11 @@ using System.Text.Json.Serialization;
 namespace Firmament.Core;
 
 public sealed record BankClayLoad(int DiggerId, Cell Bank, int DugAt);
-public sealed record PotteryWorkshop(int BuilderId, int BuiltAt, int PracticeAt, BankClayLoad? Load = null);
+public sealed record PotteryWorkshop(int BuilderId, int BuiltAt, int PracticeAt, BankClayLoad? Load = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PitKiln? Kiln { get; init; }
+}
 public sealed record PotteryJob(int BuiltAt, int DiggerId, int DugAt, CampPortion Wage);
 
 public partial record Person

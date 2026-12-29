@@ -45,6 +45,7 @@ export type FieldBlade = {
   repair: BladeWork | null;
 };
 type Smelt = {
+  charcoalAt?: number;
   makerId: number;
   tick: number;
   load: RockLoad;
@@ -118,6 +119,7 @@ type CampPortion = {
   food: Provision;
 };
 type CampPot = {
+  charcoalAt?: number;
   makerId: number;
   clay: Cell;
   shapedAt: number;
@@ -267,6 +269,11 @@ export type Camp = {
   woodpile?: CampPole[];
   rack?: DryingRack;
   workshop?: {
+    kiln?: {
+      lining: { diggerId: number; bank: Cell; dugAt: number };
+      flue: MasonryWork | null;
+      fuel: { savedAt: number; pole: CampPole } | null;
+    };
     builderId: number;
     builtAt: number;
     practiceAt: number;
