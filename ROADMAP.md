@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](docs/failed-walks.md#where-the-mature-week-goes). A saved week with 14,188 living residents at open took 31.10 seconds against seven for Historical pace. Only 18 searches failed in that week. Measure which decisions still need resident order and why before changing the worker count.
+**Next engineering work:** [The mature clock](docs/decision-order.md). In a saved week with 14,188 living residents at open, 43,047 caravan decisions left another 95,737 decisions waiting for resident order. Test whether travellers can plan a private step early while preserving every shared claim, personal observation and incident in order. The control took 25.47 seconds against seven for Historical pace.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
