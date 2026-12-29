@@ -51,9 +51,22 @@ public sealed partial class World
 
     private void EndLives()
     {
-        foreach (var p in people)
+        var roster = Residents;
+        int kept = 0;
+        for (int i = 0; i < roster.Living.Count; i++)
         {
-            if (p.Dead || CauseOfDeath(p, p.Goal, tick) is not { } cause) continue;
+            var p = people[roster.Living[i]];
+            if (p.Dead)
+            {
+                roster.RecordDeath(p);
+                continue;
+            }
+            if (CauseOfDeath(p, p.Goal, tick) is not { } cause)
+            {
+                if (kept != i) roster.Living[kept] = p.Id;
+                kept++;
+                continue;
+            }
             if (p.Mount != null)
                 Record(p, Act.LostHorse, $"The horse was left without a rider when {p.Name} died.", null);
             if (p.Trek?.March?.Cart is { } load) LoseFoundingCart(p, load);
@@ -90,6 +103,12 @@ public sealed partial class World
                 Cargo = null
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
+            roster.RecordDeath(p);
+        }
+        if (kept < roster.Living.Count)
+        {
+            roster.Living.RemoveRange(kept, roster.Living.Count - kept);
+            indexedLocations = false;
         }
     }
 

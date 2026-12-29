@@ -74,7 +74,29 @@ public sealed partial class World
         return today == day || rules.HasGenerations && today == (day + 14) % 28;
     }
 
-    private (Person Child, int? FormerPlot, string? Reservation)? NewChild(Person parent, int hour, Cell? campSite = null)
+    // Plots are reserved immediately. Only a birth under a shared roof prompts
+    // another headcount. A private birth joins the next count when it is taken.
+    private sealed class Births
+    {
+        internal readonly List<Person> Children = [];
+        internal readonly List<ShelterPlot> Beds = [];
+        internal readonly HashSet<Cell> Plots = [];
+        private readonly Dictionary<Cell, int> atSite = [];
+        private int counted;
+
+        internal int CountAt(Cell site, bool refresh)
+        {
+            while (refresh && counted < Children.Count)
+            {
+                var at = Children[counted++].At;
+                atSite[at] = atSite.GetValueOrDefault(at) + 1;
+            }
+            return atSite.GetValueOrDefault(site);
+        }
+    }
+
+    private (Person Child, int? FormerPlot, string? Reservation)? NewChild(Person parent, int hour,
+        Cell? campSite = null, Births? births = null)
     {
         // Reserve a separate plot for independence without duplicating a
         // parent's roof or its remaining wood. The child travels with the parent.
@@ -90,6 +112,7 @@ public sealed partial class World
         HouseholdPlot? best = null;
         bool TakeNow(Cell site, Cell? via = null)
         {
+            if (births?.Plots.Contains(site) == true) return false;
             if (rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site))) return false;
             int former = LastHomeAt(site);
             if (former < 0)
@@ -144,7 +167,8 @@ public sealed partial class World
         // same meeting place. Never give the child the parent's whole map.
         List<Cell> walk = [];
         bool TownPlot(Cell site) => site.Distance(birthplace, Wraps) is > 2 and <= 8 &&
-            !Frontier.InVale(site) && Land(site) && LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0 &&
+            !Frontier.InVale(site) && Land(site) && births?.Plots.Contains(site) != true &&
+            LastHomeAt(site) < 0 && !FruitAt(site) && CampIndex(site) < 0 &&
             !(rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site)));
         // Keep the ordinary walk on a tie rather than preferring an older trail entry.
         if (best == null)
@@ -185,8 +209,9 @@ public sealed partial class World
 
         (Person, int?, string?) ChildAt(Cell site, Cell? via = null, int? former = null)
         {
-            int id = people.Length;
-            string name = ChildName(parent, site, hour);
+            int earlier = births?.Children.Count ?? 0;
+            int id = people.Length + earlier;
+            string name = ChildName(parent, site, hour, earlier);
             string roof = campSite != null ? $"the shared roof with {parent.Name}" : $"{parent.Name}'s roof";
             string detail = $"Born under {roof} at ({birthplace.X}, {birthplace.Y}).";
             string? choice = null;
@@ -211,21 +236,15 @@ public sealed partial class World
         }
     }
 
-    private void AddChild(Person child, int? former = null)
+    private ShelterPlot ChildBed(Person child, int? former)
     {
         // Transfer what remains at the site. Generating a new bed would replenish
         // boughs already burned or used before the previous resident died.
-        ShelterPlot bed;
-        if (former is int id)
-        {
-            bed = shelters![id];
-            shelters[id] = bed with { Branches = 0 };
-            // An unstarted design belongs to the former resident, even on bare ground.
-            if (bed.Plan != null) bed = bed with { Plan = null };
-        }
-        else bed = frontier!.Bed(child.Home);
-        people = [.. people, child];
-        shelters = [.. shelters!, bed];
+        if (former is not int id) return frontier!.Bed(child.Home);
+        var bed = shelters![id];
+        shelters[id] = bed with { Branches = 0 };
+        // An unstarted design belongs to the former resident, even on bare ground.
+        return bed.Plan == null ? bed : bed with { Plan = null };
     }
 
     private static string WelcomeDetail(Person child, bool reclaimed = false, string? reservation = null)
@@ -252,13 +271,16 @@ public sealed partial class World
 
     private void WelcomeChildren()
     {
-        foreach (var p in people)
+        Births? births = null;
+        var roster = Residents;
+        foreach (int id in roster.Living)
         {
+            var p = people[id];
             if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
             if (ChildOf(p.Id, tick) != null) continue;
-            if (rules.HasSettlementPressure && DelayFamily(p, site)) continue;
-            if (NewChild(p, tick, site) is not { } birth)
+            if (rules.HasSettlementPressure && DelayFamily(p, site, births?.CountAt(p.At, !indexedLocations) ?? 0)) continue;
+            if (NewChild(p, tick, site, births) is not { } birth)
             {
                 if (p.Goal.Code == Act.FamilyHour)
                 {
@@ -271,11 +293,19 @@ public sealed partial class World
             if (camp >= 0) camps[camp] = camps[camp].Use(tick);
             var parent = rules.HasSettlementPressure && p.NoPlotAt != null ? p with { NoPlotAt = null } : p;
             people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null, reservation), campSite: site);
-            AddChild(rules.HasAspirations ? GiveAspiration(child) : child, former);
-            // The next family at this meeting place must count the newborn too.
+            births ??= new();
+            births.Children.Add(rules.HasAspirations ? GiveAspiration(child) : child);
+            births.Beds.Add(ChildBed(child, former));
+            births.Plots.Add(child.Home);
             if (rules.HasFoodTallies && camp >= 0) indexedLocations = false;
             Record(child, Act.Born, child.Goal.Reason, null, site);
         }
+        if (births == null) return;
+        people = [.. people, .. births.Children];
+        shelters = [.. shelters!, .. births.Beds];
+        roster.Source = people;
+        foreach (var child in births.Children) roster.Living.Add(child.Id);
+        indexedLocations = false;
     }
 
     private static string Feeding(Person child) =>
@@ -326,7 +356,8 @@ public sealed partial class World
                 !FamilyDay(people[id], e.Tick) || NewChild(people[id], e.Tick) is not { Child: var child } ||
                 e != new Incident(e.Tick, child.Id, Act.Born, child.Goal.Reason))
                 throw new InvalidDataException($"Invalid birth at hour {e.Tick}.");
-            AddChild(child);
+            people = [.. people, child];
+            shelters = [.. shelters!, frontier!.Bed(child.Home)];
         }
     }
 

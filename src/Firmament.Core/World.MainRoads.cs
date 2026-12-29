@@ -199,7 +199,7 @@ public sealed partial class World
 
     private void AgeMainRoads()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.MainRoad is not { } road || !camp.IsRuin(tick)) continue;

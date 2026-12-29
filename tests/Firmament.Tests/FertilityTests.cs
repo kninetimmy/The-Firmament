@@ -21,6 +21,27 @@ public class FertilityTests
     private static Camp Plot(Snapshot s, Cell site) => s.Camps!.Single(c => c.Site == site);
 
     [Fact]
+    public void FallowGroundRecoversInFoundingOrderEvenAfterBothCampsFallToRuin()
+    {
+        var world = new World(2339, rules: RuleSet.SettlementStreets);
+        Camp Abandoned(Cell site, int grower) => new(site, grower, 1, 2, 1, 48)
+        {
+            Shelter = new(site, [], 0, false, []),
+            Soil = new(1, new(grower, 1), BareSince: 2)
+        };
+        var first = Abandoned(new(700, 100), 1);
+        var second = Abandoned(new(600, 100), 0);
+        World.ReplayIndex.Resume(world, world.Observe() with { Tick = 72, Camps = [first, second] });
+        world.Advance();
+        Assert.Equal(1, Plot(world.Observe(), first.Site).Soil!.Fertility);
+        world.Advance();
+        var after = world.Observe();
+        Assert.Equal([first.Site, second.Site], after.Events.Where(e => e.Code == Act.FallowRecovery)
+            .Select(e => e.CampSite!.Value));
+        Assert.Equal(2, Plot(after, second.Site).Soil!.Fertility);
+    }
+
+    [Fact]
     public void AThirdCropLosesOnePortionAndAnUntendedSeedlingDoesNotSpendTheLastNutrients()
     {
         var world = new World(2339, rules: RuleSet.Fertility);

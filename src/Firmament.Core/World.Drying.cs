@@ -23,8 +23,11 @@ public sealed partial class World
 {
     private IEnumerable<Person> ResidentsAtShelf(Cell site, List<int> nearby)
     {
-        FindPeopleWithinStep(site, nearby);
-        return nearby.Select(id => people[id]).Where(q => !q.Dead && q.At == site && q.Base?.Site == site);
+        IndexLocations();
+        nearby.Clear();
+        for (int id = peopleAt.GetValueOrDefault(site, -1); id >= 0; id = nextAtSite[id])
+            nearby.Add(id);
+        return nearby.Select(id => people[id]).Where(q => q.Base?.Site == site);
     }
 
     private bool MealDue(Person p) => p.Hunger >= Hungry - 1 || ChildOf(p.Id, tick) is { Hunger: >= Hungry - 1 };
@@ -38,8 +41,9 @@ public sealed partial class World
 
         List<int> nearby = [];
         List<int> candidates = [];
-        foreach (var worker in people)
+        foreach (int id in Residents.Living)
         {
+            var worker = people[id];
             if (!Free(worker)) continue;
             candidates.Add(worker.Id);
             if (worker.Hunger < Hungry / 2 || worker.Hunger >= Hungry - 1 ||

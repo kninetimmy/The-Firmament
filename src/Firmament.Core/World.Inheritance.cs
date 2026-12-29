@@ -14,13 +14,12 @@ public sealed partial class World
     {
         if (CampIndex(site) >= 0 || FruitAt(site) ||
             fires.Any(f => f.OutAt > tick && FireSite(f) == site)) return false;
-        foreach (var p in people)
+        for (int id = LastHomeAt(site); id >= 0; id = homeSites.Previous.GetValueOrDefault(id, -1))
         {
-            if (!p.Dead && (p.Home == site || Residence(p) == site || p.Base?.Site == site)) return false;
-            if (p.Home == site && shelters![p.Id] is { Gathered: true } or { Parts.Length: > 0 } or
+            if (!people[id].Dead || shelters![id] is { Gathered: true } or { Parts.Length: > 0 } or
                 { Plan.HasEarthwork: true }) return false;
         }
-        return true;
+        return !HasBaseOrClaimAt(site);
     }
 
     public static bool IsHouseholdEvent(Incident e) =>
@@ -30,22 +29,29 @@ public sealed partial class World
 
     private IEnumerable<Person> HomeSeekers(Person?[] partners)
     {
-        int first = rules.HasLocalIdentities ? 0 : (int)(((long)seed + tick) % people.Length);
-        for (int i = 0; i < people.Length; i++)
+        var living = Residents.Living;
+        int first = 0;
+        if (!rules.HasLocalIdentities)
         {
-            var p = people[(first + i) % people.Length];
+            // Rotate over the original identities, then skip past any deaths.
+            first = living.BinarySearch((int)(((long)seed + tick) % people.Length));
+            if (first < 0) first = ~first;
+        }
+        for (int i = 0; i < living.Count; i++)
+        {
+            var p = people[living[(first + i) % living.Count]];
             bool grownChild = p.BornAt is > 0 && p.ParentId != null && !Dependent(p, tick);
             bool wakingAdult = rules.HasReclamation && p.Goal.Code == Act.Rested && Adult(p, tick);
             if (rules.HasModularHomes)
             {
-                if (p.Dead || shelters![p.PlotId].Plan != null) continue;
+                if (shelters![p.PlotId].Plan != null) continue;
                 if (CanPlanHome(p, partners) && !shelters[p.PlotId].Covered)
                 {
                     yield return p;
                     continue;
                 }
             }
-            if (!(grownChild || wakingAdult) || p.Dead ||
+            if (!(grownChild || wakingAdult) ||
                 p.Claim != null || p.Base != null || p.Provision != null || p.Ember != null || p.TimberFrom != null ||
                 p.Goal.Since == tick || !HasSpareHour(p) || partners[p.Id] != null ||
                 ChildOf(p.Id, tick) is { Hunger: >= Hungry } || shelters![p.Id].Covered) continue;
@@ -62,20 +68,23 @@ public sealed partial class World
             seekers = seekers.OrderBy(p => Frontier.SampleNumber(seed, DecisionKey(p), tick, 106));
 
         var plots = shelters!;
-        ILookup<Cell, Person>? emptyBeds = null;
+        var roster = Residents;
         foreach (var p in seekers)
         {
             // Consent can occupy a later applicant in the already sorted list.
             if (rules.HasModularHomes && people[p.Id].Goal.Since == tick) continue;
-            // The beams stay put during this round. Occupancy can change after every claim.
-            emptyBeds ??= people.Where(former => former.Dead &&
-                (plots[former.PlotId].Parts.Any(part => part.Kind == PartKind.Beam) ||
-                    rules.HasModularHomes && plots[former.PlotId].Plan?.HasEarthwork == true))
+            // The deceased keep their plot IDs. Inspect the frame itself at
+            // selection time: a later resident may have taken it apart.
+            var emptyBeds = roster.FormerResidents ??= roster.Dead.Select(id => people[id])
                 .ToLookup(former => plots[former.PlotId].Site);
             if (rules.HasModularHomes && CanPlanHome(p, partners))
             {
                 var choice = ChooseHomePlan(p, p.Claim == null ? VacantFrames(p, emptyBeds) : [], partners);
-                if (choice != null) StartHome(p, choice);
+                if (choice != null)
+                {
+                    StartHome(p, choice);
+                    if (choice.Former != null) homeSites.AddClaim(people[p.Id]);
+                }
                 continue;
             }
             var previous = VacantBed(p, emptyBeds);
@@ -86,6 +95,7 @@ public sealed partial class World
                 "Spent an hour taking up residence here.";
             var claim = new HomeClaim(previous.PlotId, previous.Id, tick);
             people[p.Id] = SetGoal(p with { Claim = claim }, Act.Reclaimed, detail);
+            homeSites.AddClaim(people[p.Id]);
         }
     }
 
@@ -101,12 +111,12 @@ public sealed partial class World
         foreach (var former in nearby)
         {
             var bed = shelters![former.PlotId];
+            if (!bed.Parts.Any(part => part.Kind == PartKind.Beam) &&
+                !(rules.HasModularHomes && bed.Plan?.HasEarthwork == true)) continue;
             if (!bed.Covered && shelters[p.Id].Parts.Any(part => part.Kind == PartKind.Beam) ||
                 CampIndex(bed.Site) >= 0 ||
                 rules.HasReclamation && (fires.Any(f => f.OutAt > tick && FireSite(f) == bed.Site) ||
-                    people.Any(other => !other.Dead && other.Home == bed.Site)) ||
-                people.Any(other => other.PlotId == former.PlotId &&
-                    (!other.Dead || other.Goal.Since > former.Goal.Since))) continue;
+                    LivingHomeAt(bed.Site)) || HasLaterOccupant(former)) continue;
             yield return former;
         }
     }

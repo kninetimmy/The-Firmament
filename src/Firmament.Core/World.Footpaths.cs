@@ -82,19 +82,20 @@ public sealed partial class World
             if (path.PavedAt == null && tick - path.LastWalkAt >= Footpath.FadeHours) footpaths.Remove(edge);
     }
 
+    private void SurveyRoad(Cell a, Cell b)
+    {
+        Join(a, b, gate: false);
+        if (!rules.HasSettlementStreets) return;
+
+        // Check the few open roads for superseded wear, not every private track for a road.
+        var edge = Footpath.Key(a, b);
+        if (footpaths.TryGetValue(edge, out var path) && path.PavedAt == null) footpaths.Remove(edge);
+    }
+
     private void SurveyFootpaths()
     {
-        foreach (var (edge, path) in footpaths)
-        {
-            // The hall or a delivery crew may since have paved this very stretch.
-            if (path.PavedAt == null &&
-                (streets.GetValueOrDefault(path.From).Roads & StreetSight.Side(path.From, path.To)) != 0)
-            {
-                footpaths.Remove(edge);
-                continue;
-            }
+        foreach (var path in footpaths.Values)
             if (path.SharedAt != null) Join(path.From, path.To, gate: false, path: path.PavedAt == null);
-        }
     }
 
     // Called after decisions in resident order, for a single real step on dry ground.

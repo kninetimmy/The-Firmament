@@ -43,7 +43,7 @@ public sealed partial class World
         List<int> nearby = [];
         Person? FindMate(Person p)
         {
-            FindPeopleWithinStep(p.At, nearby);
+            FindNearby(p.At, nearby);
             foreach (int id in nearby)
             {
                 var q = people[id];
@@ -59,8 +59,9 @@ public sealed partial class World
 
         var land = frontier!;
         Span<int> visible = stackalloc int[5];
-        foreach (var p in people)
+        foreach (int sailor in Residents.Living)
         {
+            var p = people[sailor];
             if (p.Seamanship < 2 || !Ready(p) || Frontier.Water(land.Terrain(p.At))) continue;
             var adjacent = Valley.Neighbors(p.At, Wraps);
             int heading = Array.FindIndex(adjacent, c => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O');
@@ -118,8 +119,9 @@ public sealed partial class World
 
     private void FinishCrossings()
     {
-        foreach (var p in people)
+        foreach (int id in Residents.Living)
         {
+            var p = people[id];
             if (p.Crossing == null && p.Cargo is { } cargo) UnloadSupplyShip(p, cargo);
             if (p.Crossing is not { } ship || p.Id != ship.LeaderId) continue;
             if (ship.Since != tick)
@@ -336,9 +338,9 @@ public sealed partial class World
         // Only inspect ground visible from the landing, never a distant coast.
         var plots = frontier!.Neighbors(p.At).Where(c => !Frontier.Water(frontier.Terrain(c)) &&
             !(rules.HasTownCenters && (IsFarmland(c) || OnMainRoad(c))) &&
-            !people.Any(q => q.Home == c) && !camps.Any(b => b.Site == c) && !patches.Any(f => f.Site == c))
+            LastHomeAt(c) < 0 && CampIndex(c) < 0 && !FruitAt(c))
             .Take(2).ToArray();
-        if (plots.Length < 2 || people.Any(q => q.Home == p.At) || camps.Any(c => c.Site == p.At && c.Uses > 0))
+        if (plots.Length < 2 || LastHomeAt(p.At) >= 0 || FindCamp(p.At) is { Uses: > 0 })
             return TurnShip(p, ship, "No room here for a bed and two plots.");
 
         var fruit = p.Memory.FirstOrDefault(m => m.Tick == tick && m.Portions >= 2 &&

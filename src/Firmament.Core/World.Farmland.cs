@@ -51,7 +51,7 @@ public sealed partial class World
 
     private void AgeFarmland()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.Plough is { } tool && camp.IsRuin(tick))

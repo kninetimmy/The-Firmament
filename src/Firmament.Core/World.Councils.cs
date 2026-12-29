@@ -40,12 +40,11 @@ public sealed partial class World
     private void Convene(Person?[] partners)
     {
         List<int> nearby = [];
-        for (int index = 0; index < camps.Count; index++)
+        foreach (int index in campsToTend)
         {
             var camp = camps[index];
             if (camp.Mandate != null || MealStock(camp) is not { } stock) continue;
-            FindPeopleWithinStep(camp.Site, nearby);
-            var voters = nearby.Select(id => people[id]).Where(p => p.At == camp.Site && p.Base?.Site == camp.Site &&
+            var voters = ResidentsAtShelf(camp.Site, nearby).Where(p =>
                 Adult(p, tick) && HasSpareHour(p) && partners[p.Id] == null &&
                 p.TimberFrom == null && p.Ember == null && ChildOf(p.Id, tick) is not { Hunger: >= Hungry }).ToArray();
             if (voters.Length < 2) continue;
@@ -103,7 +102,7 @@ public sealed partial class World
 
     private void CloseOffices()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.Mandate is not { } mandate) continue;

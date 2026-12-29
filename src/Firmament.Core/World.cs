@@ -105,7 +105,11 @@ public sealed partial class World
         if (rules.HasTimberRules) WeatherRoofs(tick);
         if (rules.HasHusbandry) AdvanceRegions();
         if (rules.HasFoodStorage) SpoilFood();
-        if (rules.HasCampStores) SpoilCampStores();
+        if (rules.HasCampStores)
+        {
+            IndexCampUpkeep();
+            SpoilCampStores();
+        }
         if (rules.HasGranaries) AgeGranaries();
         if (rules.HasSettlementStreets) AgeFootpaths();
         if (rules.HasTownCenters)
@@ -117,16 +121,11 @@ public sealed partial class World
         if (rules.HasCouncils) CloseOffices();
         AdvanceFire(tick);
         if (rules.HasEmbers) CoolEmbers();
-        var season = CurrentSeason;
-        for (int i = 0; i < patches.Length; i++)
-        {
-            var grown = patches[i].Grow(tick, season);
-            patches[i] = rules.HasWeather && tick % 24 == 0 ? WeatherFruit(grown) : grown;
-        }
+        GrowFruit();
         if (rules.HasFarming) GrowFields();
         if (rules.HasTownCenters) AgeFarmland();
         if (rules.HasHusbandry) TendHerds();
-        if (rules.HasAges && people.All(p => p.Dead))
+        if (rules.HasAges && Residents.Living.Count == 0)
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
                 Record(last, Act.AgeEnded, $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);

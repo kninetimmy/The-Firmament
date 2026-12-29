@@ -57,7 +57,7 @@ public sealed partial class World
 
     private void AgeMills()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (camp.HandMill is not { } mill || !camp.IsRuin(tick)) continue;

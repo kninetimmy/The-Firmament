@@ -191,7 +191,7 @@ public class LocalLookupTests
         var childOf = Lookup<Func<int, int, Person?>>(world, "ChildOf");
         var atRoof = Lookup<AtRoof>(world, "AtFamilyRoof");
         var familyDay = Lookup<Func<Person, int, bool>>(world, "FamilyDay");
-        var newChild = Lookup<Func<Person, int, Cell?, (Person, int?, string?)?>>(world, "NewChild");
+        var newChild = typeof(World).GetMethod("NewChild", Private)!;
         int births = 0, caring = 0;
         for (int hour = 1; hour <= hours; hour++)
         {
@@ -208,7 +208,8 @@ public class LocalLookupTests
                 // A roof, a meal and the right day lead to a birth unless a child or the lack of a plot prevents it.
                 if (p.Hunger >= 30 || p.Thirst >= 36 || !atRoof(p, out int camp) || !familyDay(p, hour)) continue;
                 if (child != null) caring++;
-                else Assert.Null(newChild(p, hour, camp < 0 ? null : p.At));
+                // Between hours all births are already in the roster.
+                else Assert.Null(newChild.Invoke(world, [p, hour, camp < 0 ? null : p.At, null]));
             }
             if (hour % 24 == 0 || people[^1].BornAt == hour)
                 foreach (var p in people) Assert.Same(ChildInCare(people, p.Id, hour), childOf(p.Id, hour));
@@ -296,6 +297,7 @@ public class LocalLookupTests
         people[1] = people[1] with { At = tree with { X = tree.X - 1 } };
         reveal(land);
         var fruit = Assert.Single(world.Observe().Patches, p => p.Site == tree);
+        Assert.Equal(fruit, world.Observe().Patches[fruit.Id]);
         reveal(land);
         Assert.Equal(fruit, Assert.Single(world.Observe().Patches, p => p.Site == tree));
     }

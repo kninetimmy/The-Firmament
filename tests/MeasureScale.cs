@@ -11,7 +11,7 @@ using Firmament.Core;
 const int hours = 24;
 const int coastalFounders = 127;
 const string usage = "Usage: MeasureScale smoke | matrix REPEATS | copper REPEATS | blade REPEATS | " +
-    "synthetic REPEATS POPULATION [--dense] [--deceased COUNT] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
+    "synthetic REPEATS POPULATION [--rules RULES] [--dense] [--deceased COUNT] | work REPEATS RULES SEED FROM ACT COUNT [FOUNDERS] | " +
     "(30|1000|1800|5000) REPEATS [--dense [--pottery]]";
 bool smoke = args is ["smoke"];
 bool matrix = args is ["matrix", _];
@@ -37,13 +37,21 @@ else if (args is ["synthetic", _, var population, ..])
 {
     if (!int.TryParse(population, out int size) || size <= coastalFounders)
         throw new ArgumentException($"Expected a population above {coastalFounders}. {usage}");
-    bool dense = args is [_, _, _, "--dense", ..];
-    var options = args.AsSpan(dense ? 4 : 3);
+    var options = args.AsSpan(3);
+    var level = RuleSet.GrowerFirst;
+    if (options is ["--rules", var rules, ..])
+    {
+        level = RuleSets.Parse(rules);
+        if (!level.HasCoastalFounders) throw new ArgumentException("Synthetic populations need coastal founders.");
+        options = options[2..];
+    }
+    bool dense = options is ["--dense", ..];
+    if (dense) options = options[1..];
     int deceased = 0;
     if (!options.IsEmpty && (options is not ["--deceased", var count] ||
         !int.TryParse(count, out deceased) || deceased < 0 || deceased > int.MaxValue - size))
         throw new ArgumentException($"Expected a nonnegative count of former residents that fits alongside the living. {usage}");
-    Measure(size, dense, trial: new(RuleSet.GrowerFirst, 2326, coastalFounders), deceased: deceased);
+    Measure(size, dense, trial: new(level, 2326, coastalFounders), deceased: deceased);
 }
 else if (args is ["blade", _])
 {

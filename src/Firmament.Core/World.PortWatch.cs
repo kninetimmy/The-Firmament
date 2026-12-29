@@ -34,7 +34,7 @@ public sealed partial class World
             if (port.Shelter is not { Covered: true } bed || campWork.ContainsKey(i) ||
                 tick - port.LastUsed < port.DecayHours - 24) continue;
 
-            FindPeopleWithinStep(port.Site, nearby ??= []);
+            FindNearby(port.Site, nearby ??= []);
             Person? worker = null;
             foreach (int id in nearby)
             {

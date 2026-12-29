@@ -114,9 +114,27 @@ public sealed partial class World
             $"at hour {portion.DepositedAt} spoiled uneaten.{haul}";
     }
 
+    private readonly List<int> campsToTend = [];
+
+    // Take one roster in founding order. Until the council meets, upkeep can remove
+    // work but cannot start it. Ruins can still have losses to record or soil to recover.
+    private void IndexCampUpkeep()
+    {
+        campsToTend.Clear();
+        for (int i = 0; i < camps.Count; i++)
+        {
+            var camp = camps[i];
+            if (camp.Store != null || camp.Reserve != null || camp.Pot != null || camp.Mandate != null ||
+                camp.Field != null || camp.Soil != null || camp.TwinSeed != null || camp.Herd != null ||
+                camp.Granary != null || camp.HandMill != null || camp.Hall != null || camp.MainRoad != null ||
+                camp.Farmland != null || camp.Plough != null)
+                campsToTend.Add(i);
+        }
+    }
+
     private void SpoilCampStores()
     {
-        for (int i = 0; i < camps.Count; i++)
+        foreach (int i in campsToTend)
         {
             var camp = camps[i];
             if (rules.HasPottery && camp.Pot is { } pot && (!camp.Shelter!.Covered || tick >= pot.SpoilsAt))

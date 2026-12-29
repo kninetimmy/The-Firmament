@@ -29,37 +29,36 @@ public sealed partial class World
             parent[Math.Max(a, b)] = Math.Min(a, b);
         }
 
-        var occupied = new Dictionary<Cell, int>(people.Length);
-        foreach (var p in people)
+        // A dependent can still follow a dead carer's plan.
+        for (int i = 0; i < parent.Length; i++) parent[i] = i;
+        foreach (var (at, id) in peopleAt)
         {
-            parent[p.Id] = p.Id;
-            if (p.Dead) continue;
-            if (!occupied.TryAdd(p.At, p.Id)) Join(p.Id, occupied[p.At]);
-        }
-        foreach (var (at, id) in occupied)
+            for (int other = nextAtSite[id]; other >= 0; other = nextAtSite[other]) Join(id, other);
             foreach (var (x, y) in WithinTwo)
-                if (occupied.TryGetValue(new(Frontier.Longitude(at.X + x), at.Y + y), out int other))
+                if (peopleAt.TryGetValue(new(Frontier.Longitude(at.X + x), at.Y + y), out int other))
                     Join(id, other);
+        }
 
-        foreach (var p in people)
+        var living = Residents.Living;
+        foreach (int id in living)
         {
-            if (p.Dead) continue;
+            var p = people[id];
             if (Dependent(p, tick)) Join(p.Id, CarerId(p));
             // A traveller can reserve a portion on behalf of a distant camp.
             if ((p.Voyage != null || p.Trek != null || p.Expedition != null) &&
-                p.Base is { } home && occupied.TryGetValue(home.Site, out int host)) Join(p.Id, host);
+                p.Base is { } home && peopleAt.TryGetValue(home.Site, out int host)) Join(p.Id, host);
         }
 
         // Link from youngest to oldest, so each group runs in birth order.
         var first = new int[people.Length];
         var next = new int[people.Length];
         Array.Fill(first, -1);
-        for (int i = people.Length - 1; i >= 0; i--)
+        for (int i = living.Count - 1; i >= 0; i--)
         {
-            if (people[i].Dead) continue;
-            int root = Root(i);
-            next[i] = first[root];
-            first[root] = i;
+            int id = living[i];
+            int root = Root(id);
+            next[id] = first[root];
+            first[root] = id;
         }
         return (first, next);
     }
@@ -79,8 +78,7 @@ public sealed partial class World
         // back home. Leave anyone beside a live flame in resident order.
         bool burning = fires.Exists(fire => fire.OutAt > tick);
         var notes = new Incident[]?[people.Length];
-        foreach (var p in people)
-            if (p.Dead) plans[p.Id] = (p, null);
+        foreach (int id in Residents.Dead) plans[id] = (people[id], null);
 
         // Only the journal builder is private. Selection reads the settled indexes;
         // an independent action may replace its own resident and emit incidents.

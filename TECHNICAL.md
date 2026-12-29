@@ -1829,6 +1829,14 @@ Within each saved hour, time archive trimming and snapshot capture after collect
 
 For fresh `frontier-96` controls, use 2,500 and 10,000 people for 48 timed hours on each build. Check H50 against [the earlier digests](docs/engine-capacity.jsonl). For the rules comparison, run seed `2326` for 72 hours with four decision workers requested, every `RuleSet` and both regrowth settings. Compare `DeepState.Read`, the full ordered journal, `ValleyClock.Recent(snapshot)` and the complete observation between builds. This short check covers the start of each history; the mature replay covers `frontier-81` only.
 
+#### Compare large settlements
+
+Use the [saved clock procedure](#measure-capacity-at-each-pace) on both builds. For the mature week keep the original `frontier-81` world and check the three hours replayed on reopen. For fresh populations use `frontier-101`, seed `2326`, and the same plot generator. Time hours 3–50 with a recent view after every hour and include the wait for the final checkpoint. Verify identical ordered incidents, recent trails and private state before comparing times.
+
+Run the reference, candidate, candidate and reference in fresh processes for the mature week, 25,000 dispersed founders and 1,000 living with 100,000 former residents. Run these comparisons serially. At 15,000 and 100,000, repeat the fresh comparison in reverse order. Use single comparisons at the other sizes to check that histories still match. Timings at one population do not establish a speed limit for older settlements.
+
+The saved clock excludes the first two hours, when many wild patches first enter the world. To measure those discoveries too, use the same version of `MeasureScale.cs` on both builds with `synthetic 1 100000 --rules frontier-101`. Its allocation counter covers the simulation thread; the saved clock counts allocations across the process. Neither figure measures retained memory.
+
 ### Measure population scale
 
 For the live journal, run `dotnet run -c Release --file tests/MeasureRecent.cs`. This advances a coastal village for three years, warms up the live view for one day and times another 168 updates. Each result is checked against a fresh scan. The timer excludes world advancement, serialization, storage and network traffic. To reproduce the [Phase 4 comparison](ROADMAP.md#phase-4-exit-evidence), use separate checkout directories for the two hosts with the same `MeasureRecent.cs` in each. In a fresh PowerShell session set `$env:DOTNET_TieredCompilation='0'` and `$env:DOTNET_PROCESSOR_COUNT='2'`. Use `--dense` on the 1,000- and 5,000-person scale commands.
@@ -1845,14 +1853,14 @@ dotnet run -c Release --file tests/MeasureScale.cs -- smoke
 - **Population and density.** Both start with 30 ordinary founders on `1422` (`frontier-46`). Smoke doubles 160 people to 320 on dispersed and crowded banks. The matrix doubles 1,000 to 2,000 at both densities, then tests 5,000 at both densities and 10,000 crowded. It also runs 1,800 and 5,000 crowded on `2326` (`frontier-68`) and checks three first-day births among 25,000 dispersed residents on `2326` (`frontier-81`). These larger populations are synthetic first-day loads. For each doubling, the ratio divides the larger population's median 24-hour total by the smaller one's. The slowest individual hour is reported separately.
 - **Pottery in use.** Both time the unmodified coastal village on `2326` (`frontier-68`) at hours 1–24 and 79–102. The study checks that nobody seals a pot in the first window and that someone [seals one pot](ROADMAP.md#the-pear-and-the-goat) in the second. The first 78 hours of the latter run are untimed. Births and other work also change between windows, so the difference includes more than the cost of sealing one pot.
 
-For a large disposable population, use `synthetic REPEATS POPULATION [--dense] [--deceased COUNT]`. For example, compare two layouts at the same starting headcount:
+For a large disposable population, use `synthetic REPEATS POPULATION [--rules RULES] [--dense] [--deceased COUNT]`. The default is `frontier-81` for comparison with the original study. To exercise settlement streets, use `--rules frontier-101` on both layouts:
 
 ```powershell
-dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000
-dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --dense
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --rules frontier-101
+dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- synthetic 2 25000 --rules frontier-101 --dense
 ```
 
-`POPULATION` includes the 127 coastal founders on seed `2326` (`frontier-81`) and must exceed 127. The study adds adults directly at hour zero. It searches the original 1,024-by-1,024 square first, then expands outwards as needed. Dispersed households settle along fresh water. `--dense` also fills nearby plots inland and requires an average of at least two neighboring homes per resident. Use a larger population if the original village dominates that average.
+`POPULATION` includes the 127 coastal founders on seed `2326` and must exceed 127. Choose a ruleset with coastal founders. The study adds adults directly at hour zero. It searches the original 1,024-by-1,024 square first, then expands outwards as needed. Dispersed households settle along fresh water. `--dense` also fills nearby plots inland and requires an average of at least two neighboring homes per resident. Use a larger population if the original village dominates that average.
 
 Only the starting population is prescribed. The simulation runs its usual first day, including births and deaths. The study checks each birth against the child's ID, parent and birth hour, checks the plots, and compares each run's full snapshot and ordered incidents with a warm-up. No save is opened or created. Use this to measure population and density; use a [saved week](#measure-the-saved-clock) to measure the cost of accumulated memories, history and durable writes.
 
