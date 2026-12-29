@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Firmament.Tests" />
     <InternalsVisibleTo Include="RecoveryStudy" />
@@ -6,4 +10,23 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <None Update="Enable-Boot.ps1" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="IncludeHostRevision" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)Firmament.Host.revision" TargetPath="Firmament.Host.revision"
+            CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+  <!-- Write on incremental builds too. Publishing without a build must keep the built revision. -->
+  <Target Name="WriteHostRevision" AfterTargets="Compile" DependsOnTargets="InitializeSourceControlInformation"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_HostRevision Condition="'$(SourceRevisionId)' != ''">$(SourceRevisionId)</_HostRevision>
+      <_HostRevision Condition="'$(SourceRevisionId)' == ''">unavailable</_HostRevision>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)Firmament.Host.revision" Lines="$(_HostRevision)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)Firmament.Host.revision" />
+    </ItemGroup>
+  </Target>
 </Project>

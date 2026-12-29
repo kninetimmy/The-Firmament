@@ -513,7 +513,7 @@ A small world gains more, because the old default wrote its full state every hou
 
 **Nobody's history changed.** Every run matched private state and all 1,485,671 new incidents in order, including after reopening and after the kill. All 83 rulesets resumed from a checkpoint and matched uninterrupted play. On an overloaded PC, 400 process kills across eight worlds lost no committed hour and all eight audits passed. [Results](docs/engine-background.jsonl).
 
-**Limits.** The first open after a host update audits from founding. That took 71 to 78 minutes at this age in the earlier study. A [visit to a stored hour](#visiting-a-saved-week) originally took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
+**Limits.** An update that changes either compiled module ID still requires an audit from founding. That took 71 to 78 minutes at this age in the earlier study. The move to [separate revision stamps](TECHNICAL.md#check-checkpoint-compatibility-across-published-builds) requires one such audit; later documentation or viewer-only updates no longer require one just because the Git revision changed. A [visit to a stored hour](#visiting-a-saved-week) originally took 75 seconds, nearly all of it finding old entries for people who died long ago. A real power cut, a truly full drive and Windows startup before sign-in were not tested. Historical speed allows seven seconds for this week; ordinary hours now account for almost all of it.
 
 #### Visiting a saved week
 
