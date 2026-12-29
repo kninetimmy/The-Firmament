@@ -24,7 +24,11 @@ public sealed partial class World
         if (p.Memory.Length > 8) eligible = eligible.OrderBy(LowerBound);
         foreach (var sight in eligible)
         {
-            if (!scouting && LowerBound(sight) > range) continue;
+            if (!scouting && LowerBound(sight) > range)
+            {
+                if (p.Memory.Length > 8) yield break;
+                continue;
+            }
             var patch = patches[sight.PatchId];
             if (Valley.Route(terrain, p, patch.Site, 1, Wraps) is not { } walk) continue;
             if (sight.Portions > 0) scouting = false;

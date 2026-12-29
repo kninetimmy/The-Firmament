@@ -5,6 +5,59 @@ namespace Firmament.Tests;
 
 public class RouteObservationTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ALongWalkRechecksTheDoorAndAChangedMapAtEveryStop(int reach)
+    {
+        Cell start = new(700, 100), east = new(701, 100), south = new(700, 101), end = new(717, 100);
+        var roof = new StreetSight(start, Footing.Roof, StreetSight.Side(start, east), 0, 0);
+        var walker = new World().Observe().People[0] with
+        {
+            At = start,
+            Home = end,
+            Trail = [.. Enumerable.Range(700, 18).SelectMany(x => new Cell[] { new(x, 100), new(x, 101) })],
+            Streets = [roof],
+            Outside = true
+        };
+        Assert.Equal((east, 17 - reach), Valley.Route([], walker, end, reach, true));
+        var inside = walker with { Outside = false };
+        Assert.Equal((south, 19 - reach), Valley.Route([], inside, end, reach, true));
+        Assert.Equal((east, 17 - reach), Valley.Route([], walker, end, reach, true));
+        var blocked = walker with { Streets = [roof, new(east, Footing.Roof, 0, 0, 0)] };
+        Assert.Equal((south, 19 - reach), Valley.Route([], blocked, end, reach, true));
+
+        // Compare each remaining step with a fresh search, including path ties.
+        while (blocked.At.Distance(end) > reach)
+        {
+            var full = Valley.Walk([], blocked, true, at => at.Distance(end) <= reach);
+            var next = Valley.Route([], blocked, end, reach, true);
+            Assert.Equal(full, next);
+            Assert.NotNull(next);
+            blocked = blocked with { At = next.Value.Step };
+        }
+    }
+
+    [Fact]
+    public void ALongWaterWalkUsesOnlyTheCurrentAddressAndKnownWells()
+    {
+        Cell start = new(700, 100), east = new(701, 100), south = new(700, 101), well = new(717, 100);
+        var walker = new World().Observe().People[0] with
+        {
+            At = start,
+            Home = east,
+            Trail = [.. Enumerable.Range(700, 18).SelectMany(x => new Cell[] { new(x, 100), new(x, 101) })],
+            Streets = [new(east, Footing.Roof, 0, 0, 0, PlotId: 3)]
+        };
+        System.Collections.Immutable.ImmutableArray<Cell> wells = [well];
+        Assert.Equal((east, 17), Valley.ToWater([], walker, null, wells: wells));
+        var moved = walker with { Home = start };
+        Assert.Equal((south, 19), Valley.ToWater([], moved, null, wells: wells));
+        var heir = moved with { Claim = new(3, 3, 1) };
+        Assert.Equal((east, 17), Valley.ToWater([], heir, null, wells: wells));
+        Assert.Equal((south, 1), Valley.ToWater([], heir, null, wells: [well, south]));
+    }
+
     [Fact]
     public void RepeatedWalksKeepTheDoorAndTheLastTieSpecificToThisWalk()
     {

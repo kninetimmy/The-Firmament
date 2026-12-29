@@ -451,12 +451,13 @@ internal static class Valley
             !wells.IsDefault && wells.Contains(here) ||
             ByFamiliarRiver(terrain, person.Home, here, wraps) ||
             (OnTrail(person, here) && frontier?.Shore(here) is { } source && Frontier.Fresh(source.Code));
-        if (!person.Streets.IsDefault || course != null || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home))
+        if (course != null || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home))
             return Walk(terrain, person, wraps, Arrived, course: course, wells: wells);
 
         // River journeys omit wells even when the traveller knows of one.
+        var map = WalkMap.Of(person);
         if (WaterPaths.TryGetValue(trail, out var route) && route.Frontier == frontier &&
-            route.Wells == wells && route.Bridges == person.KnownBridges)
+            route.Wells == wells && route.Map == map)
         {
             int index = route.Steps.IndexOf(person.At);
             if (index >= 0)
@@ -470,13 +471,12 @@ internal static class Valley
         if (result != null)
         {
             steps.Insert(0, person.At);
-            WaterPaths.AddOrUpdate(trail, new(frontier, wells, person.KnownBridges, steps));
+            WaterPaths.AddOrUpdate(trail, new(frontier, wells, map, steps));
         }
         return result;
     }
 
-    private sealed record WaterPath(Frontier? Frontier, ImmutableArray<Cell> Wells,
-        ImmutableArray<BridgePath> Bridges, List<Cell> Steps);
+    private sealed record WaterPath(Frontier? Frontier, ImmutableArray<Cell> Wells, WalkMap Map, List<Cell> Steps);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], WaterPath> WaterPaths = new();
 
     private static bool ByFamiliarRiver(string[] terrain, Cell home, Cell here, bool wraps)
@@ -496,13 +496,15 @@ internal static class Valley
         if (distance <= reach) return (person.At, 0);
 
         var trail = person.Trail;
-        bool remember = person.Streets.IsDefault && reach == 0 && trail is { Length: > 32 } &&
-            !Frontier.InVale(person.Home) && (target == person.Home || target == person.Base?.Site) && distance >= 8;
+        bool remember = distance >= 8 && trail is { Length: > 32 } && !Frontier.InVale(person.Home) &&
+            (reach == 1 || reach == 0 && (target == person.Home || target == person.Base?.Site));
+        var paths = reach == 1 ? Approaches : Homeward;
+        var map = remember ? WalkMap.Of(person) : default;
 
-        // Outside the vale the trail, bridge approaches and wrap rule determine the walk.
-        // A suffix of the first shortest path also wins the same neighbour-order ties.
-        if (remember && Homeward.TryGetValue(trail!, out var route) && route.Target == target &&
-            route.Wraps == wraps && route.Bridges == person.KnownBridges)
+        // With the same edge costs, the remaining steps also win the same
+        // effort, distance, path and neighbour-order ties from each stop.
+        if (remember && paths.TryGetValue(trail!, out var route) && route.Target == target &&
+            route.Wraps == wraps && route.Map == map)
         {
             int index = route.Steps.IndexOf(person.At);
             if (index >= 0) return (route.Steps[index + 1], route.Steps.Count - index - 1);
@@ -519,7 +521,7 @@ internal static class Valley
         if (result != null && steps != null)
         {
             steps.Insert(0, person.At);
-            Homeward.AddOrUpdate(trail!, new(target, wraps, person.KnownBridges, steps));
+            paths.AddOrUpdate(trail!, new(target, wraps, map, steps));
         }
         return result;
     }
@@ -535,17 +537,19 @@ internal static class Valley
         return false;
     }
 
-    private sealed record ReturnPath(Cell Target, bool Wraps, ImmutableArray<BridgePath> Bridges, List<Cell> Steps);
+    private sealed record ReturnPath(Cell Target, bool Wraps, WalkMap Map, List<Cell> Steps);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], ReturnPath> Homeward = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], ReturnPath> Approaches = new();
 
     // Terrain at the edge of a trail is visible from that trail. A distant
     // tree, its suitability and whether it is still standing are not.
     public static Cell? Explore(string[] terrain, Person person, Frontier land)
     {
         // A shortest walk keeps its tie order until a discovery changes the trail or its edges.
-        var trail = person.Streets.IsDefault && !Frontier.InVale(person.Home) ? person.Trail : null;
+        var trail = !Frontier.InVale(person.Home) ? person.Trail : null;
+        var map = trail is { Length: > 32 } ? WalkMap.Of(person) : default;
         if (trail is { Length: > 32 } && Outward.TryGetValue(trail, out var route) &&
-            route.Land == land && route.Bridges == person.KnownBridges)
+            route.Land == land && route.Map == map)
         {
             int index = route.Steps.IndexOf(person.At);
             if (index >= 0 && index + 1 < route.Steps.Count) return route.Steps[index + 1];
@@ -572,12 +576,12 @@ internal static class Valley
         if (path != null && steps != null)
         {
             steps.Insert(0, person.At);
-            Outward.AddOrUpdate(trail!, new(land, person.KnownBridges, steps));
+            Outward.AddOrUpdate(trail!, new(land, map, steps));
         }
         return path?.Step;
     }
 
-    private sealed record ExplorationPath(Frontier Land, ImmutableArray<BridgePath> Bridges, List<Cell> Steps);
+    private sealed record ExplorationPath(Frontier Land, WalkMap Map, List<Cell> Steps);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Cell[], ExplorationPath> Outward = new();
 
     internal static (Cell Step, int Distance)? Walk(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
