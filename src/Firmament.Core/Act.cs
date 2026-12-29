@@ -437,7 +437,9 @@ public enum Act
     LearnedFiring = 462,
     PackedMud = 463,
     BracedHome = 464,
-    HungDoor = 465
+    HungDoor = 465,
+    RoofDecayed = 466,
+    WallsDecayed = 467
 }
 
 internal static class ActLabels
@@ -874,6 +876,8 @@ internal static class ActLabels
         Act.PackedMud => "Packed mud walls",
         Act.BracedHome => "Braced a timber shack",
         Act.HungDoor => "Enclosed a house",
+        Act.RoofDecayed => "Roof wore away",
+        Act.WallsDecayed => "Walls fell away",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -1298,6 +1298,18 @@ dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier
 dotnet run --no-cache -c Release --file tests/MeasureScale.cs -- work 3 frontier-89 2326 0 PlannedHome 2 512
 ```
 
+### After the roof wears out
+
+`--aging-homes` selects `frontier-105`. An overnight stop still leaves a short-lived ring. Finishing a camp roof gives the frame three years from the last use, or five with a brace. Coverings last one year from installation, two with a brace and three with a door. Walls crumble after a further year beyond the corresponding roof lifespan, counted from the last use. Storms can still strip a roof early. Losing the walls also loses the door. Only the surviving timbers can be recovered at collapse.
+
+Private plots count vacancy from the last occupant’s death or the release of a claim when settling overseas. A living claimant keeps the frame while travelling. A footing can outlast its walls. Earlier saves retain their original rules, including the one-season limit for a finished `frontier-104` camp.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --aging-homes --seed 1667 --watch-from 2784 --port 5699
+```
+
+Open [Vale Cove’s journal](http://127.0.0.1:5699/?person=51) and follow the site at `(-26842, 1084)`. Revisit hours 755, 2112 and 2784 for the exposed walls, bare frame and rubble. To see a repair, run `--aging-homes --seed 63460485 --watch-from 722` and visit `(12547, -916)` at hours 721 and 722.
+
 ### From the household pit to a smelter
 
 Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.

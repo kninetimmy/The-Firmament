@@ -65,8 +65,10 @@ public sealed partial class World
             state.People[id] is not { } p || !Adult(p, hour) || p.Dead && p.Goal.Since <= hour;
         bool InvalidJoint(Joinery joint) => Invalid(joint.PersonId, joint.Tick) || joint.Pole is { } pole &&
             (pole.StoredAt >= joint.Tick || (uint)pole.SupplierId >= state.People.Length);
-        void Check(ShelterPlot? bed)
+        void Check(ShelterPlot? bed, bool shared = false)
         {
+            if (bed?.ClaimReleasedAt is int left && (!level.HasAgingHomes || shared || left < 1 || left > state.Tick))
+                throw new InvalidDataException($"Invalid claim release at {BoatPoint(bed.Site)}.");
             if (bed?.Dwelling is not { } home) return;
             if (!level.HasDurableHomes || home.Mud == null && home.Brace == null ||
                 home.Mud is { } mud && (Invalid(mud.DiggerId, mud.DugAt) || !Frontier.Contains(mud.Bank, level.Wraps) ||
@@ -77,6 +79,6 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid dwelling at {BoatPoint(bed.Site)}.");
         }
         foreach (var bed in state.ShelterRows ?? []) Check(bed);
-        foreach (var camp in state.CampRows ?? []) Check(camp?.Shelter);
+        foreach (var camp in state.CampRows ?? []) Check(camp?.Shelter, shared: true);
     }
 }

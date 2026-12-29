@@ -1854,6 +1854,10 @@ On `1667`, Kira Cove opened a workshop at H2143 and delivered clay at H2819. Ari
 
 #### 5A · Invention, materials and production
 
+#### The beam that stayed
+
+**[Staged deterioration](TECHNICAL.md#after-the-roof-wears-out) · `frontier-105`.** Vale Cove laid a roof at hour 83 on seed `1667`. The covering wore out at 755. The mud walls lasted until 2112 and the frame until 2784. At the same address, two pieces of timber remained under the stones. On seed `63460485`, Nell Brook’s roof wore out at 721. Cai Briar put a new covering on the beam at 722.
+
 #### What the household kept
 
 [Reproduce the comparison](TECHNICAL.md#from-the-household-pit-to-a-smelter). At H22262 on `frontier-101`, Mina Briar had two portions of fruit, both her own. She could shape another pot. The workshop check required someone else's contribution, even to dig the pit.

@@ -29,8 +29,14 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dwelling? Dwelling { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ClaimReleasedAt { get; init; }
+
     internal bool Walled => Dwelling?.Mud != null || Plan?.Enclosed == true;
     internal int RoofHours => Frontier.HoursPerYear * (Dwelling?.Door != null ? 3 : Dwelling?.Brace != null ? 2 : 1);
+    internal int WallHours => RoofHours + Frontier.HoursPerYear;
+    // A door protects the covering and walls. The brace stays with the frame.
+    internal int FrameHours => Frontier.HoursPerYear * (Dwelling?.Brace != null ? 5 : 3);
 
     // Published plots expose both arrays, so a single element can change in place.
     public bool Covered => Roofed(Forks, Parts);
@@ -71,7 +77,7 @@ public record ShelterPlot(Cell Site, Corner[] Forks, int Branches, bool Gathered
 
     internal bool Matches(ShelterPlot? other) =>
         other?.Forks != null && other.Parts != null && other.Site == Site && other.Plan == Plan && other.Dwelling == Dwelling &&
-        other.Branches == Branches && other.Gathered == Gathered &&
+        other.Branches == Branches && other.Gathered == Gathered && other.ClaimReleasedAt == ClaimReleasedAt &&
         other.Forks.SequenceEqual(Forks) && other.Parts.SequenceEqual(Parts);
 
     internal bool CanWork => !Covered && (Gathered || Branches != 0);
@@ -152,6 +158,11 @@ public sealed partial class World
         foreach (int builderId in Residents.Living)
         {
             var builder = plans[builderId].Person;
+            // This pass still has both addresses. Settling overseas erases the
+            // sailor's claim, so the old plot must keep the date of departure.
+            if (builder.Goal.Code == Act.Adopt && rules.HasAgingHomes && builder.Claim == null &&
+                people[builderId].Claim is { } old)
+                shelters![old.PlotId] = shelters[old.PlotId] with { ClaimReleasedAt = tick };
             if (builder.Goal.Code is not (Act.LaidRoof or Act.Repaired or Act.Renewed) || builder.Goal.Since != tick) continue;
             FindNearby(builder.At, nearby);
             foreach (int id in nearby)
