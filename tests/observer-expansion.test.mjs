@@ -598,6 +598,16 @@ test("Regional badges distinguish an old well from the camp later cleared around
   assert.equal(bed.camps, 1);
 });
 
+test("A water hole never marks a region, and a silted well counts with the ruins", () => {
+  const camp = { site: launch, lastUsed: 5, decayHours: 48, uses: 0 };
+  const badge = (well) => groupNearby({ people: [], tick: 200, camps: [{ ...camp, well }] }, 0, 2, false);
+  const dug = { dugAt: 5, diggerId: 0 };
+  assert.deepEqual(badge({ ...dug, stage: "hole" }), []);
+  assert.deepEqual(badge(undefined), [], "a collapsed hole left a badge");
+  for (const stage of ["lined", "maintained"]) assert.equal(badge({ ...dug, stage })[0].wells, 1);
+  const [{ wells, ruins }] = badge({ ...dug, stage: "silted" });
+  assert.deepEqual([wells, ruins], [0, 1]);
+});
 test("A new trail takes precedence over a remembered road, but trade follows the road", () => {
   const course = [launch, { x: 32766, y: -3 }];
   const person = { road: { course } };

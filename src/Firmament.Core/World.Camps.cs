@@ -114,7 +114,7 @@ public sealed partial class World
 
     private void IndexCamps()
     {
-        // Camps keep their site and list position, including after a history fork.
+        // Rows append between surveys; removing a standalone hole clears this index.
         for (int i = campIndexes.Count; i < camps.Count; i++)
             campIndexes.Add(camps[i].Site, i);
     }
@@ -218,6 +218,7 @@ public sealed partial class World
         for (int i = start; i < end; i++)
         {
             ref var p = ref people[living[i]];
+            if (rules.HasWellLifecycle) p = ForgetDryWells(p, p.At, incidents);
             candidates.Clear();
             memories.Clear();
             if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add((here, null));
@@ -248,11 +249,15 @@ public sealed partial class World
                 if (distant == null)
                 {
                     var camp = camps[index];
-                    if (camp.Well != null && (wells.IsDefault || !wells.Contains(camp.Site)))
+                    if (camp.Well is { Stage: not Well.Silted } well)
                     {
-                        wells = wells.IsDefault ? [camp.Site] : wells.Add(camp.Site);
-                        Notice(p, Act.FoundWater, $"Saw fresh water in the well at ({camp.Site.X}, {camp.Site.Y}).",
-                            camp.Site);
+                        if (wells.IsDefault || !wells.Contains(camp.Site))
+                        {
+                            wells = wells.IsDefault ? [camp.Site] : wells.Add(camp.Site);
+                            Notice(p, Act.FoundWater, $"Saw fresh water in the {WellName(camp.Site)} at ({camp.Site.X}, {camp.Site.Y}).",
+                                camp.Site);
+                        }
+                        if (rules.HasWellLifecycle) p = RememberWaterHole(p, camp.Site, well);
                     }
                     if (camp.Uses == 0) continue;
                     var old = PriorSighting(p, camp.Site);

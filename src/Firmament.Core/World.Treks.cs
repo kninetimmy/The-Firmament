@@ -86,7 +86,7 @@ public sealed partial class World
         // A solo builder can risk the work before claiming a meal on a dry bank.
         if (rules.HasOutposts && other == null && !fresh && trek.Food == null &&
             p.Lesson != null && !Frontier.InVale(p.At) && p.At.Distance(trek.From, Wraps) >= 10 &&
-            p.Goal.Code != Act.DryWell && p.Fatigue < Tired && p.Hunger < Hungry - 4 &&
+            CanTryDig(p) && p.Fatigue < Tired && p.Hunger < Hungry - 4 &&
             tick - trek.Since < 46 && FruitInReach(p) is { Portions: >= 2 } && NewCampSite(p) &&
             WaterRoute(p) is not { Distance: <= MaxWaterWalk })
             return (DigWell(p), null);

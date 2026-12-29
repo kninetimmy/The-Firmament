@@ -102,6 +102,7 @@ public sealed partial class World
     {
         tick++;
         if (rules.HasLifetimes) EndLives();
+        if (rules.HasWellLifecycle) AgeWells();
         if (rules.HasSharedCamps) DecayShelters(tick);
         if (rules.HasTimberRules) WeatherRoofs(tick);
         if (rules.HasHusbandry) AdvanceRegions();
@@ -236,8 +237,17 @@ public sealed partial class World
 
     private Person SeekWater(Person person, int thirstCost, (Cell Step, int Distance)? route = null)
     {
-        var bank = route ?? WaterRoute(person)
-            ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
+        var known = route ?? WaterRoute(person);
+        if (known == null && rules.HasWellLifecycle)
+        {
+            var reverse = Valley.Route(terrain, person, person.Base?.Site ?? Residence(person), 0, Wraps);
+            var step = reverse is { Distance: > 0 } walk ? walk.Step : frontier!.Neighbors(person.At)
+                .Where(at => !Frontier.Water(frontier.Terrain(at)) && person.AllowsBridgeStep(person.At, at))
+                .OrderBy(at => Valley.OnTrail(person, at)).FirstOrDefault(person.At);
+            var seeking = SetGoal(person, Act.SeekWater, "No known drinking water. Checking the ground I can reach.");
+            return seeking with { At = step };
+        }
+        var bank = known ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
         if (bank.Distance > 0 && KeepsGoal(person, Act.SeekWater))
             return person with { At = bank.Step };
         string heat = CurrentSeason == Season.Summer
@@ -247,7 +257,7 @@ public sealed partial class World
         {
             string source = "river";
             if (rules.HasOutposts && WellAt(person.At))
-                source = $"well at ({person.At.X}, {person.At.Y})";
+                source = $"{WellName(person.At)} at ({person.At.X}, {person.At.Y})";
             else if (Wraps)
             {
                 var water = frontier!.Shore(person.At) ?? throw new InvalidOperationException("Missing drinking water.");

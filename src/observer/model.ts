@@ -160,6 +160,7 @@ type LandReport = {
   seenAt: number;
   course: Cell[];
 };
+export type WellStage = "hole" | "lined" | "maintained" | "silted";
 export type Camp = {
   site: Cell;
   farmland?: {
@@ -240,7 +241,7 @@ export type Camp = {
   };
   debris?: FallenTimber;
   lastClearance?: { personId: number; tick: number; ruin: FallenTimber; party?: BranchOrigin };
-  well?: { diggerId: number; dugAt: number };
+  well?: { diggerId: number; dugAt: number; stage?: WellStage };
   origin?: BranchOrigin | null;
   twinSeed?: SeedLot;
   lastSeedLoss?: Incident;
@@ -638,16 +639,32 @@ export function campStatus(
   return inhabited ? "inhabited" : "camps";
 }
 
+// A water hole that caves in leaves a record of a place nobody settled.
+export const vanished = (camp: Camp) => camp.uses === 0 && !camp.well;
+
+const wells: Record<WellStage, { name: string; condition: string }> = {
+  hole: { name: "Water hole", condition: "Shallow, muddy water" },
+  lined: { name: "Stone well", condition: "Fresh water" },
+  maintained: { name: "Maintained well", condition: "Fresh water · Kept in repair" },
+  silted: { name: "Silted well", condition: "No water until someone clears the silt" },
+};
+
+// Older worlds don't record how a well is faring.
+export const wellState = ({ stage }: NonNullable<Camp["well"]>) =>
+  stage ? wells[stage] : undefined;
+
 export function campLabel(camp: Camp, tick: number) {
-  if (camp.well && camp.uses === 0) return "Standalone well";
-  if (camp.debris) return camp.well ? "Fallen frame with well" : "Fallen frame";
+  const state = camp.well && wellState(camp.well);
+  if (camp.well && camp.uses === 0) return state?.name ?? "Standalone well";
+  const well = state?.name.toLowerCase() ?? "well";
+  if (camp.debris) return camp.well ? `Fallen frame with ${well}` : "Fallen frame";
   const bed =
     campStatus(camp, tick, false) === "ruins"
       ? "Stone ring"
       : camp.shelter?.covered
         ? "Shared roof"
         : "Uncovered camp";
-  return camp.well ? `${bed} with well` : bed;
+  return camp.well ? `${bed} with ${well}` : bed;
 }
 
 export function orchardAt(world: World, site: Cell) {

@@ -132,7 +132,7 @@ public sealed partial class World
     {
         var stock = new Dictionary<Cell, int>();
         foreach (var e in Journal())
-            if ((e.Code == act || act == Act.TriedSkill && e.Code is Act.FittedCasks or Act.CutReeds or Act.FittedHull) &&
+            if ((e.Code == act || act == Act.TriedSkill && e.Code is Act.FittedCasks or Act.CutReeds or Act.FittedHull or Act.LinedWell) &&
                 e.RiverStep is Cell site) stock[site] = e.Tick;
         return stock;
     }

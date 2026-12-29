@@ -1363,6 +1363,38 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### Watering holes and maintained wells
+
+`--well-lifecycle` selects `frontier-108`. Earlier rules keep their original wells and JSON. A successful dig still costs one hour and supplies fresh water for the road, a new bed or a shore landing. The unlined hole fills in after five days, enough for a caravan's four-day wait beside a planted row. A resident with no short known walk to water can dig again at home; a severely thirsty traveller can still risk a dig if the familiar way is too long. A failed dig leaves a personal memory of dry ground, not a mark on anyone else's map. It rules out another dig there, not clearing a silted well. A field can block the attempt without creating a memory that the ground is dry.
+
+At a lived-in site without a fresh bank, a resident spends one hour collecting and sorting stones and another fitting them around the hole with a real pole. A worker can use carried timber, take an actual spare, cut a reachable stem with a wedge or spend the local supply of driftwood. Making a wedge takes its own logged hour and requires the existing timber lesson. Urgent food, water and rest come first. A lined well is usable for a week; an hour clearing it makes it reliable for two weeks. A neglected lining silts up and is unusable. Someone on site can clear it during the following week; after that the lining collapses. A collapsed standalone hole takes its map marker with it. A settled camp keeps its bed, history and site even after its well fails.
+
+The map and checkpoints expose `camp.well.stage` as `hole`, `lined`, `maintained` or `silted` under the new rules; no well has no object. Changes to sources are observed locally. A remembered shallow hole has a known useful lifetime. Personal memories of water can inform a scout's report from the granary or a household's choice of plot, even if the real source has since disappeared unseen. Arriving at a dry hole or silted well does not fill a skin. A crew still at the launch checks its source again before loading water. The journal records collection, lining, clearing, silting and collapse against the site, even when no marker remains.
+
+![Four sites at hour 433: a small water hole in the woods, a stone well by a house, a maintained well with a roof and a silted well beside a fallen frame.](docs/water-433.jpg)
+
+These four sites coexist on seed `2339` at hour **433**. Run `dotnet run --project src/Firmament.Host -c Release --no-build -- --well-lifecycle --seed 2339 --watch-from 433`, open **Settlements** and search by coordinates. From left to right: Rae’s water hole `(-30921, -5682)`, Dina’s lined well `(-31056, -5711)`, Ena’s maintained well `(-30920, -5695)` and Esme’s silted well `(-30855, -5695)`. To see a hole disappear, revisit hour 303 at `(-30850, -5695)` and compare it with hour 433.
+
+The paired check starts disposable `frontier-107` and `frontier-108` worlds at seeds `2339`, `2326`, `1432` and `94832131`. Use ordinary regrowth, one decision worker (`DOTNET_PROCESSOR_COUNT=1`) and no input through hour 2,688. Count visible watering places from the final camp directory, including silted sites; count live occupied beds by distinct `Base.Site`. Thirst rates count end-of-hour living person-hours at or above 48, and at the cap of 100. A dry dig spends time but does not add a marker. The figures are short, diverging histories, not estimates of a single feature's effect on later founding or deaths.
+
+```powershell
+$env:DOTNET_PROCESSOR_COUNT = '1'
+dotnet run -c Release --file tests/MeasureWellLifecycle.cs -- frontier-107
+dotnet run -c Release --file tests/MeasureWellLifecycle.cs -- frontier-108
+```
+
+| Seed | Markers | Without a bed | Thirst ≥48 | Thirst at 100 | Failed digs | Occupied beds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2339` | 110 → 60 | 32 → 3 | 10.21% → 10.23% | 0.39% → 0.10% | 30 → 59 | 134 → 127 |
+| `2326` | 31 → 17 | 10 → 2 | 9.48% → 9.69% | 0.63% → 0.05% | 19 → 26 | 53 → 67 |
+| `1432` | 49 → 25 | 6 → 0 | 9.35% → 9.89% | 0.16% → 0.09% | 8 → 20 | 100 → 111 |
+| `94832131` | 53 → 27 | 20 → 2 | 13.99% → 13.21% | 1.34% → 0.51% | 28 → 44 | 74 → 77 |
+| **Pooled** | 243 → 129 | 68 → 7 | 10.88% → 10.89% | 0.63% → 0.20% | 85 → 149 | 361 → 382 |
+
+The revised runs ended with 52 holes, 2 lined wells, 69 maintained wells and 6 silted wells. Of 1,185 successful digs, 164 were caravan digs (down from 189) and 936 were emergency or household digs outside a travelling party. The journal recorded 1,056 collapses, 37 silting events, 1 reopening and 557 clearings before a lining went dry. Failed digs dropped from 324 in the first lifecycle implementation (`e0c2d65`) to 149 in this one. The first implementation had only 139 distinct person/site pairs; in the revised runs nobody dug twice at the same failed site.
+
+Adopted beds rose from 665 to 724; group-founded towns numbered 3 in both rule sets, compared with zero in the first lifecycle trial. Thirst at 100 fell on every seed. Ordinary thirst rose slightly in the pooled count. None of the runs had a sea landfall, so the comparison says nothing about missed landings; controlled shore landing and expired-launch tests cover those behaviors. All four `frontier-107` runs matched the serialized snapshot, including the journal, from the original `b4cab2a` build. The [weekly-checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Wells.cs) reopens with shallow holes and dry dig memories, then compares the next 72 hours with uninterrupted play.
+
 ### From the household pit to a smelter
 
 Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.

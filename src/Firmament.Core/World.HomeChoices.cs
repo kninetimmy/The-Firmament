@@ -72,7 +72,7 @@ public sealed partial class World
                     var next = Valley.Neighbors(bed.Site, Wraps)[((int)door + 3) % 4];
                     if (LaneBetween(bed.Site, next) is { } lane)
                     {
-                        string destination = WellAt(next) ? " to the well" :
+                        string destination = WellAt(next) ? $" to the {WellName(next)}" :
                             FindCamp(next)?.Commons != null ? " to the meeting place" : "";
                         reason += $" I kept the lane{destination} paved at hour {lane.PavedAt} open for deliveries.";
                     }

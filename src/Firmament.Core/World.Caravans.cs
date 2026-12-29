@@ -152,7 +152,7 @@ public sealed partial class World
         if (p.Hunger == 100) return (Stop("I'm too hungry to walk."), null);
         if (source && p.Thirst >= 20)
             return (SetGoal(Carry(trip) with { Thirst = 0 }, Act.Drank,
-                $"Drank at the {(WellAt(p.At) ? "well" : "bank")} at ({p.At.X}, {p.At.Y})."), null);
+                $"Drank at the {(WellAt(p.At) ? WellName(p.At) : "bank")} at ({p.At.X}, {p.At.Y})."), null);
         if (source && trip.Drinks < capacity)
             return (SetGoal(Carry(trip with { Drinks = capacity }), Act.FilledSkins,
                 $"Filled up at ({p.At.X}, {p.At.Y}). " + (mounted ? "The horse carries five drinks." : "Three drinks packed.")), null);
@@ -190,7 +190,7 @@ public sealed partial class World
         // waiting for the first crop and more time to replenish the pack.
         bool resupply = trip.Orchard != null || length >= 10 && trip.Stores.Length == 1 &&
             p.Hunger <= 10 && fruit == null && Arable(p.At) && patches[0].RegrowHours > 0;
-        if (!source && Arable(p.At) && p.Goal.Code != Act.DryWell &&
+        if (!source && Arable(p.At) && CanTryDig(p) &&
             !(rules.HasTownCenters && IsFarmland(p.At)) &&
             (bed || resupply || trip.Drinks == 0 && p.Thirst >= 16))
             return (DigWell(Carry(trip)), null);

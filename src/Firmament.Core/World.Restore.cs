@@ -81,6 +81,7 @@ public sealed partial class World
         ValidateWorkSightings(saved);
         ValidateFoodTallies(saved);
         ValidateTownCenters(saved);
+        ValidateWells(saved);
         if (level.HasCopper != (saved.Excavations != null))
             throw new InvalidDataException("Outcrop records do not match the rules.");
         if (saved.Seed < 0 || saved.Tick is < 0 or int.MaxValue || saved.Patches.Length == 0 ||

@@ -47,6 +47,16 @@ test("A well can predate a bed and outlast it without becoming a ruined settleme
   assert.equal(campLabel({ ...bed, well: undefined }, 128), "Stone ring");
 });
 
+test("A well is named for its condition, alone or beside a bed", () => {
+  const marker = { uses: 0, lastUsed: 10, decayHours: 48 };
+  const names = { hole: "Water hole", lined: "Stone well", maintained: "Maintained well", silted: "Silted well" };
+  for (const [stage, name] of Object.entries(names)) {
+    const well = { diggerId: 0, dugAt: 10, stage };
+    assert.equal(campLabel({ ...marker, well }, 80), name);
+    assert.equal(campLabel({ ...marker, uses: 1, well }, 80), `Stone ring with ${name.toLowerCase()}`);
+    assert.equal(campLabel({ ...marker, uses: 1, well, debris: {} }, 80), `Fallen frame with ${name.toLowerCase()}`);
+  }
+});
 test("Only the orchard planted on this site belongs in its settlement record", () => {
   const site = { x: 3, y: -2 };
   const orchard = { growerId: 2, seedPatchId: 0, sownAt: 12, ripeAt: 36 };
