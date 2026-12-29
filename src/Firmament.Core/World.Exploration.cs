@@ -111,8 +111,10 @@ public sealed partial class World
     // a witness can act on the crossing no earlier than the following hour.
     private void WatchDepartures((Person Person, int? Claim)[] plans)
     {
-        foreach (var traveler in people)
+        List<int> nearby = [];
+        foreach (int id in Residents.Living)
         {
+            var traveler = people[id];
             var from = traveler.At;
             var to = plans[traveler.Id].Person.At;
             if (from == to || !Frontier.InVale(from)) continue;
@@ -120,9 +122,11 @@ public sealed partial class World
                 traveler.Crossing != null || plans[traveler.Id].Person.Crossing != null) continue;
             // A scout repeats one step. The endpoints of a ride omit the intermediate cell.
             if (rules.HasHusbandry && from.Distance(to, Wraps) != 1) continue;
-            foreach (var before in people)
+            FindNearby(from, nearby);
+            foreach (int observer in nearby)
             {
-                if (before.Dead || Dependent(before, tick) || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
+                var before = people[observer];
+                if (Dependent(before, tick) || before.Id == traveler.Id || before.At.Distance(from) > 1) continue;
                 var witness = plans[before.Id].Person;
                 if (witness.Lead != null || witness.Goal.Code is Act.Resting or Act.Rested ||
                     witness.At.Distance(to) > 1 || !Valley.Familiar(witness.Home, witness.At) ||

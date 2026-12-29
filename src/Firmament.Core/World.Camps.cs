@@ -138,8 +138,10 @@ public sealed partial class World
         campWork.Clear();
 
         // Commit in person order. Two sleepers on the same ground leave one ring.
-        foreach (var p in people)
+        var living = Residents.Living;
+        foreach (int id in living)
         {
+            var p = people[id];
             if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
             // Resting at the edge of a field does not clear the grower's plot.
             if (rules.HasTownCenters && p.Goal.Code is Act.Camped or Act.TimberStop or Act.Waycamp &&
@@ -159,11 +161,11 @@ public sealed partial class World
         IndexCamps();
 
         var offers = rules.HasTownWork ? WorkOffers() : null;
-        int groups = CampSightingGroups ?? CampGroupCount(people.Length, Environment.ProcessorCount);
+        int groups = CampSightingGroups ?? CampGroupCount(living.Count, Environment.ProcessorCount);
         if (groups > 1)
             ObserveCampsInParallel(groups, offers);
         else
-            ObserveCamps(people, events, offers);
+            ObserveCamps(0, living.Count, events, offers);
     }
 
     // Short replay fixtures can exercise each partition without changing the process-wide CPU limit.
@@ -175,13 +177,14 @@ public sealed partial class World
     private void ObserveCampsInParallel(int groups, Dictionary<Cell, TownTrade>? offers)
     {
         // Camps and their index are settled. Each group replaces only its own residents.
+        int count = Residents.Living.Count;
         var sightings = new List<Incident>[groups];
         Parallel.For(0, groups, group =>
         {
-            int start = (int)((long)people.Length * group / groups);
-            int end = (int)((long)people.Length * (group + 1) / groups);
+            int start = (int)((long)count * group / groups);
+            int end = (int)((long)count * (group + 1) / groups);
             var notices = new List<Incident>();
-            ObserveCamps(people.AsSpan(start, end - start), notices, offers);
+            ObserveCamps(start, end, notices, offers);
             sightings[group] = notices;
         });
 
@@ -189,7 +192,7 @@ public sealed partial class World
         foreach (var notices in sightings) events.AddRange(notices);
     }
 
-    private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents, Dictionary<Cell, TownTrade>? offers)
+    private void ObserveCamps(int start, int end, ICollection<Incident> incidents, Dictionary<Cell, TownTrade>? offers)
     {
         void Notice(Person person, Act kind, string detail, Cell? site = null) =>
             incidents.Add(new(tick, person.Id, kind, detail) { CampSite = site });
@@ -198,9 +201,10 @@ public sealed partial class World
         List<(int Index, CampSight? Distant)> candidates = [];
         List<CampSight> memories = [];
         Span<Cell> neighbors = stackalloc Cell[4];
-        foreach (ref var p in residents)
+        var living = Residents.Living;
+        for (int i = start; i < end; i++)
         {
-            if (p.Dead) continue;
+            ref var p = ref people[living[i]];
             candidates.Clear();
             memories.Clear();
             if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add((here, null));
