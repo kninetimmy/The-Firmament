@@ -114,7 +114,7 @@ public sealed partial class World
         if (lane.PavedAt == null)
         {
             work = Act.PavedLane;
-            string destination = camp.Well != null ? "the well" : camp.Commons != null ? "the meeting place" : "our shelf";
+            string destination = WellAt(camp.Site) ? "the well" : camp.Commons != null ? "the meeting place" : "our shelf";
             reason = $"{lane.Trips} deliveries came from {BoatPoint(lane.Approach)}, the last at hour {lane.LastTripAt}. " +
                 $"I spent an hour fitting stones along the approach graded at hour {road.GradedAt}. " +
                 $"Loads can reach {destination} with less effort.";

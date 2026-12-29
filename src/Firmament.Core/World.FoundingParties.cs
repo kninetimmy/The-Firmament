@@ -123,7 +123,9 @@ public sealed partial class World
             bool Bank(Cell cell) => cell.Distance(bush, Wraps) <= 1 && cell.Distance(origin, Wraps) >= DistantBank &&
                 !Frontier.InVale(cell) && !Frontier.Water(frontier!.Terrain(cell)) &&
                 (frontier.Shore(cell) is { } shore && Frontier.Fresh(shore.Code) ||
-                !scout.KnownWells.IsDefault && scout.KnownWells.Contains(cell));
+                (rules.HasWellLifecycle
+                    ? cell.Distance(scout.At, Wraps) <= 1 && WellAt(cell)
+                    : !scout.KnownWells.IsDefault && scout.KnownWells.Contains(cell)));
             // A bank outside the vale must be on the scout's trail or underfoot.
             // The walk still decides reachability and breaks ties between banks.
             bool KnownBank(Cell cell) => (cell == scout.At || Valley.OnTrail(scout, cell)) && Bank(cell);

@@ -85,6 +85,12 @@ internal sealed class MapFeed
             }
         }
 
+        // Camp rows normally only append. A filled-in standalone hole removes a
+        // row, so send a full revision instead of leaving an old marker behind.
+        if (view.Level.HasWellLifecycle && prior?.Camps is { } before && current.Camps is { } after &&
+            (after.Length < before.Length || before.Where((camp, i) => camp.Site != after[i].Site).Any()))
+            prior = null;
+
         var moves = new List<MapMove>();
         bool ChangedOnlyInMotion(Person before, Person after)
         {
@@ -155,6 +161,7 @@ internal sealed class MapFeed
         Sites = null,
         Trail = null,
         KnownWells = default,
+        WaterHoles = default,
         KnownStems = default,
         Streets = default,
         KnownBridges = default,

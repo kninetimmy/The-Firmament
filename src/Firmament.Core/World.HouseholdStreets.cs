@@ -40,7 +40,9 @@ public sealed partial class World
                 if (sight.Roads != 0) road ??= next;
                 else path ??= next;
             }
-            water |= !parent.KnownWells.IsDefault && parent.KnownWells.Contains(next);
+            water |= rules.HasWellLifecycle
+                ? next.Distance(parent.At, Wraps) <= 1 && WellAt(next)
+                : !parent.KnownWells.IsDefault && parent.KnownWells.Contains(next);
             if (PriorSighting(parent, next) is { Ruins: false } camp)
             {
                 work |= camp.Work != TownTrade.None && tick - camp.Tick < RememberCampHours;

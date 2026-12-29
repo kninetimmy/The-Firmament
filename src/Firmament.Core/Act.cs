@@ -442,7 +442,12 @@ public enum Act
     WallsDecayed = 467,
     SoughtRebuildTimber = 468,
     ReturnedToRuin = 469,
-    AbandonedRebuild = 470
+    AbandonedRebuild = 470,
+    GatheredWellStone = 471,
+    LinedWell = 472,
+    SiltedWell = 473,
+    CollapsedWell = 474,
+    LostWater = 475
 }
 
 internal static class ActLabels
@@ -657,6 +662,11 @@ internal static class ActLabels
         Act.PlantedOrchard => "Planted an orchard",
         Act.OrchardFruited => "First orchard fruit",
         Act.TendedWell => "Tended a well",
+        Act.GatheredWellStone => "Gathered stone for a well",
+        Act.LinedWell => "Lined a well",
+        Act.SiltedWell => "Well silted up",
+        Act.CollapsedWell => "Well filled in",
+        Act.LostWater => "Found a dry watering place",
         Act.PackedCaravan => "Packed for a long journey",
         Act.PreservedFood => "Dried trail food",
         Act.TookRoad => "Set out overland",
