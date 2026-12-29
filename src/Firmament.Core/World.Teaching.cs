@@ -21,10 +21,11 @@ public sealed partial class World
         bool Free(Person p) => partners[p.Id] == null && HasSpareHour(p) &&
             ChildOf(p.Id, tick) is not { Hunger: >= Hungry };
 
-        foreach (var teacher in people)
+        foreach (int teacherId in Residents.Living)
         {
+            var teacher = people[teacherId];
             if (teacher.Lesson == null || !Free(teacher) || !BuiltRoof(teacher, teacher.At, tick)) continue;
-            FindPeopleWithinStep(teacher.At, nearby);
+            FindNearby(teacher.At, nearby);
             foreach (int id in nearby)
             {
                 var learner = people[id];

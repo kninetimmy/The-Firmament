@@ -95,6 +95,18 @@ public class SettlementPressureTests
     }
 
     [Fact]
+    public void TwoBirthsInOneHourReserveSeparatePlotsInParentOrder()
+    {
+        var state = Decide(RuleSet.SettlementStreets, family: true, fruit: 4, twoFamilies: true);
+        Assert.Equal([2, 3], state.Events.Where(e => e.Code == Act.Born).Select(e => e.PersonId));
+        Assert.Equal(0, state.People[2].ParentId);
+        Assert.Equal(1, state.People[3].ParentId);
+        Assert.NotEqual(state.People[2].Home, state.People[3].Home);
+        Assert.Equal(state.People[2].Home, state.Shelters![2].Site);
+        Assert.Equal(state.People[3].Home, state.Shelters[3].Site);
+    }
+
+    [Fact]
     public void AFamilyCanReconsiderWhenFreshFoodArrives()
     {
         var earlier = Decide(RuleSet.HomeProvisions, fruit: 1, family: true, hungryNeighbors: true);

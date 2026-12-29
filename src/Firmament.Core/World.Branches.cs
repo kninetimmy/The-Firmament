@@ -47,9 +47,10 @@ public sealed partial class World
         if (camps.Count == 0) return;
         Span<int> visible = stackalloc int[5];
         List<int> nearby = [];
-        foreach (var leader in people)
+        foreach (int residentId in Residents.Living)
         {
-            if (leader.Dead || leader.Base != null && leader.Base.Site != leader.At ||
+            var leader = people[residentId];
+            if (leader.Base != null && leader.Base.Site != leader.At ||
                 leader.Base == null && leader.At.Distance(Residence(leader), Wraps) > 2) continue;
             var site = leader.At;
             var camp = FindCamp(site);

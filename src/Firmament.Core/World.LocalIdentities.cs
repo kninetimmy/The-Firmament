@@ -11,7 +11,7 @@ public sealed partial class World
         return Frontier.SampleNumber(seed, site.X, site.Y, p.BornAt!.Value);
     }
 
-    private string ChildName(Person parent, Cell plot, int hour)
+    private string ChildName(Person parent, Cell plot, int hour, int earlier)
     {
         if (rules.HasLocalIdentities)
         {
@@ -20,7 +20,7 @@ public sealed partial class World
             return $"{given} {family}";
         }
 
-        int index = people.Count(p => p.BornAt > 0 && p.ParentId != null);
+        int index = earlier + people.Count(p => p.BornAt > 0 && p.ParentId != null);
         string name = Names[index % Names.Length];
         return index < Names.Length ? name : $"{name} {1 + index / Names.Length}";
     }

@@ -188,4 +188,39 @@ public class HouseholdStreetTests
         Assert.Equal(Corner.SW, paved.Shelters![0].Plan!.DoorEdge);
         Assert.Contains("paved at hour 21", paved.People[0].Goal.Reason);
     }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void APrivateBirthDoesNotTriggerANewHeadcountAtTheMeetingPlace(bool countedEarlier, int expected)
+    {
+        var state = Household();
+        var camp = state.Camps![0];
+        var parent = state.People[0];
+        var other = new Cell(800, 100);
+        // With only one portion at the other camp, this parent counts everyone and defers.
+        var first = parent with
+        {
+            Home = other,
+            At = other,
+            BirthHome = Roof,
+            Base = new(other, 1, 5),
+            Trail = [other],
+            Memory = [new(1, 1, state.Tick)]
+        };
+        var privateParent = parent with { Id = countedEarlier ? 1 : 0, Base = null };
+        var last = parent with { Id = privateParent.Id + 1, BirthHome = Roof, Home = new(700, 110) };
+        var earlier = camp with { Site = other, Shelter = camp.Shelter! with { Site = other } };
+        var next = Next(state with
+        {
+            People = countedEarlier ? [first, privateParent, last] : [privateParent, last],
+            Shelters = countedEarlier ? [earlier.Shelter!, camp.Shelter!, state.Shelters![0]] :
+                [camp.Shelter!, state.Shelters![0]],
+            Camps = [camp, earlier],
+            Patches = [state.Patches[0] with { Portions = 3 }, new(1, "Other pears", other, 1, 1, 0)]
+        });
+        Assert.Equal(expected, next.Events.Count(e => e.Code == Act.Born));
+        Assert.Contains(next.Events, e => e.PersonId == privateParent.Id && e.Code == Act.Welcome);
+        Assert.Contains(next.Events, e => e.PersonId == last.Id && e.Code == (countedEarlier ? Act.Welcome : Act.DeferredFamily));
+    }
 }

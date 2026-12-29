@@ -125,7 +125,7 @@ public sealed partial class World
         if (rules.HasFarming) GrowFields();
         if (rules.HasTownCenters) AgeFarmland();
         if (rules.HasHusbandry) TendHerds();
-        if (rules.HasAges && people.All(p => p.Dead))
+        if (rules.HasAges && Residents.Living.Count == 0)
         {
             if (people.LastOrDefault(p => p.Goal.Since == tick) is { } last)
                 Record(last, Act.AgeEnded, $"Age {newAges.Count + 1} ended with the death of {last.Name}.", null);

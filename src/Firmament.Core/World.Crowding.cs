@@ -126,7 +126,7 @@ public sealed partial class World
         List<int> nearby = [];
         Person? Companion(Person p)
         {
-            FindPeopleWithinStep(p.At, nearby);
+            FindNearby(p.At, nearby);
             foreach (int id in nearby)
             {
                 var q = people[id];
@@ -138,8 +138,9 @@ public sealed partial class World
             return null;
         }
 
-        foreach (var p in people)
+        foreach (int resident in Residents.Living)
         {
+            var p = people[resident];
             bool curious = rules.HasExpeditionParties && (p.Detour > 0 || p.Pursuit!.WillTry(Ambition.Explore));
             bool needsRoom = p.Pressure != null || LocalPressure(p) != null;
             if (!needsRoom && !curious || !Ready(p)) continue;
@@ -251,8 +252,9 @@ public sealed partial class World
     private void FinishTrekHour()
     {
         occupancy.Clear();
-        foreach (var p in people)
+        foreach (int resident in Residents.Living)
         {
+            var p = people[resident];
             if (p.Trek is not { } trek)
             {
                 NoticeCrowding(p);

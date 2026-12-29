@@ -83,9 +83,9 @@ public sealed partial class World
         surveyed.Clear();
         List<Patch>? discoveries = null;
         Span<Cell> nearby = stackalloc Cell[5];
-        foreach (var person in people)
+        foreach (int id in Residents.Living)
         {
-            if (person.Dead) continue;
+            var person = people[id];
             if (person.At.X is > 0 and < Valley.Width - 1 && person.At.Y is > 0 and < Valley.Height - 1)
                 continue;
             if (!surveyed.Add(person.At) || lastSurvey.Contains(person.At)) continue;

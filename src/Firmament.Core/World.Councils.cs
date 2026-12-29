@@ -44,8 +44,7 @@ public sealed partial class World
         {
             var camp = camps[index];
             if (camp.Mandate != null || MealStock(camp) is not { } stock) continue;
-            FindPeopleWithinStep(camp.Site, nearby);
-            var voters = nearby.Select(id => people[id]).Where(p => p.At == camp.Site && p.Base?.Site == camp.Site &&
+            var voters = ResidentsAtShelf(camp.Site, nearby).Where(p =>
                 Adult(p, tick) && HasSpareHour(p) && partners[p.Id] == null &&
                 p.TimberFrom == null && p.Ember == null && ChildOf(p.Id, tick) is not { Hunger: >= Hungry }).ToArray();
             if (voters.Length < 2) continue;

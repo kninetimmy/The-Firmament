@@ -20,9 +20,10 @@ public sealed partial class World
     {
         Span<int> visible = stackalloc int[5];
         List<int> nearby = [];
-        foreach (var p in people)
+        foreach (int traveler in Residents.Living)
         {
-            if (p.Dead || p.Trek != null || p.Goal.Code is not
+            var p = people[traveler];
+            if (p.Trek != null || p.Goal.Code is not
                 (Act.Ate or Act.Rested or Act.Drank or Act.AtCamp or Act.CampMeal or Act.AtCover) ||
                 !ready(p) || FamilyDay(p, tick)) continue;
 

@@ -25,7 +25,7 @@ internal static class DeepState
         "lastCut", "nextRoofWear", "indexedPatches", "patchSites", "betweenDawns", "surveyed", "lastSurvey",
         "campIndexes", "origins", "occupancy", "campWork", "campsToTend",
         "childByCarer", "indexedCareHour", "childByCarerNextHour", "indexedCareNextHour", "homeSites", "indexedHomes", "peopleAt",
-        "nextAtSite", "indexedLocations", "waitingForNeighborMeal", "catchesThisHour", "invitations", "streets",
+        "residents", "nextAtSite", "indexedLocations", "waitingForNeighborMeal", "catchesThisHour", "invitations", "streets",
         "CampSightingGroups", "DecisionWorkers", "boatMaterialsTaken", "fishTaken", "cartOrders"];
 
     private static readonly string[] CausalRegions = ["regions", "taken"];
