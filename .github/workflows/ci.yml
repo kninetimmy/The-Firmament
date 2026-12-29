@@ -1,0 +1,55 @@
+name: Alder Vale
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alder-vale-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Restore locked dependencies
+        run: |
+          dotnet restore --locked-mode
+          dotnet restore tests/TimberStudy --locked-mode
+          npm --prefix src/observer ci --ignore-scripts --no-fund
+
+      # Vite creates the wwwroot that the host packages.
+      - name: Check and build the observer
+        run: |
+          npm --prefix src/observer run typecheck
+          npm --prefix src/observer run lint
+          npm --prefix src/observer run format
+          npm --prefix src/observer run build
+          node --test tests/*.test.mjs
+
+      - name: Check the simulation and host
+        run: |
+          dotnet build -c Release --no-restore -warnaserror
+          dotnet format --verify-no-changes --no-restore
+          dotnet test -c Release --no-build
+
+      - name: Check the paired crop study
+        run: |
+          dotnet build tests/TimberStudy -c Release --no-restore -warnaserror
+          node --test tests/TimberStudy/agriculture.test.mjs
