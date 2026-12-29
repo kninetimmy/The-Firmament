@@ -1355,6 +1355,28 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### Watering holes and maintained wells
+
+`--well-lifecycle` selects `frontier-108`. Earlier rules keep their original wells and JSON. A successful dig still costs one hour and supplies fresh water for the road, a new bed or a shore landing. The unlined hole fills in after five days, enough for a caravan's four-day wait beside a planted row. A resident with no short known walk to water can dig again at home; a severely thirsty traveller can still risk a dig if the familiar way is too long. No one is sent to a well they have never seen.
+
+At a lived-in site without a fresh bank, a resident spends one hour collecting and sorting stones and another fitting them around the hole with a real pole. A worker can use carried timber, take an actual spare, cut a visible stem or spend the local supply of driftwood. Urgent food, water and rest come first. A lined well is usable for a week; an hour clearing it makes it reliable for two weeks. A neglected lining silts up and is unusable. Someone on site can clear it during the following week; after that the lining collapses. A collapsed standalone hole takes its map marker with it. A settled camp keeps its bed, history and site even after its well fails.
+
+The map and checkpoints expose `camp.well.stage` as `hole`, `lined`, `maintained` or `silted` under the new rules; no well has no object. Changes to sources are observed locally. A remembered shallow hole has a known useful lifetime, while a durable source may still send someone to investigate a remembered place. Arriving at a dry hole or silted well does not fill a skin. A crew still at the launch checks its source again before loading water. The journal records collection, lining, clearing, silting and collapse against the site, even when no marker remains.
+
+The paired check starts disposable `frontier-107` and `frontier-108` worlds at seeds `2339`, `2326`, `1432` and `94832131`. Use ordinary regrowth, one decision worker (`DOTNET_PROCESSOR_COUNT=1`) and no input through hour 2,688. Count visible watering places from the final camp directory, including silted sites; count live occupied beds by distinct `Base.Site`. Thirst rates count end-of-hour living person-hours at or above 48, and at the cap of 100. A dry dig spends time but does not add a marker. The figures are short, diverging histories, not estimates of a single feature's effect on later founding or deaths.
+
+| Seed | Markers | Without a bed | Thirst ≥48 | Thirst at 100 | Occupied beds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `2339` | 110 → 52 | 32 → 3 | 10.21% → 10.41% | 0.39% → 0.13% | 134 → 128 |
+| `2326` | 31 → 14 | 10 → 4 | 9.48% → 9.88% | 0.63% → 0.14% | 53 → 57 |
+| `1432` | 49 → 23 | 6 → 1 | 9.35% → 9.71% | 0.16% → 0.07% | 100 → 105 |
+| `94832131` | 53 → 31 | 20 → 3 | 13.99% → 12.48% | 1.34% → 0.38% | 74 → 61 |
+| **Pooled** | 243 → 120 | 68 → 11 | 10.88% → 10.74% | 0.63% → 0.19% | 361 → 351 |
+
+44 holes, 3 lined wells, 67 maintained wells and 6 silted wells remain. Of 1,065 successful digs, 155 are caravan digs (down from 189), and 851 are new emergency or household digs outside a travelling party. Failed digs rose from 85 to 324. Work and churn went up even though the map has fewer marks. The journal recorded 945 collapses, 30 cases of silting and 2 reopenings. 548 clearing jobs kept linings in service before they went dry.
+
+The same number of distinct beds was adopted (665), but 361 → 351 were occupied at the last hour. Group-founded towns fell from 3 to 0. None of these runs had a sea landfall, so the comparison says nothing about missed landings; a controlled shore landing still succeeds, and a crew cannot fill its skins at a launch after its source dries. The four `frontier-107` runs matched the serialized snapshot, including the journal, from the original `b4cab2a` build. The [weekly-checkpoint test](tests/Firmament.Tests/BackgroundCheckpointTests.Wells.cs) resumes with fresh holes present and checks the next 72 hours against uninterrupted play.
+
 ### From the household pit to a smelter
 
 Start a disposable world at `--durable-homes` (`frontier-104`) for all three changes. A save stays on the rules it was born with. Follow **Ena Briar** from her pot at H374 to the draft channel at H388, then check whether she ever gets fuel for the rock.
