@@ -53,6 +53,8 @@ test("Removing rows keeps the same founders, boats and orchard planting", () => 
 
 test("Current rules suppress both kinds of sowing, not boats, orchards or granaries", () => {
   const runs = run("--agriculture", "frontier-106", "--seed", "2326", "--years", "3");
+  const archive = new URL("../../docs/studies/granary/access.jsonl", import.meta.url);
+  const first = JSON.parse(readFileSync(archive, "utf8").split(/\r?\n/)[0]);
   assert.deepEqual(
     runs.map((r) => r.rows),
     [true, false],
@@ -62,6 +64,7 @@ test("Current rules suppress both kinds of sowing, not boats, orchards or granar
     assert.equal(run.seed, 2326);
     assert.equal(run.founders, 127);
     const [c] = run.census;
+    assert.deepEqual(Object.keys(c), Object.keys(first.census[0]));
     assert.equal(c.year, 3);
     assert.ok(c.launches > 0 && c.orchards > 0 && c.walks > 0);
     assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);

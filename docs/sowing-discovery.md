@@ -18,6 +18,8 @@ foreach ($seed in 9001..9010) {
 
 Use the last `census` entry per seed. The ten-year target is at least eight seeds with `sown > 0` by hour 6,720. This counts the first household rows, not clover, replants, town fields or orchards. For a survival comparison **after frontier-108 is integrated**, run the same seeds for 40 years under each of `frontier-108` and `frontier-109` from the same build. Compare within seeds, not just pooled totals. Record the commit, rules and duration with the results.
 
+Only `--sowing` adds these discovery and settlement counters. Under discovery rules it checks every row, replant, town field, clover sowing and orchard planting against the actor's knowledge hour, even if the crop is gone by the next census. `--agriculture` keeps the original [granary study](studies/granary/access.md) format.
+
 ## Reading the counters
 
 - `firstFind`, `firstRow` and `firstLesson` are hours, or null if absent. `finds` counts independent discoveries; `teachers` and `pupils` count distinct residents, including those who later died. `pupilGrowers` counts pupils who subsequently picked food from a row they grew themselves, once per pupil. `knowers` is the living count at the census.

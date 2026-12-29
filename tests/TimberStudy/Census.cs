@@ -18,7 +18,7 @@ public sealed partial class World
             if (!level.HasTowns) throw new ArgumentException("Use frontier-88 or later for a settlement study.");
             var world = new World(start, regrowth: true, level, history: null) { DecisionWorkers = 1 };
             Console.WriteLine(JsonSerializer.Serialize(args[0] == "--sowing"
-                ? world.MeasureFood(spanYears) : world.MeasureSettlements(spanYears)));
+                ? world.MeasureFood(spanYears, sowing: true) : world.MeasureSettlements(spanYears)));
             return;
         }
         if (args is ["--agriculture" or "--crop-storage" or "--grower-first", ..])

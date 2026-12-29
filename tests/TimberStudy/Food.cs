@@ -1,10 +1,12 @@
+using System.Text.Json;
+
 namespace Firmament.Core;
 
 public sealed partial class World
 {
     // A town field's FarmCrop survives on the provision, not the incident.
     // Count actions here; the access probe observes the actual portions.
-    private object MeasureFood(int years)
+    private object MeasureFood(int years, bool sowing = false)
     {
         int founders = people.Length;
         long incidents = events.Count, personHours = 0, hungryHours = 0;
@@ -28,20 +30,24 @@ public sealed partial class World
             foreach (var e in events)
             {
                 counts[e.Code] = Count(e.Code) + 1;
+                if (sowing && rules.HasSowingDiscovery &&
+                    e.Code is Act.Sowed or Act.Replanted or Act.SowedField or Act.SowedClover or Act.PlantedOrchard &&
+                    (people[e.PersonId].Sowing is not { } skill || skill.Tick >= e.Tick))
+                    throw new InvalidDataException($"Ungated {e.Code} by {e.PersonId} on seed {seed} at H{tick}.");
                 switch (e.Code)
                 {
-                    case Act.FoundSeedling:
+                    case Act.FoundSeedling when sowing:
                         firstFind ??= tick;
                         if (lost.Remove(e.CampSite!.Value)) rediscoveries++;
                         break;
-                    case Act.Sowed:
+                    case Act.Sowed when sowing:
                         firstRow ??= tick;
                         break;
-                    case Act.TaughtSowing:
+                    case Act.TaughtSowing when sowing:
                         teachers.Add(e.PersonId);
                         firstLesson ??= tick;
                         break;
-                    case Act.LostSowing:
+                    case Act.LostSowing when sowing:
                         lost.Add(e.CampSite!.Value);
                         break;
                     case Act.LostGranaryFood:
@@ -96,13 +102,8 @@ public sealed partial class World
                 travelling.Any(t => people[t.Key].Trek?.Food != t.Value))
                 throw new InvalidDataException($"Unbalanced granaries on seed {seed} at H{tick}.");
 
-            var survivors = people.Where(p => !p.Dead).ToArray();
-            var homes = survivors.Select(p => p.Base?.Site).ToHashSet();
-            var pupils = people.Where(p => p.Sowing?.Lesson != null).ToArray();
-            if (pupils.Length != Count(Act.LearnedSowing) || pupils.Length != Count(Act.TaughtSowing) ||
-                people.Count(p => p.Sowing?.Find != null) != Count(Act.FoundSeedling))
-                throw new InvalidDataException($"Unbalanced sowing lessons on seed {seed} at H{tick}.");
-            census.Add(new
+            // The granary access probe compares the original agriculture JSON byte for byte.
+            var foodCensus = new
             {
                 year,
                 living,
@@ -118,20 +119,6 @@ public sealed partial class World
                 storedFields,
                 launches = Count(Act.LaunchedBoat),
                 orchards = Count(Act.PlantedOrchard),
-                firstFind,
-                firstRow,
-                firstLesson,
-                finds = Count(Act.FoundSeedling),
-                teachers = teachers.Count,
-                pupils = pupils.Length,
-                pupilGrowers = pupils.Count(p => p.Farming is { Harvests: > 0 }),
-                knowers = survivors.Count(p => p.Sowing != null),
-                losses = Count(Act.LostSowing),
-                rediscoveries,
-                occupiedRoofs = camps.Count(c => c.Shelter?.Covered == true && !c.IsRuin(tick) && homes.Contains(c.Site)),
-                towns = Count(Act.FoundedTown),
-                ports = Count(Act.FoundedPort),
-                townHomes = CountTownHomes(survivors),
                 shelfLosses = Count(Act.CampLoss),
                 walks = Count(Act.SoughtGranary),
                 deposits,
@@ -145,7 +132,35 @@ public sealed partial class World
                 inTransit = travelling.Count,
                 remaining,
                 incidents
-            });
+            };
+            if (!sowing)
+            {
+                census.Add(foodCensus);
+                continue;
+            }
+
+            var survivors = people.Where(p => !p.Dead).ToArray();
+            var homes = survivors.Select(p => p.Base?.Site).ToHashSet();
+            var pupils = people.Where(p => p.Sowing?.Lesson != null).ToArray();
+            if (pupils.Length != Count(Act.LearnedSowing) || pupils.Length != Count(Act.TaughtSowing) ||
+                people.Count(p => p.Sowing?.Find != null) != Count(Act.FoundSeedling))
+                throw new InvalidDataException($"Unbalanced sowing lessons on seed {seed} at H{tick}.");
+            var report = JsonSerializer.SerializeToNode(foodCensus)!.AsObject();
+            report["firstFind"] = firstFind;
+            report["firstRow"] = firstRow;
+            report["firstLesson"] = firstLesson;
+            report["finds"] = Count(Act.FoundSeedling);
+            report["teachers"] = teachers.Count;
+            report["pupils"] = pupils.Length;
+            report["pupilGrowers"] = pupils.Count(p => p.Farming is { Harvests: > 0 });
+            report["knowers"] = survivors.Count(p => p.Sowing != null);
+            report["losses"] = Count(Act.LostSowing);
+            report["rediscoveries"] = rediscoveries;
+            report["occupiedRoofs"] = camps.Count(c => c.Shelter?.Covered == true && !c.IsRuin(tick) && homes.Contains(c.Site));
+            report["towns"] = Count(Act.FoundedTown);
+            report["ports"] = Count(Act.FoundedPort);
+            report["townHomes"] = JsonSerializer.SerializeToNode(CountTownHomes(survivors));
+            census.Add(report);
         }
         return new { seed, rules = rules.Label(), rows = !SuppressCropRows, founders, census };
     }
