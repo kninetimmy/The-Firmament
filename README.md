@@ -18,9 +18,9 @@ You have no idea any of this has happened. You're looking for the charger.
 
 ## What is this?
 
-The Firmament is a world you watch. A few hundred people start out beside a river with no houses, no map and very little idea how anything works. They get hungry, cut timber, wear paths into the ground, vote on who gets the last pear and teach their children what they know. Some of what they know is wrong. You look down from above and give no orders.
+The Firmament is a world you watch. In the village above, a few hundred people start out by the water with no houses and little knowledge of the land beyond their homes. They get hungry, cut timber, wear paths into the ground, vote on who gets the last pear and teach their children what they know. Some of what they know is wrong. You look down from above and give no orders.
 
-It runs on your own PC and opens in a browser. People act on what they have seen, remembered or been taught. There is no language model involved. The same seed under the same rules replays the same history, so you can visit any of the [histories below](#histories-you-can-visit) yourself.
+It runs on your own PC and opens in a browser. People act on what they have seen, remembered or been taught. There is no language model involved. The same seed, rules and recorded inputs reproduce the same history, so you can visit any of the [histories below](#histories-you-can-visit) yourself.
 
 ### Zoom in until it's one person
 
@@ -32,7 +32,7 @@ Three pieces of timber lie under the stones. Sela Brook needs four. The journal 
 
 ![The whole planet: oceans, forests, deserts and ice, with a single gold label reading 295 people.](docs/planet-794.webp)
 
-The same world on the day Sela finishes her roof. Everyone alive fits under the gold label. Nobody down there has a map.
+The same world on the day Sela finishes her roof. Everyone alive fits under the gold label. Nobody down there has seen the whole planet.
 
 ## What you can play today
 
@@ -63,7 +63,7 @@ Open [Sela’s journal](http://127.0.0.1:5080/?person=138) and press **Resume**.
 
 ### Histories you can visit
 
-Each set of rules adds something new for people to do, and a world keeps the rules it was born with. Sela's trip needs the newest, `--reclamation-expeditions` (`frontier-106`).
+Each set of rules adds something new for people to do, and a world keeps the rules it was born with. To see Sela’s trip exactly as it happened above, choose `--reclamation-expeditions` (`frontier-106`).
 
 Under `--aging-homes` (`frontier-105`), [visit Vale Cove’s camp](TECHNICAL.md#after-the-roof-wears-out) on seed `1667`. The covering goes at hour 755, the walls at 2112 and the frame at 2784. For a while the house has an excellent view of the sky.
 
@@ -201,7 +201,7 @@ The first piece of this works today. Pick a person and switch the fruit on the m
 |---|---|
 | ![The edge of the village at hour 774, with pear trees and blackberry bushes in fruit.](docs/pears-actual-774.webp) | ![The same ground drawn from Sela's memory. Most of the fruit is missing.](docs/pears-remembered-774.webp) |
 
-She has never seen the missing trees and bushes. If she goes hungry a short walk from a pear, this is why.
+You can see ripe fruit beside the path. Sela has no record of it there. She can go hungry a short walk from a pear.
 
 The observer can compare physical truth, someone's belief, and the evidence available to them at the time. A mistake is often more interesting than the answer.
 
