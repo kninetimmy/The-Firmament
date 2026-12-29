@@ -13,6 +13,16 @@ internal sealed record MapUpdate(string Revision, string? From, Snapshot World, 
     MapRows<Person> People, List<MapMove> Moves, MapRows<Patch> Patches, MapRows<Camp>? Camps,
     MapRows<ShelterPlot>? Shelters, MapRows<Felling>? Fellings, MapRows<Cell[]> RememberedSites);
 
+internal readonly record struct MapView(Snapshot State, int Id, Incident[]? News)
+{
+    internal static MapView Select(Snapshot state, int? person, WorldStore? store = null)
+    {
+        int id = person is >= 0 && person < state.PersonRows.Length
+            ? person.Value : state.NewAges?.LastOrDefault()?.FirstId ?? 0;
+        return new(state, id, store?.MapNews(state, id));
+    }
+}
+
 // Only live views use deltas. A late tab or a replacement host starts with complete tables.
 internal sealed class MapFeed
 {
@@ -42,8 +52,12 @@ internal sealed class MapFeed
     private const int ViewerLimit = 4;
     private readonly List<(Guid Viewer, Tables Last)> viewers = [];
 
-    internal MapUpdate Read(Snapshot view, string revision, string? from, int? person, Guid? viewer = null)
+    internal MapUpdate Read(Snapshot view, string revision, string? from, int? person, Guid? viewer = null) =>
+        Read(MapView.Select(view, person), revision, from, viewer);
+
+    internal MapUpdate Read(MapView selection, string revision, string? from, Guid? viewer = null)
     {
+        var (view, id, news) = selection;
         Tables? prior;
         Tables current;
         lock (gate)
@@ -51,7 +65,7 @@ internal sealed class MapFeed
             prior = latest?.Revision == from ? latest : previous?.Revision == from ? previous : null;
             if (prior?.Tick > view.Tick) prior = null;
             current = latest?.Revision == revision ? latest : new(revision, view.Tick,
-                Array.ConvertAll(view.People, Marker), view.Patches, view.CampRows, view.Shelters, view.Fellings,
+                Array.ConvertAll(view.People, Marker), view.Patches, view.CampRows, view.ShelterRows, view.Fellings,
                 Array.ConvertAll(view.People, p => p.Sites == null ? [] : Array.ConvertAll(p.Sites, s => s.Site)));
             if (latest != current && (latest == null || view.Tick >= latest.Tick))
                 (previous, latest) = (latest, current);
@@ -71,8 +85,6 @@ internal sealed class MapFeed
             }
         }
 
-        int id = person is >= 0 && person < view.People.Length ? person.Value : view.NewAges?.LastOrDefault()?.FirstId ?? 0;
-        var news = view.Events.Where((e, i) => e.PersonId == id || i == view.Events.Count - 1).ToArray();
         var moves = new List<MapMove>();
         bool ChangedOnlyInMotion(Person before, Person after)
         {
@@ -96,13 +108,44 @@ internal sealed class MapFeed
 
         // Walks that have not left a shared track belong only to the simulation.
         var paths = view.Footpaths?.Where(p => p.SharedAt != null).ToArray();
-        return new(revision, prior?.Revision, view with { Events = news, Footpaths = paths }, view.People[id],
+        var world = view with { Events = news ?? MapNews(view.Events, id), Footpaths = paths };
+        return new(revision, prior?.Revision, world, view.People[id],
             Diff(current.People, prior?.People, ChangedOnlyInMotion)!, moves,
             Diff(current.Patches, prior?.Patches, (a, b) => a == b)!,
-            CampChanges(current.Camps, prior?.Camps),
-            Diff(current.Shelters, prior?.Shelters, SameBed),
+            DetachedChanges(current.Camps, prior?.Camps, SameCamp, c => c.Copy()),
+            DetachedChanges(current.Shelters, prior?.Shelters, SameBed, plot => plot.Copy()),
             Diff(current.Fellings, prior?.Fellings, (a, b) => a == b),
             Diff(current.RememberedSites, prior?.RememberedSites, Same)!);
+    }
+
+    private static IReadOnlyList<Incident> MapNews(IReadOnlyList<Incident> events, int id)
+    {
+        var news = new List<Incident>(RecentRing.Kept + 1);
+        int found = 0;
+        void Take(IReadOnlyList<Incident> rows)
+        {
+            for (int i = rows.Count - 1; i >= 0 && found < RecentRing.Kept; i--)
+            {
+                var entry = rows[i];
+                if (entry.PersonId == id) found++;
+                else if (news.Count != 0) continue;
+                news.Add(entry);
+            }
+        }
+
+        if (events is PagedJournal journal)
+        {
+            Take(journal.Tail);
+            for (int i = journal.Pages.Count - 1; i >= 0 && found < RecentRing.Kept; i--)
+            {
+                var page = journal.Pages[i];
+                // With an empty tail the last page also supplies the global news.
+                if (news.Count == 0 || page.People.Contains(id)) Take(page.Read());
+            }
+        }
+        else Take(events);
+        news.Reverse();
+        return news;
     }
 
     private static Person Marker(Person p) => p with
@@ -130,19 +173,17 @@ internal sealed class MapFeed
     private static bool Same<T>(T[]? a, T[]? b) =>
         a == b || a != null && b != null && a.AsSpan().SequenceEqual(b);
 
-    private static bool SameBed(ShelterPlot? a, ShelterPlot? b) =>
-        a == b || a != null && b != null && Same(a.Parts, b.Parts) && Same(a.Forks, b.Forks) &&
-        a with { Parts = b.Parts, Forks = b.Forks } == b;
+    private static bool SameBed(ShelterPlot? a, ShelterPlot? b) => a == b || a?.Matches(b) == true;
 
     private static bool SameCamp(Camp a, Camp b) =>
         a == b || SameBed(a.Shelter, b.Shelter) && Same(a.Reserve, b.Reserve) && Same(a.Woodpile, b.Woodpile) &&
         a with { Shelter = b.Shelter, Reserve = b.Reserve, Woodpile = b.Woodpile } == b;
 
-    private static MapRows<Camp>? CampChanges(Camp[]? rows, Camp[]? prior)
+    private static MapRows<T>? DetachedChanges<T>(T[]? rows, T[]? prior, Func<T, T, bool> same, Converter<T, T> copy)
     {
-        var changes = Diff(rows, prior, SameCamp);
-        return changes == null ? null : new(Array.ConvertAll(changes.Added, c => c.Copy()),
-            changes.Edits.ToDictionary(pair => pair.Key, pair => pair.Value.Copy()));
+        var changes = Diff(rows, prior, same);
+        return changes == null ? null : new(Array.ConvertAll(changes.Added, copy),
+            changes.Edits.ToDictionary(pair => pair.Key, pair => copy(pair.Value)));
     }
 
     private static MapRows<T>? Diff<T>(T[]? rows, T[]? prior, Func<T, T, bool> same)

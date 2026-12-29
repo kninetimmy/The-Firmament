@@ -193,6 +193,32 @@ public partial record Incident(int Tick, int PersonId, Act Code, string Detail, 
 public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, IReadOnlyList<Incident> Events)
 {
+    // Simulation updates replace rows. Keep this hour's references until a
+    // caller needs its own editable roster, even if the world has moved on.
+    private readonly Lazy<Person[]>? peopleCopy;
+    internal Person[] PersonRows
+    {
+        get => peopleCopy is { IsValueCreated: false } ? field : People;
+        init
+        {
+            field = value;
+            peopleCopy = new(() => World.CapturePeople(value));
+        }
+    } = [];
+
+    public Person[] People
+    {
+        get => peopleCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            peopleCopy = null;
+        }
+    } = People;
+
+    // Keep the positional properties in their original serialization order.
+    public IReadOnlyList<Incident> Events { get; init; } = Events;
+
     [JsonIgnore]
     public RuleSet Level => RuleSets.Parse(Rules);
     public bool Wraps => Level.Wraps;
@@ -209,7 +235,7 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     public Ecology? Ecology { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public AnimalSite[]? Wildlife => Ecology?.Encounters(People, Tick, Seed).ToArray();
+    public AnimalSite[]? Wildlife => Ecology?.Encounters(PersonRows, Tick, Seed).ToArray();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NewAge[]? NewAges { get; init; }
@@ -224,8 +250,8 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     public int? TimberRegrowHours => Frontier.TimberRegrowHours(Level, Patches[0].RegrowHours != 0);
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? ExtinctAt => Level.HasAges && People.All(p => p.Dead)
-        ? People.Max(p => p.Goal.Since) : null;
+    public int? ExtinctAt => Level.HasAges && PersonRows.All(p => p.Dead)
+        ? PersonRows.Max(p => p.Goal.Since) : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? HoursPerYear => Level.HasLifetimes ? Frontier.HoursPerYear : null;
@@ -266,8 +292,27 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
         }
     }
 
+    private readonly Lazy<ShelterPlot[]>? shelterCopy;
+    internal ShelterPlot[]? ShelterRows
+    {
+        get => shelterCopy is { IsValueCreated: false } ? field : Shelters;
+        init
+        {
+            field = value;
+            shelterCopy = value == null ? null : new(() => Array.ConvertAll(value, plot => plot.Copy()));
+        }
+    }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ShelterPlot[]? Shelters { get; init; }
+    public ShelterPlot[]? Shelters
+    {
+        get => shelterCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            ShelterRows = null;
+        }
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Season => Frontier.SeasonAt(Level, Tick)?.ToString();
@@ -447,27 +492,47 @@ internal static class Valley
     // Shortest walk over familiar, static ground. Stop beside a bush or at home.
     public static (Cell Step, int Distance)? Route(string[] terrain, Person person, Cell target, int reach, bool wraps)
     {
-        bool Arrived(Cell here) => here.Distance(target, wraps) <= reach;
-        if (!person.Streets.IsDefault || reach != 0 || person.Trail is not { Length: > 32 } trail || Frontier.InVale(person.Home) ||
-            target != person.Home && target != person.Base?.Site || person.At.Distance(target, wraps) < 8)
-            return Walk(terrain, person, wraps, Arrived);
+        int distance = person.At.Distance(target, wraps);
+        if (distance <= reach) return (person.At, 0);
+
+        var trail = person.Trail;
+        bool remember = person.Streets.IsDefault && reach == 0 && trail is { Length: > 32 } &&
+            !Frontier.InVale(person.Home) && (target == person.Home || target == person.Base?.Site) && distance >= 8;
 
         // Outside the vale the trail, bridge approaches and wrap rule determine the walk.
         // A suffix of the first shortest path also wins the same neighbour-order ties.
-        if (Homeward.TryGetValue(trail, out var route) && route.Target == target &&
+        if (remember && Homeward.TryGetValue(trail!, out var route) && route.Target == target &&
             route.Wraps == wraps && route.Bridges == person.KnownBridges)
         {
             int index = route.Steps.IndexOf(person.At);
             if (index >= 0) return (route.Steps[index + 1], route.Steps.Count - index - 1);
         }
-        List<Cell> steps = [];
-        var result = Walk(terrain, person, wraps, Arrived, course: steps);
-        if (result != null)
+        var lookup = new TrailLookup(trail, buildIndex: true);
+        // A long search can't arrive unless some destination cell is on familiar ground or the trail.
+        // Arrival at the starting cell was checked above. Bridges can only remove edges.
+        if (lookup.IsIndexed && distance >= 8 && reach is 0 or 1 &&
+            Frontier.Contains(target, wraps) && Frontier.Contains(person.At, wraps) &&
+            !HasKnownApproach(person.Home, lookup, target, reach, wraps)) return null;
+
+        List<Cell>? steps = remember ? [] : null;
+        var result = Search(terrain, person, wraps, here => here.Distance(target, wraps) <= reach, lookup, steps, default);
+        if (result != null && steps != null)
         {
             steps.Insert(0, person.At);
-            Homeward.AddOrUpdate(trail, new(target, wraps, person.KnownBridges, steps));
+            Homeward.AddOrUpdate(trail!, new(target, wraps, person.KnownBridges, steps));
         }
         return result;
+    }
+
+    private static bool HasKnownApproach(Cell home, TrailLookup trail, Cell target, int reach, bool wraps)
+    {
+        if (Familiar(home, target) || trail.Contains(target)) return true;
+        if (reach == 0) return false;
+        Span<Cell> neighbors = stackalloc Cell[4];
+        FillNeighbors(target, wraps, neighbors);
+        foreach (var next in neighbors)
+            if (Familiar(home, next) || trail.Contains(next)) return true;
+        return false;
     }
 
     private sealed record ReturnPath(Cell Target, bool Wraps, ImmutableArray<BridgePath> Bridges, List<Cell> Steps);
@@ -519,14 +584,25 @@ internal static class Valley
         List<Cell>? course = null, ImmutableArray<Cell> wells = default)
     {
         if (arrived(person.At)) return (person.At, 0);
-        var trail = new TrailLookup(person.Trail, buildIndex: true);
+        return Search(terrain, person, wraps, arrived, new(person.Trail, buildIndex: true), course, wells);
+    }
+
+    private static (Cell Step, int Distance)? Search(string[] terrain, Person person, bool wraps, Func<Cell, bool> arrived,
+        TrailLookup trail, List<Cell>? course, ImmutableArray<Cell> wells)
+    {
         using var buffers = WalkBuffers.Rent();
         var frontier = buffers.Frontier;
         var previous = buffers.Previous;
         var streets = person.Streets.IsDefault ? null : buffers.Streets ??= new();
+        HashSet<Cell>? visited = null;
         if (streets == null)
         {
-            previous.Add(person.At, person.At);
+            if (course == null)
+            {
+                visited = buffers.Visited ??= [];
+                visited.Add(person.At);
+            }
+            else previous.Add(person.At, person.At);
             frontier.Enqueue((person.At, person.At, 0));
         }
         else streets.Start(person);
@@ -558,7 +634,8 @@ internal static class Valley
                 {
                     if (streets.Offer(person, first, here, next, distance + 1) && course != null) previous[next] = here;
                 }
-                else if (previous.TryAdd(next, here)) frontier.Enqueue((first, next, distance + 1));
+                else if (visited != null ? visited.Add(next) : previous.TryAdd(next, here))
+                    frontier.Enqueue((first, next, distance + 1));
             }
         }
         return null;

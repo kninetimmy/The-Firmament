@@ -10,10 +10,31 @@ internal readonly ref struct TrailLookup
     private const int MaxTail = 16;
     private static readonly ConditionalWeakTable<Cell[], Prefix> Indexes = new();
 
-    private sealed class Prefix(Cell[] cells)
+    private sealed class Prefix
     {
-        internal readonly int Length = cells.Length;
-        internal readonly HashSet<Cell> Sites = new(cells);
+        private readonly HashSet<uint> sites;
+        private readonly HashSet<Cell>? outliers;
+        internal readonly int Length;
+
+        internal Prefix(Cell[] cells)
+        {
+            Length = cells.Length;
+            sites = new(cells.Length);
+            foreach (var cell in cells)
+            {
+                if (Fits(cell)) sites.Add(Key(cell));
+                else (outliers ??= []).Add(cell);
+            }
+        }
+
+        internal bool Contains(Cell cell) =>
+            Fits(cell) ? sites.Contains(Key(cell)) : outliers?.Contains(cell) == true;
+
+        private static bool Fits(Cell cell) =>
+            ((uint)(cell.X - short.MinValue) | (uint)(cell.Y - short.MinValue)) <= ushort.MaxValue;
+
+        // Odd multiplication spreads aligned rows without merging any packed coordinates.
+        private static uint Key(Cell cell) => unchecked((((uint)cell.Y << 16) | (ushort)cell.X) * 2654435761u);
     }
 
     private readonly Prefix? index;
@@ -29,18 +50,20 @@ internal readonly ref struct TrailLookup
         tail = trail.AsSpan(index?.Length ?? 0);
     }
 
-    internal bool Contains(Cell site) => index?.Sites.Contains(site) == true || tail.Contains(site);
+    internal bool IsIndexed => index != null;
+
+    internal bool Contains(Cell site) => index?.Contains(site) == true || tail.Contains(site);
 
     // Water on the round world is visible from its own cell or a neighboring shore.
     internal bool WithinStep(Cell site)
     {
         if (index != null)
         {
-            if (index.Sites.Contains(site)) return true;
+            if (index.Contains(site)) return true;
             Span<Cell> neighbors = stackalloc Cell[4];
             Valley.FillNeighbors(site, true, neighbors);
             foreach (var cell in neighbors)
-                if (index.Sites.Contains(cell)) return true;
+                if (index.Contains(cell)) return true;
         }
         foreach (var cell in tail)
             if (cell.Distance(site, true) <= 1) return true;

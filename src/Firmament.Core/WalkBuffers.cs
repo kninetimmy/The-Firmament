@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 
 namespace Firmament.Core;
 
@@ -9,6 +10,7 @@ internal sealed class WalkBuffers : IDisposable
     internal readonly Queue<(Cell Step, Cell Here, int Distance)> Frontier = new();
     internal readonly Dictionary<Cell, Cell> Previous = [];
 
+    internal HashSet<Cell>? Visited;
     internal StreetSearch? Streets;
 
     // Keep the ordinary FIFO walk for older rules and travellers with no observations.
@@ -50,14 +52,14 @@ internal sealed class WalkBuffers : IDisposable
 
         internal bool Offer(Person p, Cell step, Cell from, Cell to, int distance)
         {
+            ref var best = ref CollectionsMarshal.GetValueRefOrAddDefault(costs, to, out bool known);
             // Even a paved step costs at least one. No tie is possible in this case.
-            bool known = costs.TryGetValue(to, out var old);
-            if (known && old.Cost <= current.Cost) return false;
+            if (known && best.Cost <= current.Cost) return false;
             var passage = Passage.Between(seen, p, from, to);
             int cost = current.Cost + passage.Cost;
             int offPath = current.OffPath + (passage.Path ? 0 : 1);
-            if (known && old.CompareTo((cost, distance, offPath)) <= 0) return false;
-            costs[to] = (cost, distance, offPath);
+            if (known && best.CompareTo((cost, distance, offPath)) <= 0) return false;
+            best = (cost, distance, offPath);
             queue.Enqueue((step, to, distance), (cost, distance, offPath, ++order));
             return true;
         }
@@ -74,10 +76,10 @@ internal sealed class WalkBuffers : IDisposable
 
     public void Dispose()
     {
-        // Street walks without a requested course use only the cost index.
-        if (Previous.Capacity > 4096 || Streets?.Capacity > 4096) return;
+        if (Previous.Capacity > 4096 || Visited?.Capacity > 4096 || Streets?.Capacity > 4096) return;
         Frontier.Clear();
         Previous.Clear();
+        Visited?.Clear();
         spare = this;
     }
 }

@@ -109,8 +109,11 @@ public sealed partial class World
         }
         if (p.Thirst >= Thirsty) return SeekWater(p, thirstCost);
         if (bank.Value.Distance > 0)
-            return SetGoal(p with { At = bank.Value.Step }, Act.SeekTimberStop,
+        {
+            var walker = p with { At = bank.Value.Step };
+            return KeepsGoal(walker, Act.SeekTimberStop) ? walker : SetGoal(walker, Act.SeekTimberStop,
                 $"Too tired to search. Fresh water is {Steps(bank.Value.Distance)} along my trail.");
+        }
         if (Frontier.InVale(p.At)) return EndSearch(p, "I'm still in the Vale. I'll rest at familiar cover.");
 
         int fatigue = Math.Max(0, p.Fatigue - 1 - 8);
@@ -132,11 +135,13 @@ public sealed partial class World
         {
             var walk = Valley.Route(terrain, p, mark, 0, Wraps)
                 ?? throw new InvalidOperationException($"Missing timber trail for {p.Name}.");
-            return SetGoal(p with { At = walk.Step }, Act.RetraceTimberTrail,
+            var walker = p with { At = walk.Step };
+            return KeepsGoal(walker, Act.RetraceTimberTrail) ? walker : SetGoal(walker, Act.RetraceTimberTrail,
                 $"Following my own tracks back to ({mark.X}, {mark.Y}).");
         }
         if (TimberStep(p) is not { } step) return EndSearch(p, "No open ground remains along my trail.");
-        return SetGoal(p with { At = step }, Act.SeekWood,
+        var seeker = p with { At = step };
+        return KeepsGoal(seeker, Act.SeekWood) ? seeker : SetGoal(seeker, Act.SeekWood,
             $"Looking for a straight stem for the bed at ({trip.From.X}, {trip.From.Y}).");
     }
 

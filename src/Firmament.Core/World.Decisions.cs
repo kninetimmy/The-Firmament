@@ -2,28 +2,45 @@ namespace Firmament.Core;
 
 public sealed partial class World
 {
+    private Sighting?[] recentSightings = [];
+
     // Selection never spends resources or queues work. Unless explicitly independent,
     // execution waits for all earlier residents, including in other settlements.
     private delegate (Person Person, int? Claim) Decision();
 
-    private readonly record struct Choice(Decision Execute, bool Independent = false);
+    private readonly struct Choice
+    {
+        private readonly Decision? execute;
+        private readonly Person? result;
+        internal bool Independent { get; }
 
-    private int HourlyThirst(char terrainHere) =>
-        Frontier.ThirstCost(terrainHere) + (CurrentSeason == Season.Summer ? 1 : 0);
+        internal Choice(Decision execute, bool independent = false) =>
+            (this.execute, Independent) = (execute, independent);
+
+        // An already arranged hour needs no deferred action when its result
+        // depends only on the perceived resident.
+        internal Choice(Person result) => (this.result, Independent) = (result, true);
+
+        internal (Person Person, int? Claim) Execute() => result != null ? (result, null) : execute!();
+    }
+
+    private int SummerThirst => CurrentSeason == Season.Summer ? 1 : 0;
+
+    private int HourlyThirst(char terrainHere) => Frontier.ThirstCost(terrainHere) + SummerThirst;
 
     private (Person Person, int? Claim) Decide(Person previous, Person? partner, Person? guardian,
         List<(int Id, int Patch)> packers, List<int> requests)
     {
         if (previous.Dead) return (previous, null);
-        var choice = SelectDecision(previous, partner, guardian, packers, requests, out var observations);
+        var choice = SelectDecision(previous, partner, guardian, packers, requests, SummerThirst, out var observations);
         if (observations != null) events.AddRange(observations);
         return choice.Execute();
     }
 
     private Choice SelectDecision(Person previous, Person? partner, Person? guardian, List<(int Id, int Patch)> packers,
-        List<int> requests, out List<Incident>? observations)
+        List<int> requests, int summerThirst, out List<Incident>? observations)
     {
-        int thirstCost = HourlyThirst(frontier?.Terrain(previous.At) ?? '.');
+        int thirstCost = Frontier.ThirstCost(frontier?.Terrain(previous.At) ?? '.') + summerThirst;
         var (person, seen) = Perceive(previous, guardian, thirstCost);
         observations = seen;
         return Commitment(person, partner, guardian, thirstCost, packers)
@@ -52,28 +69,21 @@ public sealed partial class World
             (observations ??= []).Add(fire);
             person = person with { SawFireAt = tick };
         }
-        if (person.Base is { } camp)
-        {
-            if (ReconsiderCamp(person, camp) is { } leave)
-            {
-                if (rules.HasTowns && WaitForRepairs(person, camp) is { } repair)
-                {
-                    if (camp.RepairBy == null)
-                        (observations ??= []).Add(new(tick, person.Id, Act.AwaitedRepair,
-                            $"Our roof is open and I last saw the tree empty. I'll give the neighbors until hour {repair.RepairBy} to put things right.",
-                            camp.PatchId)
-                        { CampSite = camp.Site });
-                    person = person with { Base = repair };
-                }
-                else
-                {
-                    (observations ??= []).Add(leave);
-                    person = person with { Base = null };
-                }
-            }
-            else if (camp.RepairBy != null) person = person with { Base = camp with { RepairBy = null } };
-        }
+        if (person.Base is { } camp) person = ReconsiderCamp(person, camp, ref observations);
         return (person, observations);
+    }
+
+    private Sighting CurrentSighting(Patch patch)
+    {
+        // New orchards can appear during decisions. A shared slot is only a hint:
+        // parallel readers may miss it, and a harvest can change the count in this hour.
+        if (patch.Id >= recentSightings.Length) return new(patch.Id, patch.Portions, tick);
+        ref var slot = ref recentSightings[patch.Id];
+        var sight = Volatile.Read(ref slot);
+        if (sight != null && sight.Tick == tick && sight.Portions == patch.Portions) return sight;
+        sight = new(patch.Id, patch.Portions, tick);
+        Volatile.Write(ref slot, sight);
+        return sight;
     }
 
     private Sighting[] ObserveFruit(Person person, ref List<Incident>? observations)
@@ -83,8 +93,9 @@ public sealed partial class World
         if (ids.Length == 1)
         {
             var patch = patches[ids[0]];
-            var memory = RememberSight(person, patch, out var old);
-            NoteSighting(person.Id, patch, old, ref observations);
+            var sight = CurrentSighting(patch);
+            var memory = RememberSight(person, sight, out var old);
+            NoteSighting(person.Id, patch, sight, old, ref observations);
             return memory;
         }
 
@@ -111,15 +122,16 @@ public sealed partial class World
             written += keep;
 
             var patch = patches[ids[i]];
-            updated[written++] = new(patch.Id, patch.Portions, tick);
-            NoteSighting(person.Id, patch, replace ? known[index] : null, ref observations);
+            var sight = CurrentSighting(patch);
+            updated[written++] = sight;
+            NoteSighting(person.Id, patch, sight, replace ? known[index] : null, ref observations);
             read = replace ? index + 1 : index;
         }
         known.AsSpan(read).CopyTo(updated.AsSpan(written));
         return updated;
     }
 
-    private void NoteSighting(int personId, Patch patch, Sighting? old, ref List<Incident>? observations)
+    private void NoteSighting(int personId, Patch patch, Sighting sight, Sighting? old, ref List<Incident>? observations)
     {
         bool revisited = old is { Portions: 0 } && tick - old.Tick >= RevisitHours;
         if (old?.Portions == patch.Portions && !revisited) return;
@@ -127,7 +139,7 @@ public sealed partial class World
             ? old.Portions == 0
                 ? $"{patch.Name} is still empty. Last checked at hour {old.Tick}."
                 : $"{patch.Name} is empty. Last sighting: {Portions(old.Portions)} at hour {old.Tick}."
-            : Evidence(patch, new(patch.Id, patch.Portions, tick));
+            : Evidence(patch, sight);
         (observations ??= []).Add(new(tick, personId, patch.Portions == 0 ? Act.Empty : Act.Saw, detail, patch.Id));
     }
 
@@ -140,11 +152,11 @@ public sealed partial class World
             person.Claim?.Since == tick)
             return new(() => (person with { At = Residence(person) }, null), true);
         if (person.Goal.Since == tick && rules.HasGranaries && person.Goal.Code >= Act.BuiltGranary)
-            return new(() => (person, null), true);
+            return new(person);
         if (person.Goal.Code == Act.SharedChart && person.Goal.Since == tick)
             return new(() => (person with { At = invitations.GetValueOrDefault(person.Id, person.At) }, null), true);
         if (person.Goal.Code == Act.WaitedForTrade && person.Goal.Since == tick)
-            return new(() => (RestOnRoad(person), null), true);
+            return new(RestOnRoad(person));
         if (person.Goal.Code is Act.TaughtCustom or Act.LearnedCustom or Act.TaughtSkill or Act.LearnedSkill or
             Act.LearnedRoad or Act.TaughtRoad or Act.MissedTrade or Act.PreservedStock or Act.LearnedDrying or
             Act.SplitRackPole or Act.BuiltRack or Act.LearnedRack or Act.StudiedRack or
@@ -152,16 +164,16 @@ public sealed partial class World
             Act.SmeltedCopper or Act.FailedSmelt or Act.TaughtSmelting or Act.LearnedSmelting or
             Act.MadeBlade or Act.RepairedBlade or >= Act.MouldedBricks and <= Act.RefittedGlass &&
             person.Goal.Since == tick)
-            return new(() => (person, null), true);
+            return new(person);
         if (guardian != null) return new(() => (Accompany(person, guardian, partner), null), true);
-        if (person.Wage != null) return new(() => (person, null), true);
+        if (person.Wage != null) return new(person);
         if (person.Goal.Code == Act.Reclaimed && person.Goal.Since == tick)
             return new(() => (person with { At = Residence(person) }, null), true);
         if (person.Goal.Code is Act.TakeIn or Act.FedNeighbor or Act.Voted or Act.GavePole or Act.GotPole or Act.Bought or Act.Sold or Act.NoDeal &&
             person.Goal.Since == tick)
-            return new(() => (person, null), true);
+            return new(person);
         if (person.Goal.Code is Act.ToldRoute or Act.HeardRoute && person.Goal.Since == tick)
-            return new(() => (person with { Fatigue = person.Fatigue + 1 }, null), true);
+            return new(person with { Fatigue = person.Fatigue + 1 });
         if ((person.Goal.Code is Act.SavedShare or Act.StoredShare or Act.CampShare || HasAnimalShare(person)) &&
             ChildOf(person.Id, tick) is { } child)
             return new(() => (SetGoal(person, Act.Feed, Feeding(child), person.Goal.PatchId), null), true);

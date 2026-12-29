@@ -50,6 +50,7 @@ public sealed partial class World
     private const int RememberCampHours = 48;
     private readonly List<Camp> camps = [];
     private readonly Dictionary<Cell, int> campIndexes = [];
+    private CampSight?[] recentCampSightings = [];
 
     private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
@@ -138,8 +139,10 @@ public sealed partial class World
         campWork.Clear();
 
         // Commit in person order. Two sleepers on the same ground leave one ring.
-        foreach (var p in people)
+        var living = Residents.Living;
+        foreach (int id in living)
         {
+            var p = people[id];
             if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
             // Resting at the edge of a field does not clear the grower's plot.
             if (rules.HasTownCenters && p.Goal.Code is Act.Camped or Act.TimberStop or Act.Waycamp &&
@@ -157,13 +160,16 @@ public sealed partial class World
 
         if (camps.Count == 0) return;
         IndexCamps();
+        if (recentCampSightings.Length < camps.Count)
+            recentCampSightings = new CampSight?[Math.Max(camps.Count, recentCampSightings.Length * 2)];
+        else Array.Clear(recentCampSightings);
 
         var offers = rules.HasTownWork ? WorkOffers() : null;
-        int groups = CampSightingGroups ?? CampGroupCount(people.Length, Environment.ProcessorCount);
+        int groups = CampSightingGroups ?? CampGroupCount(living.Count, Environment.ProcessorCount);
         if (groups > 1)
             ObserveCampsInParallel(groups, offers);
         else
-            ObserveCamps(people, events, offers);
+            ObserveCamps(0, living.Count, events, offers);
     }
 
     // Short replay fixtures can exercise each partition without changing the process-wide CPU limit.
@@ -175,13 +181,14 @@ public sealed partial class World
     private void ObserveCampsInParallel(int groups, Dictionary<Cell, TownTrade>? offers)
     {
         // Camps and their index are settled. Each group replaces only its own residents.
+        int count = Residents.Living.Count;
         var sightings = new List<Incident>[groups];
         Parallel.For(0, groups, group =>
         {
-            int start = (int)((long)people.Length * group / groups);
-            int end = (int)((long)people.Length * (group + 1) / groups);
+            int start = (int)((long)count * group / groups);
+            int end = (int)((long)count * (group + 1) / groups);
             var notices = new List<Incident>();
-            ObserveCamps(people.AsSpan(start, end - start), notices, offers);
+            ObserveCamps(start, end, notices, offers);
             sightings[group] = notices;
         });
 
@@ -189,7 +196,7 @@ public sealed partial class World
         foreach (var notices in sightings) events.AddRange(notices);
     }
 
-    private void ObserveCamps(Span<Person> residents, ICollection<Incident> incidents, Dictionary<Cell, TownTrade>? offers)
+    private void ObserveCamps(int start, int end, ICollection<Incident> incidents, Dictionary<Cell, TownTrade>? offers)
     {
         void Notice(Person person, Act kind, string detail, Cell? site = null) =>
             incidents.Add(new(tick, person.Id, kind, detail) { CampSite = site });
@@ -198,9 +205,10 @@ public sealed partial class World
         List<(int Index, CampSight? Distant)> candidates = [];
         List<CampSight> memories = [];
         Span<Cell> neighbors = stackalloc Cell[4];
-        foreach (ref var p in residents)
+        var living = Residents.Living;
+        for (int i = start; i < end; i++)
         {
-            if (p.Dead) continue;
+            ref var p = ref people[living[i]];
             candidates.Clear();
             memories.Clear();
             if (campIndexes.TryGetValue(p.At, out int here)) candidates.Add((here, null));
@@ -239,38 +247,52 @@ public sealed partial class World
                     }
                     if (camp.Uses == 0) continue;
                     var old = PriorSighting(p, camp.Site);
-                    bool ruins = camp.IsRuin(tick);
-                    if (old?.Ruins != ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
+                    var sight = CurrentCampSighting(index, camp, offers);
+                    if (old?.Ruins != sight.Ruins && !(UsesCamp(p.Goal.Code) && p.At == camp.Site))
                     {
                         string place = $"({camp.Site.X}, {camp.Site.Y})";
-                        if (ruins && camp.Debris != null)
+                        if (sight.Ruins && camp.Debris != null)
                             Notice(p, Act.FoundRuins, $"A fallen frame lies among the stones at {place}.", camp.Site);
-                        else if (ruins)
+                        else if (sight.Ruins)
                             Notice(p, Act.FoundRuins, $"Only a ring of stones at {place}. Who cleared this ground?");
                         else
                             Notice(p, Act.SawCamp, $"A sleeping place edged with stones at {place}.");
                     }
-                    bool roofed = camp.Shelter?.Covered == true;
-                    if (roofed && old?.Roofed != true)
+                    if (sight.Roofed && old?.Roofed != true)
                         Notice(p, Act.SawRoof, $"A supported roof covers the bed at ({camp.Site.X}, {camp.Site.Y}).");
                     if (rules.HasFoodTallies && p.Goal.Code == Act.SoughtGranary && old?.FoodTally is { } report &&
                         camp.Granary is not { Stock.Count: > 0 })
                         Notice(p, Act.FoundEmptyBin,
                             $"The tally at {BoatPoint(camp.Site)} showed {Portions(report.Portions)} at hour {report.MarkedAt}. " +
                             "I got here and found nothing to eat.", camp.Site);
-                    memories.Add(new(camp.Site, tick, ruins)
-                    {
-                        Roofed = roofed,
-                        FoodTally = !ruins && roofed && camp.Granary is { Stock.Count: > 0 } &&
-                            camp.Commons?.FoodTally is { } tally && tick < tally.Until ? tally : null,
-                        Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
-                    });
+                    memories.Add(sight);
                 }
                 else memories.Add(distant);
             }
             if (memories.Count > 0 || p.Sites != null || wells != p.KnownWells)
                 p = p with { Sites = memories.Count == 0 ? null : memories.ToArray(), KnownWells = wells };
         }
+    }
+
+    private CampSight CurrentCampSighting(int index, Camp camp, Dictionary<Cell, TownTrade>? offers)
+    {
+        // The camps and offers are settled for this entire pass. A racing worker
+        // may build an equal sighting; the resident's own prior evidence still decides what gets reported.
+        ref var slot = ref recentCampSightings[index];
+        var sight = Volatile.Read(ref slot);
+        if (sight != null) return sight;
+
+        bool ruins = camp.IsRuin(tick);
+        bool roofed = camp.Shelter?.Covered == true;
+        sight = new(camp.Site, tick, ruins)
+        {
+            Roofed = roofed,
+            FoodTally = !ruins && roofed && camp.Granary is { Stock.Count: > 0 } &&
+                camp.Commons?.FoodTally is { } tally && tick < tally.Until ? tally : null,
+            Work = offers?.GetValueOrDefault(camp.Site) ?? TownTrade.None
+        };
+        Volatile.Write(ref slot, sight);
+        return sight;
     }
 
     // Only the current cell and its four neighbors need a prior sighting.

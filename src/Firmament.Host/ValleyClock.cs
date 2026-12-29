@@ -49,6 +49,10 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         HoursPerSecond = null;
     }
 
+    // Copy just the selected ring slots while the clock is locked. A fallback
+    // journal read can use the immutable published view after releasing it.
+    internal MapView ForMap(int? person) => MapView.Select(Published, person, Failure == null ? store : null);
+
     // The journal shows six entries per person. Keep the full history available
     // for replay without sending an entire night's events on every browser poll.
     public Snapshot Recent()
@@ -83,7 +87,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     internal static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier,
         CancellationToken cancellation = default)
     {
-        var counts = new int[state.People.Length];
+        var counts = new int[state.PersonRows.Length];
         long available = state.IncidentCount - tailStart + earlier.Count;
         var trail = new List<Incident>((int)Math.Min(6L * counts.Length, available));
         int remaining = counts.Length;

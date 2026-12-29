@@ -61,21 +61,22 @@ public sealed partial class World
     public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, Journal());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
-        [.. patches], CapturePeople(people), Journal())
+        [.. patches], [], Journal())
     {
+        PersonRows = [.. people],
         History = index,
         Footpaths = CaptureFootpaths(),
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
         CampRows = rules.HasCamps ? camps.ToArray() : null,
-        Shelters = shelters?.Select(s => s.Copy()).ToArray(),
+        ShelterRows = shelters?.ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
         Fellings = rules.HasTimberRules ? [.. fellings] : null
     };
 
-    private static Person[] CapturePeople(Person[] source)
+    internal static Person[] CapturePeople(Person[] source)
     {
         int groups = CampGroupCount(source.Length, Environment.ProcessorCount);
         var copies = new Person[source.Length];
@@ -132,6 +133,8 @@ public sealed partial class World
             return null;
         }
         if (frontier != null) RevealPatches(frontier);
+        if (recentSightings.Length < patches.Length)
+            recentSightings = new Sighting?[Math.Max(patches.Length, recentSightings.Length * 2)];
         if (rules.HasSharedCare) ArrangeCare();
         if (rules.HasFamilies) IndexCareForDecisions();
         indexedLocations = false;
@@ -234,6 +237,8 @@ public sealed partial class World
     {
         var bank = route ?? WaterRoute(person)
             ?? throw new InvalidOperationException($"No familiar riverbank for {person.Name}.");
+        if (bank.Distance > 0 && KeepsGoal(person, Act.SeekWater))
+            return person with { At = bank.Step };
         string heat = CurrentSeason == Season.Summer
             ? $"Summer heat. Thirst rises by {thirstCost} an hour here. "
             : bank.Distance > 0 && thirstCost > 2 ? "Heat doubled the cost of an hour here. " : "";
@@ -275,6 +280,8 @@ public sealed partial class World
         {
             var home = Valley.Route(terrain, person, Residence(person), 0, Wraps)
                 ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
+            if (KeepsGoal(person, Act.ReturningToCover))
+                return person with { At = home.Step };
             string reason = person.Fatigue >= Tired
                 ? $"Fatigue reached {person.Fatigue}. Heading home to sleep under the {(covered ? "roof" : "trees")}."
                 : "Food and water can wait. Walking back to familiar shelter.";
@@ -331,17 +338,21 @@ public sealed partial class World
             return (person, choice.Patch.Id);
 
         bool checking = choice.Sight.Portions == 0;
-        string need = person.Hunger < Hungry && ChildOf(person.Id, tick) is { } child
-            ? $"{child.Name} needs food." : "Hungry.";
-        string walkLabel = rules.HasStreetAccess ? "Known walk to food" : "Shortest known walk to food";
-        string reason = checking
-            ? $"{need} The patch was empty at hour {choice.Sight.Tick}. A day has passed; checking for new fruit."
-            : choice.Patch.Id == nearest.Patch.Id
-                ? $"{need} {Evidence(choice.Patch, choice.Sight)} {walkLabel}: {Steps(walk.Distance)}."
-                : $"{need} {Evidence(choice.Patch, choice.Sight)} " +
-                  $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
-                  $"Walking {Steps(walk.Distance)} for the better prospect.";
-        person = SetGoal(person, checking ? Act.CheckFood : Act.SeekFood, reason, choice.Patch.Id);
+        var action = checking ? Act.CheckFood : Act.SeekFood;
+        if (!KeepsGoal(person, action, choice.Patch.Id))
+        {
+            string need = person.Hunger < Hungry && ChildOf(person.Id, tick) is { } child
+                ? $"{child.Name} needs food." : "Hungry.";
+            string walkLabel = rules.HasStreetAccess ? "Known walk to food" : "Shortest known walk to food";
+            string reason = checking
+                ? $"{need} The patch was empty at hour {choice.Sight.Tick}. A day has passed; checking for new fruit."
+                : choice.Patch.Id == nearest.Patch.Id
+                    ? $"{need} {Evidence(choice.Patch, choice.Sight)} {walkLabel}: {Steps(walk.Distance)}."
+                    : $"{need} {Evidence(choice.Patch, choice.Sight)} " +
+                      $"Last saw {Portions(nearest.Sight.Portions)} at {nearest.Patch.Name}, {Steps(shortest)} away. " +
+                      $"Walking {Steps(walk.Distance)} for the better prospect.";
+            person = SetGoal(person, action, reason, choice.Patch.Id);
+        }
         var walker = person with { At = walk.Step };
         return (rules.HasHusbandry ? Ride(walker, choice.Patch.Site) : walker, null);
     }
@@ -418,16 +429,15 @@ public sealed partial class World
     }
 
     private Person Remember(Person person, Patch patch) =>
-        person with { Memory = RememberSight(person, patch, out _) };
+        person with { Memory = RememberSight(person, CurrentSighting(patch), out _) };
 
-    private Sighting[] RememberSight(Person person, Patch patch, out Sighting? old)
+    private static Sighting[] RememberSight(Person person, Sighting sight, out Sighting? old)
     {
-        var sight = new Sighting(patch.Id, patch.Portions, tick);
         // A long journey can leave hundreds of ordered sightings. Replace
         // just the one sighting, retaining the previous snapshot's array.
         var known = person.Memory;
-        int index = SightIndex(known, patch.Id);
-        bool replace = index < known.Length && known[index].PatchId == patch.Id;
+        int index = SightIndex(known, sight.PatchId);
+        bool replace = index < known.Length && known[index].PatchId == sight.PatchId;
         old = replace ? known[index] : null;
         var updated = new Sighting[known.Length + (replace ? 0 : 1)];
         known.AsSpan(0, index).CopyTo(updated);
@@ -436,20 +446,23 @@ public sealed partial class World
         return updated;
     }
 
+    // Camping needs the actual hour of a meal. Likewise, a second road
+    // lesson or invitation must still reserve this hour before rack study.
+    private bool KeepsGoal(Person person, Act action, int? patchId = null, CropSource? crop = null,
+        int? glazedAt = null) =>
+        crop == null && person.Goal.Code == action && person.Goal.PatchId == patchId &&
+        !(rules.HasCamps && action == Act.Ate) &&
+        !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.GlazedAt != glazedAt) &&
+        !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
+        action != Act.TaughtSmelting && (action < Act.BuiltGranary || action == Act.Marching) &&
+        action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
+            Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
+        !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since);
+
     private Person SetGoal(Person person, Act action, string reason, int? patchId = null, Cell? campSite = null,
         CropSource? crop = null, int? glazedAt = null)
     {
-        // Camping needs the actual hour of a meal. Likewise, a second road
-        // lesson or invitation must still reserve this hour before rack study.
-        if (crop == null && person.Goal.Code == action && person.Goal.PatchId == patchId &&
-            !(rules.HasCamps && action == Act.Ate) &&
-            !(rules.HasConstruction && action == Act.SleepUnderRoof && person.Goal.GlazedAt != glazedAt) &&
-            !(rules.HasRackStudy && action is Act.TaughtRoad or Act.SharedChart) &&
-            action != Act.TaughtSmelting && (action < Act.BuiltGranary || action == Act.Marching) &&
-            action is not (Act.Teach or Act.TakeIn or Act.Voted or Act.ToldRoute or Act.TimberStop or
-                Act.StockedCamp or Act.CampMeal or Act.CampShare or Act.CaughtGoat) &&
-            !(action == Act.InCare && person.Caregiver?.Since > person.Goal.Since))
-            return person;
+        if (KeepsGoal(person, action, patchId, crop, glazedAt)) return person;
         string label = action is Act.SeekFood or Act.CheckFood
             ? $"{action.Label()} {patches[patchId!.Value].Name}" : action.Label();
         events.Add(new Incident(tick, person.Id, action, reason, patchId) { Kind = label, CampSite = campSite, Crop = crop });

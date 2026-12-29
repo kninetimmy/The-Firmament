@@ -99,10 +99,9 @@ public sealed partial class World
             SurveyRoad(road.Course[1], site);
         }
         if (rules.HasSettlementStreets) SurveyFootpaths();
-        for (int i = 0; i < people.Length; i++)
+        foreach (int i in Residents.Living)
         {
             var person = people[i];
-            if (person.Dead) continue;
             var known = ObserveStreet(person.At, person.Streets);
             if (known != person.Streets) people[i] = person with { Streets = known };
         }

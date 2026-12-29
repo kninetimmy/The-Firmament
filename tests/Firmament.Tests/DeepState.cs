@@ -22,8 +22,8 @@ internal static class DeepState
     // Rebuilt from the state above, from geography, or cleared within the hour.
     // The journal and the boat withdrawals are compared separately.
     private static readonly string[] Rebuilt = ["terrain", "frontier", "lightning", "events", "journalPages", "history",
-        "lastCut", "nextRoofWear", "indexedPatches", "patchSites", "betweenDawns", "surveyed", "lastSurvey",
-        "campIndexes", "origins", "occupancy", "campWork", "campsToTend",
+        "lastCut", "nextRoofWear", "indexedPatches", "patchSites", "betweenDawns", "surveyed", "lastSurvey", "recentSightings",
+        "campIndexes", "origins", "occupancy", "campWork", "campsToTend", "recentCampSightings",
         "childByCarer", "indexedCareHour", "childByCarerNextHour", "indexedCareNextHour", "homeSites", "indexedHomes", "peopleAt",
         "residents", "nextAtSite", "indexedLocations", "waitingForNeighborMeal", "catchesThisHour", "invitations", "streets",
         "CampSightingGroups", "DecisionWorkers", "boatMaterialsTaken", "fishTaken", "cartOrders"];

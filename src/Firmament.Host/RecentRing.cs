@@ -6,10 +6,11 @@ namespace Firmament.Host;
 // the trail without decoding a week of journal pages to find it again.
 internal sealed class RecentRing
 {
-    private const int Kept = 6;
+    internal const int Kept = 6;
     private Incident?[] entries = [];
     private long[] order = [];
     private int[] seen = [];
+    private Incident? latest;
     internal long Count { get; private set; }
 
     internal sealed record Copy(Incident?[] Entries, long[] Order)
@@ -32,11 +33,26 @@ internal sealed class RecentRing
 
     internal Copy Detach() => new([.. entries], [.. order]);
 
+    internal Incident[] ForMap(int id)
+    {
+        int total = id < seen.Length ? seen[id] : 0;
+        int count = Math.Min(total, Kept);
+        // If this person made the news, the very last position is already
+        // in their six. Equal incidents at earlier positions still count.
+        bool append = latest != null && latest.PersonId != id;
+        var news = new Incident[count + (append ? 1 : 0)];
+        for (int i = 0; i < count; i++)
+            news[i] = entries[id * Kept + (total - count + i) % Kept]!;
+        if (append) news[count] = latest!;
+        return news;
+    }
+
     internal void Seed(long count, IReadOnlyList<Incident> trail)
     {
         entries = [];
         order = [];
         seen = [];
+        latest = null;
         // Only relative order matters. Everything already seen sorts before a new incident.
         Count = -trail.Count;
         foreach (var e in trail) Add(e);
@@ -55,5 +71,6 @@ internal sealed class RecentRing
         int slot = e.PersonId * Kept + seen[e.PersonId]++ % Kept;
         entries[slot] = e;
         order[slot] = Count++;
+        latest = e;
     }
 }

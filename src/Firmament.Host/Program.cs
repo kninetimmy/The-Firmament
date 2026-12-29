@@ -125,7 +125,7 @@ static async Task Run(Launch options, ValleyClock clock)
     var map = new MapFeed();
     app.MapGet("/api/map", (HttpContext context, string? from, int? person, Guid? viewer) =>
     {
-        Snapshot view;
+        MapView view;
         string revision;
         bool paused;
         int tickMs;
@@ -140,7 +140,7 @@ static async Task Run(Launch options, ValleyClock clock)
             context.Response.Headers.CacheControl = "no-store";
             if (context.Request.Headers.IfNoneMatch == tag)
                 return Results.StatusCode(StatusCodes.Status304NotModified);
-            view = clock.Recent();
+            view = clock.ForMap(person);
             failure = clock.Failure;
             storageWarning = clock.StorageWarning;
             paused = clock.Mode != ClockMode.Running || failure != null;
@@ -148,7 +148,7 @@ static async Task Run(Launch options, ValleyClock clock)
             secondsPerDay = clock.SecondsPerDay;
             hoursPerSecond = clock.HoursPerSecond;
         }
-        var update = map.Read(view, revision, from, person, viewer);
+        var update = map.Read(view, revision, from, viewer);
         return Results.Json(new { paused, tickMs, secondsPerDay, hoursPerSecond, saveName = options.Name, failure, storageWarning, update },
             MapFeed.Options);
     });
