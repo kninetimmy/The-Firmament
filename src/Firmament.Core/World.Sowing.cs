@@ -109,10 +109,32 @@ public sealed partial class World
             (heap.WetAt is int wet ? wet >= heap.RottedAt && wet - heap.RottedAt <= SeedLife &&
                 wet <= hour && hour - wet < TendBefore : hour - heap.RottedAt <= SeedLife);
 
+        bool KnewAt(int id, int hour) => (uint)id < state.People.Length && hour <= state.Tick &&
+            state.People[id] is { Sowing.Tick: int learned } p && p.Id == id && learned < hour &&
+            (!p.Dead || hour < p.Goal.Since);
+
+        void CheckGrower(int id, int hour)
+        {
+            if (!KnewAt(id, hour))
+                throw new InvalidDataException($"Invalid sowing by grower {id} at hour {hour}.");
+        }
+
+        if (level.HasSowingDiscovery)
+            foreach (var patch in state.Patches)
+                if (patch?.Orchard is { } orchard) CheckGrower(orchard.GrowerId, orchard.SownAt);
+
         foreach (var camp in state.CampRows ?? [])
+        {
             if (camp?.SeedHeap is { } heap && (camp.Shelter?.Covered != true || camp.IsRuin(state.Tick) ||
                 heap.RottedAt <= camp.Founded || !ValidHeap(heap, camp.Site, state.Tick)))
                 throw new InvalidDataException($"Invalid seed heap at {BoatPoint(camp.Site)} at hour {state.Tick}.");
+            if (!level.HasSowingDiscovery || camp == null) continue;
+            if (camp.Field is { } row) CheckGrower(row.GrowerId, row.SownAt);
+            if (camp.Field?.TwinSeed is { } parent) CheckGrower(parent.GrowerId, parent.SownAt);
+            if (camp.TwinSeed is { } seed) CheckGrower(seed.GrowerId, seed.SownAt);
+            if (camp.Soil?.Clover is { } clover) CheckGrower(clover.PersonId, clover.Tick);
+            foreach (var field in camp.Farmland ?? []) CheckGrower(field.GrowerId, field.SownAt);
+        }
 
         foreach (var p in state.People)
         {
@@ -127,10 +149,10 @@ public sealed partial class World
                     find.WetAt is not int wet || skill.Tick - wet < TendAfter) throw Error();
                 continue;
             }
-            if (skill.Lesson is not { } lesson || (uint)lesson.TeacherId >= state.People.Length ||
-                state.People[lesson.TeacherId] is not
-                    { Sowing: { } taught, Farming: { Harvests: > 0, LastSuccessfulSowing: not null } } teacher ||
-                teacher.Dead && teacher.Goal.Since <= skill.Tick || taught.Tick >= lesson.HarvestedRow ||
+            if (skill.Lesson is not { } lesson || lesson.TeacherId == p.Id ||
+                !KnewAt(lesson.TeacherId, lesson.HarvestedRow) || !KnewAt(lesson.TeacherId, skill.Tick) ||
+                state.People[lesson.TeacherId].Farming is not { Harvests: > 0, LastSuccessfulSowing: int last } harvest ||
+                harvest.Harvests == 1 && last != lesson.HarvestedRow ||
                 (long)lesson.HarvestedRow + CropHours >= lesson.SownAt ||
                 Frontier.SeasonAt(level, lesson.HarvestedRow) == Season.Winter ||
                 Frontier.SeasonAt(level, lesson.SownAt) == Season.Winter ||

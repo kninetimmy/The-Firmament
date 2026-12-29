@@ -176,7 +176,13 @@ public class SowingTests
         });
         Assert.Null(Try(teacher with { Farming = new(0, null, true) }, row).People[1].Sowing);
         Assert.Null(Try(teacher, row with { TendedAt = null }).People[1].Sowing);
-        Assert.Null(Try(teacher, row with { GrowerId = 1 }).People[1].Sowing);
+        var neighbor = state.People[2] with { Sowing = Find(camp.Site) };
+        var otherRow = Next(state with
+        {
+            Camps = [camp with { Field = row with { GrowerId = neighbor.Id } }],
+            People = [teacher, state.People[1], neighbor]
+        });
+        Assert.Null(otherRow.People[1].Sowing);
 
         var lesson = Try(teacher, row);
         Assert.Equal(Act.TaughtSowing, lesson.People[0].Goal.Code);
@@ -220,12 +226,17 @@ public class SowingTests
     [Fact]
     public void FamiliarityWithFarmingIsNotPermissionToPlantButAnyoneCanEat()
     {
-        var state = Shelf();
+        var state = Shelf(2);
         var resident = state.People[0] with { Farming = new(2, 25, false) };
         var camp = state.Camps![0] with { Reserve = Surplus };
-        Snapshot Try(Camp site, RuleSet rules) =>
-            Next(state with { Rules = rules.Label(), People = [resident], Camps = [site] });
-        var seed = new SeedLot(0, 0, 25, 56);
+        // The resident can reach a previous grower's saved seed without knowing how to plant it.
+        var grower = state.People[1] with { Base = null, Goal = new(Act.Died, "Died of old age.", 60) };
+        Snapshot Try(Camp site, RuleSet rules) => Next(state with
+        {
+            Rules = rules.Label(), Camps = [site],
+            People = [resident, rules.HasSowingDiscovery ? grower with { Sowing = Find(camp.Site) } : grower]
+        });
+        var seed = new SeedLot(1, 0, 25, 56);
         var cover = camp with { Soil = new(1, new(0, 49), 55), Reserve = [.. Surplus, new(0, new(0, 63, 63))] };
         var town = camp with { Commons = new(0, 30) };
         foreach (var (site, action) in new[] { (camp, Act.Sowed), (camp with { TwinSeed = seed }, Act.Replanted),
@@ -238,7 +249,7 @@ public class SowingTests
             Assert.DoesNotContain(next.Events, e => e.Code is Act.Sowed or Act.Replanted or Act.SowedClover or Act.SowedField);
         }
         var ripe = new FieldPlot(1, 0, 35, 59, 2) { TendedAt = 40, Portions = 2 };
-        var meal = Next(Shelf(2) with
+        var meal = Next(state with
         {
             Camps = [camp with { Reserve = null, Field = ripe }],
             People = [resident with { Hunger = World.Hungry }, resident with { Id = 1, Sowing = Find(camp.Site) }]
@@ -325,6 +336,71 @@ public class SowingTests
         Assert.Equal(Act.PlantedOrchard, planted.People[0].Goal.Code);
         Assert.Contains("sprout I found at hour 16", planted.People[0].Goal.Reason);
         Assert.Empty(planted.People[0].Trek!.Caravan!.Stores);
+    }
+
+    [Fact]
+    public void EveryStandingCropAndSeedRequiresKnowledgeBeforeItsOwnSowingHour()
+    {
+        var state = Shelf();
+        var camp = state.Camps![0];
+        var grower = state.People[0] with { Sowing = Find(camp.Site), Farming = new(1, 24, false) };
+        state = state with { People = [grower] };
+        var town = Next(state with { Camps = [camp with { Commons = new(0, 30), Reserve = Surplus }] });
+        var field = Assert.Single(town.Camps![0].Farmland!);
+        var row = new FieldPlot(0, 0, 55, 79, 2) { TendedAt = 60 };
+        var seed = new SeedLot(0, 0, 24, 53);
+        Snapshot With(Camp home) => state with { Camps = [home] };
+        var orchard = state with
+        {
+            Patches = [.. state.Patches, new(1, "Orchard", new(496, -2960), 0, 4, 12) { Orchard = new(0, 0, 55, 79) }]
+        };
+
+        void Check(Snapshot snapshot, int planted)
+        {
+            void Resume(Snapshot s) => World.ReplayIndex.Resume(new World(s.Seed, rules: s.Level), s);
+            Resume(snapshot);
+            var late = new SowingSkill(camp.Site, planted, new(0, planted - 6, planted - 4));
+            foreach (var skill in new SowingSkill?[] { null, late })
+            {
+                var invalid = snapshot with { People = [grower with { Sowing = skill }, .. snapshot.People.Skip(1)] };
+                var error = Assert.Throws<InvalidDataException>(() => Resume(invalid));
+                Assert.Contains($"grower 0 at hour {planted}", error.Message);
+            }
+            Resume(snapshot with
+            {
+                Rules = RuleSet.RememberedTimber.Label(),
+                People = [.. snapshot.People.Select(p => p with { Sowing = null })]
+            });
+        }
+
+        Check(With(camp with { Field = row }), row.SownAt);
+        Check(town, field.SownAt);
+        Check(orchard, 55);
+        Check(With(camp with { Soil = new(1, new(0, 48), Clover: new(0, 55)) }), 55);
+        Check(With(camp with { TwinSeed = seed }), seed.SownAt);
+        var replanted = Shelf(2);
+        replanted.People[0] = grower;
+        replanted.People[1] = replanted.People[1] with { Sowing = Find(camp.Site) };
+        replanted.Camps![0] = camp with { Field = row with { GrowerId = 1, TwinSeed = seed } };
+        Check(replanted, seed.SownAt);
+    }
+
+    [Fact]
+    public void ALessonRequiresAnEarlierTeacherAliveAtTheLessonNotAtReopening()
+    {
+        var state = Shelf(2);
+        var site = state.Camps![0].Site;
+        var teacher = state.People[0] with { Sowing = Find(site), Farming = new(1, 24, false) };
+        var pupil = state.People[1] with { Sowing = new(site, 62, Lesson: new(0, 24, 55, 59)) };
+        void Resume(Person instructor) => World.ReplayIndex.Resume(new World(state.Seed, rules: Rules),
+            state with { People = [instructor, pupil] });
+        Resume(teacher with { Base = null, Goal = new(Act.Died, "Died after the lesson.", 63) });
+        Assert.Throws<InvalidDataException>(() => Resume(teacher with { Id = 1 }));
+        Assert.Throws<InvalidDataException>(() => Resume(teacher with { Sowing = null }));
+        Assert.Throws<InvalidDataException>(() => Resume(teacher with { Sowing = new(site, 25, new(0, 19, 21)) }));
+        Assert.Throws<InvalidDataException>(() => Resume(teacher with { Farming = new(1, 30, false) }));
+        Assert.Throws<InvalidDataException>(() =>
+            Resume(teacher with { Base = null, Goal = new(Act.Died, "Died before the lesson.", 61) }));
     }
 
     [Fact]
