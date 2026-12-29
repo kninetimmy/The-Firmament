@@ -8,7 +8,7 @@
 
 **Current milestone:** [Technology and industry](#5--technology-and-industry). The [Phase 4 evidence](#phase-4-exit-evidence) follows the replacement of a founding generation, paid work and apprenticeship, including histories where the arrangement collapses. Different communities can make discoveries in different orders, pass them on or lose them.
 
-**Next engineering work:** [The mature clock](#two-discoveries-in-one-hour). In the latest comparison the saved week took 35.75 seconds against seven for Historical pace. Measure how much time individual decisions and street surveys take in an older settlement under `frontier-101`.
+**Next engineering work:** [The mature clock](#one-hour-four-readers). A saved week with 14,188 living residents at open took 34.31 seconds against seven for Historical pace. Profile individual choices in a large, older settlement with streets. The first `frontier-101` town profile covers 336 residents.
 
 **Next simulation feature:** [Food processing and refrigeration](#5a--invention-materials-and-production). Which households can keep a harvest edible until they need it?
 
@@ -635,6 +635,36 @@ Roof wear waits until a covering can expire. Storms can still strip it early. Ca
 The [paired runs](TECHNICAL.md#compare-large-settlements) reversed build order and included checkpoint completion. Peak working set rose from 4.26 to 4.38 GB on the mature week and from 0.99 to 1.17 GB with 100,000 former residents. At 100,000 **living** residents the first control shared the machine with other work (89.26 s versus 60.40 s). The reverse comparison took 62.50 s on the reference and 59.12 s on the candidate. The difference between controls makes a single speedup estimate unreliable.
 
 The mature week reached **4.70 simulated hours per second**. Historical pace still requires 24. Compare against the control in this table; the earlier 28.52-second result came from a different build and run. All four mature copies matched on 170 compressed history blocks, checkpoint digests, private state, recent trails and 1,485,636 ordered incidents through reopening. The short checks matched across 103 rulesets with regrowth on and off.
+
+#### One hour, four readers
+
+At hour 168 on seed `2326`, two neighbors saw the same six portions at patch 13. At patch 11, one saw two portions and another saw one. They can share a [dated observation](tests/Firmament.Tests/ObservationAllocationTests.cs) in memory only when the evidence agrees. Each still decides what changed from their own point of view.
+
+The [saved town study](TECHNICAL.md#compare-a-saved-town-with-and-without-map-readers) used `frontier-101` on `65795824`. At hour 4,357 the town had 336 living residents and 900,603 incidents. In a separately instrumented week, planning and individual decisions took 1,006 ms and street surveys took 65 ms of 1,919 ms. The checkpoint at hour 4,368 left 159 hours to replay. Both builds reopened at hour 4,527 with the same private state, recent trails and all 933,097 incidents in order.
+
+These twelve proposals cover phases 2 and 3 of the AGY plan. The numbers are ranks in the December 2026 simulation optimization report on `dba1964`.
+
+| Proposals | What changed | Limit |
+|---|---|---|
+| Memory and wording (9, 1) | Reuse identical sightings, keep the original explanation on a continuing walk, and describe departure only when the resident leaves. | Saved incidents retain the full original wording. |
+| Observer and journal (4, 11, 8) | Read the selected person's six entries and global news from a committed hour. Copy editable rosters on demand and send only changed shelter rows. Prepare up to four journal pages in parallel and write them in order. | A failed save falls back to the published hour. The clock still waits for durable storage. |
+| Personal maps and movement (10, 23, 20) | Pack coordinates in each traveler's private lookup. Reject long walks with no known approach. Keep parent links only when a caller needs the whole route. | The saved trail, bridge restrictions and tie order stay intact. A known but disconnected approach still requires a search. |
+| Decisions and processors (2, 13, 16, 22) | Reuse group buffers, dispatch occupied groups, and use living IDs for witnesses. Reuse stable inputs for the hour and return already arranged actions directly. | Every resident still perceives the hour. A sailor's new plot can change [a neighbor's fire decision](tests/Firmament.Tests/ParallelDecisionTests.cs) back home. Shared decisions retain resident order. |
+
+[Saved clock measurements](docs/engine-memory-decisions.jsonl) · `3244432` → `13c4dc7`. Two runs per build in opposite orders, including checkpoint completion. Each pair below uses the same rules and starting state.
+
+| Workload | Elapsed | Allocated across threads | Peak working set |
+|---|---:|---:|---:|
+| 14,188 living at open · 168 hours · `frontier-81` | 35.90 → 34.31 s | 22.86 → 22.24 GB | 4.14 → 4.16 GB |
+| 25,000 founders · 48 hours · `frontier-101` | 12.26 → 11.53 s | 6.11 → 6.02 GB | 0.83 → 0.87 GB |
+| 1,000 living, 100,000 former · 48 hours | 6.10 → 4.94 s | 4.37 → 3.98 GB | 1.13 → 0.99 GB |
+| 10,000 founders · 24 hours unattended | 2.11 → 1.99 s | 1.03 → 0.86 GB | 0.36 → 0.32 GB |
+| 10,000 founders · 24 hours with four map readers | 2.62 → 2.36 s | 1.76 → 1.70 GB | 0.39 → 0.40 GB |
+| 1,000 living, 100,000 former · 24 hours unattended | 3.21 → 2.22 s | 2.22 → 0.83 GB | 0.93 → 0.44 GB |
+
+The 48-hour runs and the mature week requested the full recent journal and counted the living every hour. The 24-hour trials followed the [live map protocol](TECHNICAL.md#compare-a-saved-town-with-and-without-map-readers). Preparing 96 updates for four map readers took 559 → 406 ms, excluding transport and drawing. All eight mature runs matched on 170 compressed history blocks, the checkpoint receipt, private state, recent trails and 1,485,636 new incidents through reopening.
+
+The large settlement reached **4.90 simulated hours per second**. Historical requires 24. The table uses the repeat after tests and builds finished. The first batch overlapped the test suite and other development work and showed the opposite result on the large world (37.67 → 40.10 seconds). Both batches are in the data. Allocated bytes measure cumulative work; peak working set measures resident memory.
 
 ### What stays in memory
 
