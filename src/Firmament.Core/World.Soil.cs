@@ -91,7 +91,8 @@ public sealed partial class World
             camps[index] = camp with { Soil = soil with { Clover = new(p.Id, tick), BareSince = null } };
             return (SetGoal(p with { Fatigue = p.Fatigue + 1 }, Act.SowedClover,
                 $"The shelf is full and fertility is {soil.Fertility}/{RichSoil}. Used one measure of local forage " +
-                $"to sow clover. No fruit on this row. Dig it in after hour {tick + CropHours - 1}.", campSite: camp.Site), null);
+                $"to sow clover. No fruit on this row. Dig it in after hour {tick + CropHours - 1}." + SowingSource(p),
+                campSite: camp.Site), null);
         };
     }
 

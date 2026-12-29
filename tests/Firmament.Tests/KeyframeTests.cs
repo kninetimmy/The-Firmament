@@ -59,6 +59,27 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void ASoakedSeedAndItsFinderSurviveAKeyframeAndDifferentWorkerCounts()
+    {
+        var world = new World(9009, rules: RuleSet.SowingDiscovery) { DecisionWorkers = 3, CampSightingGroups = 3 };
+        for (int hour = 0; hour < 98; hour++) world.Advance();
+        var wet = world.Observe();
+        Assert.Contains(wet.Camps!, c => c.SeedHeap?.WetAt == 95);
+        Assert.All(wet.People, p => Assert.Null(p.Sowing));
+        DeepState.SameAhead(world, Through(world), 1);
+        var found = world.Observe();
+        var entry = found.Events.First(e => e.Code == Act.FoundSeedling);
+        Assert.Equal(99, entry.Tick);
+        var heap = wet.Camps!.Single(c => c.Site == entry.CampSite).SeedHeap;
+        Assert.Equal(heap, found.People[entry.PersonId].Sowing!.Find);
+        Assert.Contains(wet.Events, e => e.Code == Act.CampLoss && e.CampSite == entry.CampSite &&
+            e.PatchId == heap!.PatchId && e.Tick == heap.RottedAt);
+        DeepState.SameAhead(world, Through(world), 1);
+        Assert.Contains(world.ReadJournal().Events, e => e.Code == Act.Sowed && e.Tick == 100 &&
+            e.Detail.Contains("sprout I found at hour 99"));
+    }
+
+    [Fact]
     public void BothFaintAndSharedTracksSurviveAKeyframeAndDifferentWorkerCounts()
     {
         var serial = new World(65795824, rules: RuleSet.SettlementStreets) { DecisionWorkers = 1 };

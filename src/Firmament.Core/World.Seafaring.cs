@@ -67,6 +67,8 @@ public sealed partial class World
             int heading = Array.FindIndex(adjacent, c => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O');
             if (heading < 0 || LaunchWater(p.At) is not Cell source) continue;
             if (rules.HasSeaRoutes && ArrangeSupplyShip(p, source, Ready)) continue;
+            // On a founding voyage only the navigator plants the third portion.
+            if (!KnowsSowing(p)) continue;
 
             // Only people in sight count. The extra hands must be willing to
             // leave independently of the navigator's memory of competition.
@@ -354,7 +356,7 @@ public sealed partial class World
             int planted = fruit == null && tick < seedExpiry ? PlantOrchard(p, ship.Food.PatchId) : -1;
             if (planted >= 0)
                 return BoatGoal(p, Act.PlantedOrchard, $"Planted the seed portion from {patches[ship.Food.PatchId].Name} " +
-                    $"beside fresh water at {BoatPoint(p.At)}.", p.At, patchId: planted);
+                    $"beside fresh water at {BoatPoint(p.At)}." + SowingSource(p), p.At, patchId: planted);
             return BoatGoal(p, Act.SurveyedSite, "Checked for a lasting source of food beside the bed.", p.At);
         }
 

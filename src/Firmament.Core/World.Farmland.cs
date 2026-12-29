@@ -146,7 +146,7 @@ public sealed partial class World
             };
             people[p.Id] = SetGoal(p with { Fatigue = p.Fatigue + 1 }, Act.SowedField,
                 $"Sowed the field at {BoatPoint(site)} with one portion I stored at hour {seed.DepositedAt}. " +
-                $"Left {Portions(shelf.Length - 1)} at home. The crop is due at hour {plot.RipeAt}.",
+                $"Left {Portions(shelf.Length - 1)} at home. The crop is due at hour {plot.RipeAt}." + SowingSource(p),
                 plot.SeedPatchId, camp.Site, seed.Food.Crop);
             return true;
         }

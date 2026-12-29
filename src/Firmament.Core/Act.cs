@@ -442,7 +442,11 @@ public enum Act
     WallsDecayed = 467,
     SoughtRebuildTimber = 468,
     ReturnedToRuin = 469,
-    AbandonedRebuild = 470
+    AbandonedRebuild = 470,
+    FoundSeedling = 486,
+    TaughtSowing = 487,
+    LearnedSowing = 488,
+    LostSowing = 489
 }
 
 internal static class ActLabels
@@ -884,6 +888,10 @@ internal static class ActLabels
         Act.SoughtRebuildTimber => "Sought timber for a ruin",
         Act.ReturnedToRuin => "Returned to the ruin",
         Act.AbandonedRebuild => "Gave up rebuilding",
+        Act.FoundSeedling => "Found a sprouting seed",
+        Act.TaughtSowing => "Taught sowing",
+        Act.LearnedSowing => "Learned to sow",
+        Act.LostSowing => "Lost the last resident who knew how to sow",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

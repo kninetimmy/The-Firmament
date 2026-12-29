@@ -76,6 +76,7 @@ public sealed partial class World
         if (rules.HasCopper) ArrangeSmelting(available, Free, nearby);
         if (rules.HasConstruction) ArrangeConstruction(available, nearby);
         if (rules.HasTownWork) HireVisitors(partners, nearby);
+        if (rules.HasSowingDiscovery) ArrangeSowing(available, Free, nearby);
     }
 
     private void DryForPay(int index, Person worker, Person? pupil, CampPortion fruit)

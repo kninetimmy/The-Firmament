@@ -184,11 +184,11 @@ public sealed partial class World
         bool harbour = coast && UnderSharedRoof(p.At);
         bool bed = trip.Trade == null && !Frontier.InVale(p.At) &&
             (coast || p.At.Distance(trek.From, Wraps) >= (mounted ? 150 : 100)) &&
-            (coast || fruit is { Portions: > 1 } || trip.Orchard != null || !trip.Stores.IsEmpty) &&
+            (fruit is { Portions: > 1 } || trip.Orchard != null || KnowsSowing(p) && (coast || !trip.Stores.IsEmpty)) &&
             (harbour || RoadSite(p, trek) && (p.Lesson != null || land.Bed(p.At).Forks.Length == 2));
         // Keep seed for the next stop. An empty stretch can cost a day of
         // waiting for the first crop and more time to replenish the pack.
-        bool resupply = trip.Orchard != null || length >= 10 && trip.Stores.Length == 1 &&
+        bool resupply = trip.Orchard != null || KnowsSowing(p) && length >= 10 && trip.Stores.Length == 1 &&
             p.Hunger <= 10 && fruit == null && Arable(p.At) && patches[0].RegrowHours > 0;
         if (!source && Arable(p.At) && p.Goal.Code != Act.DryWell &&
             !(rules.HasTownCenters && IsFarmland(p.At)) &&
@@ -203,7 +203,8 @@ public sealed partial class World
                 int planted = PlantOrchard(p, trip.Stores[0].PatchId);
                 if (planted >= 0)
                     return (SetGoal(Carry(trip with { Stores = trip.Stores.RemoveAt(0), Orchard = planted }),
-                        Act.PlantedOrchard, "Planted a packed portion beside the water. I'll wait for fruit.", planted), null);
+                        Act.PlantedOrchard, "Planted a packed portion beside the water. I'll wait for fruit." +
+                        SowingSource(p), planted), null);
             }
             if (trip.Orchard is int plot && (bed || trip.Stores.Length < 2) && fruit is not { Portions: > 1 } &&
                 !needMeal && tick - patches[plot].Orchard!.SownAt < 4 * 24)

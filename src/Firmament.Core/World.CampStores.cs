@@ -127,7 +127,7 @@ public sealed partial class World
             if (camp.Store != null || camp.Reserve != null || camp.Pot != null || camp.Mandate != null ||
                 camp.Field != null || camp.Soil != null || camp.TwinSeed != null || camp.Herd != null ||
                 camp.Granary != null || camp.HandMill != null || camp.Hall != null || camp.MainRoad != null ||
-                camp.Farmland != null || camp.Plough != null)
+                camp.Farmland != null || camp.Plough != null || camp.SeedHeap != null)
                 campsToTend.Add(i);
         }
     }
@@ -139,6 +139,8 @@ public sealed partial class World
             var camp = camps[i];
             if (rules.HasPottery && camp.Pot is { } pot && (!camp.Shelter!.Covered || tick >= pot.SpoilsAt))
                 camps[i] = camp = BreakPot(camp);
+            if (camp.SeedHeap is { } heap)
+                camps[i] = camp = camp with { SeedHeap = WeatherHeap(camp, heap) };
             if (camp.Reserve != null)
             {
                 SpoilReserve(i, camp);
