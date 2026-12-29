@@ -7,7 +7,9 @@ import {
   coveredBed,
   homeEdges,
   lashedBeam,
+  mudWalls,
   post,
+  struts,
 } from "./home-art";
 import { illustration } from "./illustration";
 import {
@@ -58,7 +60,10 @@ export function drawBed(bed: ShelterPlot) {
   }
   const g = illustration(28, 28, bedDensity);
   const p = openPen(g, 7, 0.2);
+  // A planned home keeps its walls on the edge of the plot instead.
+  const standing = !bed.covered && !bed.plan ? bed.dwelling : undefined;
   clearing(p);
+  if (standing?.mud) mudWalls(g, bed);
   if (bed.covered) coveredBed(g, bed);
   if (bed.plan) homeEdges(p, bed.plan);
 
@@ -80,7 +85,9 @@ export function drawBed(bed: ShelterPlot) {
       at[0] + [0, -inward, 0, inward][edge],
       at[1] + [inward, 0, -inward, 0][edge],
     ];
-    lashedBeam(p, shift(posts[edge]), shift(posts[(edge + 1) % 4]));
+    const ends = [shift(posts[edge]), shift(posts[(edge + 1) % 4])] as const;
+    if (standing?.brace) struts(p, ...ends);
+    lashedBeam(p, ...ends);
   }
   if (bed.gathered) boughs(p);
   return g.canvas;
@@ -261,11 +268,8 @@ export function inspectBed(world: World, id: number) {
     element("camp-art").replaceChildren(ruins ? stoneRing(true) : drawBed(camp.shelter));
     element("camp-roof").textContent = ruins
       ? "Stone ring"
-      : covered
-        ? (dwellingName(camp.shelter) ?? "Shared roof")
-        : parts.length
-          ? "Shared frame"
-          : "Cleared bed";
+      : (dwellingName(camp.shelter) ??
+        (covered ? "Shared roof" : parts.length ? "Shared frame" : "Cleared bed"));
     const mandate = element("mandate");
     mandate.hidden = !camp.mandate;
     if (camp.mandate) {

@@ -1,8 +1,21 @@
 import { tile } from "./art";
-import { type Finish, type Form, house } from "./building-art";
+import { door, type Finish, type Form, house } from "./building-art";
 import { illustration } from "./illustration";
 import type { Corner, HomePlan, ShelterPlot } from "./model";
-import { box, dusk, ellipse, fade, ink, lit, openPen, type Pen, type Point, scallop } from "./pen";
+import {
+  along,
+  box,
+  dusk,
+  ellipse,
+  fade,
+  ink,
+  lit,
+  openPen,
+  type Pen,
+  type Point,
+  scallop,
+  strip,
+} from "./pen";
 import { grain } from "./vegetation";
 
 export const corners: Corner[] = ["NW", "NE", "SE", "SW"];
@@ -178,6 +191,52 @@ export function clearing(p: Pen) {
   }
 }
 
+// One worn face of packed mud. Its top slumps through the given heights.
+function mudFace(p: Pen, left: number, right: number, heights: number[], foot: number) {
+  const steps = Math.round((right - left) / 1.2);
+  const crest = Array.from({ length: steps + 1 }, (_, i): Point => {
+    const at = (i / steps) * (heights.length - 1);
+    const low = Math.min(heights.length - 2, Math.floor(at));
+    const y = heights[low] + (heights[low + 1] - heights[low]) * (at - low);
+    return [left + ((right - left) * i) / steps, y + p.between(-0.35, 0.35)];
+  });
+  const face: Point[] = [...crest, [right, foot], [left, foot]];
+  p.shape(face, "#cd9159", 0.42);
+  p.within(face, () => {
+    p.wash(box(left, foot - 1.4, right - left, 1.4), fade("#7a4a30", 0.28));
+    for (const [x, y] of crest) {
+      if (p.chance(0.45)) continue;
+      const run = y + p.between(2.2, 4.2);
+      p.tick([x + 0.4, y + 1.2], [x + 0.4, run], p.between(0.3, 0.7), fade("#8a5b3c", 0.5));
+    }
+  });
+  p.shape([...crest, ...crest.map(([x, y]): Point => [x, y + 1.3]).reverse()], "#f2d3a0", 0.24);
+}
+
+// Look into the room from the south. The posts and beam go over the mud that
+// was packed between them. Without a door the entry is a plain gap.
+export function mudWalls(g: CanvasRenderingContext2D, { dwelling, parts, site }: ShelterPlot) {
+  const p = openPen(g, Math.floor(grain(3, site.x, site.y) * 64), 0.2);
+  p.wash(box(5.4, 12.4, 17.2, 12.8), "#e9c48c");
+  p.wash(box(5.4, 12.4, 17.2, 1.8), fade(dusk, 0.3));
+  p.wash(box(6.6, 12.4, 2.6, 9), fade(dusk, 0.24));
+  mudFace(p, 5, 23, [6.4, 7.2, p.between(7.6, 9), p.between(6.8, 8.6), 6.4], 12.8);
+  for (const x of [5.6, 22.4]) {
+    const edge = (half: number) =>
+      Array.from({ length: 11 }, (_, i): Point => [x + half + p.between(-0.3, 0.3), 7.4 + i * 1.3]);
+    p.shape([...edge(-1.3), ...edge(1.3).reverse()], "#f2d3a0", 0.36);
+  }
+  p.wash(ellipse(15.4, 25, 10, 1.4), fade(dusk, 0.32));
+  mudFace(p, 4.4, 11.6, [18.6, 19.2, 20.4], 25);
+  mudFace(p, 16.4, 23.6, [20.4, 19.4, 18.6], 25);
+  if (!dwelling?.door) return;
+  // The door keeps the paint it had under the roof.
+  const beam = parts.find((part) => part.kind === "Beam");
+  const edge = beam ? corners.indexOf(beam.from) : 0;
+  const finish = finishes[Math.floor(grain(edge, site.x, site.y) * finishes.length)];
+  door(p, [14, 25], 3.4, 3.7, finish.trim);
+}
+
 function tuft(p: Pen, x: number, y: number, size: number) {
   p.shape(scallop(x, y, size, size * 0.8, 6, 0.35), "#7fa94b", 0.32);
   p.wash(ellipse(x - size * 0.3, y - size * 0.3, size * 0.5, size * 0.36), "#bfd36b");
@@ -232,6 +291,20 @@ export function lashedBeam(p: Pen, a: Point, b: Point) {
         lit("#f6e3bb", 0.95),
       );
     }
+}
+
+// Struts from the beam to its posts, or from a side beam to the floor, where
+// one in line with the posts would be hidden behind them.
+export function struts(p: Pen, a: Point, b: Point) {
+  const across = a[1] === b[1];
+  const inward = a[0] < 14 ? 4.4 : -4.4;
+  const timbers: [Point, Point][] = across
+    ? [a, b].map((end, i) => [[end[0], end[1] + 3.8], along(a, b, i ? 0.74 : 0.26)])
+    : [8, 13].map((y) => [
+        [a[0] + inward, y + 5.4],
+        [a[0], y],
+      ]);
+  for (const [foot, head] of timbers) p.shape(strip(foot, head, 1.1), "#d9a067", 0.32);
 }
 
 // Boughs cut and stacked on the bed, waiting for the next hour of work.

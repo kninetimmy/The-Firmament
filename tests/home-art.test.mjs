@@ -292,6 +292,46 @@ test("a claim brings back a vacant frame without rebuilding it, and fallen timbe
   assert.deepEqual(remains(), bare);
 });
 
+test("an empty camp loses its roof, then its mud walls, then its frame", () => {
+  const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const mud = { diggerId: 0, bank: { x: 1, y: 0 }, dugAt: 5 };
+  const brace = { personId: 0, tick: 6 };
+  const door = { personId: 0, tick: 7 };
+  const frame = { ...covered, covered: false, parts: covered.parts.slice(0, 1) };
+  function paint(shelter, debris) {
+    const camp = { site: plot.site, uses: 1, lastUsed: 10, decayHours: 480, shelter, debris };
+    sites.draw({ tick: debris ? 490 : 400, patches: [], camps: [camp] }, 100, 100, false);
+    return scene.layer.children.filter(s => s.visible).at(-1).texture.source.resource.pixels;
+  }
+  const roofed = paint({ ...covered, dwelling: { mud, brace, door } });
+  const house = { ...frame, dwelling: { mud, brace, door } };
+  const walled = paint(house);
+  const braced = paint({ ...frame, dwelling: { mud: null, brace, door: null } });
+  const bare = paint(frame);
+  const stages = [roofed, walled, braced, bare, paint({ ...plot }, { pieces: 2 })];
+  assert.equal(new Set(stages.map(pixels => JSON.stringify([...pixels].sort()))).size, stages.length);
+
+  // Mud stands on both sides of the doorway. The beam still shows above it.
+  for (const pixel of ["8,23", "19,23"]) {
+    assert.match(walled.get(pixel), /^#[\da-f]{6}$/);
+    assert.notEqual(walled.get(pixel), bare.get(pixel));
+    assert.equal(braced.get(pixel), bare.get(pixel), "the brace alone kept a wall");
+  }
+  assert.equal(walled.get("14,4"), bare.get("14,4"));
+  const open = drawBed({ ...house, dwelling: { mud, brace, door: null } }).pixels;
+  assert.notEqual(open.get("14,23"), walled.get("14,23"), "the door is missing");
+  for (const [point, color] of walled) {
+    if (color.length !== 7 || bare.get(point) === color) continue;
+    assert.ok(point.split(",").every(n => n >= 2 && n < 26), `wall in the next plot at ${point}`);
+  }
+
+  const older = { mud: { ...mud, dugAt: 1 }, brace: { ...brace, tick: 2 }, door: { ...door, tick: 3 } };
+  assert.deepEqual(drawBed({ ...house, dwelling: older }).pixels, walled, "the drawing guessed at age");
+  const planned = { ...frame, plan: { wall: north, neighborId: null } };
+  assert.deepEqual(drawBed({ ...planned, dwelling: house.dwelling }).pixels, drawBed(planned).pixels);
+});
+
 test("a well keeps its scale on bare ground, under fruit and in the busiest yard", () => {
   const scene = { x: 0, y: 0, scale: { x: 1 }, addChild(layer) { this.layer = layer; return layer; } };
   const sites = openSites(scene, false);

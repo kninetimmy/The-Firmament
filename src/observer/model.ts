@@ -570,7 +570,9 @@ export type Frame = {
 
 export function dwellingName(bed: ShelterPlot) {
   const work = bed.dwelling;
-  if (!bed.covered || !work) return;
+  if (!work) return;
+  // A planned home reports its own missing roof. A brace alone is still a frame.
+  if (!bed.covered) return work.mud && !bed.plan ? "Roofless walls" : undefined;
   if (work.door) return "Enclosed house";
   if (work.brace) return "Timber shack";
   if (work.mud) return "Mud hut";

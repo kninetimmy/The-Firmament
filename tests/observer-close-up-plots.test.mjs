@@ -60,6 +60,26 @@ test("A shared house keeps the times of its walls, frame and door", (t) => {
   assert.match(rows(root).join(" "), /Enclosed house.*mud walls H32.*brace H45.*door H76/);
 });
 
+test("Walls without a roof are named until only the braced frame is left", (t) => {
+  const { camp, world } = fixture(t);
+  const dwelling = { mud: { dugAt: 32 }, brace: { tick: 45 }, door: { tick: 76 } };
+  const frame = { ...camp.shelter, covered: false, parts: [{ kind: "Beam" }] };
+  function inspect(dwelling) {
+    const root = element("div");
+    world.shelters[0] = { ...frame, dwelling };
+    inspectSettlement(root, world, { ...camp, shelter: world.shelters[0] }, {}, {});
+    return rows(root);
+  }
+  const walled = inspect(dwelling);
+  assert.ok(walled.includes("Uncovered camp · 1 resident"));
+  assert.equal(walled.filter((label) =>
+    label === "Pieces: Roofless walls · mud walls H32 · brace H45 · door H76 · 1 beam").length, 2);
+  assert.ok(walled.includes("Roofless walls · Occupied · 0 here · 2 away"));
+  const bare = inspect({ mud: null, brace: dwelling.brace, door: null });
+  assert.equal(bare.filter((label) => label === "Pieces: brace H45 · 1 beam").length, 2);
+  assert.ok(bare.includes("Open frame · Occupied · 0 here · 2 away"));
+});
+
 test("A close-up shows the home, camp, orchard and herd on one plot", (t) => {
   const { camp, world } = fixture(t);
   const root = element("div");

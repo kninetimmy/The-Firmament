@@ -93,7 +93,7 @@ function face(p: Pen, wall: Wall, height: number, apex: Point | undefined, finis
   });
 }
 
-function door(p: Pen, foot: Point, width: number, height: number, color: string) {
+export function door(p: Pen, foot: Point, width: number, height: number, color: string) {
   const [x, y] = foot;
   const arch = (w: number, h: number): Point[] => [
     [x - w / 2, y],
