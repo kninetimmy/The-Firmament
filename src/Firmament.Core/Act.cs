@@ -430,7 +430,8 @@ public enum Act
     WoreFootpath = 455,
     ExtendedStreet = 456,
     HelpedStreet = 457,
-    UsedStreet = 458
+    UsedStreet = 458,
+    LitHearth = 459
 }
 
 internal static class ActLabels
@@ -860,6 +861,7 @@ internal static class ActLabels
         Act.ExtendedStreet => "Extended a street",
         Act.HelpedStreet => "Helped pave a street",
         Act.UsedStreet => "Used a street",
+        Act.LitHearth => "Lit a hearth by friction",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

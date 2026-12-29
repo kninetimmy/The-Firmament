@@ -31,25 +31,42 @@ public sealed partial class World
     {
         foreach (var p in available)
         {
-            if (p.LastPotFiredAt is not int practice || p.Hunger < Hungry / 2) continue;
+            if (p.LastPotFiredAt is not int practice) continue;
+            bool seekingPay = p.Hunger >= Hungry / 2;
+            if (!seekingPay && !rules.HasHouseholdCrafts) continue;
             int index = LocalWorkCamp(p);
-            if (index < 0 || !HasSpare(index)) continue;
+            if (index < 0) continue;
             var camp = camps[index];
-            if (camp.Pot != null || RoofDue(camp.Shelter!) || camp.Reserve is not { Length: >= 2 } shelf) continue;
-            int payment = FindPayment(p, shelf);
-            if (payment < 0 || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
+            if (RoofDue(camp.Shelter!)) continue;
+            // A full pot and more fresh fruit justify keeping the pit instead
+            // of starting over. Banking the earth doesn't burn another pole.
+            if (rules.HasHouseholdCrafts && camp.Workshop == null &&
+                camp.Pot is { Portion: not null, FiredAt: int fired } &&
+                camp.Reserve?.Any(s => s.Food.DriedAt == null) == true &&
+                !ResidentsAtShelf(camp.Site, nearby).Any(MealDue))
+            {
+                OpenPit(index, p, practice, $"The pot fired at hour {fired} is full and more fruit is waiting. " +
+                    "Banked the old pit with earth and levelled a bench under the roof.");
+                continue;
+            }
+            if (camp.Pot != null || !HasSpare(index) || camp.Reserve is not { Length: >= 2 } shelf) continue;
+            int payment = seekingPay ? FindPayment(p, shelf) : -1;
+            // A household with fruit to preserve can prepare its own pit. Only
+            // a paid order commits the bench to digging clay for someone else.
+            bool ownPit = rules.HasHouseholdCrafts && camp.Workshop == null &&
+                shelf.Any(s => s.GathererId == p.Id && s.Food.DriedAt == null);
+            if (payment < 0 && !ownPit || ResidentsAtShelf(camp.Site, nearby).Any(MealDue)) continue;
 
             if ((camp.Workshop?.Load?.Bank ?? BankClay(camp.Site)) is not { } bank) continue;
-            campWork.Add(index, camp.Shelter!);
-            var worker = p with { Fatigue = p.Fatigue + 1 };
             if (camp.Workshop is not { } bench)
             {
-                camps[index] = camp with { Workshop = new(p.Id, tick, practice) };
-                people[p.Id] = SetGoal(worker, Act.OpenedWorkshop,
-                    $"I fired a pot at hour {practice}. Spent an hour levelling a clay bench under the roof " +
-                    "and digging a firing pit beside it.", campSite: camp.Site);
+                OpenPit(index, p, practice, "Spent an hour levelling a clay bench under the roof " +
+                    "and digging a firing pit beside it." + (payment < 0 ? " My own fruit needs a pot." : ""));
+                continue;
             }
-            else if (bench.Load == null)
+            campWork.Add(index, camp.Shelter!);
+            var worker = p with { Fatigue = p.Fatigue + 1 };
+            if (bench.Load == null)
             {
                 camps[index] = camp with { Workshop = bench with { Load = new(p.Id, bank, tick) } };
                 people[p.Id] = SetGoal(worker, Act.DugClay,
@@ -61,6 +78,15 @@ public sealed partial class World
                 ShapeForPay(index, worker, payment);
             }
         }
+    }
+
+    private void OpenPit(int index, Person p, int practice, string reason)
+    {
+        var camp = camps[index];
+        campWork.Add(index, camp.Shelter!);
+        camps[index] = camp with { Workshop = new(p.Id, tick, practice) };
+        people[p.Id] = SetGoal(p with { Fatigue = p.Fatigue + 1 }, Act.OpenedWorkshop,
+            $"I fired a pot at hour {practice}. {reason}", campSite: camp.Site);
     }
 
     private void ShapeForPay(int index, Person worker, int payment)
