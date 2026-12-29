@@ -83,7 +83,7 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     internal static List<Incident> RecentTrail(Snapshot state, long tailStart, IReadOnlyList<Incident> earlier,
         CancellationToken cancellation = default)
     {
-        var counts = new int[state.People.Length];
+        var counts = new int[state.PersonRows.Length];
         long available = state.IncidentCount - tailStart + earlier.Count;
         var trail = new List<Incident>((int)Math.Min(6L * counts.Length, available));
         int remaining = counts.Length;

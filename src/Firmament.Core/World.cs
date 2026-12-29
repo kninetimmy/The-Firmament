@@ -61,21 +61,22 @@ public sealed partial class World
     public (int Tick, IReadOnlyList<Incident> Events) ReadJournal() => (tick, Journal());
 
     private Snapshot Capture(ReplayIndex? index = null) => new(rules.Label(), seed, tick, [.. terrain],
-        [.. patches], CapturePeople(people), Journal())
+        [.. patches], [], Journal())
     {
+        PersonRows = [.. people],
         History = index,
         Footpaths = CaptureFootpaths(),
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         NewAges = rules.HasAges ? [.. newAges] : null,
         CampRows = rules.HasCamps ? camps.ToArray() : null,
-        Shelters = shelters?.Select(s => s.Copy()).ToArray(),
+        ShelterRows = shelters?.ToArray(),
         Fire = fires.FirstOrDefault(),
         Kindled = fires.Count > 1 ? [.. fires.Skip(1)] : null,
         Fellings = rules.HasTimberRules ? [.. fellings] : null
     };
 
-    private static Person[] CapturePeople(Person[] source)
+    internal static Person[] CapturePeople(Person[] source)
     {
         int groups = CampGroupCount(source.Length, Environment.ProcessorCount);
         var copies = new Person[source.Length];

@@ -193,6 +193,32 @@ public partial record Incident(int Tick, int PersonId, Act Code, string Detail, 
 public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrain, Patch[] Patches,
     Person[] People, IReadOnlyList<Incident> Events)
 {
+    // Simulation updates replace rows. Keep this hour's references until a
+    // caller needs its own editable roster, even if the world has moved on.
+    private readonly Lazy<Person[]>? peopleCopy;
+    internal Person[] PersonRows
+    {
+        get => peopleCopy is { IsValueCreated: false } ? field : People;
+        init
+        {
+            field = value;
+            peopleCopy = new(() => World.CapturePeople(value));
+        }
+    } = [];
+
+    public Person[] People
+    {
+        get => peopleCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            peopleCopy = null;
+        }
+    } = People;
+
+    // Keep the positional properties in their original serialization order.
+    public IReadOnlyList<Incident> Events { get; init; } = Events;
+
     [JsonIgnore]
     public RuleSet Level => RuleSets.Parse(Rules);
     public bool Wraps => Level.Wraps;
@@ -209,7 +235,7 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     public Ecology? Ecology { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public AnimalSite[]? Wildlife => Ecology?.Encounters(People, Tick, Seed).ToArray();
+    public AnimalSite[]? Wildlife => Ecology?.Encounters(PersonRows, Tick, Seed).ToArray();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NewAge[]? NewAges { get; init; }
@@ -224,8 +250,8 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     public int? TimberRegrowHours => Frontier.TimberRegrowHours(Level, Patches[0].RegrowHours != 0);
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? ExtinctAt => Level.HasAges && People.All(p => p.Dead)
-        ? People.Max(p => p.Goal.Since) : null;
+    public int? ExtinctAt => Level.HasAges && PersonRows.All(p => p.Dead)
+        ? PersonRows.Max(p => p.Goal.Since) : null;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? HoursPerYear => Level.HasLifetimes ? Frontier.HoursPerYear : null;
@@ -266,8 +292,27 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
         }
     }
 
+    private readonly Lazy<ShelterPlot[]>? shelterCopy;
+    internal ShelterPlot[]? ShelterRows
+    {
+        get => shelterCopy is { IsValueCreated: false } ? field : Shelters;
+        init
+        {
+            field = value;
+            shelterCopy = value == null ? null : new(() => Array.ConvertAll(value, plot => plot.Copy()));
+        }
+    }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ShelterPlot[]? Shelters { get; init; }
+    public ShelterPlot[]? Shelters
+    {
+        get => shelterCopy?.Value ?? field;
+        init
+        {
+            field = value;
+            ShelterRows = null;
+        }
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Season => Frontier.SeasonAt(Level, Tick)?.ToString();

@@ -51,7 +51,7 @@ internal sealed class MapFeed
             prior = latest?.Revision == from ? latest : previous?.Revision == from ? previous : null;
             if (prior?.Tick > view.Tick) prior = null;
             current = latest?.Revision == revision ? latest : new(revision, view.Tick,
-                Array.ConvertAll(view.People, Marker), view.Patches, view.CampRows, view.Shelters, view.Fellings,
+                Array.ConvertAll(view.People, Marker), view.Patches, view.CampRows, view.ShelterRows, view.Fellings,
                 Array.ConvertAll(view.People, p => p.Sites == null ? [] : Array.ConvertAll(p.Sites, s => s.Site)));
             if (latest != current && (latest == null || view.Tick >= latest.Tick))
                 (previous, latest) = (latest, current);
@@ -99,8 +99,8 @@ internal sealed class MapFeed
         return new(revision, prior?.Revision, view with { Events = news, Footpaths = paths }, view.People[id],
             Diff(current.People, prior?.People, ChangedOnlyInMotion)!, moves,
             Diff(current.Patches, prior?.Patches, (a, b) => a == b)!,
-            CampChanges(current.Camps, prior?.Camps),
-            Diff(current.Shelters, prior?.Shelters, SameBed),
+            DetachedChanges(current.Camps, prior?.Camps, SameCamp, c => c.Copy()),
+            DetachedChanges(current.Shelters, prior?.Shelters, SameBed, plot => plot.Copy()),
             Diff(current.Fellings, prior?.Fellings, (a, b) => a == b),
             Diff(current.RememberedSites, prior?.RememberedSites, Same)!);
     }
@@ -138,11 +138,11 @@ internal sealed class MapFeed
         a == b || SameBed(a.Shelter, b.Shelter) && Same(a.Reserve, b.Reserve) && Same(a.Woodpile, b.Woodpile) &&
         a with { Shelter = b.Shelter, Reserve = b.Reserve, Woodpile = b.Woodpile } == b;
 
-    private static MapRows<Camp>? CampChanges(Camp[]? rows, Camp[]? prior)
+    private static MapRows<T>? DetachedChanges<T>(T[]? rows, T[]? prior, Func<T, T, bool> same, Converter<T, T> copy)
     {
-        var changes = Diff(rows, prior, SameCamp);
-        return changes == null ? null : new(Array.ConvertAll(changes.Added, c => c.Copy()),
-            changes.Edits.ToDictionary(pair => pair.Key, pair => pair.Value.Copy()));
+        var changes = Diff(rows, prior, same);
+        return changes == null ? null : new(Array.ConvertAll(changes.Added, copy),
+            changes.Edits.ToDictionary(pair => pair.Key, pair => copy(pair.Value)));
     }
 
     private static MapRows<T>? Diff<T>(T[]? rows, T[]? prior, Func<T, T, bool> same)
