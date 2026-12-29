@@ -155,6 +155,7 @@ internal sealed class MapFeed
         Sites = null,
         Trail = null,
         KnownWells = default,
+        KnownStems = default,
         Streets = default,
         KnownBridges = default,
         MainRoadFrom = null,

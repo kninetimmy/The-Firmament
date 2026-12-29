@@ -98,6 +98,16 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void ARebuildingTripKeepsItsEvidencePastOrdinaryCampMemory()
+    {
+        var world = ReclamationExpeditionTests.AtCampMemoryBoundary();
+        var reopened = Through(world);
+        Assert.Equal(Digest(world), Digest(reopened));
+        DeepState.SameAhead(world, reopened, 6);
+        Assert.NotNull(Assert.Single(reopened.Observe().Camps!).LastClearance);
+    }
+
+    [Fact]
     public void AFoodTallySurvivesReopeningAwayFromTheGranary()
     {
         var world = DeepState.Control(2339, RuleSet.FoodTallies, 174);
