@@ -247,17 +247,53 @@ public class SowingTests
         Assert.Null(meal.People[0].Sowing);
     }
 
-    [Fact]
-    public void AnUntrainedNavigatorCannotPromiseTheSeedPortion()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnUntrainedNavigatorCanSettleOnlyWhereTheCrewFindsFood(bool wildFruit)
     {
         var (world, _, fruit) = SeafaringTests.AtCoast(rules: Rules);
+        var start = world.Observe();
+        var port = new Cell(3881, -1983);
+        var pears = new Patch(start.Patches.Length, "Wild pears", port, 3, 3, 24);
+        var crew = start.People[..2];
+        World.ReplayIndex.Resume(world, start with
+        {
+            People = crew, Shelters = start.Shelters![..2], Events = [], Fire = new(0, 1, 5, 0),
+            Patches = wildFruit ? [.. start.Patches, pears] : start.Patches
+        });
         world.Advance();
-        var state = world.Observe();
-        Assert.Null(state.People[0].Crossing);
-        Assert.DoesNotContain(state.Events, e => e.Code == Act.PlannedCrossing);
-        // The pair can still take two meals for an overland journey, not a third portion for seed.
-        Assert.Equal([Act.FormedParty, Act.JoinedParty], state.People.Take(2).Select(p => p.Goal.Code));
-        Assert.Equal(2, state.Patches[fruit].Portions);
+        var plan = world.Observe();
+        Assert.Equal(1, plan.Patches[fruit].Portions);
+        Assert.All(plan.People, sailor =>
+        {
+            Assert.NotNull(sailor.Crossing);
+            Assert.DoesNotContain(sailor.Memory, m => m.PatchId == pears.Id);
+        });
+        for (int i = 0; i < 100 && world.Observe().People[0].Crossing != null; i++) world.Advance();
+        var end = world.Observe();
+        Assert.Equal(2, end.Events.Count(e => e.Code == Act.MadeLandfall));
+        Assert.Equal(2, end.Events.Count(e => e.Code == Act.SeaMeal));
+        Assert.DoesNotContain(end.Events, e => e.Code == Act.PlantedOrchard ||
+            e.Detail.Contains("seed", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(end.Patches, patch => patch.Orchard != null);
+        Assert.Equal(wildFruit ? 1 : 0, end.Events.Count(e => e.Code == Act.FoundedPort));
+        foreach (var sailor in end.People)
+        {
+            Assert.Null(sailor.Crossing);
+            Assert.Null(sailor.Sowing);
+            if (wildFruit)
+            {
+                Assert.Equal(new CampBase(port, pears.Id, end.Tick), sailor.Base);
+                Assert.Contains(sailor.Memory, m => m.PatchId == pears.Id && m.Tick == end.Tick);
+            }
+            else
+            {
+                Assert.Equal(Act.ReturnedShip, sailor.Goal.Code);
+                Assert.Equal(crew[sailor.Id].At, sailor.At);
+                Assert.Null(sailor.Base);
+            }
+        }
     }
 
     [Fact]
