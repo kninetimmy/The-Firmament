@@ -9,6 +9,7 @@ import {
   hearths,
   type Incident,
   lifeLabel,
+  vanished,
   type World,
 } from "./model";
 import { survey } from "./regions";
@@ -171,7 +172,7 @@ export function openJournal(
       const { x, y } = group[0].at;
       count.textContent = `At (${x}, ${y}) · H${world.tick} · Choose whom to follow`;
       const here = ({ site }: { site: Cell }) => site.x === x && site.y === y;
-      const camp = world.camps?.find(here);
+      const camp = world.camps?.find((c) => here(c) && !vanished(c));
       if (
         view &&
         (camp || world.shelters?.some((bed, i) => here(bed) && !dependent(world, world.people[i])))

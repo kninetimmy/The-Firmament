@@ -1,4 +1,12 @@
-import { campLabel, campStatus, type Cell, element, type World } from "./model";
+import {
+  campLabel,
+  campStatus,
+  type Cell,
+  element,
+  vanished,
+  wellState,
+  type World,
+} from "./model";
 
 export function openCampRecords(current: () => World, locate: (site: Cell) => void) {
   const details = element("camp-records") as HTMLDetailsElement;
@@ -29,7 +37,7 @@ export function openCampRecords(current: () => World, locate: (site: Cell) => vo
 
   function update() {
     const { camps = [], people, tick, rememberedSites } = current();
-    const hidden = camps.length === 0;
+    const hidden = camps.every(vanished);
     if (details.hidden !== hidden) details.hidden = hidden;
     if (!details.open) return;
     for (const { button } of rows.slice(camps.length)) {
@@ -48,13 +56,15 @@ export function openCampRecords(current: () => World, locate: (site: Cell) => vo
       const { site, lastUsed, uses, well, builderId, founded } = camp;
       rows[i] ??= addRow(site);
       const { button, heading, origin, history } = rows[i];
-      if (button.hidden) button.hidden = false;
+      const gone = vanished(camp);
+      if (button.hidden !== gone) button.hidden = gone;
+      if (gone) return;
       const ruins = campStatus(camp, tick, false) === "ruins";
       button.classList.toggle("ruin", ruins);
       if (well && uses === 0) {
         text(heading, `${campLabel(camp, tick)} (${site.x}, ${site.y}) · Locate`);
         text(origin, `Dug by ${people[well.diggerId].name} at H${well.dugAt}`);
-        text(history, "Fresh water");
+        text(history, wellState(well)?.condition ?? "Fresh water");
         return;
       }
       const id = key(site);

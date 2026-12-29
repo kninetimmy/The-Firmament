@@ -21,6 +21,8 @@ import {
   households,
   lifeLabel,
   type Mandate,
+  vanished,
+  wellState,
   type World,
 } from "./model";
 import { soilTrace } from "./soil";
@@ -187,6 +189,7 @@ export function settlementList(world: World, open: (camp: Camp) => void, view?: 
     for (const patch of world.patches) if (patch.orchard) orchards.add(address(patch.site));
   }
   return (world.camps ?? [])
+    .filter((camp) => !vanished(camp))
     .map((camp) => ({ camp, members: at(camp.site) }))
     .sort(
       (a, b) =>
@@ -257,6 +260,7 @@ export function inspectSettlement(
   const stock = camp.reserve ?? (camp.store ? [camp.store] : []);
   const roofers = members.filter((p) => p.lesson);
   const standalone = camp.well && camp.uses === 0;
+  const source = camp.well?.stage === "hole" ? "Water hole" : "Well";
   const ruined = campStatus(camp, world.tick, false) === "ruins";
   const label = (view && (ruined || camp.debris) ? "Ruin · " : "") + campLabel(camp, world.tick);
   root.append(
@@ -311,13 +315,15 @@ export function inspectSettlement(
   );
   if (camp.well) {
     const { dugAt, diggerId } = camp.well;
-    link(`Well dug by ${world.people[diggerId].name} · H${dugAt}`, () =>
-      actions.revisit(dugAt, diggerId),
+    link(
+      `${source} dug by ${world.people[diggerId].name} · H${dugAt}`,
+      () => actions.revisit(dugAt, diggerId),
+      wellState(camp.well)?.condition,
     );
   }
   if (!view) orchard();
   if (standalone) {
-    link("Well history", actions.history);
+    link(`${source} history`, actions.history);
     link("All settlements", actions.back);
     return;
   }
