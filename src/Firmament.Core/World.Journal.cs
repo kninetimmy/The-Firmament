@@ -81,14 +81,47 @@ public sealed partial class World
         ? events.ToImmutable()
         : new PagedJournal(journalPages, events.ToImmutable());
 
-    // Called between hours, never during a decision or by an observer.
-    internal void ArchiveJournal(Func<Incident[], IIncidentPage> write)
+    // Preparing may run in parallel. Only the caller appends to the archive,
+    // and a failed write must leave that page in the live tail for diagnosis.
+    internal void ArchiveJournal(Func<Incident[], IIncidentPage> write) =>
+        ArchiveJournal(1, static page => page, write);
+
+    internal void ArchiveJournal<T>(int lanes, Func<Incident[], T> prepare, Func<T, IIncidentPage> write)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lanes);
         const int size = PagedJournal.PageSize;
         while (events.Count >= 2 * size)
         {
-            var page = new Incident[size];
-            events.CopyTo(0, page, 0, size);
+            int count = Math.Min(lanes, events.Count / size - 1);
+            if (count == 1)
+            {
+                var single = new Incident[size];
+                events.CopyTo(0, single, 0, size);
+                Append(prepare(single));
+                continue;
+            }
+
+            var batch = new T[count];
+            var tail = events.ToImmutable();
+            try
+            {
+                Parallel.For(0, count, i =>
+                {
+                    var page = new Incident[size];
+                    tail.CopyTo(i * size, page, 0, size);
+                    batch[i] = prepare(page);
+                });
+            }
+            catch (AggregateException error) when (error.InnerExceptions.All(e => e is InvalidDataException))
+            {
+                // Keep compression failures on the clock's failed-save path.
+                throw new InvalidDataException(error.InnerException!.Message, error);
+            }
+            foreach (var page in batch) Append(page);
+        }
+
+        void Append(T page)
+        {
             journalPages = journalPages.Add(write(page));
             events.RemoveRange(0, size);
         }

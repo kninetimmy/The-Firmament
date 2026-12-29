@@ -37,15 +37,24 @@ internal sealed partial class IncidentArchive : IDisposable
         public IReadOnlyList<Incident> Read() => Archive.Read(this);
     }
 
-    internal void Trim(World world) => world.ArchiveJournal(Write);
+    private readonly record struct Packed(int RawLength, byte[] Bytes, byte[] Digest);
+    private readonly record struct PackedPage(Packed Index, Packed Events);
 
-    private IIncidentPage Write(Incident[] entries) =>
-        Store(JsonSerializer.SerializeToUtf8Bytes(entries, RecoveryCache.CacheJson), entries);
+    internal void Trim(World world) =>
+        world.ArchiveJournal(Math.Min(Environment.ProcessorCount, 4), static page => Prepare(page), Store);
 
-    internal IIncidentPage Store(byte[] bytes, Incident[] entries)
+    private static PackedPage Prepare(Incident[] entries, byte[]? bytes = null)
     {
-        var index = Append(PeopleIndex(entries));
-        var page = new Page(this, file!, index, Append(bytes));
+        bytes ??= JsonSerializer.SerializeToUtf8Bytes(entries, RecoveryCache.CacheJson);
+        return new(Pack(PeopleIndex(entries)), Pack(bytes));
+    }
+
+    internal IIncidentPage Store(byte[] bytes, Incident[] entries) => Store(Prepare(entries, bytes));
+
+    private IIncidentPage Store(PackedPage packed)
+    {
+        var index = Append(packed.Index);
+        var page = new Page(this, file!, index, Append(packed.Events));
         logged++;
         return page;
     }
@@ -53,18 +62,23 @@ internal sealed partial class IncidentArchive : IDisposable
     private static ReadOnlySpan<byte> PeopleIndex(Incident[] entries) =>
         MemoryMarshal.AsBytes(entries.Select(e => e.PersonId).Distinct().ToArray().AsSpan());
 
-    private Block Append(ReadOnlySpan<byte> raw)
+    private static Packed Pack(ReadOnlySpan<byte> raw)
     {
         var bytes = JournalCompression.Pack(raw);
-        var digest = SHA256.HashData(bytes);
+        return new(raw.Length, bytes, SHA256.HashData(bytes));
+    }
+
+    private Block Append(Packed packed)
+    {
+        var (rawLength, bytes, digest) = packed;
         lock (gate)
         {
             file ??= Open();
             long offset = file.Length;
             file.Position = offset;
-            if (chain != null) offset = WriteFrame(file, raw.Length, bytes.Length, digest);
+            if (chain != null) offset = WriteFrame(file, rawLength, bytes.Length, digest);
             file.Write(bytes);
-            return new(offset, bytes.Length, raw.Length, digest);
+            return new(offset, bytes.Length, rawLength, digest);
         }
     }
 
