@@ -313,6 +313,7 @@ public sealed partial class World
     }
 
     private bool RememberCamp(Person p, CampSight sight) =>
+        rules.HasRememberedTimber && p.Rebuild?.Site == sight.Site ||
         tick - sight.Tick < (rules.HasBranches && sight.Roofed && p.Base?.Site == sight.Site
             ? Frontier.HoursPerYear / 4 : RememberCampHours);
 

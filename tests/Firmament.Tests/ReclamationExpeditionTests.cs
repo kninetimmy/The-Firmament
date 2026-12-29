@@ -10,6 +10,8 @@ public class ReclamationExpeditionTests
     private static readonly Cell Site = new(15081, -7597);
     private static readonly Cell Tree = new(15080, -7597);
     private static readonly Cell Home = new(15081, -7598);
+    private static readonly Cell Middle = new(15079, -7597);
+    private static readonly Cell FarTree = new(15078, -7597);
 
     private static Snapshot Ruin(RuleSet rules = RuleSet.ReclamationExpeditions)
     {
@@ -56,6 +58,164 @@ public class ReclamationExpeditionTests
     {
         for (int i = 0; i < hours; i++) world.Advance();
         return world.Observe();
+    }
+
+    private static Snapshot RememberedRuin()
+    {
+        var start = Ruin(RuleSet.RememberedTimber);
+        var builder = start.People[0] with
+        {
+            Trail = [Home, Site, Tree, Middle, FarTree],
+            WedgeAt = 8,
+            KnownStems = [new(FarTree, 82)]
+        };
+        // The two closer stems beside this walk are already stumps.
+        return start with { People = [builder], Fellings = [new(Tree, 84, 0), new(new(15080, -7596), 87, 0)] };
+    }
+
+    [Fact]
+    public void KnowingTheTrailAloneNoLongerStartsABlindSearch()
+    {
+        var start = RememberedRuin();
+        var visitor = start.People[0] with { KnownStems = default };
+        var quiet = After(Resume(start with { People = [visitor] }));
+        Assert.Null(quiet.People[0].Rebuild);
+        Assert.DoesNotContain(quiet.Events, e => e.Code == Act.SoughtRebuildTimber);
+
+        var old = After(Resume(start with { Rules = "frontier-106", People = [visitor] }));
+        Assert.Equal(new RebuildTrip(Site, 90, 101), old.People[0].Rebuild);
+        Assert.DoesNotContain("KnownStems", JsonSerializer.Serialize(old.People[0]));
+        Assert.DoesNotContain("Stem", JsonSerializer.Serialize(old.People[0].Rebuild));
+    }
+
+    [Fact]
+    public void AStemSeenBesideTheTrailBecomesAWalkedStepOnlyOnArrival()
+    {
+        var start = Ruin(RuleSet.RememberedTimber);
+        var walker = start.People[0] with
+        {
+            At = Home,
+            Trail = [Home],
+            Goal = new(Act.Drank, "Drank at the river.", start.Tick)
+        };
+        var world = Resume(start with { People = [walker] });
+        var visit = After(world).People[0];
+        Assert.Equal(Site, visit.At);
+        Assert.DoesNotContain(Tree, visit.Trail!);
+        Assert.Contains(new StemSight(Tree, 101), visit.KnownStems);
+        var away = After(world).People[0];
+        Assert.Equal(new StemSight(Tree, 101), away.Rebuild?.Stem);
+        Assert.Equal(Tree, away.At);
+        Assert.Contains(Tree, away.Trail!);
+    }
+
+    [Fact]
+    public void AStumpIsNotNewsUntilTheBuilderGetsThere()
+    {
+        var start = RememberedRuin();
+        var intact = Resume(start);
+        var cut = Resume(start with { Fellings = [.. start.Fellings!, new(FarTree, 99, 1)] });
+        foreach (var step in new[] { Tree, Middle, FarTree })
+        {
+            var a = After(intact);
+            var b = After(cut);
+            Assert.Equal(step, b.People[0].At);
+            Assert.Equal(a.People[0].Rebuild, b.People[0].Rebuild);
+            Assert.Equal(new StemSight(FarTree, 82), b.People[0].Rebuild?.Stem);
+            Assert.Equal(a.Events, b.Events);
+        }
+        var missed = After(cut);
+        Assert.Single(missed.Events, e => e.Code == Act.MissedTimber && e.Tick == 104);
+        Assert.Equal(Act.AbandonedRebuild, missed.People[0].Goal.Code);
+        Assert.Null(missed.People[0].Rebuild);
+        Assert.Null(missed.People[0].TimberFrom);
+        Assert.True(missed.People[0].KnownStems.IsDefaultOrEmpty);
+        Assert.Equal(start.Camps![0].Debris, missed.Camps![0].Debris);
+        Assert.Equal(new StemSight(FarTree, 103), Assert.Single(intact.Observe().People[0].KnownStems));
+        Assert.Equal(FarTree, After(intact).People[0].TimberFrom);
+        Assert.Equal(108, After(intact, 4).Camps![0].LastClearance?.Tick);
+    }
+
+    [Fact]
+    public void AStumpCanSendTheBuilderToAnotherSightingWithoutResettingTheClock()
+    {
+        var start = RememberedRuin();
+        var spare = new Cell(15080, -7596);
+        var world = Resume(start with { Fellings = [new(Tree, 84, 0), new(FarTree, 99, 1)] });
+        var outbound = After(world);
+        Assert.Contains(new StemSight(spare, 101), outbound.People[0].KnownStems);
+        Assert.Equal(FarTree, outbound.People[0].Rebuild?.Stem?.Site);
+        var changed = After(world, 3);
+        Assert.Equal(Act.MissedTimber, changed.People[0].Goal.Code);
+        Assert.Equal(101, changed.People[0].Rebuild?.Since);
+        Assert.Equal(spare, changed.People[0].Rebuild?.Stem?.Site);
+        var resumed = Resume(world.CaptureKeyframe(), 3);
+        DeepState.SameAhead(world, resumed, 8);
+        var done = resumed.Observe();
+        Assert.Equal(spare, done.Fellings![^1].Site);
+        Assert.NotNull(done.Camps![0].LastClearance);
+        Assert.Single(done.Events, e => e.Code == Act.SoughtRebuildTimber);
+    }
+
+    [Fact]
+    public void AShortGapOnTheMapCanBeTooFarOnTheKnownTrail()
+    {
+        var start = RememberedRuin();
+        // The two ends of this long U are only three steps apart.
+        var path = Enumerable.Range(0, 13).Select(i => Site with { Y = Site.Y - i })
+            .Concat([Tree with { Y = Tree.Y - 12 }, Middle with { Y = Middle.Y - 12 }])
+            .Concat(Enumerable.Range(0, 13).Select(i => FarTree with { Y = FarTree.Y - 12 + i }));
+        var builder = start.People[0] with { Trail = [.. path] };
+        var after = After(Resume(start with { People = [builder] }));
+        Assert.Null(after.People[0].Rebuild);
+        Assert.DoesNotContain(after.Events, e => e.Code == Act.SoughtRebuildTimber);
+    }
+
+    [Fact]
+    public void ALongDetourCanLeaveTooLittleTimeToBringThePoleBack()
+    {
+        var start = RememberedRuin();
+        var builder = start.People[0] with
+        {
+            At = FarTree,
+            Rebuild = new(Site, 90, 90) { Stem = new(FarTree, 82) },
+            Goal = new(Act.SeekWood, "Walking back to the stem.", 181)
+        };
+        var late = After(Resume(start with { Tick = 181, People = [builder] }));
+        Assert.Equal(Act.AbandonedRebuild, late.People[0].Goal.Code);
+        Assert.Null(late.People[0].Rebuild);
+        Assert.Null(late.People[0].TimberFrom);
+        Assert.Equal(start.Fellings, late.Fellings);
+    }
+
+    internal static World AtCampMemoryBoundary()
+    {
+        var start = RememberedRuin();
+        var builder = start.People[0] with
+        {
+            At = Middle,
+            Sites = [new(Site, 90, true)],
+            Rebuild = new(Site, 90, 90) { Stem = new(FarTree, 82) },
+            Goal = new(Act.SeekWood, "Walking back to the stem.", 137)
+        };
+        var world = Resume(start with { Tick = 137, People = [builder] });
+        var away = After(world);
+        Assert.Equal(138, away.Tick);
+        Assert.Equal(FarTree, away.People[0].At);
+        Assert.Equal(new CampSight(Site, 90, true), Assert.Single(away.People[0].Sites!));
+        Assert.Throws<InvalidDataException>(() => Resume(away with { People = [away.People[0] with { Sites = null }] }));
+        return world;
+    }
+
+    [Fact]
+    public void AnUnwalkedOrFutureStemCannotBeRestored()
+    {
+        var start = RememberedRuin();
+        var worker = start.People[0];
+        Assert.Throws<InvalidDataException>(() => Resume(start with { People = [worker with { Trail = [Home, Site] }] }));
+        Assert.Throws<InvalidDataException>(() =>
+            Resume(start with { People = [worker with { KnownStems = [new(FarTree, 101)] }] }));
+        Assert.Throws<InvalidDataException>(() => Resume(start with { Rules = "frontier-106" }));
     }
 
     [Fact]
@@ -260,18 +420,30 @@ public class ReclamationExpeditionTests
         Assert.DoesNotContain(built.Events, e => e.Code == Act.AbandonedRebuild);
     }
 
-    [Fact]
-    public void AMealAtTheDeadlineStillEndsTheTripAndKeepsThePole()
+    [Theory]
+    [InlineData(RuleSet.ReclamationExpeditions, 149)]
+    [InlineData(RuleSet.RememberedTimber, 197)]
+    public void AMealAtTheDeadlineStillEndsTheTripAndKeepsThePole(RuleSet rules, int deadline)
     {
-        var back = After(Resume(Ruin()), 4);
-        var world = Resume(back with { Tick = 147, People = [back.People[0] with { Hunger = 38 }] });
-        Assert.NotNull(After(world).People[0].Rebuild);
+        var start = Ruin(rules);
+        if (rules.HasRememberedTimber)
+            start = start with { People = [start.People[0] with { Trail = [Home, Site, Tree], KnownStems = [new(Tree, 96)] }] };
+        var back = After(Resume(start), 4);
+        var world = Resume(back with
+        {
+            Tick = deadline - 2,
+            Footpaths = rules.HasRememberedTimber ? [] : back.Footpaths,
+            People = [back.People[0] with { Hunger = 38 }]
+        });
+        var last = After(world);
+        Assert.NotNull(last.People[0].Rebuild);
+        Assert.Throws<InvalidDataException>(() => Resume(last with { Tick = deadline }));
         var after = After(world);
         Assert.Equal(Act.Ate, after.People[0].Goal.Code);
         Assert.Null(after.People[0].Rebuild);
         Assert.Equal(Tree, after.People[0].TimberFrom);
         Assert.Null(after.Camps![0].LastClearance);
-        Assert.Single(after.Events, e => e.Tick == 149 && e.Code == Act.AbandonedRebuild);
+        Assert.Single(after.Events, e => e.Tick == deadline && e.Code == Act.AbandonedRebuild);
     }
 
     [Theory]

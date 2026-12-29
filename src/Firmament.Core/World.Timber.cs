@@ -88,9 +88,9 @@ public sealed partial class World
         return true;
     }
 
-    private bool CanCut(Person person, Cell site) =>
+    private bool CanCut(Person person, Cell site, bool beforeClaims = true) =>
         frontier!.HasTimber(site) && (person.WedgeAt != null || frontier.Sample(site.X, site.Y, 32) < 128) &&
-        Standing(site, tick, beforeClaims: true);
+        Standing(site, tick, beforeClaims);
 
     private Choice? TimberDecision(Person person, List<(int Id, int Patch)> packers)
     {

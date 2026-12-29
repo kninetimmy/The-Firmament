@@ -181,6 +181,8 @@ public sealed partial class World
 
     private Person Arrive(Frontier land, Person before, Person after)
     {
+        if (rules.HasRememberedTimber && !after.Dead && (before.At != after.At || after.Rebuild != null ||
+            after.Goal.Code is Act.Fell or Act.MissedTimber)) after = ObserveStems(after);
         if (before.At == after.At) return after;
         if (!Valley.Familiar(after.Home, after.At) && !Valley.OnTrail(after, after.At))
         {
