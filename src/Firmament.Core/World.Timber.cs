@@ -7,7 +7,8 @@ public sealed partial class World
     private readonly List<Felling> fellings = [];
     private readonly Dictionary<Cell, int> lastCut = [];
 
-    private long nextRoofWear;
+    private long nextRoofSurvey;
+    private readonly Dictionary<long, List<(int Index, bool Camp)>> roofWear = [];
 
     private static ShelterPlot Weather(ShelterPlot bed, int hour) =>
         bed.Parts is [.., { Kind: PartKind.Roof } roof] && hour - roof.Tick >= Frontier.HoursPerYear
@@ -15,24 +16,36 @@ public sealed partial class World
 
     private void WeatherRoofs(int hour)
     {
-        // A roof laid or renewed after this pass cannot wear out sooner than a year from now.
-        // Storms and collapse can remove a covering early, leaving a harmless extra check.
-        if (hour < nextRoofWear) return;
-        nextRoofWear = (long)hour + Frontier.HoursPerYear;
-        ShelterPlot Check(ShelterPlot bed)
+        // A new covering will last until at least the next survey. Group this
+        // year's deadlines in plot order, including camps that could lose glass.
+        if (hour >= nextRoofSurvey)
         {
-            if (bed.Parts is not [.., { Kind: PartKind.Roof } roof]) return bed;
-            long due = (long)roof.Tick + Frontier.HoursPerYear;
-            if (due <= hour) return Weather(bed, hour);
-            nextRoofWear = Math.Min(nextRoofWear, due);
-            return bed;
+            roofWear.Clear();
+            nextRoofSurvey = (long)hour + Frontier.HoursPerYear;
+            void Schedule(ShelterPlot bed, int index, bool camp)
+            {
+                if (bed.Parts is not [.., { Kind: PartKind.Roof } roof]) return;
+                long due = Math.Max(hour, (long)roof.Tick + Frontier.HoursPerYear);
+                if (due >= nextRoofSurvey) return;
+                if (!roofWear.TryGetValue(due, out var plots)) roofWear.Add(due, plots = []);
+                plots.Add((index, camp));
+            }
+
+            for (int i = 0; i < shelters!.Length; i++) Schedule(shelters[i], i, false);
+            for (int i = 0; i < camps.Count; i++) Schedule(camps[i].Shelter!, i, true);
         }
 
-        for (int i = 0; i < shelters!.Length; i++) shelters[i] = Check(shelters[i]);
-        for (int i = 0; i < camps.Count; i++)
+        // A storm or an early repair may have removed the scheduled roof.
+        if (!roofWear.Remove(hour, out var dueToday)) return;
+        foreach (var (i, shared) in dueToday)
         {
+            if (!shared)
+            {
+                shelters![i] = Weather(shelters[i], hour);
+                continue;
+            }
             var camp = camps[i];
-            var bed = Check(camp.Shelter!);
+            var bed = Weather(camp.Shelter!, hour);
             if (bed != camp.Shelter)
             {
                 if (rules.HasConstruction) camp = LoseGlass(camp);
