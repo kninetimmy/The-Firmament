@@ -1376,6 +1376,14 @@ Use `--rules frontier-115` for the cumulative rules below. Starting a new world 
 | 114 | `--child-relief` | A promised meal reaches an orphan before a new caregiver takes over. A free neighbor within one legal step can share their own fresh camp food if they have another portion behind it and their dependent can spare the hour. Each delivery names both participants. |
 | 115 | `--granary-access` | In the last hour before the oldest fresh portion spoils, a resident who knows how to dry food can put it up by hand even without a proposed journey. A household meal due now comes first. Drying takes an hour and keeps the original harvest date. |
 
+**Watch Wren turn back.** After a Release build, start this temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --granary-access --seed 19368018 --watch-from 71
+```
+
+Open [Wren Briar’s journal](http://127.0.0.1:5080/?person=112). The nearest known water is 45 steps back. Wren turns with three portions, eats one at hour 88 (dried at hour 14), and drinks at hour 119 with two portions left.
+
 **Visiting an older port.** Under rules 107–109 the sailors retained timber sightings from before the crossing even though the port replaced their walking trails. A verified checkpoint can keep these earlier sightings when the founding chart and crew account for the move. A rebuilding target must still lie on or beside the resident's trail. A public restore must match replay from founding. The first open after a compiled update can require a [full audit](#checkpoints-in-the-background).
 
 **Observer reads.** A recent-world request uses the last committed batch when possible. After a gap, a matching format-5 incident ring supplies the latest six entries per person. Older formats and other fallback reads scan the published journal outside the clock lock. The response retains the hour and clock settings captured at the start of the request.
