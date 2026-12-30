@@ -113,7 +113,13 @@ public enum RuleSet
     ReclamationExpeditions = 106,
     RememberedTimber = 107,
     WellLifecycle = 108,
-    SowingDiscovery = 109
+    SowingDiscovery = 109,
+    PortMemories = 110,
+    CaravanReturns = 111,
+    WaterSearch = 112,
+    FoundingReserves = 113,
+    ChildRelief = 114,
+    GranaryAccess = 115
 }
 
 public static class RuleSets
@@ -244,5 +250,11 @@ public static class RuleSets
         public bool HasRememberedTimber => level >= RuleSet.RememberedTimber;
         public bool HasWellLifecycle => level >= RuleSet.WellLifecycle;
         public bool HasSowingDiscovery => level >= RuleSet.SowingDiscovery;
+        public bool HasPortMemories => level >= RuleSet.PortMemories;
+        public bool HasCaravanReturns => level >= RuleSet.CaravanReturns;
+        public bool HasWaterSearch => level >= RuleSet.WaterSearch;
+        public bool HasFoundingReserves => level >= RuleSet.FoundingReserves;
+        public bool HasChildRelief => level >= RuleSet.ChildRelief;
+        public bool HasGranaryAccess => level >= RuleSet.GranaryAccess;
     }
 }

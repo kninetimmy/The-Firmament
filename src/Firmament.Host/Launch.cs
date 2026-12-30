@@ -193,6 +193,12 @@ internal sealed class Launch
                         "--remembered-timber" => RuleSet.RememberedTimber,
                         "--well-lifecycle" => RuleSet.WellLifecycle,
                         "--sowing-discovery" => RuleSet.SowingDiscovery,
+                        "--port-memories" => RuleSet.PortMemories,
+                        "--caravan-returns" => RuleSet.CaravanReturns,
+                        "--water-search" => RuleSet.WaterSearch,
+                        "--founding-reserves" => RuleSet.FoundingReserves,
+                        "--child-relief" => RuleSet.ChildRelief,
+                        "--granary-access" => RuleSet.GranaryAccess,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });
