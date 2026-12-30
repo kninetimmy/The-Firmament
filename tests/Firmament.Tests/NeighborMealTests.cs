@@ -193,6 +193,21 @@ public class NeighborMealTests
         }
     }
 
+    [Theory]
+    [InlineData(RuleSet.FoundingReserves)]
+    [InlineData(RuleSet.ChildRelief)]
+    public void AResidentCanStillShareTheDriedMealTheyAlreadyWon(RuleSet rules)
+    {
+        var world = AtCamp(rules);
+        SetReserve(world, new CampPortion(Giver, new(2, 1, 1) { DriedAt = 2 }));
+        world.Advance();
+        Assert.Equal(Act.SavedForNeighbor, world.Observe().People[Giver].Goal.Code);
+        world.Advance();
+        var fed = world.Observe();
+        Assert.Equal(Act.ReceivedNeighborShare, fed.People[Neighbor].Goal.Code);
+        Assert.Null(fed.Camps!.Single(c => c.Site == Site).Reserve);
+    }
+
     [Fact]
     public void ASpareCampPortionFeedsOneOrphanWithoutChangingCareAfterReplay()
     {

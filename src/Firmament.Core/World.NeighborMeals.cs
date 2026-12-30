@@ -10,8 +10,7 @@ public sealed partial class World
     private Person? SaveForNeighbor(Person p, Camp camp, CampPortion portion)
     {
         if (waitingForNeighborMeal.Count == 0 || people[p.Id].Wage != null || portion.Food.SpoilsAt <= tick + 1L ||
-            !Adult(p, tick) || !CanSpareThird(p) || p.Ember != null ||
-            rules.HasChildRelief && !OrdinaryNeighborFood(portion))
+            !Adult(p, tick) || !CanSpareThird(p) || p.Ember != null)
             return null;
         var fed = p with { Hunger = AfterMeal(p, shared: true) };
         if (!HasSpareHour(fed)) return null;
