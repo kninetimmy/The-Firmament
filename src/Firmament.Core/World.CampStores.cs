@@ -17,7 +17,8 @@ public record CampPortion(int GathererId, Provision Food)
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
-        kind is Act.HarvestedField or Act.AteFieldCrop or Act.MilledFood or Act.ButcheredGoat ||
+        kind is Act.HarvestedField or Act.AteFieldCrop or Act.MilledFood or Act.ButcheredGoat or
+            Act.CooledFruit or Act.TurnedWaterwheel ||
         kind is Act.StockedCamp or Act.StoredCrop or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
             Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare or
             Act.SoughtProvisions or Act.PackedForHome or Act.BroughtMeal;
@@ -68,6 +69,8 @@ public sealed partial class World
             : "";
         if (food.MillerId is int miller)
             origin += $" {people[miller].Name} ground it into a cake at hour {food.DriedAt}.";
+        if (food.Cooling is { } wrap)
+            origin += $" {people[wrap.WorkerId].Name} cooled it in damp clay at hour {wrap.Tick}.";
         return origin;
     }
 

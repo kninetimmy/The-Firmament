@@ -199,6 +199,16 @@ internal sealed class Launch
                         "--founding-reserves" => RuleSet.FoundingReserves,
                         "--child-relief" => RuleSet.ChildRelief,
                         "--granary-access" => RuleSet.GranaryAccess,
+                        "--cooling" => RuleSet.Cooling,
+                        "--water-protection" => RuleSet.WaterProtection,
+                        "--nursing" => RuleSet.Nursing,
+                        "--axle-care" => RuleSet.AxleCare,
+                        "--bridge-bracing" => RuleSet.BridgeBracing,
+                        "--hull-caulking" => RuleSet.HullCaulking,
+                        "--passage-logs" => RuleSet.PassageLogs,
+                        "--waterwheels" => RuleSet.Waterwheels,
+                        "--steam-trials" => RuleSet.SteamTrials,
+                        "--wagonways" => RuleSet.Wagonways,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

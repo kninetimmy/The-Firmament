@@ -119,7 +119,17 @@ public enum RuleSet
     WaterSearch = 112,
     FoundingReserves = 113,
     ChildRelief = 114,
-    GranaryAccess = 115
+    GranaryAccess = 115,
+    Cooling = 116,
+    WaterProtection = 117,
+    Nursing = 118,
+    AxleCare = 119,
+    BridgeBracing = 120,
+    HullCaulking = 121,
+    PassageLogs = 122,
+    Waterwheels = 123,
+    SteamTrials = 124,
+    Wagonways = 125
 }
 
 public static class RuleSets
@@ -256,5 +266,15 @@ public static class RuleSets
         public bool HasFoundingReserves => level >= RuleSet.FoundingReserves;
         public bool HasChildRelief => level >= RuleSet.ChildRelief;
         public bool HasGranaryAccess => level >= RuleSet.GranaryAccess;
+        public bool HasCooling => level >= RuleSet.Cooling;
+        public bool HasWaterProtection => level >= RuleSet.WaterProtection;
+        public bool HasNursing => level >= RuleSet.Nursing;
+        public bool HasAxleCare => level >= RuleSet.AxleCare;
+        public bool HasBridgeBracing => level >= RuleSet.BridgeBracing;
+        public bool HasHullCaulking => level >= RuleSet.HullCaulking;
+        public bool HasPassageLogs => level >= RuleSet.PassageLogs;
+        public bool HasWaterwheels => level >= RuleSet.Waterwheels;
+        public bool HasSteamTrials => level >= RuleSet.SteamTrials;
+        public bool HasWagonways => level >= RuleSet.Wagonways;
     }
 }

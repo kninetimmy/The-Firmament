@@ -105,6 +105,7 @@ public sealed partial class World
             };
             people[p.Id] = SetGoal(record, cause, LastEntry(p, tick, cause));
             if (rules.HasSowingDiscovery && p.Sowing != null) NoteSowingLoss(p);
+            if (p.Practices != null) NotePracticeLoss(p);
             roster.RecordDeath(p);
         }
         if (kept < roster.Living.Count)

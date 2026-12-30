@@ -59,6 +59,20 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void ANewCoolingLessonSurvivesReopeningBetweenTheWorkAndTheDemonstration()
+    {
+        var world = new World(9006, rules: RuleSet.Wagonways) { DecisionWorkers = 3, CampSightingGroups = 3 };
+        for (int i = 0; i < 208; i++) world.Advance();
+        var work = world.Observe();
+        Assert.Contains(work.Events, e => e.Code == Act.FoundSeedling && e.PersonId == 2 && e.Tick == 147);
+        Assert.Contains(work.Events, e => e.Code == Act.CooledFruit && e.PersonId == 34 && e.Tick == 208);
+        DeepState.SameAhead(world, Through(world), 1);
+        var lesson = Assert.Single(world.Observe().People[75].Practices!, c => c.Method == Act.CooledFruit);
+        Assert.Equal(new SkillLesson(34, 209, 208), lesson.Lesson);
+        DeepState.SameAhead(world, Through(world), 1);
+    }
+
+    [Fact]
     public void ASoakedSeedAndItsFinderSurviveAKeyframeAndDifferentWorkerCounts()
     {
         var world = new World(9009, rules: RuleSet.SowingDiscovery) { DecisionWorkers = 3, CampSightingGroups = 3 };

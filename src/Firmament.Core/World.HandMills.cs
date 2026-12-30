@@ -27,8 +27,9 @@ public sealed partial class World
         bool Worker(int id, int hour) => (uint)id < state.People.Length && state.People[id] is { } p &&
             Adult(p, hour) && (!p.Dead || p.Goal.Since > hour);
 
-        void CheckCake(Provision? food)
+        void CheckFood(Provision? food)
         {
+            ValidateCooling(state, food);
             // A traveller may have taken the cake out from under cover since milling.
             if (food?.MillerId is int id && (!level.HasTownCenters || food.DriedAt is not int hour ||
                 hour <= food.PackedAt || hour > state.Tick || !Worker(id, hour) ||
@@ -43,15 +44,16 @@ public sealed partial class World
                 mill.Uses is < 0 or >= MillLife || (long)mill.BuiltAt + mill.Uses > camp.LastUsed ||
                 camp.IsRuin(state.Tick) || !Worker(mill.BuilderId, mill.BuiltAt)))
                 throw new InvalidDataException($"Invalid hand mill at {BoatPoint(camp.Site)} at hour {state.Tick}.");
-            foreach (var portion in camp?.Reserve ?? []) CheckCake(portion?.Food);
-            foreach (var portion in camp?.Granary?.Stock ?? []) CheckCake(portion?.Food);
+            foreach (var portion in camp?.Reserve ?? []) CheckFood(portion?.Food);
+            foreach (var portion in camp?.Granary?.Stock ?? []) CheckFood(portion?.Food);
+            ValidateCooling(state, camp?.Pot?.Portion?.Food);
         }
         foreach (var p in state.People)
         {
-            CheckCake(p.Provision);
-            CheckCake(p.Wage?.Food);
-            CheckCake(p.Trek?.Food);
-            CheckCake(p.Cargo?.Food);
+            CheckFood(p.Provision);
+            CheckFood(p.Wage?.Food);
+            CheckFood(p.Trek?.Food);
+            CheckFood(p.Cargo?.Food);
         }
     }
 
@@ -103,7 +105,24 @@ public sealed partial class World
             var cake = food with { DriedAt = tick, MillerId = worker.Id };
             // A cart can deliver identical portions. Change one slot, not every equal record.
             var stock = shelf.ToArray();
-            stock[Array.IndexOf(shelf, portion)] = portion with { Food = cake };
+            int first = Array.IndexOf(shelf, portion);
+            stock[first] = portion with { Food = cake };
+            // A pole can supply both paddles and kindling. With only fallen
+            // boughs the miller needs two. Leave the noon pulse for irrigation.
+            int second = -1;
+            bool splitPole = camp.Shelter!.Branches == 0;
+            if (rules.HasWaterwheels && (splitPole || campWork[i].Branches > 0) && CurrentSeason != Season.Summer &&
+                tick % 24 != CanalHour && (mill.Uses > 0 || KnowsPractice(worker, Act.TurnedWaterwheel)) &&
+                FreshAtLaunch(camp.Site) is { } bank && frontier!.RiverAt(bank) is { Radius: > 0 })
+            {
+                second = Array.FindIndex(stock, s => s.Food.DriedAt == null);
+                if (second >= 0)
+                {
+                    var extra = stock[second];
+                    if (!splitPole) campWork[i] = campWork[i] with { Branches = campWork[i].Branches - 1 };
+                    stock[second] = extra with { Food = extra.Food with { DriedAt = tick, MillerId = worker.Id } };
+                }
+            }
             int uses = mill.Uses + 1;
             camps[i] = camps[i] with
             {
@@ -112,12 +131,21 @@ public sealed partial class World
             };
             string source = food.FarmCrop is { } field ? $"crop from the field at {BoatPoint(field.Site)}" :
                 food.Crop != null ? "row crop" : "fruit";
-            people[worker.Id] = SetGoal(miller, Act.MilledFood,
-                $"On the hand mill built at hour {mill.BuiltAt}, I ground one portion of {source} " +
+            string detail = $"On the hand mill built at hour {mill.BuiltAt}, I ground one portion of {source} " +
                 $"{people[portion.GathererId].Name} picked at hour {food.PackedAt}. I lit shavings by friction " +
                 $"and dried the cake over the embers. {wood} It keeps until hour {cake.SpoilsAt} instead of hour " +
-                $"{food.SpoilsAt}. Use {uses} of {MillLife}.",
-                food.PatchId, camp.Site, food.Crop);
+                $"{food.SpoilsAt}. Use {uses} of {MillLife}.";
+            if (second < 0)
+                people[worker.Id] = SetGoal(miller, Act.MilledFood, detail, food.PatchId, camp.Site, food.Crop);
+            else
+            {
+                var extra = stock[second];
+                string paddles = splitPole ? "the unburnt length of the pole" : "another bough";
+                FinishPractice(i, worker, Act.TurnedWaterwheel, detail +
+                    $" I fitted paddles from {paddles}. The current turned the stone for a second cake " +
+                    $"from {people[extra.GathererId].Name}'s portion picked at hour {extra.Food.PackedAt}. " +
+                    $"It keeps until hour {extra.Food.SpoilsAt}.");
+            }
             if (uses == MillLife)
                 Record(worker, Act.WoreOutMill, $"The wooden bed of the hand mill built at hour {mill.BuiltAt} " +
                     $"split after {uses} uses.", null, camp.Site);

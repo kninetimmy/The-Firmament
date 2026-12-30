@@ -44,6 +44,7 @@ export function transportTags({ freight, roadworks, street }: Camp) {
     roadworks && "Graded road",
     roadworks?.bridge && "Bridge",
     roadworks?.stationAt != null && "Waystation",
+    roadworks?.wagonwayAt != null && "Wooden rails",
     street?.pavedAt != null && "Paved lane",
     street?.drainedAt != null && "Drain",
     street?.gateAt != null && "Gate",
@@ -200,11 +201,14 @@ export function townTrace(
   const covered = !ruined && camp.shelter?.covered;
   const condition = [];
   if (freight) {
-    const { trips, wheelAt, builtAt, loads } = freight;
+    const { trips, wheelAt, builtAt, loads, tendedAt } = freight;
     // Ruts stop accumulating after the third delivery.
     condition.push(`${trips === 3 ? "3+" : trips} ${trips === 1 ? "delivery" : "deliveries"}`);
     if (builtAt != null) {
-      condition.push(`${loads}/3 loads on this axle`);
+      // Turning the axle gives it a fresh face and restarts the count.
+      condition.push(
+        `${loads}/3 loads ${tendedAt != null ? `since axle service H${tendedAt}` : "on this axle"}`,
+      );
       if (loads === 3) condition.push("Split axle needs timber");
       else if (!covered) condition.push("Cart work needs a roof");
       else if (
@@ -216,6 +220,9 @@ export function townTrace(
     else if (trips >= 2) condition.push("Wheels need a practiced builder and timber");
   }
   if (roadworks?.stationAt != null && !covered) condition.push("Waystation has no shelter");
+  if (roadworks?.bridge?.bracedAt != null)
+    condition.push(`Bridge braced H${roadworks.bridge.bracedAt}`);
+  if (roadworks?.wagonwayAt != null) condition.push(`Wooden rails laid H${roadworks.wagonwayAt}`);
   if (street) {
     condition.push(
       `${street.trips} ${street.trips === 1 ? "trip" : "trips"} from ${coordinates(street.approach)} · Last H${street.lastTripAt}`,
@@ -244,7 +251,7 @@ export function townTrace(
       detail ?? event.detail,
     );
   }
-  function work(label: string, code: string, hour: number | null, detail?: string) {
+  function work(label: string, code: string, hour: number | null | undefined, detail?: string) {
     if (hour == null) return;
     const event = events.find((e) => e.tick === hour && e.code === code);
     visit(label, event, detail);
@@ -260,7 +267,7 @@ export function townTrace(
     visit("Used the lane", latest("UsedLane"));
   }
   if (freight) {
-    const { wheelAt, builtAt, repairedAt } = freight;
+    const { wheelAt, builtAt, repairedAt, tendedAt } = freight;
     visit("Founding cart arrived", latest("DeliveredFoundingCart"));
     visit("Founding cart departed", latest("LoadedFoundingCart"));
     visit("Founding cart lost", latest("LostFoundingCart"));
@@ -274,6 +281,7 @@ export function townTrace(
     work("Wheels", "MadeWheel", wheelAt);
     work("Cart", "BuiltCart", builtAt);
     work("Axle replaced", "RepairedCart", repairedAt);
+    work("Axle serviced", "TendedAxle", tendedAt);
     const haul = latest("HauledFreight");
     const hitch = latest("HitchedCart");
     const outcome =
@@ -294,7 +302,7 @@ export function townTrace(
     if (freight.loads === 3) visit("Split axle", latest("WornCart"));
   }
   if (roadworks) {
-    const { gradedAt, bridge, stationAt } = roadworks;
+    const { gradedAt, bridge, stationAt, wagonwayAt } = roadworks;
     work(
       "Graded road",
       "ImprovedRoad",
@@ -310,8 +318,10 @@ export function townTrace(
         bridge.builtAt,
         `Over ${coordinates(bridge.deck)} to ${coordinates(bridge.landing)} · Both ways from H${bridge.builtAt + 1}, even after the camp falls to ruin.`,
       );
+      work("Bridge braced", "BracedBridge", bridge.bracedAt);
       visit("Crossed the bridge", latest("CrossedBridge"));
     }
+    work("Wooden rails", "LaidWagonway", wagonwayAt);
     if (stationAt != null) {
       work(
         "Waystation",

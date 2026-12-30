@@ -53,13 +53,16 @@ public sealed partial class World
 
         var ship = new SeaCrossing(tick, p.Id, mate.Id, p.At, heading, water, new(fruit.Id, tick))
         {
-            SupplyShore = chart.From
+            SupplyShore = chart.From,
+            Caulking = port.Freighter?.Caulking
         };
         if (rules.HasPortYards) campWork.Add(index, port.Shelter);
         string need = rules.HasPortYards ? "I expect fewer than two portions to keep through the return. " +
             $"The hull was fitted at hour {port.Freighter!.Hull!.FittedAt}." : "Our stores are low.";
         string reason = $"{need} {people[chart.LeaderId].Name} marked the course back to " +
             $"{BoatPoint(chart.From)} at hour {chart.SettledAt}. We'll look for surplus fruit there.";
+        if (port.PassageLog is { } log)
+            reason += $" {people[log.WorkerId].Name}'s tally allows {2L * (chart.SettledAt - chart.DepartedAt)} hours both ways.";
         foreach (var sailor in new[] { p, mate })
             people[sailor.Id] = SetGoal(sailor with { Crossing = ship }, Act.PlannedSupplyRun, reason, fruit.Id, p.At);
         return true;

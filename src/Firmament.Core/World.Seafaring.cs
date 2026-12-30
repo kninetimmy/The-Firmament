@@ -13,6 +13,9 @@ public sealed record SeaCrossing(int Since, int LeaderId, int MateId, Cell Launc
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cell? SupplyShore { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HullCaulking? Caulking { get; init; }
 }
 
 public partial record Person
@@ -282,6 +285,7 @@ public sealed partial class World
                 $"Dried our fruit. It will keep until hour {dried.SpoilsAt}.", p.At, patchId: dried.PatchId);
         }
         int fitting = ShipWorkHours + (ship.SupplyShore != null && !rules.HasPortYards ? HoldWorkHours : 0);
+        if (rules.HasHullCaulking && ship.Caulking != null) fitting--;
         if (work <= fitting)
         {
             bool done = work == fitting;

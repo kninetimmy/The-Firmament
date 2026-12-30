@@ -16,7 +16,8 @@ public partial record Provision(int PatchId, int PackedAt, int? StoredAt = null)
 
     public long SpoilsAt => (long)FreshFrom +
         (DriedAt != null ? DriedHours :
-            StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer ? 48 : FreshHours);
+            Cooling != null || StoredAt != null && Frontier.SeasonAt(RuleSet.FoodStorage, PackedAt) != Season.Summer
+                ? 48 : FreshHours);
 }
 
 public sealed partial class World

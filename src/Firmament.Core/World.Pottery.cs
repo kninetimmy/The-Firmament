@@ -11,6 +11,9 @@ public sealed record ClayPot(int MakerId, Cell Clay, int ShapedAt, int? FiredAt 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? CharcoalAt { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SteamTrial? Trial { get; init; }
+
     public long? SpoilsAt => Portion is { } stock ? (long)stock.Food.FreshFrom + 14 * 24 : null;
 }
 

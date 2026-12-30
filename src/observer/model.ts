@@ -202,11 +202,13 @@ export type Camp = {
     builtAt: number | null;
     loads: number;
     repairedAt: number | null;
+    tendedAt?: number;
   };
   roadworks?: {
     gradedAt: number;
-    bridge: { deck: Cell; landing: Cell; builtAt: number } | null;
+    bridge: { deck: Cell; landing: Cell; builtAt: number; bracedAt?: number } | null;
     stationAt: number | null;
+    wagonwayAt?: number;
   };
   street?: {
     approach: Cell;
