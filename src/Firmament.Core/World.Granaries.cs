@@ -58,7 +58,9 @@ public sealed partial class World
             var camp = camps[i];
             bool full = camp.Reserve is { Length: ReserveCapacity };
             bool drying = rules.HasBulkPreservation && camp.Granary is { Stock.Count: >= 2 } && camp.Rack != null;
-            bool rations = rules.HasDaughterTowns && camp.Proposal != null && camp.Granary is { Stock.Count: > 0 };
+            bool rations = rules.HasDaughterTowns && camp.Granary is { Stock.Count: > 0 } bin &&
+                (camp.Proposal != null || rules.HasGranaryAccess && bin.Stock[0].Food is { DriedAt: null } food &&
+                    food.SpoilsAt == tick + 1L);
             if (!full && !drying && !rations || !GranaryWorkSpace(i)) continue;
             var residents = ResidentsAtShelf(camp.Site, nearby);
             if (residents.Any(MealDue)) continue;
