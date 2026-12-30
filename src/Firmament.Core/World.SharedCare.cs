@@ -22,6 +22,7 @@ public sealed partial class World
             if (child.Dead || !Dependent(child, tick)) continue;
             var previous = people[CarerId(child)];
             if (!previous.Dead) continue;
+            if (rules.HasChildRelief && (HonorNeighborMeal(child) || ShareSpareCampMeal(child))) continue;
             var adult = people.Where(p => p.At.Distance(child.At, Wraps) <= 1 &&
                 Adult(p, tick) && HasSpareHour(p) && ChildOf(p.Id, tick) == null)
                 .MinBy(p => p.At.Distance(child.At, Wraps));
@@ -29,7 +30,7 @@ public sealed partial class World
             {
                 if (rules.HasNeighborMeals)
                 {
-                    HonorNeighborMeal(child);
+                    if (!rules.HasChildRelief) HonorNeighborMeal(child);
                     if (Dependent(child, tick + 1)) waitingForNeighborMeal.Add(child.Id);
                 }
                 continue;
