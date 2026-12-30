@@ -9,7 +9,11 @@ public sealed record RoadBridge(Cell Deck, Cell Landing, int BuiltAt)
     public int? BracedAt { get; init; }
 }
 
-public sealed record Roadworks(int GradedAt, RoadBridge? Bridge = null, int? StationAt = null);
+public sealed record Roadworks(int GradedAt, RoadBridge? Bridge = null, int? StationAt = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? WagonwayAt { get; init; }
+}
 
 public sealed record BridgePath(Cell Bank, Cell Deck, Cell Landing);
 

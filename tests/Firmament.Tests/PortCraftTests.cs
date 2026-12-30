@@ -34,7 +34,7 @@ public class PortCraftTests
     [InlineData(RuleSet.BridgeBracing, 2, false)]
     [InlineData(RuleSet.HullCaulking, 1, false)]
     [InlineData(RuleSet.HullCaulking, 2, true)]
-    [InlineData(RuleSet.PassageLogs, 2, true)]
+    [InlineData(RuleSet.Wagonways, 2, true)]
     public void ASpareBranchAndAnIdleHourSaveOneFittingWatch(RuleSet rules, int branches, bool sealedHull)
     {
         var world = Resume(Yard(rules, branches));

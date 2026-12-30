@@ -10,7 +10,7 @@ public class PracticeTests
 {
     private static Snapshot SummerShelf(int adults = 2)
     {
-        var state = CampAt(RuleSet.Nursing);
+        var state = CampAt(RuleSet.Wagonways);
         var site = new Cell(15086, -7617);
         var home = state.Camps![0];
         // The council has already met. Otherwise the vote takes the last hour before spoilage.

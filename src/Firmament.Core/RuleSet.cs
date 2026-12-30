@@ -126,7 +126,10 @@ public enum RuleSet
     AxleCare = 119,
     BridgeBracing = 120,
     HullCaulking = 121,
-    PassageLogs = 122
+    PassageLogs = 122,
+    Waterwheels = 123,
+    SteamTrials = 124,
+    Wagonways = 125
 }
 
 public static class RuleSets
@@ -270,5 +273,8 @@ public static class RuleSets
         public bool HasBridgeBracing => level >= RuleSet.BridgeBracing;
         public bool HasHullCaulking => level >= RuleSet.HullCaulking;
         public bool HasPassageLogs => level >= RuleSet.PassageLogs;
+        public bool HasWaterwheels => level >= RuleSet.Waterwheels;
+        public bool HasSteamTrials => level >= RuleSet.SteamTrials;
+        public bool HasWagonways => level >= RuleSet.Wagonways;
     }
 }

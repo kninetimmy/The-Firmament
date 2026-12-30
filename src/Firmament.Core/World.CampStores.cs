@@ -17,7 +17,8 @@ public record CampPortion(int GathererId, Provision Food)
 public sealed partial class World
 {
     public static bool IsCampFoodEvent(Act kind) =>
-        kind is Act.HarvestedField or Act.AteFieldCrop or Act.MilledFood or Act.ButcheredGoat or Act.CooledFruit ||
+        kind is Act.HarvestedField or Act.AteFieldCrop or Act.MilledFood or Act.ButcheredGoat or
+            Act.CooledFruit or Act.TurnedWaterwheel ||
         kind is Act.StockedCamp or Act.StoredCrop or Act.CampMeal or Act.CampShare or Act.CampLoss or Act.Refused or
             Act.SavedForNeighbor or Act.FedNeighbor or Act.ReceivedNeighborShare or
             Act.SoughtProvisions or Act.PackedForHome or Act.BroughtMeal;

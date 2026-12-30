@@ -20,6 +20,7 @@ public sealed partial class World
         ValidateSowing(state);
         ValidatePractices(state);
         ValidateCartCraft(state);
+        ValidateSteam(state);
         ValidatePortCraft(state);
         ValidateCaravanReturns(state);
     }

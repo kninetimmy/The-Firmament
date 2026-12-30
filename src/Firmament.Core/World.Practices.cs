@@ -51,6 +51,8 @@ public sealed partial class World
             if (rules.HasBridgeBracing && TryBraceBridge(index, camp, worker)) continue;
             if (rules.HasHullCaulking && TryCaulkHull(index, camp, worker)) continue;
             if (rules.HasPassageLogs && TryMeasurePassage(index, camp, worker)) continue;
+            if (rules.HasSteamTrials && TryLiftLid(index, camp, worker)) continue;
+            if (rules.HasWagonways) TryLayWagonway(index, camp, worker);
         }
     }
 
@@ -81,7 +83,7 @@ public sealed partial class World
     private bool TryDemonstrate(int index, Camp camp, Person teacher, Person?[] partners)
     {
         var work = teacher.Goal;
-        if (work.Since != tick - 1 || work.Code is < Act.CooledFruit or > Act.MeasuredPassage ||
+        if (work.Since != tick - 1 || work.Code is < Act.CooledFruit or > Act.LaidWagonway ||
             PracticeOf(teacher, work.Code)?.FirstUse == null) return false;
         var pupil = PeopleAt(camp.Site).FirstOrDefault(p => p.Id != teacher.Id &&
             FreeForPractice(p, partners) && !KnowsPractice(p, work.Code));
@@ -122,6 +124,9 @@ public sealed partial class World
         Act.BracedBridge => level.HasBridgeBracing,
         Act.CaulkedHull => level.HasHullCaulking,
         Act.MeasuredPassage => level.HasPassageLogs,
+        Act.TurnedWaterwheel => level.HasWaterwheels,
+        Act.LiftedLid => level.HasSteamTrials,
+        Act.LaidWagonway => level.HasWagonways,
         _ => false
     };
 

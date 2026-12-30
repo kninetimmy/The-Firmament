@@ -41,6 +41,23 @@ public sealed partial class World
         return true;
     }
 
+    private bool TryLayWagonway(int index, Camp camp, Person worker)
+    {
+        if (camp.Roadworks is not { WagonwayAt: null } road ||
+            camp.Freight is not { BuiltAt: not null, Loads: < CartLife } ||
+            camp.Street is not { PavedAt: int paved, RunoffAt: null } lane || paved >= tick ||
+            lane.LastTripAt <= paved && !KnowsPractice(worker, Act.LaidWagonway) ||
+            RoofDue(camp.Shelter!) || BlockingWall(camp.Site, lane) != null ||
+            TakeSpare(index) is not { } pole) return false;
+
+        camps[index] = camps[index] with { Roadworks = road with { WagonwayAt = tick } };
+        FinishPractice(index, worker, Act.LaidWagonway,
+            $"After {lane.Trips} deliveries, the last at hour {lane.LastTripAt}, I split a spare pole into wooden rails " +
+            $"along the lane paved at hour {paved} from {BoatPoint(lane.Approach)}. " +
+            $"One person can pull three portions to the shelf without a horse. {Origin(pole)}");
+        return true;
+    }
+
     internal static void ValidateCartCraft(Snapshot state)
     {
         var level = state.Level;
@@ -61,6 +78,9 @@ public sealed partial class World
             if (camp == null) continue;
             CheckAxle(camp.Freight);
             if (camp.Roadworks is not { } road) continue;
+            if (road.WagonwayAt is int laid && (!level.HasWagonways ||
+                camp.Street?.PavedAt is not int paved || laid <= paved || laid > camp.LastUsed || laid > state.Tick))
+                throw new InvalidDataException($"Invalid wagonway at {BoatPoint(camp.Site)} at hour {laid}.");
             if (road.Bridge is not { BracedAt: int braced } span) continue;
             if (!level.HasBridgeBracing || state.Seed < 0 || road.GradedAt < camp.Founded ||
                 span.BuiltAt <= road.GradedAt || braced <= span.BuiltAt || braced > camp.LastUsed || braced > state.Tick ||

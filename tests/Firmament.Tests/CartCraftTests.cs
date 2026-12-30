@@ -133,13 +133,47 @@ public class CartCraftTests
     }
 
     [Fact]
-    public void ReopeningRejectsWorkThatPredatesItsCartOrBridge()
+    public void WoodenRailsCarryAThirdPortionOnlyAlongTheClearPavedApproach()
     {
-        var state = Yard(RuleSet.BridgeBracing);
+        var state = Yard(RuleSet.Wagonways);
+        var lane = new Street(Approach, 3, 529, 510);
+        var camp = state.Camps![0] with { Street = lane, Reserve = null };
+        var before = state with { Camps = [camp] };
+        var noSpare = camp with { Woodpile = [camp.Woodpile![0]] };
+        var hand = Next(before with { Camps = [noSpare] });
+        Assert.Null(hand.Camps![0].Roadworks!.WagonwayAt);
+        Assert.Equal(2, hand.Camps[0].Reserve!.Length);
+        var quiet = camp with { Street = lane with { Trips = 2, LastTripAt = 505 } };
+        Assert.Null(Next(before with { Camps = [quiet] }).Camps![0].Roadworks!.WagonwayAt);
+
+        var built = Next(before);
+        Assert.Equal(Act.LaidWagonway, built.People[0].Goal.Code);
+        var track = built.Camps![0];
+        Assert.Equal(531, track.Roadworks!.WagonwayAt);
+        Assert.Equal(camp.Woodpile[0], Assert.Single(track.Woodpile!));
+        Assert.Null(track.Reserve);
+        var hauled = Next(built);
+        Assert.Equal(Act.HauledFreight, hauled.People[0].Goal.Code);
+        Assert.Contains("wagonway", hauled.People[0].Goal.Reason);
+        Assert.Equal(3, hauled.Camps![0].Reserve!.Length);
+        Assert.Equal(hand.Patches[0].Portions - 1, hauled.Patches[0].Portions);
+        Assert.Equal(1, hauled.Camps[0].Freight!.Loads);
+
+        var muddy = track with { Street = lane with { RunoffAt = 528 } };
+        Assert.Equal(2, Next(built with { Camps = [muddy] }).Camps![0].Reserve!.Length);
+        var elsewhere = built with { Patches = [built.Patches[0] with { Site = new(12, 6) }] };
+        Assert.Equal(2, Next(elsewhere).Camps![0].Reserve!.Length);
+    }
+
+    [Fact]
+    public void ReopeningRejectsWorkThatPredatesItsCartBridgeOrLane()
+    {
+        var state = Yard(RuleSet.Wagonways);
         var camp = state.Camps![0];
         var axle = camp with { Freight = camp.Freight! with { TendedAt = 479 } };
         var bridge = camp with { Roadworks = new(490, new(Deck, Landing, 500) { BracedAt = 499 }) };
-        foreach (var bad in new[] { axle, bridge })
+        var rails = camp with { Roadworks = new(490) { WagonwayAt = 509 }, Street = new(Approach, 3, 529, 510) };
+        foreach (var bad in new[] { axle, bridge, rails })
             Assert.Throws<InvalidDataException>(() => Next(state with { Camps = [bad] }));
     }
 }
