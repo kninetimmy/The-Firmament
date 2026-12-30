@@ -4,6 +4,21 @@ public sealed record FoundingCart(FreightYard Yard, CampPole Pole, bool Horse);
 
 public sealed partial class World
 {
+    private bool CanProvisionFounding(List<Person> adults, List<(int Index, CampPortion Portion)> meals,
+        Cell origin, LandReport report, bool pullingCart)
+    {
+        int gatheringThirst = adults.Max(p => Math.Min(100, p.Thirst + HourlyThirst(frontier!.Terrain(p.At))));
+        int pace = adults.Max(FatigueCost);
+        int fatigue = adults.Max(p => p.Fatigue + FatigueCost(p));
+        if (FoundingCourseHours(adults[0], origin, report, 0, 0, gatheringThirst, fatigue, pace, pullingCart)
+            is not int marching) return false;
+
+        // In addition to gathering and walking, allow a meal, a child's
+        // feeding hour and time to try for food if the report is wrong.
+        int hours = 1 + marching + 2 + FoundingMealMargin;
+        return adults.Select((p, i) => FoundingCanLast(p, meals[i].Portion.Food, hours)).All(canLast => canLast);
+    }
+
     // Each neighboring bin can contribute a load. Leave its last portion
     // behind. The gathering takes place within one step of every donor.
     private List<(int Index, CampPortion Portion)> TravellingMeals(int index, int journey, int wanted)

@@ -20,20 +20,33 @@ public sealed partial class World
         if (leader.Trek?.March is not { Guide: { } report, Adults: { } adults } || leader.Trek.Since != trek.Since)
             return Leave("Our guide is gone.");
 
-        int fatigue = 0, thirst = 0, hunger = 0;
-        bool storm = false, feed = false;
+        bool reserves = rules.HasFoundingReserves;
+        int fatigue = 0, thirst = 0, hunger = 0, childHunger = 0;
+        bool storm = false, feed = false, meal = false;
         foreach (int id in adults)
         {
             var other = people[id];
             if (other.Dead || other.At != p.At || other.Trek?.LeaderId != leader.Id ||
                 other.Trek.March?.Step != march.Step || other.Trek.Since != trek.Since)
                 return Leave("We lost a member of the party.");
-            if (other.Trek.Food is { } food && tick >= food.SpoilsAt) return Leave("Our supplies spoiled.");
+            if (other.Trek.Food is { } food)
+            {
+                if (!reserves && tick >= food.SpoilsAt) return Leave("Our supplies spoiled.");
+                if (reserves && FoundingMealDue(other, food)) meal = true;
+            }
             fatigue = Math.Max(fatigue, other.Fatigue);
             thirst = Math.Max(thirst, other.Thirst);
             hunger = Math.Max(hunger, other.Hunger);
             storm |= other.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane;
             feed |= other.Goal.Code == Act.SavedShare;
+            if (reserves && ChildOf(id, tick) is { } dependent)
+                childHunger = Math.Max(childHunger, FoundingChildHunger(dependent));
+        }
+        if (reserves && trek.Food is { } spoiled && tick >= spoiled.SpoilsAt)
+        {
+            p = FinishRation(p, spoiled);
+            trek = trek with { Food = null };
+            p = p with { Trek = trek };
         }
         if (feed)
         {
@@ -43,19 +56,47 @@ public sealed partial class World
         }
 
         bool fresh = WellAt(p.At) || frontier!.Shore(p.At) is { } source && Frontier.Fresh(source.Code);
+        if (reserves && meal && thirst < 85)
+        {
+            if (trek.Food is { } packed && FoundingMealDue(people[p.Id], packed))
+                return EatFoundingRation(p, trek, packed);
+            return SetGoal(RestOnRoad(p), Act.MadeWaystation, "Waiting while the party eats its rations.");
+        }
         if (fresh && (thirst >= 16 || march.Drinks < 3))
             return SetGoal(p with { Thirst = 0, Trek = trek with { March = march with { Drinks = 3 } } },
                 Act.Drank, "Drank together and filled three skins for the road.");
         if (thirst >= Thirsty - 4 && march.Drinks > 0)
             return SetGoal(p with { Thirst = 0, Trek = trek with { March = march with { Drinks = march.Drinks - 1 } } },
                 Act.UsedSkin, $"Drank from a skin. {march.Drinks - 1} drinks remain.");
-        if (thirst >= 85 || hunger >= 98) return Leave("We must find supplies before we can go any farther.");
-        if (trek.Food is { } ration && hunger >= Hungry)
+        if (!reserves && (thirst >= 85 || hunger >= 98)) return Leave("We must find supplies before we can go any farther.");
+        if (!reserves && trek.Food is { } ration && hunger >= Hungry)
         {
             var (remaining, share, reserved) = DivideStoredMeal(p);
             return SetGoal(p with { Hunger = remaining, Trek = trek with { Food = null } },
                 share ? Act.SavedShare : Act.AteRation, $"Ate the granary ration packed at hour {ration.PackedAt}.{reserved}",
                 ration.PatchId, ration.Crop?.Site, ration.Crop);
+        }
+
+        Person? TryLand(Sighting patch)
+        {
+            if (!fresh || !ClaimFoundingSite(leader, trek, adults)) return null;
+            if (trek.Food is { } packed) p = FinishRation(p, packed);
+            return AdoptBase(p with { Trek = trek with { Food = null } }, patch.PatchId,
+                $"I found fresh water and {Portions(patch.Portions)} after walking {Steps(march.Step)} " +
+                $"with {leader.Name}'s party from ({trek.From.X}, {trek.From.Y}). We cleared a common bed.");
+        }
+
+        if (reserves)
+        {
+            // Clearing a bed here does not require another walking hour.
+            if (Math.Max(hunger + 1, childHunger) >= Hungry + ShareSize && march.Step >= report.Course.Count &&
+                (march.Step != report.Course.Count || LastHomeAt(p.At) < 0) &&
+                p.At.Distance(trek.From, Wraps) >= DistantBank &&
+                FruitInReach(p) is { } fruit && fruit.Portions >= FoundingLandingMeals(adults) &&
+                TryLand(fruit) is { } landed) return landed;
+            if (thirst >= 85 || hunger >= 99 ||
+                FoundingMealDeadline(leader, report, adults, thirst, fatigue, hunger + 1, childHunger, storm))
+                return Leave("We stopped looking for a bed to leave time to find a meal.");
         }
         if ((storm || fatigue >= Tired / 2) && RestAtWaystation(p) is { } rested) return rested;
         if (storm || fatigue >= Tired)
@@ -68,13 +109,7 @@ public sealed partial class World
             if (FruitInReach(p) is { Portions: >= 2 } patch &&
                 p.At.Distance(trek.From, Wraps) >= DistantBank)
             {
-                if (fresh && ClaimFoundingSite(leader, trek, adults))
-                {
-                    if (trek.Food is { } packed) p = FinishRation(p, packed);
-                    return AdoptBase(p with { Trek = trek with { Food = null } }, patch.PatchId,
-                        $"I found fresh water and {Portions(patch.Portions)} after walking {Steps(march.Step)} " +
-                        $"with {leader.Name}'s party from ({trek.From.X}, {trek.From.Y}). We cleared a common bed.");
-                }
+                if (TryLand(patch) is { } landed) return landed;
                 if (!fresh && Arable(p.At) && march.DugAtStep != march.Step && RoadSite(leader, trek) &&
                     (!rules.HasWellLifecycle || CanTryDig(leader)))
                     return SetGoal(p with { Trek = trek with { March = march with { DugAtStep = march.Step } } },
