@@ -72,7 +72,6 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
     {
         var state = Published;
         if (recent is { } cached && cached.View.Tick == state.Tick) return new(state, Cached: cached.View);
-        if (PublishedStore?.RecentNews(state) is { } ring) return new(state, Ring: ring);
 
         // Published history only appends. An incident already outside its
         // person's last six cannot reenter the trail.
@@ -81,6 +80,9 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         var earlier = recent?.View.Events ?? seed?.Events ?? [];
         // A skipped poll may need more than the last committed batch.
         var batch = latestBatch != null && state.IncidentCount - start == latestBatch.Length ? latestBatch : null;
+        // A consecutive read already has the right batch; avoid copying and sorting every ring slot.
+        if (batch == null && state.IncidentCount > start && PublishedStore?.RecentNews(state) is { } ring)
+            return new(state, Ring: ring);
         return new(state, Start: start, Earlier: earlier, Batch: batch);
     }
 

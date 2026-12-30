@@ -56,6 +56,8 @@ public partial class WorldStoreTests
             var atHour = control.Observe();
             ValleyClock.RecentRead oldRead;
             lock (clock.Gate) oldRead = clock.CaptureRecent();
+            Assert.NotNull(oldRead.Batch);
+            Assert.Null(oldRead.Ring);
             if (skipPoll)
             {
                 clock.Advance();
