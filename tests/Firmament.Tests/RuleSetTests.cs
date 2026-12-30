@@ -135,6 +135,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Waterwheels, "frontier-123", "--waterwheels")]
     [InlineData(RuleSet.SteamTrials, "frontier-124", "--steam-trials")]
     [InlineData(RuleSet.Wagonways, "frontier-125", "--wagonways")]
+    [InlineData(RuleSet.Territories, "frontier-126", "--territories")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -274,7 +275,29 @@ public class RuleSetTests
         Assert.Equal(version >= 123, level.HasWaterwheels);
         Assert.Equal(version >= 124, level.HasSteamTrials);
         Assert.Equal(version >= 125, level.HasWagonways);
+        Assert.Equal(version >= 126, level.HasTerritories);
         Assert.Equal(version >= 101, state.Footpaths != null);
+    }
+
+    [Theory]
+    [InlineData(Act.NamedTerritory, 503)]
+    [InlineData(Act.BackedBoundary, 504)]
+    [InlineData(Act.ExtendedBoundary, 505)]
+    [InlineData(Act.WithdrewBoundary, 506)]
+    [InlineData(Act.JoinedTerritory, 507)]
+    [InlineData(Act.LeftTerritory, 508)]
+    [InlineData(Act.LapsedTerritory, 509)]
+    public void TerritoryActionsBelongToSettlementAndCouncilJournalsButNotLegacyHistory(Act code, int id)
+    {
+        Assert.Equal(id, (int)code);
+        var world = new World();
+        world.Advance();
+        var saved = world.Observe();
+        var incident = new Incident(saved.Tick, 0, code, code.Label());
+        Assert.True(World.IsSettlementEvent(incident));
+        Assert.True(World.IsCouncilEvent(code));
+        saved.People[0] = saved.People[0] with { Goal = new(code, incident.Detail, incident.Tick) };
+        Assert.Throws<InvalidDataException>(() => World.Restore(saved with { Events = [.. saved.Events, incident] }));
     }
 
     [Fact]
@@ -384,7 +407,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-126")]
+    [InlineData("frontier-127")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]

@@ -8,7 +8,9 @@ import { openMap } from "./map";
 import { openMemoryList } from "./memory-list";
 import { monitor } from "./metrics";
 import { alive, dependent, element, type Frame, lifeLabel, residents } from "./model";
+import { plotKey } from "./plot-art";
 import { inspectBed } from "./shelters";
+import { showStanding } from "./territory-journal";
 
 const showMemory = openMemoryList();
 
@@ -81,6 +83,7 @@ function inspect({ world }: Frame, id: number) {
       ? `Living: ${here.length} · Know roofing: ${builders} · Migrants: ${away}`
       : "No living inhabitants · The journal remains open";
   }
+  showStanding(element("standing"), world, person);
   element("needs").hidden = element("follow").hidden = !living;
   const last = element("last-hour");
   last.hidden = living;
@@ -465,6 +468,11 @@ async function start() {
     update(frame, selected);
     inspect(frame, selected);
   }
+  function openSeat(seat: string) {
+    const { world } = past ?? live;
+    const camp = world.camps?.find((c) => plotKey(c.site) === seat);
+    if (camp) journal.settlements(world, camp);
+  }
   show(!window.matchMedia("(max-width: 700px)").matches);
   const plotView = (memory: boolean) => ({
     memory: memory ? (past ?? live).world.people[selected].memory : undefined,
@@ -476,6 +484,14 @@ async function start() {
     (group, memory) => journal.find((past ?? live).world, group, plotView(memory)),
     meter,
     (site, memory) => journal.plot((past ?? live).world, site, plotView(memory)),
+    {
+      all: () => journal.territories((past ?? live).world),
+      record: openSeat,
+      revisit(hour, id, seat) {
+        select(id);
+        journal.jump(hour, seat);
+      },
+    },
   );
 
   if (initial === selected) follow(true);
@@ -597,7 +613,7 @@ async function start() {
   element("councils").onclick = () => journal.camps((past ?? live).world, true);
   inspector.onclick = (event) => {
     if (!(event.target instanceof HTMLElement)) return;
-    const { hour, relative, history, treeX, treeY } = event.target.dataset;
+    const { hour, relative, history, seat, treeX, treeY } = event.target.dataset;
     if (hour) {
       const site = treeX && treeY ? { x: Number(treeX), y: Number(treeY) } : undefined;
       journal.jump(Number(hour), site);
@@ -607,6 +623,7 @@ async function start() {
       follow(true);
     }
     if (history) journal.history((past ?? live).world, selected, history);
+    if (seat) openSeat(seat);
   };
   render();
   confirmed();

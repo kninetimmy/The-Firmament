@@ -23,7 +23,10 @@ public sealed partial class World
         ValidateSteam(state);
         ValidatePortCraft(state);
         ValidateCaravanReturns(state);
+        ValidateTerritories(state);
     }
+
+    private static bool IsTerritoryEvent(Act code) => code is >= Act.NamedTerritory and <= Act.LapsedTerritory;
 
     public static bool IsSettlementEvent(Incident e) =>
         e.Code is >= Act.LitHearth and <= Act.WallsDecayed ||
@@ -37,7 +40,7 @@ public sealed partial class World
         e.Code is Act.PreservedStock or Act.LearnedDrying or Act.NoDryingWork || IsRackEvent(e.Code) || IsPotEvent(e.Code) ||
         IsCopperEvent(e.Code) || IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) || IsIrrigationEvent(e.Code) ||
         IsSeedEvent(e.Code) || IsLivestockEvent(e.Code) || IsReclamationEvent(e.Code) || IsSoilEvent(e.Code) ||
-        IsSowingEvent(e.Code) || IsPracticeEvent(e.Code) ||
+        IsSowingEvent(e.Code) || IsPracticeEvent(e.Code) || IsTerritoryEvent(e.Code) ||
         e.Crop != null || e.Code is Act.Sowed or Act.TendedCrop or Act.Harvested or Act.LearnedFarming or Act.CropFailed or
             Act.CaughtGoat or Act.KidBorn or Act.LostHerd or Act.HerdMeal or Act.TamedHorse or Act.LearnedRiding ||
         e.Code is Act.StockRun or Act.StoredPole or Act.Renewed or Act.LostPole or Act.GavePole or Act.GotPole || e.Exchange != null ||

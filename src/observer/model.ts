@@ -295,6 +295,14 @@ export type Camp = {
   windbreak?: Windbreak;
   mandate?: Mandate;
   tally?: { markedAt: number; vote: Mandate };
+  // Named by two residents at the meeting place. No claims remain once it lapses.
+  territory?: {
+    name: string;
+    foundedAt: number;
+    founderId: number;
+    witnessId: number;
+    claims: { site: Cell; markedAt: number; personId: number; secondId: number }[];
+  };
   founded: number;
   lastUsed: number;
   uses: number;
@@ -459,6 +467,7 @@ export type Person = {
   parentId?: number;
   caregiver?: { personId: number; since: number };
   base?: { site: Cell; patchId: number; since: number };
+  allegiance?: { seat: Cell; since: number };
   lesson?: { tick: number; teacherId: number | null; practiced?: boolean };
   sites?: { site: Cell; tick: number; ruins: boolean; roofed?: boolean }[];
 };

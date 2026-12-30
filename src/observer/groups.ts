@@ -102,6 +102,8 @@ export function openGroups(visit: (at: Cell) => void) {
   let lastDistant = false;
   let groups: Group[] = [];
   const markers: { group: Group; button: HTMLButtonElement }[] = [];
+  // Where the badges stand on the screen, so that territory names can avoid them.
+  const spots: Cell[] = [];
   return (
     world: World,
     selected: number,
@@ -124,6 +126,7 @@ export function openGroups(visit: (at: Cell) => void) {
       groups = groupNearby(world, selected, pixels, distant);
     }
     let shown = 0;
+    spots.length = 0;
     for (const group of groups) {
       const { at } = group;
       let left = Math.round(origin.x + (at.x + 0.5) * pixels);
@@ -160,6 +163,7 @@ export function openGroups(visit: (at: Cell) => void) {
         button.setAttribute("aria-label", `${description} near ${at.x}, ${at.y}. Zoom in`);
         button.classList.toggle("ruins", !count && !inhabited && !camps && !wells);
         button.classList.toggle("populated", !!count);
+        button.dataset.count = String(count);
         button.textContent = people;
         for (const line of [vessels, homes, other, water, relics]) {
           if (!line) continue;
@@ -172,8 +176,10 @@ export function openGroups(visit: (at: Cell) => void) {
         markers[shown] = { group, button };
       }
       button.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`;
+      if (group.names.length) spots.push({ x: left, y: top });
       shown++;
     }
     while (markers.length > shown) markers.pop()?.button.remove();
+    return spots;
   };
 }

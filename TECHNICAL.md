@@ -1363,6 +1363,30 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### Where Briarmouth ends
+
+Start a disposable world with `--territories` (`frontier-126`). Earlier worlds keep their original rules.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --territories --seed 9006 --watch-from 2016
+```
+
+Open [Lio Briar’s journal](http://127.0.0.1:5080/?person=101) and turn on **Territories** (`B`). Pick a name to revisit its founding, or a plot to revisit the vote for that ground. Revisit hour 263, then 264. The two versions agree on all 29,427 incidents through hour 263. At 264, Lio spends a family hour and Nell stays at camp under `frontier-125`. Under `frontier-126` they name Briarmouth at `(-20185, 2137)`. Quin joins at 282 and seconds a claim one step east at 288. By 2016, seven territories have marked 282 distinct cells. Eighteen have two claims. Each of the 300 marks matches a proposal and a second in `/api/councils`. At `(-20170, 2109)`, Reedbend’s vote dates to 1175 and Valewells’ to 1276. Neither vote settles the other council’s claim. [See both claims on the regional map](docs/territories-2016.webp).
+
+- **A seat and a name.** At a covered, usable meeting place, two adults who live there can spend an hour naming their territory. Meetings come up every six hours, staggered by the camp’s founding hour. A newcomer must have lived there for a day. Urgent needs, other commitments and remembered refusals can prevent a vote. The name draws on a speaker’s name and local geography. The map distinguishes collisions with the second voter’s name and, if needed, a number. A ruined seat keeps its name.
+- **A personal decision.** A resident can pledge at the seat, carry that allegiance elsewhere, or change it by making a new pledge. A resident whose own food-sharing custom conflicts with a vote they can learn from the keeper or tally can refuse to join or leave. A passing traveller has no vote.
+- **Moving boundaries.** The first mark claims the seat. Two members can extend the boundary by one adjoining dry cell that appears on both their trails. If neither voter knows the most recent addition after a season, they can withdraw it. Ruin ends all the seat’s claims. Rebuilding allows another vote. Each change appears in the council and settlement records. The observer draws the claims for the displayed hour. No government enforces them yet.
+
+**Three years without intervention.** Each pair used the same seed, regrowth and 2,016 hours under `frontier-125` and `frontier-126`. Members are living residents with a pledge. A cell with several claims counts once in each of the last two columns.
+
+| Seed | Living | Starvation deaths | Territories | Members | Claimed cells | Contested cells |
+|---|---:|---:|---:|---:|---:|---:|
+| 9006 | 237 → 237 | 6 → 9 | 7 | 24 | 282 | 18 |
+| 65795824 | 305 → 300 | 63 → 63 | 1 | 6 | 74 | 0 |
+| 2326 | 206 → 210 | 15 → 11 | 2 | 7 | 32 | 0 |
+
+The meeting costs each voter an hour. To repeat a pair, use `--rules` with each label, the same `--seed`, and `--ticks 2016`. Count `Starved` goals, living people with `allegiance`, and distinct sites in the camps’ `territory.claims`. These short histories show different outcomes on different seeds. They cannot establish a general effect on survival.
+
 ### Ten techniques a neighbor can teach
 
 For a disposable world with all ten advances, use `--rules frontier-125` or `--wagonways`. The [field notes](docs/learned-trades.md) give the earlier rules, costs, controls and census command. A saved world keeps its recorded rules.

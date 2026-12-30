@@ -26,6 +26,7 @@ import {
   type World,
 } from "./model";
 import { soilTrace } from "./soil";
+import { territoryTrace } from "./territory-journal";
 import { townServices } from "./town-center";
 import { townPopulation, townTrace, transportTags } from "./towns";
 
@@ -199,6 +200,9 @@ export function settlementList(world: World, open: (camp: Camp) => void, view?: 
     .map(({ camp, members }) => ({
       title: `${campLabel(camp, world.tick)} ${address(camp.site)} · ${quantity(members.length, "resident")}`,
       detail:
+        (camp.territory
+          ? `Territory of ${camp.territory.name}${camp.territory.claims.length ? "" : " (lapsed)"} · `
+          : "") +
         (camp.commons ? `Meeting place · ${population.get(camp) ?? 0} nearby · ` : "") +
         townServices(camp) +
         (camp.granary ? `Granary · ${quantity(camp.granary.stock.length, "portion")} · ` : "") +
@@ -408,6 +412,13 @@ export function inspectSettlement(
       `Vote H${recorded.since} · ${voteResult(recorded)}`,
     );
   }
+
+  territoryTrace(
+    world,
+    camp,
+    (tag, text) => root.append(node(tag, text)),
+    (label, hour, id, detail) => link(label, () => actions.revisit(hour, id), detail),
+  );
 
   const { branches } = campConnections(world, camp);
   if (camp.origin || camp.lastClearance?.party || branches.length)

@@ -2348,6 +2348,8 @@ Historical starting points: [Dholavira](https://whc.unesco.org/en/decisions/7954
 
 **Question:** When two towns disagree about a river, who can speak for either bank, and will anybody honor the agreement?
 
+**First evidence: [Where Briarmouth ends](TECHNICAL.md#where-briarmouth-ends).** Two residents can name their territory and mark ground they both know. People can carry allegiance away from the meeting place. On seed `9006`, Reedbend and Valewells both claim the same ground by hour 1276. The observer can see the overlap. Recognition by the other council, enforcement and negotiated borders remain open.
+
 - **Territory and allegiance.** Start as soon as communities share or dispute land, water, routes or obligations. Track who uses a place, who claims it, who can enforce a decision there and where each side thinks the border lies. Let shared interests, geography, culture and history draw villages together. Population alone confers no authority.
 - **Government.** Let city-states, kingdoms, republics and federations form where people can sustain them. Trace taxation and spending to households, public works and promises. Follow legitimacy, succession and disputed authority through unrest, secession, revolution, civil war or peaceful reform. Colonization, independence and the rise and collapse of empires should leave evidence on both sides of a border.
 - **Diplomacy.** Give representatives and embassies a cost, a mandate and time to carry news. Follow access agreements, shared infrastructure, trade, alliances, defensive commitments, sanctions, embargoes, mediation, treaties and international organizations. Who agreed, what did each side believe, and who still honors the terms a generation later?

@@ -1,5 +1,6 @@
 @import "./map.css";
 @import "./history.css";
+@import "./territories.css";
 
 :root {
   font:
@@ -463,7 +464,14 @@ article .eyebrow {
   gap: 0 12px;
   align-items: start;
 }
-aside :where(button[data-hour], button[data-relative], button[data-history], #food-memory) {
+aside
+  :where(
+    button[data-hour],
+    button[data-relative],
+    button[data-history],
+    button[data-seat],
+    #food-memory
+  ) {
   color: var(--link);
   font-size: 14px;
   text-align: left;

@@ -87,6 +87,11 @@ public sealed partial class World
                 camp = MarkFoodTally(i, camp, bin, clerk);
 
             var square = camp.Commons!;
+            if (rules.HasTerritories && square.CleanupDueSince == null && tick % 6 == camp.Founded % 6)
+            {
+                MeetAtBoundary(i, partners, nearby);
+                camp = camps[i];
+            }
             if (square.CleanedAt is int last && tick - last < CleaningInterval) continue;
             if (square.CleanupDueSince is int sick)
             {

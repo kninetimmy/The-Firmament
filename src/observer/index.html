@@ -61,6 +61,7 @@
         <div id="map"></div>
         <div id="markers"></div>
         <div id="groups" hidden></div>
+        <div id="territory-names" hidden></div>
         <div id="patch-note" role="status" hidden></div>
         <div id="terrain-note" hidden></div>
         <div id="performance" hidden></div>
@@ -105,6 +106,21 @@
             Person
           </button>
         </fieldset>
+        <div id="territory-layer" hidden>
+          <button type="button" id="territories" aria-pressed="false" aria-controls="territory-card" title="Show claimed ground and its borders (B)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22V3m0 1h13l-4 4.5 4 4.5H6M2 22h3m4 0h3m4 0h3" /></svg>
+            Territories
+          </button>
+          <section id="territory-card" aria-labelledby="territory-title" hidden>
+            <div class="heading">
+              <strong id="territory-title">Territories</strong>
+              <button type="button" id="territory-close" aria-label="Close">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+              </button>
+            </div>
+            <div id="territory-record" aria-live="polite"></div>
+          </section>
+        </div>
         <button type="button" id="town-plan" aria-pressed="false" title="Show streets, fields and public buildings without the crowd" hidden>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 10h18M10 3v7m4 0v11M3 15h11" /></svg>
           Town plan
@@ -158,6 +174,7 @@
           </button>
         </div>
         <p id="population" class="role" hidden></p>
+        <dl id="standing" hidden></dl>
         <section id="ages" hidden>
           <h3 id="age-title">Age 1</h3>
           <div id="age-history"></div>
