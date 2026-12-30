@@ -8,7 +8,7 @@ public class TownHallTests
 {
     private static readonly Cell Bank = new(15064, -7680);
 
-    private static Snapshot MeetingPlace(int trips = 3, int count = 2, RuleSet rules = RuleSet.TownCenters)
+    internal static Snapshot MeetingPlace(int trips = 3, int count = 2, RuleSet rules = RuleSet.TownCenters)
     {
         var initial = new World(2326, rules: rules).Observe();
         var land = new Frontier(initial.Seed, true, true);

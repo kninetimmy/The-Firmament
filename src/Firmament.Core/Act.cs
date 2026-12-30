@@ -464,7 +464,14 @@ public enum Act
     LaidWagonway = 499,
     TaughtPractice = 500,
     LearnedPractice = 501,
-    LostPractice = 502
+    LostPractice = 502,
+    NamedTerritory = 503,
+    BackedBoundary = 504,
+    ExtendedBoundary = 505,
+    WithdrewBoundary = 506,
+    JoinedTerritory = 507,
+    LeftTerritory = 508,
+    LapsedTerritory = 509
 }
 
 internal static class ActLabels
@@ -928,6 +935,13 @@ internal static class ActLabels
         Act.TaughtPractice => "Demonstrated a technique",
         Act.LearnedPractice => "Learned a technique",
         Act.LostPractice => "Lost the last resident who knew a technique",
+        Act.NamedTerritory => "Named a territory",
+        Act.BackedBoundary => "Backed a boundary",
+        Act.ExtendedBoundary => "Extended the boundary",
+        Act.WithdrewBoundary => "Withdrew the boundary",
+        Act.JoinedTerritory => "Joined a territory",
+        Act.LeftTerritory => "Left a territory",
+        Act.LapsedTerritory => "Territory lapsed",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -12,6 +12,7 @@ public record CouncilTally(int MarkedAt, Mandate Vote);
 public sealed partial class World
 {
     public static bool IsCouncilEvent(Act kind) =>
+        IsTerritoryEvent(kind) ||
         kind is Act.BuiltTownHall or Act.BackedMainRoad or Act.ApprovedMainRoad or Act.LostTownHall ||
         kind is Act.Voted or Act.Elected or Act.Released or Act.Protected or Act.Dissolved or Act.TaughtCustom or
         Act.LearnedCustom or Act.MarkedTally or Act.ReadTally or Act.LostTally or

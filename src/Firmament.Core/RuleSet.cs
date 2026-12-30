@@ -129,7 +129,8 @@ public enum RuleSet
     PassageLogs = 122,
     Waterwheels = 123,
     SteamTrials = 124,
-    Wagonways = 125
+    Wagonways = 125,
+    Territories = 126
 }
 
 public static class RuleSets
@@ -276,5 +277,6 @@ public static class RuleSets
         public bool HasWaterwheels => level >= RuleSet.Waterwheels;
         public bool HasSteamTrials => level >= RuleSet.SteamTrials;
         public bool HasWagonways => level >= RuleSet.Wagonways;
+        public bool HasTerritories => level >= RuleSet.Territories;
     }
 }

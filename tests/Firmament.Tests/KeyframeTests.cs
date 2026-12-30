@@ -59,6 +59,24 @@ public sealed class KeyframeTests : IDisposable
     }
 
     [Fact]
+    public void ABorderAndItsVotersSurviveReopeningBeforeANewPledge()
+    {
+        var world = new World(9006, rules: RuleSet.Territories) { DecisionWorkers = 3, CampSightingGroups = 3 };
+        for (int i = 0; i < 264; i++) world.Advance();
+        var first = Assert.Single(world.Observe().Camps!, c => c.Territory != null);
+        Assert.Single(first.Territory!.Claims);
+        var reopened = Through(world);
+        Assert.Equal(Digest(world), Digest(reopened));
+        DeepState.SameAhead(world, reopened, 24);
+        var later = reopened.Observe();
+        Assert.Equal(first.Site, later.People[106].Allegiance!.Seat);
+        var seat = later.Camps!.Single(c => c.Site == first.Site);
+        Assert.Equal(first.Territory.Name, seat.Territory!.Name);
+        Assert.Contains(seat.Territory.Claims, m => m.MarkedAt == 288);
+        Assert.DoesNotContain(World.Revisit(later, 263, TestContext.Current.CancellationToken).Camps!, c => c.Territory != null);
+    }
+
+    [Fact]
     public void ANewCoolingLessonSurvivesReopeningBetweenTheWorkAndTheDemonstration()
     {
         var world = new World(9006, rules: RuleSet.Wagonways) { DecisionWorkers = 3, CampSightingGroups = 3 };

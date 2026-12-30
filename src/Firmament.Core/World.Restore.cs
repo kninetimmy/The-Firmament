@@ -230,8 +230,8 @@ public sealed partial class World
                 IsTextileEvent(e.Code) || IsConstructionEvent(e.Code) ||
                 e.Diversion != null || IsIrrigationEvent(e.Code) ||
                 e.TwinSeed != null || IsSeedEvent(e.Code) || e.Crop != null || e.Code == Act.StoredCrop ||
-                IsLivestockEvent(e.Code) ||
-                IsReclamationEvent(e.Code) || IsSoilEvent(e.Code) || IsSowingEvent(e.Code) || IsPracticeEvent(e.Code) ||
+                IsLivestockEvent(e.Code) || IsReclamationEvent(e.Code) || IsSoilEvent(e.Code) ||
+                IsSowingEvent(e.Code) || IsPracticeEvent(e.Code) || IsTerritoryEvent(e.Code) ||
                 e.Exchange != null || e.MealChoice != null || IsExpansionEvent(e.Code) || IsBoatEvent(e) ||
                 IsHouseholdEvent(e) || e.Tick < hour || e.Tick > saved.Tick || e.PersonId < 0 ||
                 e.PersonId >= world.people.Length || !KnownPatch(e.PatchId) ||

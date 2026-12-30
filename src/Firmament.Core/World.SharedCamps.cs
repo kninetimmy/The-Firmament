@@ -40,6 +40,8 @@ public sealed partial class World
                     camps[i] = camp with { Shelter = LoseWalls(bed, camp.Site) };
                 continue;
             }
+            if (rules.HasTerritories && camp.Territory is { Claims.Count: > 0 } territory)
+                camps[i] = camp = LapseTerritory(camp, territory);
             if (rules.HasReclamation && (bed.Gathered || bed.Parts.Length > 0))
                 camp = Collapse(camp, bed, hour);
             if (camp.Woodpile != null) LoseWoodpile(camp);
