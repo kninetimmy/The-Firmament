@@ -93,9 +93,11 @@ public sealed partial class World
 
     private static Person RestOnRoad(Person p) => p with { Fatigue = Math.Max(0, p.Fatigue - 13) };
 
-    private (Person Person, int? Claim) TravelOverland(Person p, Trek trek, Caravan trip,
-        List<(int Id, int Patch)> packers)
+    private (Person Person, int? Claim)? TravelOverland(Person p, Trek trek, Caravan trip,
+        List<(int Id, int Patch)> packers, bool independentOnly)
     {
+        // A return can require an emergency well. Keep settlement and trade in order too.
+        if (independentOnly && (trip.ReturningForWater || trip.SeekingBed || trip.Trade != null)) return null;
         if (trek.Since == tick) return (p, null);
         Person Carry(Caravan load) => p with { Trek = trek with { Caravan = load } };
         Person Stop(string reason) => SetGoal(p with { Trek = null }, Act.AbandonedRoad,
@@ -194,18 +196,21 @@ public sealed partial class World
             }
         }
         bool harbour = coast && UnderSharedRoof(p.At);
-        bool bed = trip.Trade == null && !Frontier.InVale(p.At) &&
+        bool considerBed = trip.Trade == null && !Frontier.InVale(p.At) &&
             (coast || p.At.Distance(trek.From, Wraps) >= (mounted ? 150 : 100)) &&
-            (fruit is { Portions: > 1 } || trip.Orchard != null || KnowsSowing(p) && (coast || !trip.Stores.IsEmpty)) &&
-            (harbour || RoadSite(p, trek) && (p.Lesson != null || land.Bed(p.At).Forks.Length == 2));
+            (fruit is { Portions: > 1 } || trip.Orchard != null || KnowsSowing(p) && (coast || !trip.Stores.IsEmpty));
+        // RoadSite reads the home index, which earlier settlers can change.
+        if (independentOnly && considerBed) return null;
+        bool bed = considerBed && (harbour || RoadSite(p, trek) && (p.Lesson != null || land.Bed(p.At).Forks.Length == 2));
         // Keep seed for the next stop. An empty stretch can cost a day of
         // waiting for the first crop and more time to replenish the pack.
         bool resupply = trip.Orchard != null || KnowsSowing(p) && length >= 10 && trip.Stores.Length == 1 &&
             p.Hunger <= 10 && fruit == null && Arable(p.At) && patches[0].RegrowHours > 0;
+        if (independentOnly && (resupply || needMeal)) return null;
         if (!source && Arable(p.At) && CanTryDig(p) &&
             !(rules.HasTownCenters && IsFarmland(p.At)) &&
             (bed || resupply || trip.Drinks == 0 && p.Thirst >= 16))
-            return (DigWell(Carry(trip)), null);
+            return independentOnly ? null : (DigWell(Carry(trip)), null);
         if ((bed || resupply) && source)
         {
             if (bed && fruit is { Portions: > 1 })
@@ -231,6 +236,7 @@ public sealed partial class World
         }
         if (trip.Stores.Length < capacity && fruit is { Portions: >= 2 } && p.Goal.Code != Act.NoSurplus)
         {
+            if (independentOnly) return null;
             packers.Add((p.Id, fruit.PatchId));
             return (Carry(trip), null);
         }

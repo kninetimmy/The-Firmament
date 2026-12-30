@@ -68,6 +68,15 @@ public sealed partial class World
             return (HandOver(person, people[id]), null);
         }
 
+        // A caravan can reach shared work partway through its turn. Crossings
+        // and deliveries still take precedence; PackForHome excludes caravans.
+        if (person.Trek is { Caravan: { } caravan } journey && person.Crossing == null &&
+            !(rules.HasHomeProvisions && journey.BringingFood))
+        {
+            PublishObservations();
+            return TravelOverland(person, journey, caravan, packers, independentOnly);
+        }
+
         // Only packing after a meal can start a trip in TravelDecision.
         bool travelling = person.Crossing != null || person.Trek != null || person.Voyage != null ||
             person.Trip != null || person.Expedition != null ||
@@ -215,7 +224,6 @@ public sealed partial class World
                 return new(() => (CarryMeal(person, tripHome), null), true);
             if (partner == null && PackForHome(person, packers) is { } gather) return new(gather);
         }
-        if (person.Trek is { Caravan: { } caravan } journey) return new(() => TravelOverland(person, journey, caravan, packers));
         if (person.Trek is { } trek)
             return new(() => TravelTogether(person, trek), trek.Exploration != null && person.Hunger < 100);
         if (person.Voyage != null) return new(() => Sail(person, packers));

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Reflection;
 using System.Text.Json;
 using Firmament.Core;
 using Xunit;
@@ -51,6 +52,61 @@ public class CaravanReturnTests
     {
         world.Advance();
         return world.Observe().People[0];
+    }
+
+    private static ((Person Person, int? Claim)[] Plans, Incident[]?[] Notes) PlanAhead(Snapshot start, int workers)
+    {
+        var plans = new (Person Person, int? Claim)[start.People.Length];
+        var notes = typeof(World).GetMethod("PlanIndependent", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(Resume(start), [new Person?[plans.Length], plans, workers]);
+        return (plans, (Incident[]?[])notes!);
+    }
+
+    [Theory]
+    [InlineData(RuleSet.GrowerFirst, 2)]
+    [InlineData(RuleSet.Territories, 8)]
+    public void ACaravanAndChildCanWalkAheadOfTheFirstPacker(RuleSet rules, int workers)
+    {
+        var start = OnRoad(rules);
+        var adult = start.People[0] with { Hunger = 0, Thirst = 0 };
+        var trek = adult.Trek!;
+        var empty = trek.Caravan! with { Stores = [] };
+        var child = start.People[1] with
+        {
+            At = adult.At,
+            BornAt = start.Tick - 2,
+            ParentId = adult.Id,
+            Hunger = 0,
+            Goal = new(Act.InCare, "On the road together.", start.Tick)
+        };
+        Person Traveler(int id, int hunger) => adult with
+        {
+            Id = id,
+            Name = start.People[id].Name,
+            Hunger = hunger,
+            Trek = trek with { LeaderId = id, Caravan = empty }
+        };
+        start = start with
+        {
+            People = [adult, child, Traveler(2, 0), Traveler(3, 0), Traveler(4, World.Hungry), .. start.People.Skip(5)],
+            Patches = [new(0, "Roadside fruit", adult.At, 3, 3, 24), .. start.Patches[1..3]]
+        };
+
+        // The meal claim wins first. Only the earlier packer can take a spare.
+        var parallel = Resume(start, workers);
+        DeepState.SameAhead(Resume(start), parallel, 1);
+        var after = parallel.Observe();
+        Assert.Equal(new Cell(5, 7), after.People[0].At);
+        Assert.Equal(after.People[0].At, after.People[1].At);
+        Assert.Equal(Act.PackedCaravan, after.People[2].Goal.Code);
+        Assert.Equal(Act.NoSurplus, after.People[3].Goal.Code);
+        Assert.Equal(Act.Ate, after.People[4].Goal.Code);
+        Assert.Equal(1, after.Patches[0].Portions);
+
+        var (plans, _) = PlanAhead(start, workers);
+        Assert.Equal([0, 1], plans.Take(5).Where(p => p.Person != null).Select(p => p.Person.Id));
+        Assert.Equal(after.People[0].At, plans[0].Person.At);
+        Assert.Equal(plans[0].Person.At, plans[1].Person.At);
     }
 
     [Theory]
@@ -150,6 +206,46 @@ public class CaravanReturnTests
     }
 
     private static readonly Cell WellSite = new(496, -2960);
+
+    [Fact]
+    public void TheNextCaravanCanDrinkAtTheNewWellInsteadOfUsingItsLastSkin()
+    {
+        var start = OnRoad(RuleSet.Territories);
+        var inland = WellSite with { X = WellSite.X + 1 };
+        Person Traveler(int id, int drinks) => start.People[0] with
+        {
+            Id = id,
+            Name = start.People[id].Name,
+            At = WellSite,
+            Home = inland,
+            Trail = [inland, WellSite],
+            Hunger = 0,
+            Thirst = 44,
+            Trek = new(start.Tick - 2, inland, id, null, null, 2)
+            {
+                Caravan = new("Looking for water.", [inland, WellSite], [], drinks)
+            }
+        };
+        start.People[1] = Traveler(1, 0);
+        start.People[2] = Traveler(2, 1);
+
+        // Force one reader to handle the coastal group and then the distant walker.
+        // The first sight of salt water must not leak into the walker's journal.
+        var (plans, notes) = PlanAhead(start, 1);
+        Assert.Null(plans[1].Person);
+        Assert.Null(plans[2].Person);
+        Assert.NotNull(plans[0].Person);
+        Assert.NotNull(notes[0]);
+        Assert.All(notes[0]!, e => Assert.Equal(0, e.PersonId));
+
+        var parallel = Resume(start, 4);
+        DeepState.SameAhead(Resume(start), parallel, 1);
+        var after = parallel.Observe();
+        Assert.Equal(Act.DugWell, after.People[1].Goal.Code);
+        Assert.Equal(Act.Drank, after.People[2].Goal.Code);
+        Assert.Equal(1, after.People[2].Trek!.Caravan!.Drinks);
+        Assert.Equal([1, 2], after.Events.Where(e => e.Code == Act.ReachedCoast).Select(e => e.PersonId));
+    }
 
     private static Snapshot DryTrail(bool knowsWell = true, bool stillWet = true)
     {
