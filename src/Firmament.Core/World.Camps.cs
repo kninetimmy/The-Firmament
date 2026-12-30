@@ -114,7 +114,7 @@ public sealed partial class World
 
     private void IndexCamps()
     {
-        // Rows append between surveys; removing a standalone hole clears this index.
+        // Rows append between surveys; a collapsed hole invalidates only the shifted suffix.
         for (int i = campIndexes.Count; i < camps.Count; i++)
             campIndexes.Add(camps[i].Site, i);
     }

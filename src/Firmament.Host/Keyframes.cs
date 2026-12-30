@@ -283,7 +283,8 @@ internal sealed partial class Keyframes(string directory) : IDisposable
         progress.Begin("Restoring world");
         store.SeedRecent((long)pages * PagedJournal.PageSize + state.Events.Count, recent);
         var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
-        World.ReplayIndex.Resume(world, pages == 0 ? state : state with { Events = new PagedJournal(journal, [.. state.Events]) });
+        var saved = pages == 0 ? state : state with { Events = new PagedJournal(journal, [.. state.Events]) };
+        World.ReplayIndex.Resume(world, saved, verified: true);
         return new(world, contents.Prefix);
     }
 

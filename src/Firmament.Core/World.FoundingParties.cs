@@ -78,6 +78,13 @@ public sealed partial class World
             var adults = willing.Where(p => p.Id != leader.Id && Recall(leader, p.Id)?.Refused != true &&
                 Recall(p, leader.Id)?.Refused != true).Prepend(leader).Take(meals.Count).ToList();
             if (adults.Count < 3) continue;
+            bool takeCart = true;
+            if (rules.HasFoundingReserves)
+            {
+                if (!CanProvisionFounding(adults, meals, camp.Site, reportAtCamp, pullingCart: false)) continue;
+                takeCart = camp.Freight?.BuiltAt != null &&
+                    CanProvisionFounding(adults, meals, camp.Site, reportAtCamp, pullingCart: true);
+            }
             (staying ??= []).Add(resident.Id);
             var roll = adults.Select(p => p.Id).ToImmutableList();
             int children = adults.Count(p => ChildOf(p.Id, tick) != null);
@@ -86,7 +93,7 @@ public sealed partial class World
             int y = destination.Y - camp.Site.Y;
             int heading = Math.Abs(x) >= Math.Abs(y) ? x > 0 ? 0 : 2 : y > 0 ? 1 : 3;
             string dependents = children == 1 ? "one child" : $"{children} children";
-            var cart = PackFoundingCart(leader, index);
+            var cart = takeCart ? PackFoundingCart(leader, index) : null;
             for (int i = 0; i < adults.Count; i++)
             {
                 var adult = adults[i];

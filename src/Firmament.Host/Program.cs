@@ -87,7 +87,7 @@ catch (Exception ex) when (ex is SqliteException or IOException or InvalidDataEx
 
 static async Task Run(Launch options, ValleyClock clock)
 {
-    var gate = new Lock();
+    var gate = clock.Gate;
     PeriodicTimer? timer = null;
     void Schedule()
     {
@@ -124,61 +124,9 @@ static async Task Run(Launch options, ValleyClock clock)
 
     var map = new MapFeed();
     app.MapGet("/api/map", (HttpContext context, string? from, int? person, Guid? viewer) =>
-    {
-        MapView view;
-        string revision;
-        bool paused;
-        int tickMs;
-        int? secondsPerDay;
-        double? hoursPerSecond;
-        string? failure, storageWarning;
-        lock (gate)
-        {
-            revision = clock.RecentTag;
-            var tag = $"{revision[..^1]}-map-{person}\"";
-            context.Response.Headers.ETag = tag;
-            context.Response.Headers.CacheControl = "no-store";
-            if (context.Request.Headers.IfNoneMatch == tag)
-                return Results.StatusCode(StatusCodes.Status304NotModified);
-            view = clock.ForMap(person);
-            failure = clock.Failure;
-            storageWarning = clock.StorageWarning;
-            paused = clock.Mode != ClockMode.Running || failure != null;
-            tickMs = clock.TickMs;
-            secondsPerDay = clock.SecondsPerDay;
-            hoursPerSecond = clock.HoursPerSecond;
-        }
-        var update = map.Read(view, revision, from, viewer);
-        return Results.Json(new { paused, tickMs, secondsPerDay, hoursPerSecond, saveName = options.Name, failure, storageWarning, update },
-            MapFeed.Options);
-    });
-
+        Program.ReadMap(context, clock, map, options.Name, from, person, viewer));
     app.MapGet("/api/world", (HttpContext context, bool recent = false, bool compact = false) =>
-    {
-        lock (gate)
-        {
-            if (recent)
-            {
-                var tag = clock.RecentTag;
-                context.Response.Headers.ETag = tag;
-                context.Response.Headers.CacheControl = "no-store";
-                if (context.Request.Headers.IfNoneMatch == tag)
-                    return Results.StatusCode(StatusCodes.Status304NotModified);
-            }
-            var frame = new
-            {
-                paused = clock.Mode != ClockMode.Running || clock.Failure != null,
-                clock.TickMs,
-                clock.SecondsPerDay,
-                clock.HoursPerSecond,
-                saveName = options.Name,
-                failure = clock.Failure,
-                storageWarning = clock.StorageWarning,
-                world = recent ? clock.Recent() : clock.Published
-            };
-            return recent && compact ? Results.Json(frame, MapJson.Options) : Results.Ok(frame);
-        }
-    });
+        Program.ReadWorld(context, clock, options.Name, recent, compact));
 
     // Take a stable reference under the clock lock; filtering and replay must
     // never hold up a tick or open a second connection to the save.
@@ -331,4 +279,80 @@ static async Task Run(Launch options, ValleyClock clock)
         }
     }
     await app.StopAsync();
+}
+
+internal partial class Program
+{
+    internal static IResult ReadMap(HttpContext context, ValleyClock clock, MapFeed map, string? saveName,
+        string? from, int? person, Guid? viewer)
+    {
+        MapView view;
+        string revision;
+        bool paused;
+        int tickMs;
+        int? secondsPerDay;
+        double? hoursPerSecond;
+        string? failure, storageWarning;
+        lock (clock.Gate)
+        {
+            revision = clock.RecentTag;
+            var tag = $"{revision[..^1]}-map-{person}\"";
+            context.Response.Headers.ETag = tag;
+            context.Response.Headers.CacheControl = "no-store";
+            if (context.Request.Headers.IfNoneMatch == tag)
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+            view = clock.ForMap(person);
+            failure = clock.Failure;
+            storageWarning = clock.StorageWarning;
+            paused = clock.Mode != ClockMode.Running || failure != null;
+            tickMs = clock.TickMs;
+            secondsPerDay = clock.SecondsPerDay;
+            hoursPerSecond = clock.HoursPerSecond;
+        }
+        var update = map.Read(view, revision, from, viewer);
+        return Results.Json(new { paused, tickMs, secondsPerDay, hoursPerSecond, saveName, failure, storageWarning, update },
+            MapFeed.Options);
+    }
+
+    internal static IResult ReadWorld(HttpContext context, ValleyClock clock, string? saveName, bool recent, bool compact)
+    {
+        Snapshot state;
+        ValleyClock.RecentRead read = default;
+        bool paused;
+        int tickMs;
+        int? secondsPerDay;
+        double? hoursPerSecond;
+        string? failure, storageWarning;
+        lock (clock.Gate)
+        {
+            if (recent)
+            {
+                var tag = clock.RecentTag;
+                context.Response.Headers.ETag = tag;
+                context.Response.Headers.CacheControl = "no-store";
+                if (context.Request.Headers.IfNoneMatch == tag)
+                    return Results.StatusCode(StatusCodes.Status304NotModified);
+                read = clock.CaptureRecent();
+            }
+            state = clock.Published;
+            failure = clock.Failure;
+            storageWarning = clock.StorageWarning;
+            paused = clock.Mode != ClockMode.Running || failure != null;
+            tickMs = clock.TickMs;
+            secondsPerDay = clock.SecondsPerDay;
+            hoursPerSecond = clock.HoursPerSecond;
+        }
+        var frame = new
+        {
+            paused,
+            tickMs,
+            secondsPerDay,
+            hoursPerSecond,
+            saveName,
+            failure,
+            storageWarning,
+            world = recent ? clock.ReadRecent(read) : state
+        };
+        return recent && compact ? Results.Json(frame, MapJson.Options) : Results.Ok(frame);
+    }
 }

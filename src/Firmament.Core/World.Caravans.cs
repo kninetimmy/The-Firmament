@@ -7,6 +7,9 @@ namespace Firmament.Core;
 public sealed record Caravan(string Reason, ImmutableList<Cell> Course, ImmutableArray<Provision> Stores,
     int Drinks = 0, bool SeekingBed = false, int? Orchard = null, int? CoastAt = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReturningForWater { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TradeJourney? Trade { get; init; }
 
@@ -150,6 +153,7 @@ public sealed partial class World
                 food.PatchId), null);
         }
         if (p.Hunger == 100) return (Stop("I'm too hungry to walk."), null);
+        if (source && trip.ReturningForWater) return (DrinkAfterReturn(p, trek, trip), null);
         if (source && p.Thirst >= 20)
             return (SetGoal(Carry(trip) with { Thirst = 0 }, Act.Drank,
                 $"Drank at the {(WellAt(p.At) ? WellName(p.At) : "bank")} at ({p.At.X}, {p.At.Y})."), null);
@@ -159,7 +163,15 @@ public sealed partial class World
         if (p.Thirst >= Thirsty - 4 && trip.Drinks > 0)
             return (SetGoal(Carry(trip with { Drinks = trip.Drinks - 1 }) with { Thirst = 0 },
                 Act.UsedSkin, $"Drank from a skin. {trip.Drinks - 1} drinks left."), null);
-        if (p.Thirst >= 90) return (Stop("I'll retrace my steps to water."), null);
+        if (trip.ReturningForWater)
+            return (ReturnToWater(Carry(trip), trek, trip), null);
+        if (p.Thirst >= 90)
+            return (rules.HasCaravanReturns && !trip.Stores.IsEmpty
+                ? TurnCaravan(p, trek, trip, "My skins are empty.")
+                : Stop("I'll retrace my steps to water."), null);
+        if (rules.HasCaravanReturns && !source && CaravanTurn(p, trek, trip) is { } turn)
+            return (turn, null);
+
         if (rules.HasRoadworks && (p.Fatigue >= Tired / 2 || p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane) &&
             RestAtWaystation(Carry(trip)) is { } rested) return (rested, null);
         if (p.Fatigue >= Tired || p.LocalWeather is WeatherKind.Storm or WeatherKind.Hurricane)
@@ -221,6 +233,21 @@ public sealed partial class World
         {
             packers.Add((p.Id, fruit.PatchId));
             return (Carry(trip), null);
+        }
+
+        if (rules.HasCaravanReturns && trip.Trade is { Returning: true } homeward &&
+            p.Road!.Course[homeward.Index] != p.At)
+        {
+            // The water path can leave the map or rejoin it closer to home.
+            int index = p.Road.Course.LastIndexOf(p.At);
+            if (index < 0)
+            {
+                if (Valley.Route(terrain, p, trek.From, 0, Wraps) is not { Distance: > 0 } home)
+                    return (Stop("I can't find the road home from this watering place."), null);
+                return (SetGoal(Carry(trip) with { At = home.Step }, Act.SetOutToTrade,
+                    "Following my trail home from the watering place."), null);
+            }
+            trip = trip with { Trade = homeward with { Index = index } };
         }
 
         if (trip.Trade != null)

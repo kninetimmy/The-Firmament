@@ -171,18 +171,57 @@ public sealed partial class World
             "I need unclaimed ground, fresh water and food in reach before I can clear this bed.");
     }
 
-    private static void ValidateReclamationExpeditions(Snapshot state)
+    // Rules 107–109 replaced both sailors' trails but kept their earlier sightings.
+    // The chart and the first two steps survive losing the bed, ruin and death.
+    private static int? LegacyPortDeparture(Snapshot state, Person p)
+    {
+        if (p.Trail is not [var site, var plot, ..] || plot != p.Home ||
+            !Frontier.Contains(site, true) || !Frontier.Contains(plot, true) || site.Distance(plot, true) != 1 ||
+            (uint)p.Id >= state.People.Length || !ReferenceEquals(state.People[p.Id], p)) return null;
+
+        var port = state.CampRows?.FirstOrDefault(c => c?.Site == site);
+        if (port is not { Uses: > 0, Origin: { ReturnHeading: int heading, PartnerId: int mate, Founders: null } chart } ||
+            chart.LeaderId == mate || p.Id != chart.LeaderId && p.Id != mate ||
+            chart.DepartedAt <= 0 || chart.DepartedAt >= port.Founded || chart.SettledAt != port.Founded ||
+            port.Founded > state.Tick || !Frontier.Contains(chart.From, true))
+            return null;
+
+        // The crossing is straight, with at least six sea cells between the shores.
+        int distance = site.Distance(chart.From, true);
+        if (heading is < 0 or > 3 || distance < 7 || site.X != chart.From.X && site.Y != chart.From.Y ||
+            Valley.Neighbors(site, true)[heading].Distance(chart.From, true) != distance - 1) return null;
+
+        // A shipmate may have founded another port since settling here.
+        bool Sailed(int id) => (uint)id < state.People.Length &&
+            state.People[id] is { BirthHome: not null, LastTrekAt: int last, Goal: not null } sailor &&
+            sailor.Id == id && Adult(sailor, chart.DepartedAt) && last >= port.Founded && last <= state.Tick &&
+            (last > port.Founded || sailor.Trail is [var at, var home, ..] && at == site && home == sailor.Home) &&
+            (!sailor.Dead || last < sailor.Goal.Since && sailor.Goal.Since <= state.Tick);
+
+        return Sailed(chart.LeaderId) && Sailed(mate) ? chart.DepartedAt : null;
+    }
+
+    private static void ValidateReclamationExpeditions(Snapshot state, bool allowLegacyPortMemories)
     {
         var level = state.Level;
         Frontier? land = null;
         foreach (var p in state.People)
         {
-            bool Valid(StemSight sight) => sight is { Tick: > 0 } && sight.Tick <= state.Tick &&
-                state.Seed >= 0 && (land ??= new(state.Seed, true, true)).HasTimber(sight.Site) &&
-                new TrailLookup(p.Trail, buildIndex: true).WithinStep(sight.Site);
+            int? departure = null;
+            bool Valid(StemSight sight, bool memory = false)
+            {
+                if (sight is not { Tick: > 0 } || sight.Tick > state.Tick || p.BornAt is not int born ||
+                    sight.Tick <= born || p.Goal == null || p.Dead && sight.Tick >= p.Goal.Since ||
+                    state.Seed < 0 || !(land ??= new(state.Seed, true, true)).HasTimber(sight.Site)) return false;
+                if (new TrailLookup(p.Trail, buildIndex: true).WithinStep(sight.Site)) return true;
+                if (!memory || !allowLegacyPortMemories || level.HasPortMemories) return false;
+                departure ??= LegacyPortDeparture(state, p);
+                return sight.Tick < departure;
+            }
 
             if (!p.KnownStems.IsDefault && (!level.HasRememberedTimber || p.KnownStems.IsEmpty ||
-                p.KnownStems.Any(s => !Valid(s)) || p.KnownStems.DistinctBy(s => s.Site).Count() != p.KnownStems.Length))
+                p.KnownStems.Any(s => !Valid(s, memory: true)) ||
+                p.KnownStems.DistinctBy(s => s.Site).Count() != p.KnownStems.Length))
                 throw new InvalidDataException($"Invalid stem sightings for {p.Name} at hour {state.Tick}.");
             if (p.Rebuild is not { } trip) continue;
             if (!level.HasReclamationExpeditions || p.Dead || p.Lesson == null || p.Base != null ||

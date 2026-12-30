@@ -129,6 +129,7 @@ public class ParallelDecisionTests
     [InlineData(1430, 8)]
     [InlineData(2326, 4, RuleSet.LocalIdentities)]
     [InlineData(2326, 8, RuleSet.PortWatch)]
+    [InlineData(19368018, 4, RuleSet.GranaryAccess)]
     public void WorkerCountPreservesPrivateStateAndEveryIncidentAcrossAReopen(int seed, int workers,
         RuleSet rules = RuleSet.GrowerFirst)
     {

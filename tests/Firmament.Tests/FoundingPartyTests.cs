@@ -12,19 +12,20 @@ public class FoundingPartyTests
     private static readonly Cell Destination = new(15022, -7680);
     private static readonly ImmutableList<int> Adults = [2, 0, 1];
 
-    [Fact]
-    public void AnEstablishedBranchCanPoolThreeGranariesForThirtyNewFounders()
+    private static World AtGranary(RuleSet rules, bool longCourse = false)
     {
-        var world = new World(2326, rules: RuleSet.Towns);
+        var world = new World(2326, rules: rules);
         var start = world.Observe();
         var land = new Frontier(start.Seed, true, true);
         var course = Enumerable.Range(1, 42).Select(n => Source with { X = Source.X - n }).ToImmutableList();
+        if (longCourse)
+            course = Enumerable.Range(1, 58).Select(n => n % 2 == 0 ? Source : course[0]).Concat(course).ToImmutableList();
         var volunteers = start.People.Take(31).Select(p => p with
         {
             Home = Source,
             At = Source,
             Base = new(Source, 0, 10),
-            Hunger = 0,
+            Hunger = longCourse ? 38 : 0,
             Fatigue = 0,
             Thirst = 0,
             Memory = [new(0, 4, 200)],
@@ -58,6 +59,15 @@ public class FoundingPartyTests
             Camps = [source, Store(Source with { X = Source.X + 1 }, 10), Store(Source with { X = Source.X - 1 }, 20)],
             Patches = [new(0, "Southern pears", Source, 4, 4, 12), new(1, "Western pears", Destination, 6, 6, 12)]
         });
+        return world;
+    }
+
+    [Theory]
+    [InlineData(RuleSet.Towns)]
+    [InlineData(RuleSet.FoundingReserves)]
+    public void AnEstablishedBranchCanPoolThreeGranariesForThirtyNewFounders(RuleSet rules)
+    {
+        var world = AtGranary(rules);
         world.Advance();
         var leaving = world.Observe();
         Assert.Equal(30, leaving.People.Count(p => p.Trek?.March != null));
@@ -75,6 +85,24 @@ public class FoundingPartyTests
         Assert.Equal(120, town.Freight!.BuiltAt);
         Assert.Equal(1, town.Freight.Loads);
         Assert.Equal(145, Assert.Single(town.Woodpile!).StoredAt);
+    }
+
+    [Fact]
+    public void AnUnaffordableCourseDoesNotSpendAnyStoresOrCart()
+    {
+        var world = AtGranary(RuleSet.FoundingReserves, longCourse: true);
+        var before = world.Observe();
+        world.Advance();
+        var after = world.Observe();
+        Assert.DoesNotContain(after.People, p => p.Trek?.March != null);
+        Assert.Equal(before.Camps![0].Proposal, after.Camps![0].Proposal);
+        Assert.Equal(before.Camps[0].Freight, after.Camps[0].Freight);
+        Assert.Equal(before.Camps[0].Woodpile, after.Camps[0].Woodpile);
+        Assert.Equal(before.Camps.SelectMany(c => c.Granary!.Stock), after.Camps.SelectMany(c => c.Granary!.Stock));
+
+        var earlier = AtGranary(RuleSet.WaterSearch, longCourse: true);
+        earlier.Advance();
+        Assert.Equal(30, earlier.Observe().People.Count(p => p.Trek?.March != null));
     }
 
     [Fact]
@@ -124,9 +152,10 @@ public class FoundingPartyTests
         Assert.Contains(settled.Events, e => e.Tick == 1295 && e.CampSite == town.Site && e.Code == Act.Born);
     }
 
-    private static World OnRoad(bool occupied = false, bool missingGuide = false, Camp? ruin = null)
+    private static World OnRoad(bool occupied = false, bool missingGuide = false, Camp? ruin = null,
+        RuleSet rules = RuleSet.FoundingParties)
     {
-        var world = new World(2326, rules: RuleSet.FoundingParties);
+        var world = new World(2326, rules: rules);
         var start = world.Observe();
         var land = new Frontier(2326, true, true);
         var course = Enumerable.Range(1, 42).Select(n => Source with { X = Source.X - n }).ToImmutableList();
@@ -162,6 +191,123 @@ public class FoundingPartyTests
             Patches = [new(0, "Southern pears", Source, 4, 4, 12), new(1, "Western pears", Destination, 6, 6, 12)]
         });
         return world;
+    }
+
+    private static World Resume(Snapshot state, int workers = 1)
+    {
+        var world = new World(state.Seed, rules: state.Level) { DecisionWorkers = workers };
+        World.ReplayIndex.Resume(world, state);
+        return world;
+    }
+
+    [Theory]
+    [InlineData(RuleSet.WaterSearch, 6, false)]
+    [InlineData(RuleSet.FoundingReserves, 6, true)]
+    [InlineData(RuleSet.FoundingReserves, 2, false)]
+    [InlineData(RuleSet.FoundingReserves, 0, false)]
+    public void OnlyAReachableLandingWithEnoughFoodJustifiesTheLastWalkingHour(RuleSet rules, int portions, bool settles)
+    {
+        var before = OnRoad(rules: rules).Observe();
+        var here = Destination with { X = Destination.X + 1 };
+        var people = before.People.Select(p => p with
+        {
+            At = here,
+            Hunger = p.Trek == null ? 12 : 97,
+            Trek = p.Trek is { } trek ? trek with { Food = null, March = trek.March! with { Step = 41, Drinks = 3 } } : null
+        }).ToArray();
+        var world = Resume(before with
+        {
+            People = people,
+            Patches = [before.Patches[0], before.Patches[1] with { Portions = portions, RegrowHours = 0 }]
+        });
+        for (int i = 0; i < 4; i++) world.Advance();
+        var after = world.Observe();
+        if (settles)
+        {
+            Assert.All(Adults, id => Assert.Equal(Destination, after.People[id].Base!.Site));
+            Assert.Single(after.Events, e => e.Code == Act.FoundedTown);
+        }
+        else
+        {
+            Assert.DoesNotContain(after.Events, e => e.Code == Act.FoundedTown);
+            Assert.Equal(3, after.Events.Count(e => e.Code == Act.Disbanded));
+        }
+    }
+
+    [Fact]
+    public void LeaderLastSpendsRealRationsThenThePartyLeavesTimeToWalkForFood()
+    {
+        var before = OnRoad(rules: RuleSet.FoundingReserves).Observe();
+        const int step = 12;
+        var course = before.People[2].Trek!.March!.Guide!.Course;
+        var here = course[step - 1];
+        var food = before.Patches[0] with { Site = course[step - 7], Portions = 3, RegrowHours = 0 };
+        var people = before.People.Select(p => p with
+        {
+            At = here,
+            Trail = [Source, .. course.Take(p.Id == 2 ? course.Count : step)],
+            Hunger = p.Trek == null ? 12 : 39,
+            Trek = p.Trek is { } trek ? trek with { March = trek.March! with { Step = step, Drinks = 3 } } : null
+        }).ToArray();
+        var meal = Resume(before with { People = people, Patches = [food, before.Patches[1]] });
+        meal.Advance();
+        var spent = meal.Observe();
+        Assert.All(Adults, id => Assert.Null(spent.People[id].Trek!.Food));
+        Assert.Equal(3, spent.Events.Count(e => e.Code == Act.AteRation));
+        Assert.All(spent.People, p => Assert.Equal(here, p.At));
+
+        // Pick up later with the empty packs and a five-step walk back to food.
+        var atRisk = spent with
+        {
+            Tick = 287,
+            People = [.. spent.People.Select(p => p.Trek == null ? p : p with
+            {
+                Hunger = p.Id == 2 ? 86 : 50,
+                Detour = 0,
+                Memory = [new(0, 3, 280)]
+            })]
+        };
+        var world = Resume(atRisk);
+        var replay = Resume(atRisk, workers: 4);
+        DeepState.SameAhead(world, replay, 8);
+        var end = world.Observe();
+        var ended = end.Events.Where(e => e.Code == Act.Disbanded).ToArray();
+        Assert.Equal(new[] { 0, 1, 2 }, ended.Select(e => e.PersonId));
+        Assert.All(ended, e => Assert.Equal(288, e.Tick));
+        Assert.All(Adults, id =>
+        {
+            var actions = end.Events.Where(e => e.Tick > 288 && e.PersonId == id).ToArray();
+            Assert.Contains(actions, e => e.Code == Act.SeekFood && e.PatchId == food.Id);
+            Assert.Contains(actions, e => e.Code is Act.Ate or Act.SavedShare);
+        });
+        Assert.Equal(3, end.Events.Count(e => e.Code == Act.AteRation));
+    }
+
+    [Fact]
+    public void ADependentDueForFoodStopsTheWholePartyThroughTheFeedingHour()
+    {
+        var before = OnRoad(rules: RuleSet.FoundingReserves).Observe();
+        var people = before.People.Select(p => p.Id == 3
+            ? p with { Hunger = 39, BornAt = 198 }
+            : p with { Trek = p.Trek! with { March = p.Trek.March! with { Drinks = 3 } } }).ToArray();
+        var world = Resume(before with { People = people });
+        world.Advance();
+        var meal = world.Observe();
+        Assert.Equal(Act.SavedShare, meal.People[0].Goal.Code);
+        Assert.Null(meal.People[0].Trek!.Food);
+        Assert.NotNull(meal.People[2].Trek!.Food);
+        Assert.All(meal.People, p => Assert.Equal(Source, p.At));
+
+        world.Advance();
+        var fed = world.Observe();
+        Assert.Equal(Act.Feed, fed.People[0].Goal.Code);
+        Assert.Equal(Act.Fed, fed.People[3].Goal.Code);
+        Assert.Equal(20, fed.People[3].Hunger);
+        Assert.All(fed.People, p => Assert.Equal(Source, p.At));
+
+        world.Advance();
+        var walking = world.Observe();
+        Assert.All(walking.People, p => Assert.Equal(Source with { X = Source.X - 1 }, p.At));
     }
 
     [Fact]

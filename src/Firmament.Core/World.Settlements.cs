@@ -6,7 +6,7 @@ public sealed partial class World
 {
     internal const int WoodpileCapacity = 2;
 
-    private static void ValidateTownCenters(Snapshot state)
+    private static void ValidateTownCenters(Snapshot state, bool allowLegacyPortMemories = false)
     {
         ValidateFarmland(state);
         ValidateMills(state);
@@ -16,8 +16,9 @@ public sealed partial class World
         ValidateFootpaths(state);
         ValidateKilns(state);
         ValidateHomes(state);
-        ValidateReclamationExpeditions(state);
+        ValidateReclamationExpeditions(state, allowLegacyPortMemories);
         ValidateSowing(state);
+        ValidateCaravanReturns(state);
     }
 
     public static bool IsSettlementEvent(Incident e) =>

@@ -80,7 +80,8 @@ public sealed partial class World
         var level = saved.Level;
         ValidateWorkSightings(saved);
         ValidateFoodTallies(saved);
-        ValidateTownCenters(saved);
+        // The ages path below requires complete state equality with replay from founding.
+        ValidateTownCenters(saved, allowLegacyPortMemories: saved.NewAges != null);
         ValidateWells(saved);
         if (level.HasCopper != (saved.Excavations != null))
             throw new InvalidDataException("Outcrop records do not match the rules.");

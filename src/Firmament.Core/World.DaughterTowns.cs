@@ -24,8 +24,8 @@ public sealed partial class World
         return pole;
     }
 
-    // The rack saves work, not knowledge. With a route proposed, someone
-    // who already knows how to dry fruit can put up one portion by hand.
+    // A skilled resident can dry one portion by hand for a journey or
+    // on the last hour before it spoils. Its harvest date stays put.
     private bool DryRation(int index, Camp camp, IEnumerable<Person> residents, Func<Person, bool> free)
     {
         var bin = camp.Granary!;
@@ -39,11 +39,14 @@ public sealed partial class World
         campWork.Add(index, camp.Shelter!);
         camps[index] = camp with { Granary = bin with { Stock = stock.OrderBy(s => s.Food.SpoilsAt).ToImmutableList() } };
         var skill = worker.Drying!;
+        string reason = camp.Proposal is { } report
+            ? $"After the report at hour {report.ReportedAt},"
+            : $"The oldest portion would spoil at hour {portion.Food.SpoilsAt}.";
         people[worker.Id] = SetGoal(worker with
         {
             Drying = new(skill.Practice + 1, tick, skill.Lesson),
             Fatigue = worker.Fatigue + 1
-        }, Act.DriedRation, $"After the report at hour {camp.Proposal!.ReportedAt}, I spent an hour drying " +
+        }, Act.DriedRation, $"{reason} I spent an hour drying " +
             $"{people[portion.GathererId].Name}'s portion from hour {food.PackedAt} by hand. " +
             $"It stays in the granary until someone takes it or it spoils at hour {food.SpoilsAt}.",
             food.PatchId, camp.Site, food.Crop);

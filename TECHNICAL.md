@@ -1363,6 +1363,47 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### Water, provisions and the journey home
+
+Use `--rules frontier-115` for the cumulative rules below. Starting a new world with the same seed repeats the founding conditions; each decision can change the history that follows. Opening a named world keeps its original rules.
+
+| Rules | Alias | What to follow in the journal |
+| --- | --- | --- |
+| 110 | `--port-memories` | Both sailors start a new land trail when they found a port. They leave old timber sightings behind. Turning the ship around preserves those sightings. |
+| 111 | `--caravan-returns` | A traveler can plan the way back to known water and keep unspoiled provisions on the return trip. Watch the dates on the fruit and the handoff to a dependent. |
+| 112 | `--water-search` | A thirsty resident with no known route looks for unexplored ground along their own trail. Someone independent at twelve can try an emergency dig. Lining and tending wells still require an adult. |
+| 113 | `--founding-reserves` | A party estimates walking, drinking, resting and feeding time before drawing food or taking a cart. Everyone waits through meals and handoffs. When food runs short they can break up early enough to walk for a remembered meal. A report never reserves a harvest. |
+| 114 | `--child-relief` | A promised meal reaches an orphan before a new caregiver takes over. A free neighbor within one legal step can share their own fresh camp food if they have another portion behind it and their dependent can spare the hour. Each delivery names both participants. |
+| 115 | `--granary-access` | In the last hour before the oldest fresh portion spoils, a resident who knows how to dry food can put it up by hand even without a proposed journey. A household meal due now comes first. Drying takes an hour and keeps the original harvest date. |
+
+**Watch Wren turn back.** After a Release build, start this temporary world:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --granary-access --seed 19368018 --watch-from 71
+```
+
+Open [Wren Briar’s journal](http://127.0.0.1:5080/?person=112). The nearest known water is 45 steps back. Wren turns with three portions, eats one at hour 88 (dried at hour 14), and drinks at hour 119 with two portions left.
+
+**Forty years on three seeds.** Each pair starts with the same founders, regrowth and no outside inputs. The arrows compare `frontier-109` → `frontier-115` at hour 26,880. Hunger counts living person-hours at or above 40. Granary use counts portions eaten at the bin or confirmed eaten on the road, divided by deposits.
+
+| Seed | Living | Starved | Hungry | Granary use |
+| --- | ---: | ---: | ---: | ---: |
+| 19368018 | 371 → 362 | 96 → 80 | 5.30% → 5.75% | 2.9% → 65.5% |
+| 9002 | 336 → 585 | 269 → 53 | 3.28% → 3.64% | 20.8% → 42.8% |
+| 9008 | 336 → 440 | 189 → 95 | 6.22% → 6.28% | 29.9% → 42.3% |
+
+Starvation deaths fell on all three seeds. So did orchard plantings, while the share of time spent hungry rose in each pair. On 9008 the village ate a larger fraction of a much smaller stock: 148 of 350 deposits, down from 560 of 1,871. These histories combine all six changes and cannot isolate any one cause.
+
+To repeat, use the [sowing census](docs/sowing-discovery.md#repeat-the-count) with the seeds and labels above, one decision worker per world. For example, after building the study in Release:
+
+```powershell
+dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --sowing frontier-115 --seed 19368018 --years 40
+```
+
+**Visiting an older port.** Under rules 107–109 the sailors retained timber sightings from before the crossing even though the port replaced their walking trails. A verified checkpoint can keep these earlier sightings when the founding chart and crew account for the move. A rebuilding target must still lie on or beside the resident's trail. A public restore must match replay from founding. The first open after a compiled update can require a [full audit](#checkpoints-in-the-background).
+
+**Observer reads.** A recent-world request uses the last committed batch when possible. After a gap, a matching format-5 incident ring supplies the latest six entries per person. Older formats and other fallback reads scan the published journal outside the clock lock. The response retains the hour and clock settings captured at the start of the request.
+
 ### Watering holes and maintained wells
 
 `--well-lifecycle` selects `frontier-108`. Earlier rules keep their original wells and JSON. A successful dig still costs one hour and supplies fresh water for the road, a new bed or a shore landing. The unlined hole fills in after five days, enough for a caravan's four-day wait beside a planted row. A resident with no short known walk to water can dig again at home; a severely thirsty traveller can still risk a dig if the familiar way is too long. A failed dig leaves a personal memory of dry ground, not a mark on anyone else's map. It rules out another dig there, not clearing a silted well. A field can block the attempt without creating a memory that the ground is dry.
