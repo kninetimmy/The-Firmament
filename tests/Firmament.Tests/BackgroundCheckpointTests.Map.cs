@@ -18,6 +18,9 @@ public sealed partial class BackgroundCheckpointTests
             var selection = clock.ForMap(person);
             Assert.NotNull(selection.News);
             var recent = ValleyClock.Recent(clock.Published);
+            var live = clock.Recent();
+            Assert.Equal(recent.Events, live.Events);
+            Assert.Same(live, clock.Recent());
             var expected = reference.Read(recent, clock.RecentTag, from, person);
             var update = feed.Read(selection, clock.RecentTag, from);
             Assert.Same(clock.Published.People[expectedId], update.Detail);
@@ -39,6 +42,7 @@ public sealed partial class BackgroundCheckpointTests
             Compare(clock, -1, 0);
             Assert.Null(clock.BeginNewAge(1));
             founder = Assert.Single(clock.Published.NewAges!).FirstId;
+            Assert.Contains(clock.Recent().Events, e => e.PersonId == 0 && e.Tick < clock.Published.Tick);
             Compare(clock, null, founder);
             Compare(clock, clock.Published.People.Length, founder);
             Compare(clock, 0, 0);
@@ -72,10 +76,12 @@ public sealed partial class BackgroundCheckpointTests
         Assert.True(reopened.World.ReadJournal().Events.Count > committed.IncidentCount);
         Assert.Same(committed, clock.Published);
         Assert.Null(reopened.Store.MapNews(committed, 0));
+        Assert.Null(reopened.Store.RecentNews(committed));
         var selection = clock.ForMap(0);
         Assert.Null(selection.News);
         var map = new MapFeed().Read(selection, clock.RecentTag, null);
         var recent = ValleyClock.Recent(committed);
+        Assert.Equal(recent.Events, clock.Recent().Events);
         Assert.Equal(recent.Events.Where((e, i) => e.PersonId == 0 || i == recent.Events.Count - 1), map.World.Events);
     }
 
@@ -88,10 +94,13 @@ public sealed partial class BackgroundCheckpointTests
         var clock = new ValleyClock(session.World, session.Store, ClockMode.Running);
         var selection = clock.ForMap(0);
         Assert.Null(selection.News);
+        Assert.Null(session.Store.RecentNews(clock.Published));
+        Assert.Equal(ValleyClock.Recent(clock.Published).Events, clock.Recent().Events);
         var update = new MapFeed().Read(selection, clock.RecentTag, null);
         Assert.Equal(clock.Published.Events[^1], update.World.Events[^1]);
         clock.Advance();
         var recent = ValleyClock.Recent(clock.Published);
+        Assert.Equal(recent.Events, clock.Recent().Events);
         Assert.Equal(recent.Events.Where((e, i) => e.PersonId == 0 || i == recent.Events.Count - 1), clock.ForMap(0).News);
     }
 

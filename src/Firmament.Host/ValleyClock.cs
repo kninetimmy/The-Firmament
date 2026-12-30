@@ -8,13 +8,13 @@ namespace Firmament.Host;
 // the working world after a failed write, even if Advance already ran.
 public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, TimeProvider? timeProvider = null)
 {
+    internal Lock Gate { get; } = new();
     public Snapshot Published { get; private set; } = world.Observe();
     public ClockMode Mode { get; private set; } = mode;
     public string? Failure { get; private set; }
     public string? StorageWarning { get; private set; }
     private int warningRevision;
-    private Snapshot? recent;
-    private long recentEventCount;
+    private (Snapshot View, long Count)? recent;
     private Incident[]? latestBatch;
 
     // A replacement host can serve a different world at the same address and hour.
@@ -49,32 +49,59 @@ public sealed class ValleyClock(World world, WorldStore? store, ClockMode mode, 
         HoursPerSecond = null;
     }
 
+    private WorldStore? PublishedStore => Failure == null ? store : null;
+
     // Copy just the selected ring slots while the clock is locked. A fallback
     // journal read can use the immutable published view after releasing it.
-    internal MapView ForMap(int? person) => MapView.Select(Published, person, Failure == null ? store : null);
+    internal MapView ForMap(int? person) => MapView.Select(Published, person, PublishedStore);
+
+    internal readonly record struct RecentRead(Snapshot State, Snapshot? Cached = null, RecentRing.Copy? Ring = null,
+        long Start = 0, IReadOnlyList<Incident>? Earlier = null, Incident[]? Batch = null);
 
     // The journal shows six entries per person. Keep the full history available
     // for replay without sending an entire night's events on every browser poll.
     public Snapshot Recent()
     {
+        RecentRead read;
+        lock (Gate) read = CaptureRecent();
+        return ReadRecent(read);
+    }
+
+    // Capture the projection inputs under the clock gate, with the response headers.
+    internal RecentRead CaptureRecent()
+    {
         var state = Published;
-        if (recent?.Tick != state.Tick)
+        if (recent is { } cached && cached.View.Tick == state.Tick) return new(state, Cached: cached.View);
+        if (PublishedStore?.RecentNews(state) is { } ring) return new(state, Ring: ring);
+
+        // Published history only appends. An incident already outside its
+        // person's last six cannot reenter the trail.
+        var seed = recent == null ? store?.RecoveredTrail : null;
+        long start = recent?.Count ?? seed?.Count ?? 0;
+        var earlier = recent?.View.Events ?? seed?.Events ?? [];
+        // A skipped poll may need more than the last committed batch.
+        var batch = latestBatch != null && state.IncidentCount - start == latestBatch.Length ? latestBatch : null;
+        return new(state, Start: start, Earlier: earlier, Batch: batch);
+    }
+
+    internal Snapshot ReadRecent(RecentRead read)
+    {
+        if (read.Cached is { } ready) return ready;
+        var state = read.State;
+        var events = read.Ring is { } ring ? ring.InOrder().ToImmutableArray()
+            : RecentTrail(read.Batch == null ? state : state with { Events = read.Batch },
+                read.Batch == null ? read.Start : 0, read.Earlier ?? []).ToImmutableArray();
+        var view = state with { Events = events };
+        lock (Gate)
         {
-            // Published history only appends. An incident already outside its
-            // person's last six cannot reenter the trail.
-            var seed = recent == null ? store?.RecoveredTrail : null;
-            long start = seed?.Count ?? recentEventCount;
-            var earlier = recent?.Events ?? seed?.Events ?? [];
-            // A skipped poll may need more than the last committed batch.
-            var trail = latestBatch != null && state.IncidentCount - start == latestBatch.Length
-                ? RecentTrail(state with { Events = latestBatch }, 0, earlier)
-                : RecentTrail(state, start, earlier);
+            // A slow reader can finish after the next hour has already been served.
+            if (!ReferenceEquals(state, Published)) return view;
+            if (recent is { } cached && cached.View.Tick == state.Tick) return cached.View;
+            recent = (view, state.IncidentCount);
             latestBatch = null;
             if (store != null) store.RecoveredTrail = null;
-            recent = state with { Events = trail.ToImmutableArray() };
-            recentEventCount = state.IncidentCount;
+            return view;
         }
-        return recent;
     }
 
     public static Snapshot Recent(Snapshot state) => Recent(state, null, default);

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Firmament.Core;
 using Firmament.Host;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -213,6 +214,85 @@ public class RecentJournalTests
             foreach (string suffix in new[] { "", "-wal", "-shm", "-journal" }) File.Delete(path + suffix);
             directory.Delete();
         }
+    }
+
+    private sealed class SlowPage(Incident entry, Action firstLookup) : IIncidentPage
+    {
+        private readonly Incident[] entries = [.. Enumerable.Repeat(entry, PagedJournal.PageSize)];
+        private int lookups;
+        public IReadOnlyList<int> People
+        {
+            get
+            {
+                if (Interlocked.Increment(ref lookups) == 1) firstLookup();
+                return [entry.PersonId];
+            }
+        }
+        public IReadOnlyList<Incident> Read() => entries;
+    }
+
+    [Fact]
+    public async Task MapCanFinishWhileARecentWorldScanWaitsAndTheLateReplyKeepsItsOwnHour()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var timeout = TimeSpan.FromSeconds(15);
+        var scanning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var world = new World();
+        var initial = world.Observe();
+        var first = initial.Events.First(e => e.PersonId == 0);
+        var older = initial.Events.First(e => e.PersonId != 0) with { Detail = "An incident from the archived page." };
+        var page = new SlowPage(older, () =>
+        {
+            scanning.SetResult();
+            release.Wait(token);
+        });
+        World.ReplayIndex.Resume(world, initial with
+        {
+            Events = new PagedJournal([page], [.. initial.Events, .. Enumerable.Repeat(first, 6)])
+        });
+        var clock = new ValleyClock(world, null, ClockMode.Running);
+        var original = clock.Published;
+        string tag = clock.RecentTag;
+        var worldContext = new DefaultHttpContext();
+        var slow = Task.Run(() => Program.ReadWorld(worldContext, clock, null, recent: true, compact: false), token);
+        Snapshot current;
+        IResult response;
+        try
+        {
+            await scanning.Task.WaitAsync(timeout, token);
+            var mapContext = new DefaultHttpContext();
+            var map = new MapFeed();
+            var mapResponse = await Task.Run(() => Program.ReadMap(mapContext, clock, map, null, null, 0, null), token)
+                .WaitAsync(timeout, token);
+            Assert.NotNull(Assert.IsAssignableFrom<IValueHttpResult>(mapResponse).Value);
+            Assert.Equal($"{tag[..^1]}-map-0\"", mapContext.Response.Headers.ETag.ToString());
+            Assert.False(slow.IsCompleted);
+
+            lock (clock.Gate)
+            {
+                Assert.True(clock.TrySetPace(10));
+                clock.Advance();
+            }
+            current = clock.Recent();
+            Assert.Equal(original.Tick + 1, current.Tick);
+        }
+        finally
+        {
+            release.Set();
+            response = await slow.WaitAsync(timeout, token);
+        }
+
+        Assert.Equal(tag, worldContext.Response.Headers.ETag.ToString());
+        Assert.Equal("no-store", worldContext.Response.Headers.CacheControl.ToString());
+        var frame = JsonSerializer.SerializeToElement(Assert.IsAssignableFrom<IValueHttpResult>(response).Value, JsonSerializerOptions.Web);
+        Assert.Equal(60, frame.GetProperty("secondsPerDay").GetInt32());
+        var oldWorld = frame.GetProperty("world");
+        Assert.Equal(original.Tick, oldWorld.GetProperty("tick").GetInt32());
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(ValleyClock.Recent(original).Events, JsonSerializerOptions.Web),
+            oldWorld.GetProperty("events")));
+        Assert.Same(current, clock.Recent());
+        AssertProjection(clock.Published, current);
     }
 
     private static void AssertProjection(Snapshot state, Snapshot view)

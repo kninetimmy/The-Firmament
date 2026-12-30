@@ -21,9 +21,11 @@ public partial class WorldStoreTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OnlyASkippedPollReadsBackAMultiPageHour(bool skipPoll)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void OnlyASkippedPollWithoutACurrentRingReadsBackAMultiPageHour(bool skipPoll, bool currentRing)
     {
         var world = new World();
         var start = world.Observe();
@@ -51,17 +53,40 @@ public partial class WorldStoreTests
             control.Advance();
             Assert.Null(clock.Failure);
             Assert.Equal(2, Assert.IsType<PagedJournal>(clock.Published.Events).Pages.Count);
+            var atHour = control.Observe();
+            ValleyClock.RecentRead oldRead;
+            lock (clock.Gate) oldRead = clock.CaptureRecent();
             if (skipPoll)
             {
                 clock.Advance();
                 control.Advance();
                 Assert.Null(clock.Failure);
             }
+            // Snapshot-only writes can leave this cursor behind the committed hour.
+            // Force that condition without changing how the fixture wrote its batches.
+            if (!currentRing) store.SeedRecent(start.IncidentCount, start.Events);
             Assert.Equal(0, pages.Reads);
             var view = clock.Recent();
-            if (skipPoll) Assert.True(pages.Reads > 0);
-            else Assert.Equal(0, pages.Reads);
+            int reads = pages.Reads;
+            if (skipPoll && !currentRing) Assert.True(reads > 0);
+            else Assert.Equal(0, reads);
+            Assert.Same(view, clock.Recent());
+            Assert.Equal(reads, pages.Reads);
             Assert.Equal(ValleyClock.Recent(control.Observe()).Events, view.Events);
+
+            // Complete a detached read after the ring has changed. It must neither
+            // touch the archive nor start including the next hour's incidents.
+            Assert.Equal(ValleyClock.Recent(atHour).Events, clock.ReadRecent(oldRead).Events);
+            Assert.Same(view, clock.Recent());
+            Assert.Equal(reads, pages.Reads);
+            if (currentRing)
+            {
+                var cold = new ValleyClock(world, store, ClockMode.Running);
+                Assert.Equal(view.Events, cold.Recent().Events);
+                Assert.Equal(0, pages.Reads);
+                TestContext.Current.TestOutputHelper?.WriteLine($"Cold projection with current ring: {pages.Reads} reads.");
+            }
+            TestContext.Current.TestOutputHelper?.WriteLine($"Current ring: {currentRing}, skipped: {skipPoll}, projection reads: {reads}, repeat reads: 0.");
             Assert.Equal(control.ReadJournal().Events, clock.Published.Events);
         }
 
