@@ -394,6 +394,7 @@ public sealed partial class World
             BirthHome = p.BirthHome ?? p.Home,
             Home = plot,
             Trail = [p.At, plot],
+            KnownStems = rules.HasPortMemories ? default : p.KnownStems,
             Claim = null,
             SawHomeRoof = false,
             Lead = null,

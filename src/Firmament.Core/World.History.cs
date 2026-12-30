@@ -88,12 +88,12 @@ public sealed partial class World
                 !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
                     .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))
                 return null;
-            Resume(replay, saved);
+            Resume(replay, saved, verified: true);
             return recent == null ? null : (saved.IncidentCount, recent);
         }
 
-        // Only for a fresh world with the same founders and an already verified snapshot.
-        internal static void Resume(World replay, Snapshot saved)
+        // Only the private replay index and authenticated disk readers can vouch for a lost trail.
+        internal static void Resume(World replay, Snapshot saved, bool verified = false)
         {
             if (saved.Events is PagedJournal journal)
             {
@@ -110,7 +110,7 @@ public sealed partial class World
                     replay.workings.Add(cut.Site, (cut.Taken, replay.RichRock(cut.Site)));
             ValidateWorkSightings(saved);
             ValidateFoodTallies(saved);
-            ValidateTownCenters(saved);
+            ValidateTownCenters(saved, allowLegacyPortMemories: verified);
             ValidateWells(saved);
             if (saved.Footpaths != null)
                 foreach (var path in saved.Footpaths) replay.footpaths.Add((path.From, path.To), path);
