@@ -344,7 +344,13 @@ internal partial class Program
         }
         var frame = new
         {
-            paused, tickMs, secondsPerDay, hoursPerSecond, saveName, failure, storageWarning,
+            paused,
+            tickMs,
+            secondsPerDay,
+            hoursPerSecond,
+            saveName,
+            failure,
+            storageWarning,
             world = recent ? clock.ReadRecent(read) : state
         };
         return recent && compact ? Results.Json(frame, MapJson.Options) : Results.Ok(frame);
