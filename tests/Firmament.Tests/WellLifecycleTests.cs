@@ -86,6 +86,26 @@ public class WellLifecycleTests
     }
 
     [Fact]
+    public void RemovingSeveralHolesKeepsTheEarlierAndLaterWellsInReach()
+    {
+        var dry = new Well(0, 1) { Stage = Well.Hole };
+        var fresh = new Well(0, 100) { Stage = Well.Hole };
+        var state = Start(120, CampAt(Inland, fresh), CampAt(new(501, -2960), dry),
+            CampAt(new(502, -2960), fresh), CampAt(new(503, -2960), dry), CampAt(Beach, fresh));
+        state.People[0] = state.People[0] with { Thirst = 48 };
+        var world = Resume(state);
+        world.Advance();
+
+        var after = world.Observe();
+        Assert.Equal([Inland, new(502, -2960), Beach], after.Camps!.Select(c => c.Site));
+        Assert.Equal([new Cell(501, -2960), new Cell(503, -2960)],
+            after.Events.Where(e => e.Code == Act.CollapsedWell).Select(e => e.CampSite!.Value));
+        Assert.Equal(Act.Drank, after.People[0].Goal.Code);
+        Assert.Contains(Inland, after.People[0].KnownWells);
+        Assert.Contains(Beach, after.People[0].KnownWells);
+    }
+
+    [Fact]
     public void FilledHoleDropsItsMapRowAndCannotWetAnOldMemory()
     {
         var hole = new Well(0, 1) { Stage = Well.Hole };

@@ -44,7 +44,7 @@ public sealed partial class World
 
     private void AgeWells()
     {
-        bool removed = false;
+        int firstRemoved = camps.Count;
         for (int i = 0; i < camps.Count; i++)
         {
             var camp = camps[i];
@@ -62,13 +62,15 @@ public sealed partial class World
                 ? well with { Stage = Well.Silted, ChangedAt = tick }
                 : null
             };
-            removed |= !silted && camp.Uses == 0;
+            if (!silted && camp.Uses == 0) firstRemoved = Math.Min(firstRemoved, i);
         }
-        if (!removed) return;
-        // A hole alone made these rows. The founding order of real camps stays
-        // intact; discard the two indexes that depend on their row numbers.
+        if (firstRemoved == camps.Count) return;
+
+        // Standalone holes are short-lived. Only camps after the first
+        // collapse change row numbers. IndexCamps appends that suffix.
+        int indexed = campIndexes.Count;
+        for (int i = firstRemoved; i < indexed; i++) campIndexes.Remove(camps[i].Site);
         camps.RemoveAll(c => c.Uses == 0 && c.Well == null);
-        campIndexes.Clear();
         nextRoofSurvey = 0;
     }
 
