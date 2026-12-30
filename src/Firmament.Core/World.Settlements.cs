@@ -18,6 +18,7 @@ public sealed partial class World
         ValidateHomes(state);
         ValidateReclamationExpeditions(state, allowLegacyPortMemories);
         ValidateSowing(state);
+        ValidateCaravanReturns(state);
     }
 
     public static bool IsSettlementEvent(Incident e) =>
