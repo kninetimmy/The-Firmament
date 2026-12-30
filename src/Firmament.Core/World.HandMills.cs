@@ -27,8 +27,9 @@ public sealed partial class World
         bool Worker(int id, int hour) => (uint)id < state.People.Length && state.People[id] is { } p &&
             Adult(p, hour) && (!p.Dead || p.Goal.Since > hour);
 
-        void CheckCake(Provision? food)
+        void CheckFood(Provision? food)
         {
+            ValidateCooling(state, food);
             // A traveller may have taken the cake out from under cover since milling.
             if (food?.MillerId is int id && (!level.HasTownCenters || food.DriedAt is not int hour ||
                 hour <= food.PackedAt || hour > state.Tick || !Worker(id, hour) ||
@@ -43,15 +44,16 @@ public sealed partial class World
                 mill.Uses is < 0 or >= MillLife || (long)mill.BuiltAt + mill.Uses > camp.LastUsed ||
                 camp.IsRuin(state.Tick) || !Worker(mill.BuilderId, mill.BuiltAt)))
                 throw new InvalidDataException($"Invalid hand mill at {BoatPoint(camp.Site)} at hour {state.Tick}.");
-            foreach (var portion in camp?.Reserve ?? []) CheckCake(portion?.Food);
-            foreach (var portion in camp?.Granary?.Stock ?? []) CheckCake(portion?.Food);
+            foreach (var portion in camp?.Reserve ?? []) CheckFood(portion?.Food);
+            foreach (var portion in camp?.Granary?.Stock ?? []) CheckFood(portion?.Food);
+            ValidateCooling(state, camp?.Pot?.Portion?.Food);
         }
         foreach (var p in state.People)
         {
-            CheckCake(p.Provision);
-            CheckCake(p.Wage?.Food);
-            CheckCake(p.Trek?.Food);
-            CheckCake(p.Cargo?.Food);
+            CheckFood(p.Provision);
+            CheckFood(p.Wage?.Food);
+            CheckFood(p.Trek?.Food);
+            CheckFood(p.Cargo?.Food);
         }
     }
 

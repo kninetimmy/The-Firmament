@@ -119,7 +119,10 @@ public enum RuleSet
     WaterSearch = 112,
     FoundingReserves = 113,
     ChildRelief = 114,
-    GranaryAccess = 115
+    GranaryAccess = 115,
+    Cooling = 116,
+    WaterProtection = 117,
+    Nursing = 118
 }
 
 public static class RuleSets
@@ -256,5 +259,8 @@ public static class RuleSets
         public bool HasFoundingReserves => level >= RuleSet.FoundingReserves;
         public bool HasChildRelief => level >= RuleSet.ChildRelief;
         public bool HasGranaryAccess => level >= RuleSet.GranaryAccess;
+        public bool HasCooling => level >= RuleSet.Cooling;
+        public bool HasWaterProtection => level >= RuleSet.WaterProtection;
+        public bool HasNursing => level >= RuleSet.Nursing;
     }
 }

@@ -158,6 +158,7 @@ public sealed partial class World
         }
         if (rules.HasSeafaring) ArrangeCrossings(partners!);
         if (rules.HasPortWatch) ArrangePortWatch(partners!);
+        if (rules.HasWaterProtection) ArrangePractices(partners!, health: true);
         if (rules.HasTowns) ArrangeCommons(partners!);
         if (rules.HasTownCenters)
         {
@@ -166,6 +167,7 @@ public sealed partial class World
             if (rules.HasSettlementStreets) ArrangeStreetWork(partners!);
         }
         if (rules.HasGranaries) ArrangeGranaries(partners!);
+        if (rules.HasCooling) ArrangePractices(partners!, health: false);
         if (rules.HasTownCenters)
         {
             ArrangeMilling(partners!);

@@ -451,7 +451,13 @@ public enum Act
     FoundSeedling = 486,
     TaughtSowing = 487,
     LearnedSowing = 488,
-    LostSowing = 489
+    LostSowing = 489,
+    CooledFruit = 490,
+    ProtectedWater = 491,
+    NursedNeighbor = 492,
+    TaughtPractice = 500,
+    LearnedPractice = 501,
+    LostPractice = 502
 }
 
 internal static class ActLabels
@@ -902,6 +908,12 @@ internal static class ActLabels
         Act.TaughtSowing => "Taught sowing",
         Act.LearnedSowing => "Learned to sow",
         Act.LostSowing => "Lost the last resident who knew how to sow",
+        Act.CooledFruit => "Cooled a portion of fruit",
+        Act.ProtectedWater => "Protected the drinking place",
+        Act.NursedNeighbor => "Nursed a sick neighbor",
+        Act.TaughtPractice => "Demonstrated a technique",
+        Act.LearnedPractice => "Learned a technique",
+        Act.LostPractice => "Lost the last resident who knew a technique",
         _ => throw new ArgumentOutOfRangeException(nameof(code))
     };
 }

@@ -7,6 +7,8 @@ namespace Firmament.Core;
 public sealed record Commons(int OrganizerId, int OpenedAt, int? CrowdedAt = null,
     int? SickAt = null, int? CleanedAt = null)
 {
+    internal int? CleanupDueSince => CleanedAt == null || SickAt > CleanedAt ? SickAt : null;
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FoodTally? FoodTally { get; init; }
 }
@@ -28,6 +30,7 @@ public partial record Person
 public sealed partial class World
 {
     private const int CleaningInterval = 7 * 24;
+    private const int IllnessHours = 24;
 
     private int FatigueCost(Person p) => p.Illness?.Until > tick ? 2 : 1;
 
@@ -79,13 +82,13 @@ public sealed partial class World
 
             if (rules.HasFoodTallies && camp.Granary is { Stock.Count: > 0 } bin &&
                 (camp.Commons.FoodTally == null || tick >= camp.Commons.FoodTally.Until) &&
-                (camp.Commons.SickAt == null || camp.Commons.SickAt <= camp.Commons.CleanedAt) &&
+                camp.Commons.CleanupDueSince == null &&
                 PeopleAt(camp.Site).FirstOrDefault(Volunteer) is { } clerk)
                 camp = MarkFoodTally(i, camp, bin, clerk);
 
             var square = camp.Commons!;
             if (square.CleanedAt is int last && tick - last < CleaningInterval) continue;
-            if (square.SickAt is int sick && (square.CleanedAt == null || square.CleanedAt < sick))
+            if (square.CleanupDueSince is int sick)
             {
                 var helper = PeopleAt(camp.Site).FirstOrDefault(Volunteer);
                 if (helper == null) continue;
@@ -161,7 +164,7 @@ public sealed partial class World
             int i = CampIndex(p.At);
             if (i < 0 || camps[i].Commons is not { CrowdedAt: int crowd } square || tick - crowd >= 24 ||
                 square.SickAt == tick) continue;
-            people[p.Id] = p with { Illness = new(p.At, tick, tick + 24) };
+            people[p.Id] = p with { Illness = new(p.At, tick, tick + IllnessHours) };
             camps[i] = camps[i] with { Commons = square with { SickAt = tick } };
             Record(p, Act.FellIll, $"I fell ill after drinking here. Waste was visible at hour {crowd}.", null, p.At);
         }
