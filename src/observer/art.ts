@@ -4,6 +4,8 @@ import type { World } from "./model";
 import { grain, growth, meadowPlant, plant, vegetation } from "./vegetation";
 
 export const tile = 24;
+// At local zooms, give each plot more ground around people and yard equipment.
+export const plotSpacing = 1.5;
 export const margin = 6 * tile;
 // Up close a tree fills as much of the screen as a house, so ink it as finely.
 const treeDensity = 5;

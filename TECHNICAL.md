@@ -1479,7 +1479,7 @@ dotnet run --project src/Firmament.Host --no-build -- --settlement-streets --see
 
 ### Walking around a house
 
-[See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). When a home and a camp share a plot, the map shows one building. A shared roof takes priority, then a roofed home, then an active camp frame. Look to the left for fruit. A well always occupies half a plot’s width. It sits beside the house when it has the yard to itself, or along the front with animals, crops, a mill or a grain bin. Only visible animals take up space. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.
+[See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). When a home and a camp share a plot, the map shows one building. A shared roof takes priority, then a roofed home, then an active camp frame. Look to the left for fruit. A well occupies a third of a plot’s width. It sits beside the house when it has the yard to itself, or along the front with animals, crops, a mill or a grain bin. Only visible animals take up space. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.
 
 An unclaimed frame fades. A ring of stones with crossed timbers still has debris. Tap the yard to see what stands there and who lives there. If several people are under the pointer, choose **Inspect this plot** in their list. **Vacant** and **away** are different: a household can be out for the day. Fruit memory still shows only the selected resident’s sightings.
 
