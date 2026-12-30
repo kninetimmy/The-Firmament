@@ -1,0 +1,89 @@
+H6720 incidents=1143052 living=275 starved=40 ships=3 ports=0
+H12722 port=-23811/-716 distance=560 from=-23266/-716 packed=12532 boarded=12549 crew=23+124 rig=True drinks=96 meals=2 catch=9 food=Orchard (-23811, -716) portions=0 fast=142
+H13440 incidents=2604516 living=335 starved=70 ships=6 ports=1
+H13878 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=True reverse=True saltNeighbors=1
+H15139 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H15814 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H15928 port=-23273/-800 distance=84 from=-23273/-693 packed=15875 boarded=15892 crew=6+99 rig=True drinks=96 meals=2 catch=0 food=Orchard (-23273, -800) portions=0 fast=29
+H16488 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H17262 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H17937 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H18954 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H20160 incidents=4557713 living=366 starved=131 ships=20 ports=2
+H20548 port=-23808/-704 distance=569 from=-23267/-704 packed=20358 boarded=20375 crew=80+115 rig=True drinks=96 meals=2 catch=9 food=Orchard (-23808, -704) portions=0 fast=141
+H21019 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H21248 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H21810 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H22493 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H23207 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H23349 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H23908 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H24624 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H25274 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H25827 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H26552 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H26880 incidents=6774520 living=449 starved=148 ships=38 ports=3
+H27250 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H27257 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H27958 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H28640 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H29337 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H29716 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H30066 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H30605 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H30741 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H31429 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H32106 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H33088 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H33600 incidents=9288620 living=504 starved=183 ships=57 ports=3
+H33859 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H33894 sailed 80+115 from=-23808/-704 near=-23808/-704 bases=-23808/-704,-23808/-704 supply=False reverse=False saltNeighbors=2
+H34593 sailed 23+124 from=-23811/-716 near=-23811/-716 bases=-23811/-716,-23811/-716 supply=False reverse=True saltNeighbors=1
+H34876 80 Died at=-23808/-1469 Una Pike died of old age at (-23808, -1469), aged 74.
+H36905 port=-23807/-674 distance=598 from=-23294/-674 packed=36722 boarded=36739 crew=287+558 rig=True drinks=96 meals=2 catch=9 food=Orchard (-23807, -674) portions=0 fast=134
+H37636 port=-23811/-732 distance=554 from=-23260/-732 packed=37444 boarded=37461 crew=174+239 rig=True drinks=96 meals=2 catch=9 food=Orchard (-23811, -732) portions=0 fast=144
+H38487 sailed 174+239 from=-23811/-732 near=-23811/-732 bases=-23811/-732,-23811/-732 supply=False reverse=False saltNeighbors=2
+H39546 port=-23811/-721 distance=555 from=-23265/-721 packed=39310 boarded=39327 crew=195+254 rig=True drinks=96 meals=2 catch=12 food=Orchard (-23811, -721) portions=0 fast=143
+H40320 incidents=11857657 living=539 starved=196 ships=74 ports=6
+H13878 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=True returned H14247
+H15139 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H15505 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H15814 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H16187 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H16488 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H16908 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H17262 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H17607 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H17937 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H18285 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H18954 23+124 launch=-23811/-716 near=-23811/-716 land=- supply=False returned H19017 We need the remaining stores for the journey home. Retracing the bearing to (-23811, -716).
+H21019 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H21388 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H21248 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H22446 We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H21810 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H22153 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H22493 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H22835 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H23207 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H23577 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H23349 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H24573 We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H23908 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H24255 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H24624 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H24970 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H25274 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H26539 We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H25827 23+124 launch=-23811/-716 near=-23811/-716 land=- supply=False returned H26320 Hurricane on this coast. Retracing the bearing to (-23811, -716).
+H26552 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H26916 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H27250 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H28457 We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H27257 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H27644 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H27958 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H28302 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H28640 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H29027 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H29337 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H29730 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H29716 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H29800 Hurricane on this coast. Retracing the bearing to (-23808, -704).
+H30066 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H30456 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H30605 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False returned H31829 We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H30741 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H31088 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H31429 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H31779 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H32106 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H32526 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H33088 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H33432 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H33859 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H34200 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H33894 80+115 launch=-23808/-704 near=-23808/-704 land=- supply=False died We need the remaining stores for the journey home. Retracing the bearing to (-23808, -704).
+H34593 23+124 launch=-23811/-716 near=-23811/-716 land=-23266/-716 supply=False returned H34937 No room here for a bed and two plots. Retracing the bearing to (-23811, -716).
+H38487 174+239 launch=-23811/-732 near=-23811/-732 land=- supply=False returned H39779 We need the remaining stores for the journey home. Retracing the bearing to (-23811, -732).
+crew=148 returned=133 settled=12 died=1 aboard=2
+port=-23811/-716 founded=12722 firstEmpty=12745 last=37196 occupied=24350 births=0 residents=0 nearby=4 roof=12882 shelf=12889 coveredHours=23796 crewHours=8245 timberHours=0 provisionedHours=0
+port=-23273/-800 founded=15928 firstEmpty=36283 last=36282 occupied=20355 births=0 residents=0 nearby=0 roof=15932 shelf=16131 coveredHours=19799 crewHours=648 timberHours=0 provisionedHours=0
+port=-23808/-704 founded=20548 firstEmpty=20571 last=36881 occupied=16292 births=0 residents=0 nearby=2 roof=20617 shelf=20619 coveredHours=11840 crewHours=4326 timberHours=0 provisionedHours=0
+port=-23807/-674 founded=36905 firstEmpty= last=40320 occupied=3416 births=1 residents=2 nearby=3 roof=36911 shelf=36972 coveredHours=3410 crewHours=287 timberHours=0 provisionedHours=0
+port=-23811/-732 founded=37636 firstEmpty= last=40320 occupied=2685 births=0 residents=2 nearby=4 roof=37641 shelf=37691 coveredHours=1861 crewHours=828 timberHours=0 provisionedHours=0
+port=-23811/-721 founded=39546 firstEmpty= last=40320 occupied=775 births=0 residents=2 nearby=4 roof=39557 shelf=39569 coveredHours=764 crewHours=615 timberHours=14 provisionedHours=0
+far=0 neverUsed=0 withBase=0
