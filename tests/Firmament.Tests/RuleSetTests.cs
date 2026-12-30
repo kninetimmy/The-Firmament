@@ -128,6 +128,10 @@ public class RuleSetTests
     [InlineData(RuleSet.Cooling, "frontier-116", "--cooling")]
     [InlineData(RuleSet.WaterProtection, "frontier-117", "--water-protection")]
     [InlineData(RuleSet.Nursing, "frontier-118", "--nursing")]
+    [InlineData(RuleSet.AxleCare, "frontier-119", "--axle-care")]
+    [InlineData(RuleSet.BridgeBracing, "frontier-120", "--bridge-bracing")]
+    [InlineData(RuleSet.HullCaulking, "frontier-121", "--hull-caulking")]
+    [InlineData(RuleSet.PassageLogs, "frontier-122", "--passage-logs")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -260,6 +264,10 @@ public class RuleSetTests
         Assert.Equal(version >= 116, level.HasCooling);
         Assert.Equal(version >= 117, level.HasWaterProtection);
         Assert.Equal(version >= 118, level.HasNursing);
+        Assert.Equal(version >= 119, level.HasAxleCare);
+        Assert.Equal(version >= 120, level.HasBridgeBracing);
+        Assert.Equal(version >= 121, level.HasHullCaulking);
+        Assert.Equal(version >= 122, level.HasPassageLogs);
         Assert.Equal(version >= 101, state.Footpaths != null);
     }
 
@@ -370,7 +378,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-119")]
+    [InlineData("frontier-123")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]

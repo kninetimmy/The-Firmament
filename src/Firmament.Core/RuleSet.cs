@@ -122,7 +122,11 @@ public enum RuleSet
     GranaryAccess = 115,
     Cooling = 116,
     WaterProtection = 117,
-    Nursing = 118
+    Nursing = 118,
+    AxleCare = 119,
+    BridgeBracing = 120,
+    HullCaulking = 121,
+    PassageLogs = 122
 }
 
 public static class RuleSets
@@ -262,5 +266,9 @@ public static class RuleSets
         public bool HasCooling => level >= RuleSet.Cooling;
         public bool HasWaterProtection => level >= RuleSet.WaterProtection;
         public bool HasNursing => level >= RuleSet.Nursing;
+        public bool HasAxleCare => level >= RuleSet.AxleCare;
+        public bool HasBridgeBracing => level >= RuleSet.BridgeBracing;
+        public bool HasHullCaulking => level >= RuleSet.HullCaulking;
+        public bool HasPassageLogs => level >= RuleSet.PassageLogs;
     }
 }

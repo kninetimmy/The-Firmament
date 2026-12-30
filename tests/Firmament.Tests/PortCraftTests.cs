@@ -1,0 +1,141 @@
+using Firmament.Core;
+using Xunit;
+
+namespace Firmament.Tests;
+
+public class PortCraftTests
+{
+    private static World Resume(Snapshot state)
+    {
+        var world = new World(state.Seed, rules: state.Level) { DecisionWorkers = 2 };
+        World.ReplayIndex.Resume(world, state);
+        return world;
+    }
+
+    // Found the port while the crew can still sow without a lesson.
+    // Leave the mate asleep through a third watch.
+    private static Snapshot Yard(RuleSet rules, int branches = 1, int? storedAt = null)
+    {
+        var state = PortYardTests.AtYard(RuleSet.WellLifecycle, storedAt: storedAt).Observe();
+        var port = state.Camps![0];
+        var yard = port with
+        {
+            Shelter = port.Shelter! with { Branches = branches }
+        };
+        return state with
+        {
+            Rules = rules.Label(),
+            Camps = [yard, state.Camps[1]],
+            People = [state.People[0] with { Fatigue = 30 }, state.People[1]]
+        };
+    }
+
+    [Theory]
+    [InlineData(RuleSet.BridgeBracing, 2, false)]
+    [InlineData(RuleSet.HullCaulking, 1, false)]
+    [InlineData(RuleSet.HullCaulking, 2, true)]
+    [InlineData(RuleSet.PassageLogs, 2, true)]
+    public void ASpareBranchAndAnIdleHourSaveOneFittingWatch(RuleSet rules, int branches, bool sealedHull)
+    {
+        var world = Resume(Yard(rules, branches));
+        world.Advance();
+        world.Advance();
+        var fitted = world.Observe().Camps![0];
+        Assert.Equal(new HullFitting(1, 98), fitted.Freighter!.Hull);
+        Assert.Null(fitted.Freighter.Caulking);
+        Assert.Equal(branches - 1, fitted.Shelter!.Branches);
+
+        world.Advance();
+        var waiting = world.Observe();
+        var port = waiting.Camps![0];
+        var seams = sealedHull ? new HullCaulking(1, 99) : null;
+        Assert.Equal(seams, port.Freighter!.Caulking);
+        Assert.Equal(sealedHull ? 0 : branches - 1, port.Shelter!.Branches);
+        if (sealedHull)
+            Assert.Single(waiting.Events, e => e.Code == Act.CaulkedHull && e.CampSite == port.Site);
+        else
+            Assert.DoesNotContain(waiting.Events, e => e.Code == Act.CaulkedHull);
+        Assert.Null(waiting.People[1].Crossing);
+        Assert.Equal(3, waiting.Patches.Single(p => p.Site == port.Site).Portions);
+
+        world = Resume(waiting);
+        world.Advance();
+        var packed = world.Observe();
+        Assert.Null(packed.Camps![0].Freighter);
+        Assert.Single(packed.Events, e => e.Code == Act.ProvisionedShip && e.Tick == 100);
+        Assert.All(packed.People, p => Assert.Equal(seams, p.Crossing!.Caulking));
+
+        for (int i = 0; i < (sealedHull ? 3 : 4); i++) world.Advance();
+        Assert.All(world.Observe().People, p => Assert.Equal(Act.BuiltShip, p.Goal.Code));
+        world.Advance();
+        Assert.All(world.Observe().People, p =>
+        {
+            Assert.Equal(Act.BoardedShip, p.Goal.Code);
+            Assert.NotEqual(port.Site, p.At);
+        });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void TheFoundingMateMeasuresThePassageAndOrdersAnHourEarlier(int branches)
+    {
+        // At H98 the distance estimate gives H133. Both portions keep until
+        // H134, but not for two trips as long as the founding crossing.
+        var start = Yard(RuleSet.PassageLogs, branches, storedAt: 86);
+        var old = Resume(start with { Rules = RuleSet.HullCaulking.Label() });
+        var world = Resume(start);
+        old.Advance();
+        world.Advance();
+        var measured = world.Observe();
+        var port = measured.Camps![0];
+        Assert.Null(old.Observe().Camps![0].PassageLog);
+        Assert.Null(port.Freighter);
+        Assert.Equal(1, port.Origin!.PartnerId);
+        Assert.True(98 + 2 * (port.Origin.SettledAt - port.Origin.DepartedAt) > 134);
+        Assert.Equal(new PassageLog(1, 97), port.PassageLog);
+        Assert.Single(measured.Events, e => e.Code == Act.MeasuredPassage && e.PersonId == 1 && e.CampSite == port.Site);
+
+        world = Resume(measured);
+        world.Advance();
+        old.Advance();
+        var ordered = world.Observe().Camps![0];
+        Assert.Equal(new Freighter(1, 98), ordered.Freighter);
+        Assert.Equal(2, ordered.Reserve!.Length);
+        Assert.All(ordered.Reserve, s => Assert.Equal(134L, s.Food.SpoilsAt));
+        Assert.Null(old.Observe().Camps![0].Freighter);
+        old.Advance();
+        var control = old.Observe();
+        // In the control the mill gets first call on the wood at H97.
+        Assert.Contains(control.Events, e => e.Tick == 97 && e.Code == Act.BuiltHandMill);
+        if (branches == 1)
+        {
+            Assert.Equal(0, control.Camps![0].Shelter!.Branches);
+            Assert.Null(control.Camps[0].Freighter);
+        }
+        else Assert.Equal(new Freighter(1, 99), control.Camps![0].Freighter);
+    }
+
+    [Fact]
+    public void AReopenedChartNeedsEvidenceFromTheNamedWorker()
+    {
+        var world = Resume(Yard(RuleSet.PassageLogs, storedAt: 86));
+        world.Advance();
+        var saved = world.Observe();
+        var port = saved.Camps![0];
+        var forged = port with { PassageLog = port.PassageLog! with { WorkerId = 0 } };
+        Assert.Throws<InvalidDataException>(() => Resume(saved with { Camps = [forged, saved.Camps[1]] }));
+    }
+
+    [Fact]
+    public void AShipCannotBeSealedDuringTheHourItWasPacked()
+    {
+        var world = Resume(Yard(RuleSet.HullCaulking, branches: 2));
+        for (int i = 0; i < 4; i++) world.Advance();
+        var saved = world.Observe();
+        var ship = saved.People[1].Crossing!;
+        var late = ship with { Caulking = ship.Caulking! with { Tick = ship.Since } };
+        var crew = saved.People.Select(p => p with { Crossing = late }).ToArray();
+        Assert.Throws<InvalidDataException>(() => Resume(saved with { People = crew }));
+    }
+}

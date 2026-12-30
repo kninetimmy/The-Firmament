@@ -4,7 +4,12 @@ namespace Firmament.Core;
 
 // The ruts are local evidence, not a count of everybody who ever slept here.
 public sealed record FreightYard(int Trips, int? WheelAt = null, int? BuiltAt = null,
-    int Loads = 0, int? RepairedAt = null);
+    int Loads = 0, int? RepairedAt = null)
+{
+    // Loads measures wear on the working face, including on a founding march.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TendedAt { get; init; }
+}
 
 public partial record Camp
 {
@@ -56,8 +61,9 @@ public sealed partial class World
             else
             {
                 work = Act.RepairedCart;
-                reason = $"Replaced the worn axle on the cart from hour {yard.BuiltAt} after {yard.Loads} loads.";
-                yard = yard with { Loads = 0, RepairedAt = tick };
+                int loads = yard.Loads + (yard.TendedAt == null ? 0 : CartLife - 1);
+                reason = $"Replaced the worn axle on the cart from hour {yard.BuiltAt} after {loads} loads.";
+                yard = yard with { Loads = 0, RepairedAt = tick, TendedAt = null };
             }
             camps[index] = camps[index] with { Freight = yard };
             people[p.Id] = SetGoal(p with { Fatigue = p.Fatigue + 2 }, work, $"{reason} {wood}", campSite: p.At);
@@ -125,9 +131,10 @@ public sealed partial class World
             yard = yard with { Loads = yard.Loads + 1 };
             camps[index] = camps[index] with { Freight = yard };
             string pull = capacity == 3 ? "The horse pulled" : "I pulled";
+            string axle = yard.TendedAt is int turned ? $"since turning the axle at hour {turned}" : "on this axle";
             people[driver] = SetGoal(Remember(p, tree), Act.HauledFreight,
                 $"{pull} {Portions(count)} from {tree.Name} to the shelf at {BoatPoint(camp.Site)} in one trip. " +
-                $"Left {Portions(tree.Portions)} on the tree. Load {yard.Loads} on this axle.", patch, camp.Site);
+                $"Left {Portions(tree.Portions)} on the tree. Load {yard.Loads} {axle}.", patch, camp.Site);
             if (yard.Loads == CartLife)
                 Record(p, Act.WornCart, $"The axle fitted at hour {yard.RepairedAt ?? yard.BuiltAt} split on return. " +
                     "We need timber before the cart can carry another load.", patch, camp.Site);

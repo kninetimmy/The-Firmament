@@ -202,6 +202,10 @@ internal sealed class Launch
                         "--cooling" => RuleSet.Cooling,
                         "--water-protection" => RuleSet.WaterProtection,
                         "--nursing" => RuleSet.Nursing,
+                        "--axle-care" => RuleSet.AxleCare,
+                        "--bridge-bracing" => RuleSet.BridgeBracing,
+                        "--hull-caulking" => RuleSet.HullCaulking,
+                        "--passage-logs" => RuleSet.PassageLogs,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

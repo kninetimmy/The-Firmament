@@ -3,7 +3,12 @@ using System.Text.Json.Serialization;
 
 namespace Firmament.Core;
 
-public sealed record RoadBridge(Cell Deck, Cell Landing, int BuiltAt);
+public sealed record RoadBridge(Cell Deck, Cell Landing, int BuiltAt)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BracedAt { get; init; }
+}
+
 public sealed record Roadworks(int GradedAt, RoadBridge? Bridge = null, int? StationAt = null);
 
 public sealed record BridgePath(Cell Bank, Cell Deck, Cell Landing);
@@ -137,9 +142,16 @@ public sealed partial class World
             trip = trip with { Trade = trade with { Index = next } };
         }
         else trip = ExtendRoad(p, trip, landing);
+        string support = "";
+        if (rules.HasBridgeBracing && bridge.Span.BracedAt is int braced && braced < tick &&
+            p.Fatigue > 0 && (!trip.Stores.IsEmpty || p.TimberFrom != null))
+        {
+            p = p with { Fatigue = p.Fatigue - 1 };
+            support = $" The braces fitted at hour {braced} steadied my load. Saved one fatigue.";
+        }
         return SetGoal(p with { At = landing, Trek = trek with { Previous = null, Caravan = trip } }, Act.CrossedBridge,
             $"Crossed the bridge from hour {bridge.Span.BuiltAt} over {BoatPoint(p.At)}. " +
-            $"Reached the bank at {BoatPoint(landing)}.", campSite: bridge.Bank);
+            $"Reached the bank at {BoatPoint(landing)}.{support}", campSite: bridge.Bank);
     }
 
     private Person AbandonBridgeRoute(Person p) => SetGoal(p with { Trek = null }, Act.AbandonedRoad,

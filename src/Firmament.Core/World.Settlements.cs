@@ -19,6 +19,8 @@ public sealed partial class World
         ValidateReclamationExpeditions(state, allowLegacyPortMemories);
         ValidateSowing(state);
         ValidatePractices(state);
+        ValidateCartCraft(state);
+        ValidatePortCraft(state);
         ValidateCaravanReturns(state);
     }
 

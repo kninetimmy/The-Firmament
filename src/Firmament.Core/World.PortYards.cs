@@ -4,7 +4,11 @@ namespace Firmament.Core;
 
 // Timber and hull belong to the yard between visits. Food stays available
 // to the household until a crew actually wins the two portions.
-public sealed record Freighter(int BuilderId, int StartedAt, HullFitting? Hull = null);
+public sealed record Freighter(int BuilderId, int StartedAt, HullFitting? Hull = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HullCaulking? Caulking { get; init; }
+}
 public sealed record HullFitting(int FitterId, int FittedAt);
 
 public partial record Camp
@@ -29,6 +33,8 @@ public sealed partial class World
         int fast = PassageHours(distance, SailingSpeed);
         if (fast >= Provision.DriedHours) return false;
         long expected = (long)tick + ShipWorkHours + 1 + Math.Min(2 * PassageHours(distance, 1), CaskHours + 2 * fast);
+        if (rules.HasPassageLogs && port.PassageLog != null && port.Origin is { } chart)
+            expected = Math.Max(expected, tick + 2L * (chart.SettledAt - chart.DepartedAt));
         int meals = port.Reserve?.Count(s => s.Food.SpoilsAt > expected) ?? 0;
         if (meals >= 2) return false;
         return meals + (port.Granary?.Stock.Count(s => s.Food.SpoilsAt > expected) ?? 0) < 2;
@@ -92,9 +98,11 @@ public sealed partial class World
         camps[index] = port with { Freighter = null };
         patches[fruit.Id] = fruit = fruit with { Portions = fruit.Portions - 2 };
         Person Pack(Person sailor) => Remember(sailor, fruit) with { Pressure = null, LastTrekAt = tick };
+        string seams = ship.Caulking is { } seam
+            ? $" {people[seam.WorkerId].Name} sealed the seams at hour {seam.Tick}. We can skip a fitting watch." : "";
         people[p.Id] = SetGoal(Pack(p), Act.ProvisionedShip,
             $"Took the ship fitted at hour {port.Freighter!.Hull!.FittedAt}. Packed two crew meals from {fruit.Name}. " +
-            $"Left {Portions(fruit.Portions)}.", fruit.Id, p.At);
+            $"Left {Portions(fruit.Portions)}.{seams}", fruit.Id, p.At);
         people[mate.Id] = Pack(mate);
         if (p.Seamanship >= 3 && (p.Lesson != null || mate.Lesson != null))
             FitCasks(people[p.Id], people[mate.Id], ship);
