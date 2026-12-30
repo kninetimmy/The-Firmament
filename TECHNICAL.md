@@ -2441,6 +2441,8 @@ Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and 
 | `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
 | `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
 
+The **Town** and **Person** presets put 50% more space between plot centers than the earlier map. Walkers and wells keep their screen size. Zoom out to see more of the neighborhood, or use **Home** to fit the founding homes on the coast.
+
 At Town or Person scale, a numbered badge counts everyone sharing that square. Tap it to see their names, activities and needs at the displayed hour. Choose a name to open their journal and follow them. When space is tight, a pale dot marks one person. Gold marks the selection.
 
 Tap a fruit tree or hover over it to see [one stock count](docs/town-stock.png) in place of the terrain note. Tap clear ground or pan to dismiss it. On phones the map opens with the field journal folded away. Use the book icon or select a person to open it.

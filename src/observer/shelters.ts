@@ -170,7 +170,7 @@ export function doorways(world: World) {
     const inside = occupants.get(id) ?? [];
     inside.forEach((p) => {
       // The door stops at the eaves, however many people share the house.
-      seats.set(p.id, { scale: dependent(world, p) ? 0.46 : 0.55 });
+      seats.set(p.id, { scale: dependent(world, p) ? 0.33 : 0.4 });
     });
   }
   world.shelters?.forEach(seat);
