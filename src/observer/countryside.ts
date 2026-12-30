@@ -4,7 +4,7 @@ import { wash } from "./grove";
 import { illustration } from "./illustration";
 import { alive, type Camp, type Cell, type Ecology, type RegionLife, type World } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { plotKey, yardSlot } from "./plot-art";
+import { plotKey, rowDepth, yardSlot } from "./plot-art";
 import { grain } from "./vegetation";
 
 const ink = "#3e3131";
@@ -273,7 +273,10 @@ export function countryside(scene: Container) {
       if (camp) {
         const slot = yardSlot(camp, index, textures[kind], visitors.get(key));
         mark(site, kind, slot.x, slot.scale, slot.y);
-      } else mark(site, kind, kind === "horse" ? -7 : 7, kind === "horse" ? 1 / 3 : 8 / 21, 8);
+      } else {
+        const x = kind === "horse" ? -8.5 : 8.5;
+        mark(site, kind, x, rowDepth / textures[kind].height, (tile - rowDepth) / 2);
+      }
     }
     for (let i = count; i < previous; i++) marks[i].sprite.visible = false;
     conditions(world.ecology);

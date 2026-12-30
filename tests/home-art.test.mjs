@@ -9,6 +9,7 @@ const hooks = registerHooks({
     return next(local ? `${name}.ts` : name, context);
   },
 });
+const { plotSpacing, tile } = await import("../src/observer/art.ts");
 const { drawBed } = await import("../src/observer/shelters.ts");
 const { bridgeDeck, spanMask } = await import("../src/observer/public-works.ts");
 const { openSites } = await import("../src/observer/sites.ts");
@@ -200,11 +201,13 @@ const covered = { ...plot, covered: true, forks: ["NW", "NE"],
   parts: [{ kind: "Beam", ...north }, { kind: "Roof", ...north }] };
 const orchard = { id: 1, site: plot.site, portions: 2, orchard: { sownAt: 1, ripeAt: 10 } };
 
-test("a roof, fruit, crops, goat, well, mill and bin share one plot without covering one another", () => {
+const gable = { ...covered, parts: [{ kind: "Beam", ...east }, { kind: "Roof", ...east }], forks: ["NE", "SE"] };
+const buildings = [["cottage", covered], ["gable", gable], ["hall", covered, { builtAt: 2 }]];
+for (const [name, shelter, hall] of buildings) test(`a ${name} and a busy yard fit without overlap`, () => {
   const scene = { x: 0, y: 0, scale: { x: 2 }, layers: [], addChild(layer) { this.layers.push(layer); return layer; } };
   const sites = openSites(scene, false);
   const outdoors = countryside(scene);
-  const camp = { site: plot.site, uses: 2, lastUsed: 10, decayHours: 48, shelter: covered,
+  const camp = { site: plot.site, uses: 2, lastUsed: 10, decayHours: 48, shelter, hall,
     field: { portions: 2 }, well: { dugAt: 1 }, herd: { count: 2 }, handMill: {}, granary: { stock: [] } };
   const world = { tick: 12, patches: [orchard], camps: [camp],
     people: [{ at: plot.site, goal: { code: "Died" }, mount: {} }] };
@@ -212,7 +215,8 @@ test("a roof, fruit, crops, goat, well, mill and bin share one plot without cove
   sites.draw(world, 120, 120, false);
   outdoors.update(world, 0);
   outdoors.position(false, x => x);
-  const [, roof, well, mill, bin] = scene.layers[0].children;
+  const roof = sites.entrances.get("0,0");
+  const [, well, mill, bin] = scene.layers[0].children.filter(s => s !== roof);
   const fruit = sites.fruit.get(orchard.id);
   const yard = scene.layers[1].children[1].children.filter(s => s.visible);
   assert.equal(yard.length, 2, "the dead rider's mount does not follow the selection");
@@ -220,6 +224,8 @@ test("a roof, fruit, crops, goat, well, mill and bin share one plot without cove
   assert.ok(boxes[1].right <= boxes[0].left);
   assert.ok(boxes[1].top <= fruit.y - 12 && fruit.y - 12 <= boxes[1].bottom);
   assert.ok(boxes.at(-1).left > 12, "the goat leaves room at the doorway");
+  assert.ok(boxes[2].right <= 8 && boxes.slice(3).every(box => box.left >= 16),
+    "the well and work leave the middle third of the yard open");
   for (const [i, a] of boxes.entries()) {
     assert.ok(a.left >= -0.001 && a.right <= 24.001 && a.top >= -0.001 && a.bottom <= 24.001);
     for (const b of boxes.slice(i + 1)) {
@@ -378,9 +384,35 @@ for (const stage of [undefined, ...stages]) test(`a ${stage ?? "well of unknown 
   const reference = scene.layer.children.find(sprite => sprite.x === 12);
   const wells = scene.layer.children.filter(sprite => sprite.texture === reference.texture);
   assert.equal(wells.length, 4);
-  assert.ok(reference.width >= 12, "the well needs at least half a plot at town scale");
+  assert.equal(reference.width, tile / 3, "a well occupies one third of the wider plot");
+  assert.equal(reference.width * plotSpacing, 12, "the well keeps its screen width at the new town zoom");
   assert.deepEqual(wells.map(s => s.width), Array(4).fill(reference.width));
   assert.deepEqual(wells.map(s => s.height), Array(4).fill(reference.height));
+});
+
+test("a busy yard leaves room for a wide cottage or hall behind the well", () => {
+  const scene = { x: 0, y: 0, scale: { x: plotSpacing }, addChild(layer) { this.layer = layer; return layer; } };
+  const sites = openSites(scene, false);
+  const camp = { site: plot.site, uses: 2, lastUsed: 10, decayHours: 48, shelter: covered };
+  const well = { dugAt: 1, stage: "maintained" };
+  const work = { field: {}, handMill: {}, granary: { stock: [] } };
+  const width = (sprite) => {
+    const box = footprint(sprite);
+    return box.right - box.left;
+  };
+  for (const hall of [undefined, { builtAt: 2 }]) {
+    function paint(yard) {
+      sites.draw({ tick: 12, patches: [], camps: [{ ...camp, hall, ...yard }] }, 120, 120, false);
+      return width(sites.entrances.get("0,0"));
+    }
+    const quiet = paint({});
+    assert.ok(quiet >= 18, "a building lost width on an open plot");
+    for (const yard of [work, { well }, { ...work, well }]) {
+      const building = paint(yard);
+      assert.ok(building >= 14 && building >= quiet * 0.75, `only ${building} of ${quiet} units left`);
+    }
+    assert.equal(paint({}), quiet);
+  }
 });
 
 test("a house only makes room for a horse the observer can see", () => {

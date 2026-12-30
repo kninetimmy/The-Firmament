@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from "pixi.js";
-import { block, surface, tile } from "./art";
+import { block, plotSpacing, surface, tile } from "./art";
 import { wash } from "./grove";
 import { illustration } from "./illustration";
 import { fireStage, skyAt } from "./lighting";
@@ -96,8 +96,9 @@ export function openFirelight(scene: Container, stage: Container) {
       };
       const light = lights[i];
       light.body.anchor.set(0.5, 2 / 3);
-      light.x = (site.x + 0.5) * tile + 14;
-      light.body.y = (site.y + 0.5) * tile + 6;
+      light.body.scale.set(1 / plotSpacing);
+      light.x = (site.x + 0.5) * tile + 14 / plotSpacing;
+      light.body.y = (site.y + 0.5) * tile + 6 / plotSpacing;
       light.offset = Math.abs(site.x * 7 + site.y * 5);
       light.frames = frames[fireStage(fire.outAt - world.tick)];
     });

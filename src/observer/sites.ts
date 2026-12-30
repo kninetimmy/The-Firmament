@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { doorstep, food, fruitKind, stoneRing, tile, timberTree } from "./art";
+import { doorstep, food, fruitKind, plotSpacing, stoneRing, tile, timberTree } from "./art";
 import { regionalRoof } from "./atlas-marks";
 import { footpathCrossings, footpathTile, regionalPath, roadMouths, trailStyle } from "./footpaths";
 import { circumference, longitude } from "./frontier";
@@ -18,7 +18,7 @@ import {
   type World,
 } from "./model";
 import { pixelTexture } from "./pixel-texture";
-import { bough, fallenTimber, plotKey, wellSize, yardSlot } from "./plot-art";
+import { bough, fallenTimber, plotKey, rowDepth, wellSize, yardSlot } from "./plot-art";
 import {
   bridgeDeck,
   gradedApproach,
@@ -174,8 +174,8 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
     }
 
     // Leave the west edge for fruit and the front of the lot for the yard.
-    // Beside a lone well a house takes the east half of the plot. An open frame
-    // stays larger, with its nearest post behind the well.
+    // Beside a lone well a house takes the east two thirds of the plot. An open
+    // frame stays larger, with its nearest corner just behind the well.
     function building(
       sprite: Sprite,
       site: Cell,
@@ -238,9 +238,13 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
       if (plot.covered) entrances.set(key, sprite);
       if (plan) sprite.alpha = built ? 0.44 : 0.16;
       else if (!built) building(sprite, plot.site, 30, 30, true, 22);
-      // A cottage is 22 units wide under its eaves.
-      else if (house) building(sprite, plot.site, 22, tile, true, 17);
-      else building(sprite, plot.site, tile, tile, false);
+      // A cottage is 22 units wide under its eaves. One with its gable to the
+      // street stands taller.
+      else if (house) {
+        const beam = plot.parts.find((part) => part.kind === "Beam")?.from;
+        const gable = beam === "NE" || beam === "SW";
+        building(sprite, plot.site, 22, gable ? 26.2 : tile, true, gable ? 20 : 17);
+      } else building(sprite, plot.site, tile, tile, false);
     }
 
     function masonry(camp: Camp) {
@@ -471,10 +475,10 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
             camp.handMill ||
             camp.granary ||
             visitors?.has(id);
-          if (busy) yards.set(id, camp.well ? wellSize : 8);
+          if (busy) yards.set(id, camp.well ? wellSize : rowDepth);
           else if (camp.well) {
             wells.add(id);
-            yards.set(id, 6);
+            yards.set(id, 6 / plotSpacing);
           }
           // The shared roof wins, then a home's roof, then the frame in use.
           const { shelter } = camp;
@@ -486,7 +490,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
             standing.set(id, shelter);
         }
         // Only the animals on the map need room. Most mounts are out of sight.
-        for (const id of visitors?.keys() ?? []) if (!yards.has(id)) yards.set(id, 8);
+        for (const id of visitors?.keys() ?? []) if (!yards.has(id)) yards.set(id, rowDepth);
         for (const patch of world.patches) {
           if (!camera.contains(patch.site) || (stock && !stock.has(patch.id))) continue;
           const id = plotKey(patch.site);
@@ -553,7 +557,8 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
         if (campStatus(camp, tick, false) === "ruins") continue;
         if (camp.hall && camp.shelter?.covered) {
           const face = place(camp.site, hall, 0.68);
-          building(face, camp.site, hall.width, hall.height, true, hall.height * 0.68);
+          // The painting is 24 by 26 units, from the tip of the flag to the step.
+          building(face, camp.site, 24, 26, true, hall.height * 0.68);
           entrances.set(plotKey(camp.site), face);
         }
         if (camp.handMill) yardWork(camp, "mill", mill);
@@ -565,7 +570,7 @@ export function openSites(scene: Container, planet: boolean, ruins?: Container) 
         for (const camp of world.camps ?? [])
           if (camp.well && camp.uses === 0 && camera.contains(camp.site)) {
             const pool = place(camp.site, water(camp));
-            pool.scale.set(wellSize / pool.texture.width);
+            pool.scale.set(tile / 2 / pool.texture.width);
             solid.push(pool);
           }
     }

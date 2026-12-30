@@ -1479,7 +1479,7 @@ dotnet run --project src/Firmament.Host --no-build -- --settlement-streets --see
 
 ### Walking around a house
 
-[See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). When a home and a camp share a plot, the map shows one building. A shared roof takes priority, then a roofed home, then an active camp frame. Look to the left for fruit. A well always occupies half a plot’s width. It sits beside the house when it has the yard to itself, or along the front with animals, crops, a mill or a grain bin. Only visible animals take up space. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.
+[See the illustrated town](docs/living-atlas.jpg) or [compare three plots in the earlier pixel art](docs/streets-up-close.png). When a home and a camp share a plot, the map shows one building. A shared roof takes priority, then a roofed home, then an active camp frame. Look to the left for fruit. A well occupies a third of a plot’s width. It sits beside the house when it has the yard to itself, or along the front with animals, crops, a mill or a grain bin. Only visible animals take up space. Turn on **Town plan** to see recorded approaches and main roads through the crowd. Separate paved approaches can end a step apart.
 
 An unclaimed frame fades. A ring of stones with crossed timbers still has debris. Tap the yard to see what stands there and who lives there. If several people are under the pointer, choose **Inspect this plot** in their list. **Vacant** and **away** are different: a household can be out for the day. Fruit memory still shows only the selected resident’s sightings.
 
@@ -2440,6 +2440,8 @@ Open the [forgotten camp fixture](#a-forgotten-camp) at hour 516. Find Dina and 
 | `R` | Region | Numbers count nearby people. Hover or focus a badge to expand the breakdown of home camps, other camps, wells and ruins. The outlined group includes the selected person. Select a marker to zoom closer. |
 | `T` | Town | Local activity, individual figures and actual fruit stocks. This is a viewing distance, even before a town exists. |
 | `P` | Person | Follow the selected forager. Dina's label shows her activity; her journal explains the walk. |
+
+The **Town** and **Person** presets put 50% more space between plot centers than the earlier map. Walkers and wells keep their screen size. Zoom out to see more of the neighborhood, or use **Home** to fit the founding homes on the coast.
 
 At Town or Person scale, a numbered badge counts everyone sharing that square. Tap it to see their names, activities and needs at the displayed hour. Choose a name to open their journal and follow them. When space is tight, a pale dot marks one person. Gold marks the selection.
 

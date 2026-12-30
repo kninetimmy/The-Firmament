@@ -1,13 +1,17 @@
-import { block, fruitKind, stoneRing, tile } from "./art";
+import { block, fruitKind, plotSpacing, stoneRing, tile } from "./art";
 import { crown, fruitMark, wash } from "./grove";
 import { illustration } from "./illustration";
 import type { Camp, Cell, World } from "./model";
 
 export const plotKey = ({ x, y }: Cell) => `${x},${y}`;
 
-// A well occupies one quarter of a plot, even beside a house. On a busy plot
-// the livestock and work share the other front quarter, two to a row.
-export const wellSize = tile / 2;
+// A well takes a third of a plot's width, even beside a house. On a busy plot
+// it stands at the west edge. Livestock and work share the same space at the
+// east edge, two to a row, and leave the middle third open to the door.
+export const wellSize = tile / 2 / plotSpacing;
+
+// Without a well, work and visitors share one shallow row along the front.
+export const rowDepth = 8 / plotSpacing;
 
 export function yardSlot(
   camp: Camp,
@@ -22,23 +26,30 @@ export function yardSlot(
     camp.herd && "goat",
   ].filter(Boolean);
   if (camp.well) {
-    if (kind === "well") return { x: -6, y: 6, scale: wellSize / image.width };
+    const near = tile / 2 - wellSize;
+    const middle = near + wellSize / 2;
+    if (kind === "well") return { x: -middle, y: middle, scale: wellSize / image.width };
     // Visitors take the remaining spaces in arrival order.
     const i = typeof kind === "number" ? row.length + kind : row.indexOf(kind);
     const count = row.length + visitors;
-    const width = count > 1 ? 6 : 12;
+    const width = count > 1 ? wellSize / 2 : wellSize;
     const height = wellSize / Math.ceil(count / 2);
     return {
-      x: (0.5 + (i % 2)) * width,
-      y: (0.5 + Math.floor(i / 2)) * height,
+      x: near + (0.5 + (i % 2)) * width,
+      y: near + (0.5 + Math.floor(i / 2)) * height,
       scale: Math.min(width / image.width, height / image.height),
     };
   }
   if (typeof kind === "number") throw new Error("Only wells have visitor slots.");
-  const width = Math.min(10, tile / row.length);
+  const width = Math.min(10, tile / row.length) / plotSpacing;
+  const edge = (tile - width) / 2;
   const left = row.length === 1 ? kind === "field" || kind === "mill" : row[0] === kind;
-  const x = row.length < 3 ? (left ? -7 : 7) : (row.indexOf(kind) + 0.5) * width - tile / 2;
-  return { x, y: 8, scale: Math.min(width / image.width, 8 / image.height) };
+  const spread = ((row.indexOf(kind) + 0.5) / row.length - 0.5) * tile;
+  return {
+    x: row.length < 3 ? (left ? -edge : edge) : spread,
+    y: (tile - rowDepth) / 2,
+    scale: Math.min(width / image.width, rowDepth / image.height),
+  };
 }
 
 // A fallen frame is salvage, unlike a bare ring or a beam still on its posts.

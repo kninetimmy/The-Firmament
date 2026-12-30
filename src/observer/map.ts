@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite } from "pixi.js";
-import { landscape, margin, tile } from "./art";
+import { landscape, margin, plotSpacing, tile } from "./art";
 import { atSea, boat, crewAtSea, ship } from "./boat";
 import { openBreeze } from "./breeze";
 import { openCampRecords } from "./camp-records";
@@ -33,9 +33,8 @@ import { plotKey } from "./plot-art";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
 
-// An adult stands about ten map units tall up close, half the height of a house.
-// The same figure fits the path around a wall.
-const closeUp = 0.375;
+// Keep walkers the same size on screen as the distance between plots grows.
+const closeUp = 0.375 / plotSpacing;
 const center = (coord: number) => (coord + 0.5) * tile;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
 
@@ -125,7 +124,7 @@ export async function openMap(
   const coast = coastalView(initial.world);
   const home = coast?.focus ?? { x: width / 2, y: height / 2 };
   let focus = { ...home };
-  const town = frontier ? 1.1 : 1;
+  const town = (frontier ? 1.1 : 1) * plotSpacing;
   let movedAt = performance.now();
   let duration = 0;
   const progressAt = (now: number) =>
@@ -149,7 +148,7 @@ export async function openMap(
   };
   const scale = () => Math.max(zoom, minimum()) * base();
   const level = () =>
-    zoom < 0.1 ? "world" : zoom < 0.55 ? "region" : zoom < 1.4 ? "town" : "person";
+    zoom < 0.1 ? "world" : zoom < 0.55 ? "region" : zoom < 1.4 * plotSpacing ? "town" : "person";
   const drawGroups = openGroups((at) => {
     follow(false);
     focus = { x: center(at.x), y: center(at.y) };
@@ -199,7 +198,7 @@ export async function openMap(
   function locate(site: Cell) {
     follow(false);
     focus = { x: center(site.x), y: center(site.y) };
-    zoom = 2;
+    zoom = 2 * plotSpacing;
   }
 
   const showCampRecords = openCampRecords(() => frame.world, locate);
@@ -399,7 +398,7 @@ export async function openMap(
       if (body.visible && p.ember && !walker.ember) {
         walker.ember = people.addChild(new Sprite(firelight.ember));
         walker.ember.anchor.set(0.5, 2 / 3);
-        walker.ember.scale.set(0.7);
+        walker.ember.scale.set(0.7 / plotSpacing);
         walker.ember.zIndex = 2;
       }
       if (walker.ember) walker.ember.visible = body.visible && !!p.ember;
@@ -419,7 +418,7 @@ export async function openMap(
     const button = element("follow");
     button.setAttribute("aria-pressed", String(value));
     button.children[1].textContent = value ? "Following" : "Follow";
-    if (value) zoom = Math.max(1.5, zoom);
+    if (value) zoom = Math.max(1.5 * plotSpacing, zoom);
   }
 
   function magnify(factor: number, x = app.screen.width / 2, y = app.screen.height / 2) {
@@ -429,7 +428,7 @@ export async function openMap(
     const before = scale();
     const min = minimum();
     if (zoom === 0) focus = { x: 0, y: 0 };
-    zoom = clamp(Math.max(zoom, min) * factor, min, 3.5);
+    zoom = clamp(Math.max(zoom, min) * factor, min, 3.5 * plotSpacing);
     if (frontier && zoom === min) zoom = 0;
     if (!following) {
       focus.x += (x - app.screen.width / 2) * (1 / before - 1 / scale());
@@ -596,12 +595,15 @@ export async function openMap(
       const door = sites.entrances.get(plotKey(at));
       return {
         x: door?.x ?? center(at.x),
-        y: (door?.y ?? center(at.y)) + (4 - 5 * seat.scale) * (door?.scale.x ?? 1),
+        // The sill is 5.2 units below the anchor. Seven pixels of the portrait sit below its anchor.
+        y: (door?.y ?? center(at.y)) + (5.2 - 7 * seat.scale) * (door?.scale.x ?? 1),
       };
     }
     const adult = p.caregiver?.personId ?? p.parentId;
     const offset =
-      dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult]) ? 10 : 0;
+      dependent(frame.world, p) && adult !== undefined && alive(frame.world.people[adult])
+        ? 10 / plotSpacing
+        : 0;
     // Leave a gap between a passerby's feet and the ridge one cell south.
     const behind = (cell: Cell) => (homes.behind(cell) ? 6 : 0);
     return {
@@ -728,7 +730,7 @@ export async function openMap(
       const moving = from.x !== p.at.x || from.y !== p.at.y;
       const arriving = moving && progress < 1;
       const show = visible && (leader || arriving);
-      if (selected === p.id) ring.scale.set(1);
+      if (selected === p.id) ring.scale.set(1 / plotSpacing);
       const tag = show ? tags.show(p, homes.here(p).length, leader, selected) : undefined;
       body.renderable = show;
       if (ember) ember.renderable = show;
@@ -736,12 +738,12 @@ export async function openMap(
       if (atSea(p)) {
         if (ship?.body.visible) {
           ship.body.position.set(x, y);
-          ship.body.scale.set(Math.max(1.2, 22 / (30 * s)));
+          ship.body.scale.set(Math.max(1.2 / plotSpacing, 22 / (30 * s)));
         }
         if (selected === p.id) ring.position.set(x, y + 1);
         if (tag) {
-          measure(tag, Math.max(22, 30 * s));
-          place(tag, x, y - Math.max(11 / s, 15));
+          measure(tag, Math.max(22, (30 * s) / plotSpacing));
+          place(tag, x, y - Math.max(11 / s, 15 / plotSpacing));
         }
         continue;
       }
@@ -750,7 +752,7 @@ export async function openMap(
         if (mooring) boat.body.position.set(near(center(mooring.x)), center(mooring.y));
         else boat.body.position.set(x, y);
         // Keep the hull legible at Town scale without enlarging the world position.
-        boat.body.scale.set(Math.max(0.72, 18 / (30 * s)));
+        boat.body.scale.set(Math.max(0.72 / plotSpacing, 18 / (30 * s)));
         const { course, returnIndex } = p.voyage;
         const other =
           returnIndex != null
@@ -766,8 +768,8 @@ export async function openMap(
         if (!mooring) {
           if (selected === p.id) ring.position.set(x, y + 1);
           if (tag) {
-            measure(tag, Math.max(20, 22 * s));
-            place(tag, x, y - Math.max(10 / s, 11));
+            measure(tag, Math.max(20, (22 * s) / plotSpacing));
+            place(tag, x, y - Math.max(10 / s, 11 / plotSpacing));
           }
           continue;
         }
@@ -787,7 +789,7 @@ export async function openMap(
       const size = seat ? seat.scale * house : adultSize * (baby ? 0.52 : small ? 0.7 : outside);
       pose(moving ? progress : 1, size, baby, !!seat, beat);
       body.position.set(x, y);
-      if (p.ember) ember?.position.set(x + 9, y - 5);
+      if (p.ember) ember?.position.set(x + 9 / plotSpacing, y - 5 / plotSpacing);
       if (selected === p.id) {
         ring.scale.set(size);
         ring.position.set(x, y + 5 * size);
