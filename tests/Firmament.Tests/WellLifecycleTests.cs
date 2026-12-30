@@ -433,6 +433,93 @@ public class WellLifecycleTests
         Assert.Contains(later.ReadJournal().Events, e => e.Code == Act.DugWell && e.CampSite == Beach);
     }
 
+    [Theory]
+    [InlineData(RuleSet.CaravanReturns)]
+    [InlineData(RuleSet.WaterSearch)]
+    public void WaterSearchKeepsWalkingUntilItSeesAndReachesAWell(RuleSet rules)
+    {
+        var source = Beach with { X = Beach.X + 4 };
+        var start = Start(8, CampAt(source, new(0, 2) { Stage = Well.Hole }));
+        var walker = start.People[0] with { Home = Beach, Trail = [Beach], Thirst = 48 };
+        var world = Resume(start with
+        {
+            Rules = rules.Label(),
+            People = [walker],
+            Shelters = [new(Beach, [], 0, false, [])]
+        });
+        world.Advance();
+        Assert.Equal(Inland, world.Observe().People[0].At);
+        var parallel = Resume(world.Observe(), 4);
+
+        DeepState.SameAhead(world, parallel, 4);
+        var after = world.Observe();
+        if (rules == RuleSet.CaravanReturns)
+        {
+            Assert.Equal(Inland, after.People[0].At);
+            Assert.DoesNotContain(after.Events, e => e.Code is Act.FoundWater or Act.Drank);
+        }
+        else
+        {
+            Assert.Equal(source, after.People[0].At);
+            Assert.Equal(0, after.People[0].Thirst);
+            var discovery = Assert.Single(after.Events, e => e.Code == Act.FoundWater);
+            Assert.Equal(source, discovery.CampSite);
+            Assert.True(discovery.Tick < Assert.Single(after.Events, e => e.Code == Act.Drank).Tick);
+        }
+    }
+
+    [Fact]
+    public void ABoxedInWaterSearchDoesNotPretendTheWalkerIsTooHungryToMove()
+    {
+        var land = new Frontier(1422, true, true);
+        var site = new Cell(Beach.X - 100, Beach.Y);
+        Assert.All(land.Neighbors(site), next => Assert.True(land.Terrain(next) is 'o' or 'O'));
+        var start = Start(8);
+        var walker = start.People[0] with { At = site, Home = site, Trail = [site], Thirst = 72 };
+        var world = Resume(start with
+        {
+            Rules = RuleSet.WaterSearch.Label(),
+            People = [walker],
+            Shelters = [new(site, [], 0, false, [])]
+        });
+        for (int i = 0; i < 6; i++) world.Advance();
+        var after = world.Observe();
+        Assert.Equal(site, after.People[0].At);
+        Assert.Equal(Act.SeekWater, after.People[0].Goal.Code);
+        Assert.DoesNotContain(after.Events, e => e.Code is Act.OutOfLeads or Act.Drank);
+    }
+
+    [Theory]
+    [InlineData(RuleSet.CaravanReturns, 0, false)]
+    [InlineData(RuleSet.WaterSearch, -1, false)]
+    [InlineData(RuleSet.WaterSearch, 0, true)]
+    public void EmergencyDiggingStartsOnTheHourAChildTurnsTwelve(RuleSet rules, int relativeAge, bool digs)
+    {
+        var start = Start(World.IndependentAge + relativeAge);
+        var parent = start.People[0] with { Goal = new(Act.Died, "Before this fixture.", 1) };
+        var young = start.People[0] with { Id = 1, BornAt = 1, ParentId = 0, Thirst = 75 };
+        var world = Resume(start with
+        {
+            Rules = rules.Label(),
+            People = [parent, young],
+            Shelters = [start.Shelters![0], start.Shelters[0]]
+        });
+        world.Advance();
+        var after = world.Observe();
+        if (digs)
+        {
+            Assert.Equal(Act.DugWell, after.People[1].Goal.Code);
+            Assert.Equal(1, Assert.Single(after.Camps!).Well!.DiggerId);
+            world.Advance();
+            Assert.Equal(Act.Drank, world.Observe().People[1].Goal.Code);
+        }
+        else
+        {
+            Assert.Empty(after.Camps!);
+            Assert.Equal(relativeAge < 0 ? Act.WithoutCare : Act.SeekWater, after.People[1].Goal.Code);
+        }
+    }
+
     [Fact]
     public void WellsContinueToAgeAfterTheLastResidentDies()
     {

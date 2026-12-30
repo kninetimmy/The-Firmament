@@ -240,10 +240,15 @@ public sealed partial class World
         var known = route ?? WaterRoute(person);
         if (known == null && rules.HasWellLifecycle)
         {
-            var reverse = Valley.Route(terrain, person, person.Base?.Site ?? Residence(person), 0, Wraps);
-            var step = reverse is { Distance: > 0 } walk ? walk.Step : frontier!.Neighbors(person.At)
-                .Where(at => !Frontier.Water(frontier.Terrain(at)) && person.AllowsBridgeStep(person.At, at))
-                .OrderBy(at => Valley.OnTrail(person, at)).FirstOrDefault(person.At);
+            Cell step;
+            if (rules.HasWaterSearch) step = Valley.Explore(terrain, person, frontier!) ?? person.At;
+            else
+            {
+                var reverse = Valley.Route(terrain, person, person.Base?.Site ?? Residence(person), 0, Wraps);
+                step = reverse is { Distance: > 0 } walk ? walk.Step : frontier!.Neighbors(person.At)
+                    .Where(at => !Frontier.Water(frontier.Terrain(at)) && person.AllowsBridgeStep(person.At, at))
+                    .OrderBy(at => Valley.OnTrail(person, at)).FirstOrDefault(person.At);
+            }
             var seeking = SetGoal(person, Act.SeekWater, "No known drinking water. Checking the ground I can reach.");
             return seeking with { At = step };
         }

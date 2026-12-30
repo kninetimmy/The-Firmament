@@ -113,7 +113,8 @@ public sealed partial class World
     }
 
     private bool CanTryEmergencyWell(Person p, (Cell Step, int Distance)? water, int thirstCost) =>
-        Adult(p, tick) && Arable(p.At) && CanTryDig(p) &&
+        (Adult(p, tick) || rules.HasWaterSearch && tick - p.BornAt >= IndependentAge) &&
+        Arable(p.At) && CanTryDig(p) &&
         (p.Base?.Site == p.At && (water == null || water.Value.Distance > MaxWaterWalk) ||
             p.Thirst >= 72 && (water == null || (long)water.Value.Distance * thirstCost > 100 - p.Thirst));
 
