@@ -463,6 +463,7 @@ public class RuleSetTests
     [InlineData(RuleSet.WellLifecycle, 70, 61, true, "65795824", "Finn Briar", "Ivo Briar")]
     // Under discovery rules Finn learns the same vote later. Wren teaches Una at H210.
     [InlineData(RuleSet.SowingDiscovery, 135, 61, true, "65795824", "Finn Briar", "Ivo Briar")]
+    [InlineData(RuleSet.SowingDiscovery, 210, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(null, 210, 118, true, "65795824", "Una Pike", "Wren Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")
