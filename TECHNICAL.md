@@ -1384,6 +1384,22 @@ dotnet run --project src/Firmament.Host -c Release --no-build -- --granary-acces
 
 Open [Wren Briar’s journal](http://127.0.0.1:5080/?person=112). The nearest known water is 45 steps back. Wren turns with three portions, eats one at hour 88 (dried at hour 14), and drinks at hour 119 with two portions left.
 
+**Forty years on three seeds.** Each pair starts with the same founders, regrowth and no outside inputs. The arrows compare `frontier-109` → `frontier-115` at hour 26,880. Hunger counts living person-hours at or above 40. Granary use counts portions eaten at the bin or confirmed eaten on the road, divided by deposits.
+
+| Seed | Living | Starved | Hungry | Granary use |
+| --- | ---: | ---: | ---: | ---: |
+| 19368018 | 371 → 362 | 96 → 80 | 5.30% → 5.75% | 2.9% → 65.5% |
+| 9002 | 336 → 585 | 269 → 53 | 3.28% → 3.64% | 20.8% → 42.8% |
+| 9008 | 336 → 440 | 189 → 95 | 6.22% → 6.28% | 29.9% → 42.3% |
+
+Starvation deaths fell on all three seeds. So did orchard plantings, while the share of time spent hungry rose in each pair. On 9008 the village ate a larger fraction of a much smaller stock: 148 of 350 deposits, down from 560 of 1,871. These histories combine all six changes and cannot isolate any one cause.
+
+To repeat, use the [sowing census](docs/sowing-discovery.md#repeat-the-count) with the seeds and labels above, one decision worker per world. For example, after building the study in Release:
+
+```powershell
+dotnet tests/TimberStudy/bin/Release/net10.0/TimberStudy.dll --sowing frontier-115 --seed 19368018 --years 40
+```
+
 **Visiting an older port.** Under rules 107–109 the sailors retained timber sightings from before the crossing even though the port replaced their walking trails. A verified checkpoint can keep these earlier sightings when the founding chart and crew account for the move. A rebuilding target must still lie on or beside the resident's trail. A public restore must match replay from founding. The first open after a compiled update can require a [full audit](#checkpoints-in-the-background).
 
 **Observer reads.** A recent-world request uses the last committed batch when possible. After a gap, a matching format-5 incident ring supplies the latest six entries per person. Older formats and other fallback reads scan the published journal outside the clock lock. The response retains the hour and clock settings captured at the start of the request.
