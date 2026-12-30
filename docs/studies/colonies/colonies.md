@@ -43,9 +43,22 @@ Three supply ships left at H13878, H35040 and H38688. All found too little fruit
 
 **Beyond 1,000 steps.** On `2339` under `frontier-95`, five of six ports were that distant at H34980. Four [ruled out freighters](../../../src/Firmament.Core/World.PortYards.cs): even the fastest estimated passage exceeded dried fruit's 336 hours. Four onward settlement voyages took other bearings but turned for lack of water. The [published supply voyage](../../settlement-survival.md#the-first-unassisted-supply-voyage) repeated: Dara Pike loaded three portions at H34702 and lost all three at a ruined landing at H34979 with 59 hours of shelf life left. Both sailors reached their private plots at H34980. Of 642 distant camp records, 252 had zero bed uses and 35 had a living base. [Digging a well](../../../src/Firmament.Core/World.Camps.cs) can create a record without a settlement.
 
-## Smallest next test
+## What if the crew picks the other bearing?
 
-In a new ruleset, let a resident crew seeking a new home prefer another visible ocean direction when the first matches the port's return bearing. Leave supply runs and single-direction sites alone. This choice existed on **20 of 47** attempts (14 from the H20548 port and six from H30808). Compare provisions spent, survival at the source and new beds still occupied after 672 hours. A different direction guarantees neither land nor water. This requires a policy choice; the study leaves simulation and replay untouched.
+**Changing direction alone did not produce an onward settlement.** In a disposable copy of the same `46879613` run, two residents planning a new home at their own active port checked the posted return bearing. If that was their first choice, they tried the next visible ocean direction, when available. Supply ships kept their route.
+
+At H21248 Una Pike and Ari Briar sailed from the H20548 port in both runs. On the usual bearing they reached their old bed and came back 368 hours later. On the alternative they found no land and spent **1,198 hours** at sea before getting home. They tried that direction six more times. Una eventually died of old age at sea. Ari lived at the port through H36881 in both runs.
+
+| Through H40320 | Usual bearing | Prefer another bearing |
+|---|---:|---:|
+| Settlement departures from existing ports | 47 | 33 |
+| Portions packed for those departures | 141 | 99 |
+| Trips away from the charted return bearing | 0 | 8 |
+| Rejections for lack of room | 42 | 23 |
+| New ports founded by those crews | 0 | 0 |
+| All ports founded / occupied at cutoff | 10 / 3 | 6 / 3 |
+
+[All eight diversions](alternate.txt) failed to reach land. Seven turned to keep enough stores for the return; one turned in a hurricane. The first history had a second ocean neighbor on 20 of 47 departures. Once the worlds diverged, the crews and the number of departures changed. This one comparison gives no reason to adopt the change. A more useful question is whether a crew can remember a previous failed crossing before spending another three portions.
 
 ## How to repeat
 
@@ -84,4 +97,28 @@ try {
 $keep = '^\d+ frontier-|^H\d+ (port=|incidents=|sailed |\d+ (NoSurplus|LoadedShip|LostShipment|SuppliedPort) )|^  origin |^port=|^  \d+ \w+ since=|^crew=|^far=| launch=\S+ near=-?\d+/'
 Get-Content "$root/seed.txt","$root/older.txt" | Where-Object { $_ -match $keep } | Set-Content "$root/evidence.txt"
 git diff --no-index --ignore-space-at-eol docs/studies/colonies/evidence.txt "$root/evidence.txt"
+```
+
+### Repeat the alternate bearing trial
+
+After the baseline comparison, in the disposable `$core` only, insert this block immediately before `var ship = new SeaCrossing` in `ArrangeCrossings` in `World.Seafaring.cs`:
+
+```csharp
+if (p.Base?.Site == p.At && mate.Base?.Site == p.At &&
+    FindCamp(p.At) is { LastClearance: null, Origin.ReturnHeading: int back } posted &&
+    !posted.IsRuin(tick) && back == heading)
+{
+    int other = Array.FindIndex(adjacent, heading + 1,
+        c => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O');
+    if (other >= 0) heading = other;
+}
+```
+
+Rebuild with the same command above, then from the repository root:
+
+```powershell
+dotnet "$core/$app" 46879613 frontier-115 40320 > "$root/alternate-full.txt"
+$filter = '^H\d+ (port=|incidents=|sailed |80 Died )|^port=|^crew=|^far=| launch=\S+ near=-?\d+/'
+Get-Content "$root/alternate-full.txt" | Where-Object { $_ -match $filter } | Set-Content "$root/alternate.txt"
+git diff --no-index --ignore-space-at-eol docs/studies/colonies/alternate.txt "$root/alternate.txt"
 ```
