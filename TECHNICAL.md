@@ -1363,6 +1363,16 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### Ten techniques a neighbor can teach
+
+For a disposable world with all ten advances, use `--rules frontier-125` or `--wagonways`. The [field notes](docs/learned-trades.md) give the earlier rules, costs, controls and census command. A saved world keeps its recorded rules.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --wagonways --seed 65795824 --watch-from 218
+```
+
+Open [Una Pike's journal](http://127.0.0.1:5080/?person=80). At H210 she wraps fruit in damp clay. At H211 she teaches [Wren Pike](http://127.0.0.1:5080/?person=82), who uses the method at H218. Follow the lesson in the other direction at H212: Wren explains the vote on sharing food.
+
 ### Water, provisions and the journey home
 
 Use `--rules frontier-115` for the cumulative rules below. Starting a new world with the same seed repeats the founding conditions; each decision can change the history that follows. Opening a named world keeps its original rules.

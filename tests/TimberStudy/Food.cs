@@ -160,6 +160,23 @@ public sealed partial class World
             report["towns"] = Count(Act.FoundedTown);
             report["ports"] = Count(Act.FoundedPort);
             report["townHomes"] = JsonSerializer.SerializeToNode(CountTownHomes(survivors));
+            if (rules.HasCooling)
+            {
+                var skills = people.SelectMany(p => p.Practices ?? []).ToArray();
+                if (skills.Count(c => c.Lesson != null) != Count(Act.LearnedPractice) ||
+                    Count(Act.LearnedPractice) != Count(Act.TaughtPractice))
+                    throw new InvalidDataException($"Unbalanced craft lessons on seed {seed} at H{tick}.");
+                report["practices"] = JsonSerializer.SerializeToNode(Enum.GetValues<Act>()
+                    .Where(code => EnabledPractice(rules, code))
+                    .ToDictionary(code => code.ToString(), code => new
+                    {
+                        uses = Count(code),
+                        discoveries = skills.Count(c => c.Method == code && c.Lesson == null),
+                        pupils = skills.Count(c => c.Method == code && c.Lesson != null),
+                        pupilsWhoUsed = skills.Count(c => c.Method == code && c.Lesson != null && c.FirstUse != null),
+                        living = survivors.Count(p => KnowsPractice(p, code))
+                    }));
+            }
             census.Add(report);
         }
         return new { seed, rules = rules.Label(), rows = !SuppressCropRows, founders, census };
