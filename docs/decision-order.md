@@ -1,8 +1,30 @@
 # Who has to wait for an earlier resident?
 
-**Investigate caravan travel first.** In a mature week, 43,047 overland caravan decisions stopped their groups. That left another 95,737 decisions for the serial pass. This was the largest combined cost in the trace. A traveller can walk, dig a well, plant an orchard or reserve food through the [same decision](../src/Firmament.Core/World.Caravans.cs). Only some outcomes are private.
+In the original mature week, 43,047 overland caravan decisions stopped their groups. That left another 95,737 decisions for the serial pass. This was the largest combined cost in the trace, so we [tested which caravan steps could run early](#which-caravan-steps-can-run-early). A traveller can walk, dig a well, plant an orchard or reserve food through the [same decision](../src/Firmament.Core/World.Caravans.cs). Only some outcomes are private.
 
 The eight-worker control took 25.47 seconds, including 0.89 seconds waiting for the checkpoint. Historical pace allows seven seconds. The one-worker control took 33.72 seconds. These are single observations on the same build. The [earlier 31.10-second mean](failed-walks.md#where-the-mature-week-goes) came from a different series. This study changes no simulation rules or worker settings in the application.
+
+## Which caravan steps can run early?
+
+**The saved week took 2.9% less time on average.** A worker can now plan a private step such as walking, drying a ration or drinking from a skin. On reaching shared work, it drops the tentative journal entries. That traveller and everyone later in the group wait for resident order. This lets the second traveller drink from a well the first just dug. [The tests](../tests/Firmament.Tests/CaravanReturnTests.cs) also check that a child follows their carer, a meal claim still precedes packing and a discarded coastal sighting stays out of another traveller's journal.
+
+The [four runs](caravan-clock.jsonl) began with 14,188 living residents. The control took 27.414 and 26.751 seconds; the change took 26.348 and 26.263 seconds. Both pairs favored the change. The mean fell from **27.08 to 26.31 seconds**, including 0.92 seconds waiting for checkpoint completion in each build. That is **6.39 simulated hours per second**. Historical pace requires 24, or seven seconds per week. These are two pairs on one saved week; the local preview kept running.
+
+| Living turns in 168 hours | Control | Private caravan steps |
+|---|---:|---:|
+| All turns awaiting resident order | 413,545 | 363,450 |
+| Of those, travelling with a caravan | 46,224 | 16,414 |
+| Of those, other residents | 367,321 | 347,036 |
+
+**50,095 fewer turns waited**, including 20,285 outside caravans. These counts include everyone behind the first stop. The earlier figure of 43,047 counts only the first caravan stops in their groups.
+
+### Reproduction
+
+Follow [the mature saved clock procedure](../TECHNICAL.md#check-the-saved-clock-after-agy) on `d0ea590` and `d53f51f`. Use the same audited `frontier-81` prefix described below, which predates the roof-memory correction. After builds and other simulation studies finish, run control, change, change, control in fresh processes. Include `Recent()`, the living count and the final checkpoint wait. Durations in the data are seconds unless marked `Ms`; memory is in decimal GB.
+
+For the two separate counts, instrument the resident loop in `World.AdvanceHour` immediately before it checks the plan. During H93916–94083, count living residents and the subset with `p.Trek?.Caravan != null`. In each set count those with `plans[p.Id].Person == null`. This samples 2,396,191 turns before births, including 46,257 with caravans. Exclude the instrumented builds from the timings.
+
+All six runs opened at H93913 with zero replay. They matched on **1,485,636 new incidents in order**, 170 compressed history rows, checkpoint digests, recent trail and private state. All reopened with three hours of replay and 14,333 living residents at H94083. The [cross-build checks](../TECHNICAL.md#compare-a-saved-town-with-and-without-map-readers) also matched across all 128 rulesets, both regrowth settings and 2, 8 and 16 decision workers against a single worker (768 comparisons). Both longer headless snapshots matched byte for byte.
 
 ## How the queue forms
 

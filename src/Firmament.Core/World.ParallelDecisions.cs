@@ -139,7 +139,13 @@ public sealed partial class World
                 // From the first shared action on, this group's later readers
                 // must see its effects. Leave the entire suffix for resident order.
                 if (reader.Decide(p, partners[id], guardian, packers, requests, summerThirst, independentOnly: true)
-                    is not { } plan) break;
+                    is not { } plan)
+                {
+                    // A caravan may have seen fruit or lost a ration before it
+                    // reached shared work. Resident order will repeat that turn.
+                    reader.events.Clear();
+                    break;
+                }
                 plans[id] = plan;
                 if (reader.events.Count == 0) continue;
                 notes[id] = [.. reader.events];
