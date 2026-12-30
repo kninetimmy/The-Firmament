@@ -14,6 +14,7 @@ import {
 } from "./model";
 import { survey } from "./regions";
 import { address, inspectSettlement, settlementList } from "./settlements";
+import { territoryList } from "./territory-journal";
 
 type Entry = {
   title: string;
@@ -365,6 +366,14 @@ export function openJournal(
     );
   }
 
+  function territories(world: World) {
+    show("Territories", "Name, place or founder");
+    list(
+      territoryList(world, (camp) => settlements(world, camp)),
+      world.tick,
+    );
+  }
+
   function regions(world: World, selected: number) {
     show("Regional survey", "");
     survey(results, count, world, world.people[selected].at, (hour) => jump(hour));
@@ -442,5 +451,5 @@ export function openJournal(
     });
   }
 
-  return { find, history, jump, foodMemory, camps, settlements, plot, regions, fire };
+  return { find, history, jump, foodMemory, camps, settlements, territories, plot, regions, fire };
 }

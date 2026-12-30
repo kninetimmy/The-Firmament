@@ -32,6 +32,8 @@ import { pixelTexture } from "./pixel-texture";
 import { plotKey } from "./plot-art";
 import { doorways, representative } from "./shelters";
 import { openSites } from "./sites";
+import { supportsTerritories } from "./territories";
+import { openTerritories, type TerritoryActions } from "./territory-layer";
 
 // Keep walkers the same size on screen as the distance between plots grows.
 const closeUp = 0.375 / plotSpacing;
@@ -82,6 +84,7 @@ export async function openMap(
   inspectGroup: (group: Person[], memory: boolean) => void,
   meter?: Monitor,
   inspectPlot?: (site: Cell, memory: boolean) => void,
+  territoryLinks?: Omit<TerritoryActions, "frame">,
 ) {
   const root = element("map");
   const labels = element("markers");
@@ -154,6 +157,19 @@ export async function openMap(
     focus = { x: center(at.x), y: center(at.y) };
     zoom = level() === "world" ? 0.2 : town;
   });
+  // Borders lie on the ground, under every path, roof and walker.
+  const territory =
+    territoryLinks && supportsTerritories(initial.world)
+      ? openTerritories(scene, planet, {
+          ...territoryLinks,
+          frame(middle, width, height) {
+            follow(false);
+            focus = middle;
+            const fitted = 0.5 * Math.min(app.screen.width / width, app.screen.height / height);
+            zoom = clamp(fitted / base(), minimum(), town);
+          },
+        })
+      : undefined;
   const route = scene.addChild(new Graphics());
   let course: Cell[] | undefined;
   function showRoute(next: Cell[] | undefined) {
@@ -203,6 +219,10 @@ export async function openMap(
 
   const showCampRecords = openCampRecords(() => frame.world, locate);
   const patchNote = element("patch-note");
+  function showNote(text: string) {
+    if (patchNote.hidden === !!text) patchNote.hidden = !text;
+    if (text && patchNote.textContent !== text) patchNote.textContent = text;
+  }
   const highlight = scene
     .addChild(new Graphics())
     .circle(0, 0, 19)
@@ -214,6 +234,7 @@ export async function openMap(
   function dismiss() {
     inspected = undefined;
     trodden = undefined;
+    territory?.hover();
   }
   const actual = element("actual-fruit");
   const remembered = element("remembered-fruit");
@@ -372,6 +393,7 @@ export async function openMap(
     firelight.update(frame.world);
     showCampRecords();
     showFruit(useMemory);
+    territory?.update(frame.world, selected);
     tags.invalidate();
     walkers.forEach((walker, i) => {
       const { body } = walker;
@@ -481,41 +503,53 @@ export async function openMap(
       if (!following) pan(-dx, -dy);
     },
     (e) => {
-      if (level() !== "town" && level() !== "person") return;
+      const point = pointOnMap(e);
+      const close = level() === "town" || level() === "person";
+      const building = close && buildingAt(point);
+      // Look the building up again when asked. The hour may have changed.
+      if (territory?.tap(point, building ? () => buildingAt(point)?.() : undefined)) {
+        dismiss();
+        return;
+      }
+      if (!close) return;
       const street = planStreet(e);
       if (street) {
         inspected = undefined;
         trodden = street;
         return;
       }
-      const { x, y } = pointOnMap(e);
-      const hit = (site: Cell) => {
-        const dx = center(site.x) - x;
-        return (
-          Math.abs(planet ? longitude(dx) : dx) < tile / 2 &&
-          Math.abs(center(site.y) - y) < tile / 2
-        );
-      };
-      const camps = frame.world.camps;
-      const camp =
-        camps?.find((c) => hit(c.site) && !vanished(c)) ??
-        camps?.find((c) => c.farmland?.some((plot) => hit(plot.site))) ??
-        camps?.find((c) => c.mainRoad?.openedAt != null && c.mainRoad.course.some(hit));
-      const plot =
-        !plan &&
-        !camp &&
-        frame.world.shelters?.findLast(
-          (bed, i) => hit(bed.site) && !dependent(frame.world, frame.world.people[i]),
-        );
-      if (camp) inspectCamp(camp, useMemory);
-      else if (plot && inspectPlot) {
-        dismiss();
-        inspectPlot(plot.site, useMemory);
-      } else inspectGround(e);
+      if (building) building();
+      else inspectGround(e);
     },
   );
+  function buildingAt({ x, y }: Cell) {
+    const hit = (site: Cell) => {
+      const dx = center(site.x) - x;
+      return (
+        Math.abs(planet ? longitude(dx) : dx) < tile / 2 && Math.abs(center(site.y) - y) < tile / 2
+      );
+    };
+    const camps = frame.world.camps;
+    const camp =
+      camps?.find((c) => hit(c.site) && !vanished(c)) ??
+      camps?.find((c) => c.farmland?.some((plot) => hit(plot.site))) ??
+      camps?.find((c) => c.mainRoad?.openedAt != null && c.mainRoad.course.some(hit));
+    if (camp) return () => inspectCamp(camp, useMemory);
+    const plot =
+      !plan &&
+      frame.world.shelters?.findLast(
+        (bed, i) => hit(bed.site) && !dependent(frame.world, frame.world.people[i]),
+      );
+    if (!plot || !inspectPlot) return;
+    return () => {
+      dismiss();
+      inspectPlot(plot.site, useMemory);
+    };
+  }
   root.onpointermove = (e) => {
-    if (e.pointerType === "mouse" && !e.buttons) inspectGround(e);
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    inspectGround(e);
+    territory?.hover(pointOnMap(e));
   };
   root.onpointerleave = (e) => {
     if (e.pointerType === "mouse") dismiss();
@@ -556,6 +590,9 @@ export async function openMap(
         for (const button of scales) {
           if (!button.hidden && button.id.startsWith(e.key)) button.click();
         }
+        break;
+      case "b":
+        if (territory) element("territories").click();
         break;
       case "ArrowLeft":
         pan(-60, 0);
@@ -655,7 +692,6 @@ export async function openMap(
       app.renderer.background.color = current === "world" ? "#284459" : "#efe3c4";
       for (const button of scales)
         button.setAttribute("aria-pressed", String(button.id === current));
-      if (wide) patchNote.hidden = true;
       groups.hidden = !wide;
       if (wide) highlight.visible = false;
       land.visible = current !== "world";
@@ -680,9 +716,13 @@ export async function openMap(
     );
     frontier?.(app.screen.width, app.screen.height, s, zoom === 0, sites.cleared, reduced.matches);
     breeze(frame.world, app.screen.width, app.screen.height, plan ? 0 : beat);
+    const badges = wide
+      ? drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world")
+      : [];
+    territory?.draw(s, app.screen, badges);
     if (wide) {
       tags.finish();
-      drawGroups(frame.world, selected, s, scene.position, app.screen, current === "world");
+      showNote(territory?.note ?? "");
       return;
     }
     const place = (label: HTMLElement, x: number, y: number) => {
@@ -710,8 +750,7 @@ export async function openMap(
       );
       text = fruitLabel(frame.world.patches[inspected].name, sight, frame.world.tick);
     }
-    if (patchNote.hidden === !!text) patchNote.hidden = !text;
-    if (text && patchNote.textContent !== text) patchNote.textContent = text;
+    showNote(text || (territory?.note ?? ""));
     if (plan) {
       tags.finish();
       return;

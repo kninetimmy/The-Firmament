@@ -1,0 +1,259 @@
+/* Claimed ground: the control and its card, the names on the map, and the two
+   lines in the journal that keep a pledge apart from a location. */
+#territory-layer {
+  position: absolute;
+  /* An open card lies over the other controls when the map is small. */
+  z-index: 4;
+  top: calc(var(--edge) + 50px);
+  right: var(--edge);
+  gap: 6px;
+  justify-items: end;
+  pointer-events: none;
+}
+#territory-layer:not([hidden]) {
+  display: grid;
+}
+#territories,
+#territory-card {
+  pointer-events: auto;
+}
+#territories {
+  min-height: 38px;
+  padding: 0 13px;
+}
+#territory-card {
+  width: 286px;
+  max-width: calc(100cqw - 2 * var(--edge));
+  max-height: calc(100cqh - 2 * var(--edge) - 96px);
+  padding: 6px 14px 10px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  font-size: 14px;
+}
+#territory-card .heading {
+  padding: 0;
+  margin-bottom: 8px;
+}
+#territory-title {
+  margin-right: auto;
+  font:
+    18px Georgia,
+    serif;
+}
+#territory-close svg {
+  width: 15px;
+  height: 15px;
+}
+#territory-record p {
+  margin: 4px 0;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+#territory-record h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 2px;
+  font-size: 18px;
+}
+#territory-record button {
+  margin-right: 14px;
+  color: var(--link);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.swatch {
+  flex: none;
+  width: 11px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 0, 72% 32%, 100% 64%, 20% 64%, 20% 100%, 0 100%);
+}
+.territory-key {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0;
+}
+.territory-key span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.territory-key span::before {
+  content: "";
+  width: 24px;
+  height: 16px;
+  border: 2px solid #a62239;
+  background: #a6223926;
+}
+.territory-key .contested::before {
+  border-color: #27509f;
+  background: repeating-linear-gradient(
+    -45deg,
+    #a62239 0 2px,
+    var(--paper) 2px 4px,
+    #27509f 4px 6px,
+    var(--paper) 6px 8px
+  );
+}
+
+#territory-names {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+.territory {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(230px, 60cqw);
+  height: 26px;
+  min-height: 0;
+  padding: 0 9px 0 7px;
+  gap: 6px;
+  pointer-events: auto;
+  user-select: none;
+  color: var(--ink);
+  background: #fff8e7f2;
+  border: 1px solid var(--territory);
+  border-bottom-width: 3px;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px #1c263059;
+  font:
+    600 14px / 1 Georgia,
+    serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.territory::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 12px;
+  background: var(--territory);
+  clip-path: polygon(0 0, 100% 0, 72% 32%, 100% 64%, 20% 64%, 20% 100%, 0 100%);
+}
+.territory span {
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+.territory[data-more]::after {
+  content: attr(data-more);
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  padding: 2px 5px;
+  border-radius: 9px;
+  color: var(--paper);
+  background: var(--territory);
+  font:
+    600 11px / 1.1 system-ui,
+    sans-serif;
+}
+.territory:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  z-index: 1;
+  background: #ffe2a0;
+}
+/* A finger needs more room than the plaque itself. */
+@media (pointer: coarse) {
+  .territory span::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+}
+
+/* Reduce the people counts to a number while borders are on the map, so that
+   a badge no longer covers the whole of a small town. */
+#groups.counts .group:not(.populated) {
+  display: none;
+}
+#map ~ #groups.counts .group:not(:hover, :focus-visible) {
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 0;
+}
+#map ~ #groups.counts .group:not(:hover, :focus-visible)::before,
+#map ~ #groups.counts .group:not(:hover, :focus-visible) small {
+  display: none;
+}
+#map ~ #groups.counts .group:not(:hover, :focus-visible)::after {
+  content: attr(data-count);
+  font-size: 12px;
+}
+
+#standing {
+  margin: 0 0 12px;
+  padding: 7px 0;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+#standing div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: baseline;
+}
+#standing dt {
+  color: var(--muted);
+}
+#standing dd {
+  margin: 0;
+}
+#standing button {
+  display: inline;
+  min-width: 0;
+  min-height: 26px;
+}
+
+#view:has(#territory-layer:not([hidden])) #performance {
+  top: 134px;
+}
+@container (width < 660px) {
+  #view:has(#territory-layer:not([hidden])) :is(#patch-note, #terrain-note) {
+    max-width: calc(100% - 2 * var(--edge) - 132px);
+  }
+}
+
+/* On a narrow map the card lies over the lower left controls. Names keep the
+   middle of the map, and the zoom buttons stay in reach. */
+@container (width < 660px) and (height >= 260px) {
+  #territory-layer {
+    bottom: var(--edge);
+    left: var(--edge);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #territory-card {
+    place-self: end start;
+    width: calc(100% - 60px);
+    max-height: max(130px, 45cqh);
+    padding: 2px 12px 4px;
+    font-size: 13px;
+  }
+  #territory-card .heading {
+    margin-bottom: 2px;
+  }
+  #territory-record {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 14px;
+  }
+  #territory-record :is(p, h3) {
+    flex-basis: 100%;
+    margin: 2px 0;
+  }
+  #territory-record button {
+    margin-right: 0;
+  }
+  .territory-key {
+    margin: 0;
+  }
+  #view:has(#territory-card:not([hidden])) :is(#news, #fruit-view, #town-plan) {
+    visibility: hidden;
+  }
+}

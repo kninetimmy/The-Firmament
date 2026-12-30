@@ -10,7 +10,9 @@ export function mapGestures(
 
   view.onpointerdown = (e) => {
     released = undefined;
-    const layer = (e.target as Element).closest<HTMLElement>("#map, #markers, #groups");
+    const layer = (e.target as Element).closest<HTMLElement>(
+      "#map, #markers, #groups, #territory-names",
+    );
     if (!layer || (e.pointerType !== "touch" && layer.id !== "map")) return;
     if (pointers.size && pointers.values().next().value?.pointerType !== e.pointerType) return;
     dragging = pointers.size > 0;
