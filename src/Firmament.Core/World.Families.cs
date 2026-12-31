@@ -273,8 +273,11 @@ public sealed partial class World
     {
         Births? births = null;
         var roster = Residents;
+        // Deaths have already left the roster. Newborns join it together after this pass.
+        int places = (populationLimit ?? int.MaxValue) - roster.Living.Count;
         foreach (int id in roster.Living)
         {
+            if (places <= 0) break;
             var p = people[id];
             if (!AtFamilyRoof(p, out int camp) || !FamilyNeedsMet(p) || !FamilyDay(p, tick)) continue;
             Cell? site = camp < 0 ? null : p.At;
@@ -295,6 +298,7 @@ public sealed partial class World
             people[p.Id] = SetGoal(parent, Act.Welcome, WelcomeDetail(child, former != null, reservation), campSite: site);
             births ??= new();
             births.Children.Add(rules.HasAspirations ? GiveAspiration(child) : child);
+            places--;
             births.Beds.Add(ChildBed(child, former));
             births.Plots.Add(child.Home);
             if (rules.HasFoodTallies && camp >= 0) indexedLocations = false;

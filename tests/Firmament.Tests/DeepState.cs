@@ -16,7 +16,7 @@ internal static class DeepState
     private const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly;
 
     // What the next decision depends on. A keyframe must carry all of it.
-    private static readonly string[] Causal = ["seed", "rules", "tick", "people", "patches", "camps", "shelters", "fires",
+    private static readonly string[] Causal = ["seed", "rules", "populationLimit", "tick", "people", "patches", "camps", "shelters", "fires",
         "fellings", "newAges", "workings", "biosphere", "footpaths"];
 
     // Rebuilt from the state above, from geography, or cleared within the hour.

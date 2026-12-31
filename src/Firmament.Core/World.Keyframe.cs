@@ -14,6 +14,7 @@ public sealed partial class World
     // the living world's own arrays. Never hand them to an observer.
     internal Snapshot CaptureKeyframe() => new(rules.Label(), seed, tick, terrain, [.. patches], [.. people], Journal())
     {
+        PopulationLimit = populationLimit,
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,
         Ecology = biosphere?.Capture(),
         Footpaths = CaptureFootpaths(),

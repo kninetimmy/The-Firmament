@@ -226,6 +226,9 @@ public partial record Snapshot(string Rules, int Seed, int Tick, string[] Terrai
     public bool HasEmbers => Level.HasEmbers;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PopulationLimit { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? CoastalFounders => Level.HasCoastalFounders ? CoastalVillage.Population(Seed) : null;
 
     // Private to this run. Never serialized into a save or observer response.

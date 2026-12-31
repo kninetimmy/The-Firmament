@@ -44,7 +44,7 @@ try
     }
     else
     {
-        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules);
+        world = new World(options.Seed ?? World.DemoSeed, options.Regrowth, options.Rules, options.PopulationLimit);
         store?.Initialize(world.Observe(), mode, legacy: false, weekly: options.Weekly, compressed: options.Compressed,
             keyed: options.BackgroundCheckpoints);
     }

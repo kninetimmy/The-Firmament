@@ -28,7 +28,8 @@ internal static class KeyframeCodec
     private sealed record Summary(string Rules, int Seed, int Tick, long Incidents, int Pages, int People, int Patches,
         int? Camps, int? Shelters, int? Fellings, int Tail, int Recent, Hearth? Fire, Hearth[]? Kindled,
         NewAge[]? NewAges, Excavation[]? Excavations, Ecology? Ecology, World.BoatWithdrawals? Withdrawals,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Footpath[]? Footpaths);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Footpath[]? Footpaths,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? PopulationLimit);
 
     private readonly record struct Chunk(Part Part, int Count, int Json, int Raw, byte[] Digest, byte[] Packed);
 
@@ -99,7 +100,7 @@ internal static class KeyframeCodec
         var summary = new Summary(state.Rules, state.Seed, state.Tick, incidents, pages, state.People.Length,
             state.Patches.Length, state.CampRows?.Length, state.Shelters?.Length, state.Fellings?.Length, tail.Length,
             recent.Length, state.Fire, state.Kindled, state.NewAges, state.Excavations, state.Ecology,
-            taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)), state.Footpaths);
+            taken == null ? null : new(Sorted(taken.Materials), Sorted(taken.Fish)), state.Footpaths, state.PopulationLimit);
 
         var plan = new List<Func<Scratch, (Chunk File, Chunk Replay)>>
         {
@@ -311,6 +312,7 @@ internal static class KeyframeCodec
         var state = new Snapshot(summary.Rules, summary.Seed, summary.Tick, Valley.Landscape(summary.Seed), patches, people, tail)
         {
             Excavations = summary.Excavations,
+            PopulationLimit = summary.PopulationLimit,
             Ecology = summary.Ecology,
             NewAges = summary.NewAges,
             Camps = camps,

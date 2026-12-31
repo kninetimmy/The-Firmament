@@ -20,6 +20,14 @@ Open <http://127.0.0.1:5080/>, [choose a pace](#change-pace) and press **Resume*
 
 Choose one set of rules when starting a world. `--rules frontier-31` and `--food-and-water` select the same version. `--frontier` still selects `frontier-3`; omitting the selector starts `valley-3`. The host rejects unknown labels and multiple selectors. Opening a save always uses the rules it recorded.
 
+**Limit a new world's population.** Choose `--limited-population` (`frontier-133`) for a ceiling of 15,000 living people, or set a smaller ceiling with `--population-limit N`. The number must accommodate the seed's founders and cannot exceed 15,000. With no other rules selected, `--population-limit` selects `frontier-133`. Use the setting at creation. Saves and checkpoints keep it, and `--open` rejects overrides. Earlier rules keep their original behavior.
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --seed 2339 --population-limit 251 --watch-from 175
+```
+
+At H59 two families have room for a child and the world has one place left. Births resolve in resident order. Deaths free places before births in the same hour. At H175 this world has 253 personal histories and 251 living people. The observer can read `world.populationLimit` in `/api/world`; residents have no access to a global census.
+
 Run checks from the same directory. The headless command prints one JSON snapshot and exits; it needs no web assets.
 
 ```powershell

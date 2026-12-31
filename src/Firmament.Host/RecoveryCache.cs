@@ -242,7 +242,7 @@ internal sealed class RecoveryCache(string directory)
             state = state with { Events = detached == null ? journal : journal.ToImmutableList() };
         }
         progress.Begin("Restoring cached world");
-        var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
+        var world = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level, state.PopulationLimit);
         World.ReplayIndex.Resume(world, state, verified: true);
         world.RestoreBoatWithdrawals(cached.Withdrawals);
         return (new(world, signed.Prefix), cached.Recent);

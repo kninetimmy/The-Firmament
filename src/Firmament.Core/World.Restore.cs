@@ -18,7 +18,7 @@ public sealed partial class World
         if (hour < 0 || hour > published.Tick) throw new ArgumentOutOfRangeException(nameof(hour));
         cancellation.ThrowIfCancellationRequested();
         var replay = new World(published.Seed, published.Patches[0].RegrowHours != 0,
-            published.Level, restoring ? new ReplayIndex() : null);
+            published.Level, restoring ? new ReplayIndex() : null, published.PopulationLimit);
         recent = restoring ? null : published.History?.Start(replay, published, inspection?.Hour - 1 ?? hour, cancellation);
         var journal = published.Events as PagedJournal;
         IIncidentPage MatchPage(Incident[] batch)
@@ -116,7 +116,7 @@ public sealed partial class World
 
         // Reconstruct the immutable geography and identities from the recorded rules.
         bool regrowth = saved.Patches[0].RegrowHours != 0;
-        var world = new World(saved.Seed, regrowth, level, history: null);
+        var world = new World(saved.Seed, regrowth, level, history: null, saved.PopulationLimit);
         if (world.frontier != null)
         {
             var sites = new HashSet<Cell>();

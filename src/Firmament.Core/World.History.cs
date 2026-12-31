@@ -84,6 +84,7 @@ public sealed partial class World
             var (saved, recent) = point.ReadWithRecent(published, cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (saved == null || saved.Tick != point.Tick || saved.Seed != replay.seed || saved.Level != replay.rules ||
+                saved.PopulationLimit != replay.populationLimit ||
                 saved.Patches[0].RegrowHours != replay.patches[0].RegrowHours ||
                 !(saved.NewAges ?? []).SequenceEqual((published.NewAges ?? [])
                     .TakeWhile(a => a != null && a.FoundedAt <= saved.Tick)))
@@ -95,6 +96,9 @@ public sealed partial class World
         // Only the private replay index and authenticated disk readers can vouch for a lost trail.
         internal static void Resume(World replay, Snapshot saved, bool verified = false)
         {
+            if (saved.PopulationLimit != replay.populationLimit ||
+                saved.PopulationLimit is int limit && saved.PersonRows.Count(p => !p.Dead) > limit)
+                throw new InvalidDataException("Checkpoint population does not match the world's limit.");
             if (saved.Events is PagedJournal journal)
             {
                 replay.journalPages = journal.Pages;
