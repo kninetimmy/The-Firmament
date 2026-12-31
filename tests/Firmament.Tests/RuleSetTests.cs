@@ -138,6 +138,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Territories, "frontier-126", "--territories")]
     [InlineData(RuleSet.PassageEstimates, "frontier-127", "--passage-estimates")]
     [InlineData(RuleSet.CrossingMemory, "frontier-128", "--crossing-memory")]
+    [InlineData(RuleSet.FreightDemand, "frontier-129", "--freight-demand")]
     public void CanonicalLabelsAndAliasesSelectCumulativeFeatures(RuleSet level, string label, string? alias = null)
     {
         Assert.Equal(level, Launch.Parse(["--rules", label]).Rules);
@@ -280,6 +281,7 @@ public class RuleSetTests
         Assert.Equal(version >= 126, level.HasTerritories);
         Assert.Equal(version >= 127, level.HasPassageEstimates);
         Assert.Equal(version >= 128, level.HasCrossingMemory);
+        Assert.Equal(version >= 129, level.HasFreightDemand);
         Assert.Equal(version >= 101, state.Footpaths != null);
     }
 
@@ -411,7 +413,7 @@ public class RuleSetTests
 
     [Theory]
     [InlineData("frontier-0")]
-    [InlineData("frontier-129")]
+    [InlineData("frontier-130")]
     [InlineData("frontier-03")]
     [InlineData("Frontier-3")]
     [InlineData("valley-4")]
@@ -516,6 +518,7 @@ public class RuleSetTests
     [InlineData(RuleSet.Cooling, 212, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(RuleSet.Territories, 212, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(RuleSet.PassageEstimates, 212, 118, true, "65795824", "Una Pike", "Wren Pike")]
+    [InlineData(RuleSet.CrossingMemory, 212, 118, true, "65795824", "Una Pike", "Wren Pike")]
     [InlineData(null, 212, 118, true, "65795824", "Una Pike", "Wren Pike")]
     public void NewestRulesInheritCustomLessons(RuleSet? rules, int hour, int vote, bool share,
         string seed = "1430", string pupil = "Kit", string teacher = "Mara")

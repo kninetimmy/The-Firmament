@@ -166,6 +166,51 @@ public class CartCraftTests
     }
 
     [Fact]
+    public void RailsNeedEnoughFruitToHaulThreeAndLeaveOneOnTheTree()
+    {
+        var state = Yard(RuleSet.FreightDemand);
+        var camp = state.Camps![0] with { Street = new(Approach, 3, 529, 510) };
+        var tree = state.Patches[0] with { Portions = 3 };
+        var before = state with { Camps = [camp], Patches = [tree] };
+        var old = Next(before with { Rules = RuleSet.Territories.Label() });
+        Assert.Equal(Act.LaidWagonway, old.People[0].Goal.Code);
+        var shortfall = Next(before);
+        Assert.Null(shortfall.Camps![0].Roadworks!.WagonwayAt);
+        Assert.Equal(camp.Woodpile, shortfall.Camps[0].Woodpile);
+
+        var built = Next(before with { Patches = [tree with { Portions = 4 }] });
+        Assert.Equal(Act.LaidWagonway, built.People[0].Goal.Code);
+        Assert.Contains(tree.Name, built.People[0].Goal.Reason);
+        Assert.Contains("4 portions", built.People[0].Goal.Reason);
+        var track = built.Camps![0];
+        Assert.Equal(camp.Woodpile![0], Assert.Single(track.Woodpile!));
+        Assert.Equal(camp.Reserve, track.Reserve);
+
+        // The shelf need only be clear when the cart goes out.
+        var hauled = Next(built with { Camps = [track with { Reserve = null }] });
+        Assert.Equal(Act.HauledFreight, hauled.People[0].Goal.Code);
+        Assert.Contains("wagonway", hauled.People[0].Goal.Reason);
+        Assert.Equal(3, hauled.Camps![0].Reserve!.Length);
+        Assert.Equal(1, hauled.Patches[0].Portions);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void RailsWaitWhenTheCartChoosesAnotherTree(int portions)
+    {
+        var state = Yard(RuleSet.FreightDemand);
+        var camp = state.Camps![0] with { Street = new(Approach, 3, 529, 510), Reserve = null };
+        var other = new Patch(0, "Wild plums", new(12, 6), portions, 6, 12);
+        var lane = state.Patches[0] with { Id = 1, Portions = 4 };
+        var hauled = Next(state with { Camps = [camp], Patches = [other, lane] });
+        Assert.Null(hauled.Camps![0].Roadworks!.WagonwayAt);
+        Assert.Equal(camp.Woodpile, hauled.Camps[0].Woodpile);
+        Assert.Equal(Act.HauledFreight, hauled.People[0].Goal.Code);
+        Assert.Equal(other.Id, hauled.People[0].Goal.PatchId);
+    }
+
+    [Fact]
     public void ReopeningRejectsWorkThatPredatesItsCartBridgeOrLane()
     {
         var state = Yard(RuleSet.Wagonways);
