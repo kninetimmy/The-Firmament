@@ -51,6 +51,7 @@ public sealed partial class World
 
                 var winner = people[waiting[first]];
                 if (camp.Reserve == null) camp = BreakPot(camp, winner);
+                else ObserveShelfExit(portion.Food, eaten: true);
                 people[winner.Id] = EatPortion(winner, camp, portion);
                 waiting.RemoveAt(first);
                 if (first == waiting.Count) first = 0;
@@ -74,6 +75,7 @@ public sealed partial class World
         while (lost < stock.Length && SpoiledAtCamp(camp, stock[lost], tick))
         {
             var portion = stock[lost++];
+            ObserveShelfExit(portion.Food, eaten: false);
             Record(people[portion.GathererId], Act.CampLoss, CampSpoilage(camp, portion),
                 portion.Food.PatchId, camp.Site, portion.Food.Crop);
             if (rules.HasSowingDiscovery && camp.SeedHeap?.WetAt == null && portion.Food.MillerId == null &&

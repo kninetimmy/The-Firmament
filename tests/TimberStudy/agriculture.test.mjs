@@ -96,6 +96,20 @@ test("The sowing census follows one history, counting teachers and pupils separa
   assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
 });
 
+test("Technology outcomes reconcile with the frontier-126 journal and shelf observations", () => {
+  const [{ census: [c] }] = run("--sowing", "frontier-126", "--seed", "9006", "--years", "3");
+  assert.deepEqual([c.incidents, c.living, c.starved, c.hungryHours], [260207, 237, 9, 12401]);
+  const { cooling, freight, votes, illnesses, sea } = c.outcomes;
+  assert.equal(c.practices.CooledFruit.uses, 177);
+  assert.equal(Object.values(cooling).reduce((a, b) => a + b, 0), 177);
+  assert.deepEqual([cooling.eatenAfter, cooling.expired, cooling.withdrawn], [66, 74, 23]);
+  assert.deepEqual([freight.attempts, freight.deliveries, freight.empty], [22, 22, 0]);
+  assert.deepEqual([freight.lanesUsed, freight.railLoads, freight.fullRailLoads], [1, 3, 3]);
+  assert.equal(freight.portions, 48);
+  assert.deepEqual([sea.voyages, sea.provisions, sea.occupiedPorts], [2, 6, 0]);
+  assert.deepEqual([votes, illnesses], [300, 14]);
+});
+
 test("The four access pairs reconcile with the independent 40-year granary counts", () => {
   const path = new URL("../../docs/studies/granary/access.jsonl", import.meta.url);
   const runs = readFileSync(path, "utf8")

@@ -112,6 +112,9 @@ public sealed partial class World
         return true;
     }
 
+    // Implemented only by the headless census. Count what survived earlier claims.
+    partial void ObserveCartLoad(Cell site, int? rails, int count);
+
     private void FinishFreight()
     {
         foreach (var (driver, index, patch, capacity, rails) in cartOrders)
@@ -121,6 +124,7 @@ public sealed partial class World
             var tree = patches[patch];
             int room = ReserveCapacity - (camp.Reserve?.Length ?? 0);
             int count = Math.Min(capacity, Math.Min(room, Math.Max(0, tree.Portions - 1)));
+            ObserveCartLoad(camp.Site, rails, count);
             if (count == 0)
             {
                 people[driver] = SetGoal(Remember(p, tree), Act.NoSurplus,

@@ -20,12 +20,14 @@ public sealed partial class World
         List<object> census = [];
         long Count(Act action) => counts.GetValueOrDefault(action);
 
+        if (sowing && rules.HasCooling) activeWraps = [];
         _ = BoatMaterials;
         _ = Fish;
         while (tick < years * Year)
         {
             events.Clear();
             Advance();
+            if (activeWraps != null) ObserveOutcomes();
             incidents += events.Count;
             foreach (var e in events)
             {
@@ -162,6 +164,7 @@ public sealed partial class World
             report["townHomes"] = JsonSerializer.SerializeToNode(CountTownHomes(survivors));
             if (rules.HasCooling)
             {
+                report["outcomes"] = JsonSerializer.SerializeToNode(TechnologyOutcomes(Count));
                 var skills = people.SelectMany(p => p.Practices ?? []).ToArray();
                 if (skills.Count(c => c.Lesson != null) != Count(Act.LearnedPractice) ||
                     Count(Act.LearnedPractice) != Count(Act.TaughtPractice))

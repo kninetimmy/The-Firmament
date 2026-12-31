@@ -12,6 +12,10 @@ public partial record Provision
 
 public sealed partial class World
 {
+    // Optional census hooks. A shelf withdrawal can precede another use of the same food.
+    partial void ObserveWrap(ClayWrap wrap);
+    partial void ObserveShelfExit(Provision food, bool eaten);
+
     // The damp clay buys the same second day as a cool-season roof. Wrapping
     // never resets the clock and cannot rescue fruit after it has gone bad.
     private bool TryCoolFruit(int index, Camp camp, Person worker)
@@ -25,6 +29,7 @@ public sealed partial class World
             PeopleAt(camp.Site).Any(p => !p.Dead && p.Base?.Site == camp.Site && MealDue(p))) return false;
 
         var cooled = food with { Cooling = new(worker.Id, tick, camp.Site) };
+        ObserveWrap(cooled.Cooling);
         var shelf = camp.Reserve.ToArray();
         shelf[0] = shelf[0] with { Food = cooled };
         camps[index] = camp with { Reserve = [.. shelf.OrderBy(s => s.Food.SpoilsAt)] };
