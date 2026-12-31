@@ -15,12 +15,15 @@ public sealed partial class World
 {
     // Only an idle yard can do the crew's seam work in advance. A ship
     // that already has a crew and provisions leaves without waiting.
+    private Freighter? HullToCaulk(Camp camp, Person worker) =>
+        camp.Freighter is { Hull: { } hull, Caulking: null } frame &&
+        camp.Origin?.ReturnHeading != null && hull.FittedAt < tick && !RoofDue(camp.Shelter!) &&
+        (worker.Id == hull.FitterId || KnowsPractice(worker, Act.CaulkedHull)) ? frame : null;
+
     private bool TryCaulkHull(int index, Camp camp, Person worker)
     {
-        if (camp.Freighter is not { Hull: { } hull, Caulking: null } frame ||
-            camp.Origin?.ReturnHeading == null || hull.FittedAt >= tick || RoofDue(camp.Shelter!) ||
-            worker.Id != hull.FitterId && !KnowsPractice(worker, Act.CaulkedHull) ||
-            FreightTimber(index) is not { } wood) return false;
+        var frame = HullToCaulk(camp, worker);
+        if (frame?.Hull is not { } hull || FreightTimber(index) is not { } wood) return false;
         camps[index] = camps[index] with { Freighter = frame with { Caulking = new(worker.Id, tick) } };
         FinishPractice(index, worker, Act.CaulkedHull,
             $"The hull fitted at hour {hull.FittedAt} is still here. {wood} I spent an hour packing the seams " +

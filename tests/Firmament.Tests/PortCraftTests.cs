@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Firmament.Core;
 using Xunit;
 
@@ -13,8 +14,8 @@ public class PortCraftTests
     }
 
     // Found the port while the crew can still sow without a lesson.
-    // Leave the mate asleep through a third watch.
-    private static Snapshot Yard(RuleSet rules, int branches = 1, int? storedAt = null)
+    // Leave the mate asleep while the navigator works.
+    private static Snapshot Yard(RuleSet rules, int branches = 1, int? storedAt = null, int fatigue = 30)
     {
         var state = PortYardTests.AtYard(RuleSet.WellLifecycle, storedAt: storedAt).Observe();
         var port = state.Camps![0];
@@ -26,7 +27,7 @@ public class PortCraftTests
         {
             Rules = rules.Label(),
             Camps = [yard, state.Camps[1]],
-            People = [state.People[0] with { Fatigue = 30 }, state.People[1]]
+            People = [state.People[0] with { Fatigue = fatigue }, state.People[1]]
         };
     }
 
@@ -75,6 +76,83 @@ public class PortCraftTests
             Assert.Equal(Act.BoardedShip, p.Goal.Code);
             Assert.NotEqual(port.Site, p.At);
         });
+    }
+
+    [Fact]
+    public void TheFitterGathersASpareBeforeCaulkingAndSavesOneWatch()
+    {
+        // The first bough frames the hold. While the orchard recovers, the
+        // fitter lines the well and collects a pole for the roof at H103.
+        var state = Yard(RuleSet.ShoreCaulking, fatigue: 100);
+        var site = state.Camps![0].Site;
+        var world = Resume(state with
+        {
+            Patches = state.Patches.Select(p => p.Site == site ? p with { Portions = 1, RegrowHours = 5 } : p).ToArray()
+        });
+        for (int i = 0; i < 7; i++) world.Advance();
+        var waiting = world.Observe();
+        var roof = Assert.Single(waiting.Camps![0].Woodpile!);
+        Assert.Equal(new HullFitting(1, 98), waiting.Camps[0].Freighter!.Hull);
+        var old = Resume(waiting with { Rules = RuleSet.Territories.Label() });
+        old.Advance();
+        var control = old.Observe();
+        Assert.Equal(Act.AtCamp, control.People[1].Goal.Code);
+        Assert.Equal(roof, Assert.Single(control.Camps![0].Woodpile!));
+
+        world.Advance();
+        var stored = world.Observe();
+        var port = stored.Camps![0];
+        var take = Assert.Single(stored.Events, e => e.Tick == 104 && e.Code == Act.TriedSkill && e.PersonId == 1);
+        var shore = Assert.IsType<Cell>(take.RiverStep);
+        Assert.Equal(1, site.Distance(shore));
+        Assert.NotEqual(roof.Tree, shore);
+        Assert.Single(stored.Events, e => e.Tick == 104 && e.Code == Act.StoredPole && e.Tree == shore);
+        Assert.Equal(Act.StoredPole, stored.People[1].Goal.Code);
+        Assert.Equal(control.People[1].Fatigue + 3, stored.People[1].Fatigue);
+        Assert.Equal([roof, new CampPole(1, shore, 104)], port.Woodpile!);
+        Assert.Null(port.Freighter!.Caulking);
+
+        world.History!.Add(World.ReplayPoint.InMemory(waiting));
+        for (int i = 0; i < 4; i++) world.Advance();
+        var sealedPort = world.Observe().Camps![0];
+        Assert.Equal(roof, Assert.Single(sealedPort.Woodpile!));
+        Assert.Equal(new HullCaulking(1, 108), sealedPort.Freighter!.Caulking);
+
+        // They can finally provision at H137. An unsealed ship boards at H142.
+        for (int i = 0; i < 33; i++) world.Advance();
+        var end = world.Observe();
+        Assert.Single(end.Events, e => e.Code == Act.CaulkedHull);
+        Assert.All(end.People, p =>
+        {
+            Assert.Equal(Act.BoardedShip, p.Goal.Code);
+            Assert.Equal(4, end.Tick - p.Crossing!.Since);
+        });
+        var replay = World.Revisit(end, end.Tick, TestContext.Current.CancellationToken);
+        Assert.Equal(JsonSerializer.Serialize(end), JsonSerializer.Serialize(replay));
+    }
+
+    [Fact]
+    public void TheMillCanTakeTheSpareButReplayCannotTakeItsDriftwoodAgain()
+    {
+        var world = Resume(Yard(RuleSet.ShoreCaulking, fatigue: 100));
+        for (int i = 0; i < 9; i++) world.Advance();
+        var stored = world.Observe();
+        var pile = stored.Camps![0].Woodpile!;
+        Assert.Equal(2, pile.Length);
+        world.History!.Add(World.ReplayPoint.InMemory(stored));
+        world.Advance();
+        var milled = world.Observe().Camps![0];
+        Assert.Equal(106, milled.HandMill!.BuiltAt);
+        Assert.Equal(pile[0], Assert.Single(milled.Woodpile!));
+
+        for (int i = 0; i < 5; i++) world.Advance();
+        var replay = World.Revisit(world.Observe(), 111, TestContext.Current.CancellationToken);
+        var port = replay.Camps![0];
+        var spare = port.Woodpile![1];
+        Assert.Equal(111, spare.StoredAt);
+        Assert.Equal(1, port.Site.Distance(spare.Tree));
+        Assert.DoesNotContain(pile, pole => pole.Tree == spare.Tree);
+        Assert.Contains(replay.Events, e => e.Tick == 111 && e.Code == Act.TriedSkill && e.RiverStep == spare.Tree);
     }
 
     [Theory]
