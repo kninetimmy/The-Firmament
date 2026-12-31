@@ -86,7 +86,14 @@ public sealed partial class World
             {
                 if (claimed.Contains(site) || !a.Contains(site) || !b.Contains(site) ||
                     Frontier.Water(frontier.Terrain(site))) continue;
-                return (Act.ExtendedBoundary, site, $"We both walked this ground beside {BoatPoint(mark.Site)}.");
+                if (!rules.HasCommonGround)
+                    return (Act.ExtendedBoundary, site, $"We both walked this ground beside {BoatPoint(mark.Site)}.");
+                if (first.Memory.Any(m => patches[m.PatchId].Site == site) &&
+                    second.Memory.Any(m => patches[m.PatchId].Site == site))
+                    return (Act.ExtendedBoundary, site, $"We both remember fruit here beside {BoatPoint(mark.Site)}.");
+                if (PriorSighting(first, site) is { Roofed: true, Ruins: false } &&
+                    PriorSighting(second, site) is { Roofed: true, Ruins: false })
+                    return (Act.ExtendedBoundary, site, $"We both remember a roof here beside {BoatPoint(mark.Site)}.");
             }
         }
         return null;

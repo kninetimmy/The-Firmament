@@ -96,6 +96,79 @@ public class PracticeTests
     }
 
     [Fact]
+    public void OnlyAnUnclaimedWrapInItsLastHourCanBringSupperForward()
+    {
+        var cooled = Next(SummerShelf(1));
+        var resident = cooled.People[0] with { Hunger = World.Hungry - 2 };
+        var waiting = cooled with { Tick = 225, People = [resident], Rules = RuleSet.LastServing.Label() };
+        var old = Next(waiting with { Rules = RuleSet.CommonGround.Label() });
+        Assert.Single(old.Camps![0].Reserve!);
+        Assert.Contains(Next(old).Events, e => e.Code == Act.CampLoss && e.Tick == 227);
+
+        var served = Next(waiting);
+        Assert.Null(served.Camps![0].Reserve);
+        var meal = Assert.Single(served.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Contains("227", meal.Detail);
+        Assert.Equal(0, served.People[0].Hunger);
+        Assert.Single(Next(waiting with { Tick = 224 }).Camps![0].Reserve!);
+        Assert.Single(Next(waiting with { People = [resident with { Hunger = 0 }] }).Camps![0].Reserve!);
+    }
+
+    [Fact]
+    public void AnEarlyRequestDoesNotTakeFreshFoodBehindTheLastWrap()
+    {
+        var cooled = Next(SummerShelf());
+        var home = cooled.Camps![0];
+        var stock = new CampPortion[] { home.Reserve![0], new(1, new(0, 222, 222)) };
+        var waiting = cooled with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            Camps = [home with { Reserve = stock }],
+            People = [.. cooled.People.Select(p => p with { Hunger = World.Hungry - 5 })]
+        };
+        var one = Next(waiting);
+        Assert.Single(one.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Equal(222, Assert.Single(one.Camps![0].Reserve!).Food.PackedAt);
+    }
+
+    [Fact]
+    public void TheContributorCanUseTheLastWrapBeforeAnEarlyRequestWouldBeRefused()
+    {
+        var state = Next(SummerShelf());
+        var home = state.Camps![0];
+        var wrap = Assert.Single(home.Reserve!) with { GathererId = 1 };
+        var vote = new Mandate(1, 200, 0, 2);
+        var waiting = state with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            Camps = [home with { Reserve = [wrap], Mandate = vote, Tally = new(201, vote) }],
+            People = [.. state.People.Select(p => p with { Hunger = World.Hungry - 3 })]
+        };
+        var after = Next(waiting);
+        Assert.Equal(1, Assert.Single(after.Events, e => e.Tick == 226 && e.Code == Act.CampMeal).PersonId);
+        Assert.DoesNotContain(after.Events, e => e.Tick == 226 && e.Code is Act.Refused or Act.Protected);
+        Assert.Null(after.Camps![0].Reserve);
+    }
+
+    [Fact]
+    public void AnEarlySupperCannotDisplaceAHungryNeighbor()
+    {
+        var cooled = Next(SummerShelf());
+        var waiting = cooled with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            People = [cooled.People[0] with { Hunger = World.Hungry - 2 }, cooled.People[1] with { Hunger = 50 }]
+        };
+        var after = Next(waiting);
+        var meal = Assert.Single(after.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Equal(1, meal.PersonId);
+        Assert.DoesNotContain(after.Events, e => e.Code == Act.Refused && e.Tick == 226);
+    }
+
+    [Fact]
     public void OnlyThePupilAtTheDemonstrationCanUseItWithoutAnEarlierLoss()
     {
         var find = Next(SummerShelf(3));

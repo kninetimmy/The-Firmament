@@ -130,7 +130,13 @@ public enum RuleSet
     Waterwheels = 123,
     SteamTrials = 124,
     Wagonways = 125,
-    Territories = 126
+    Territories = 126,
+    PassageEstimates = 127,
+    CrossingMemory = 128,
+    FreightDemand = 129,
+    CommonGround = 130,
+    LastServing = 131,
+    ShoreCaulking = 132
 }
 
 public static class RuleSets
@@ -278,5 +284,11 @@ public static class RuleSets
         public bool HasSteamTrials => level >= RuleSet.SteamTrials;
         public bool HasWagonways => level >= RuleSet.Wagonways;
         public bool HasTerritories => level >= RuleSet.Territories;
+        public bool HasPassageEstimates => level >= RuleSet.PassageEstimates;
+        public bool HasCrossingMemory => level >= RuleSet.CrossingMemory;
+        public bool HasFreightDemand => level >= RuleSet.FreightDemand;
+        public bool HasCommonGround => level >= RuleSet.CommonGround;
+        public bool HasLastServing => level >= RuleSet.LastServing;
+        public bool HasShoreCaulking => level >= RuleSet.ShoreCaulking;
     }
 }

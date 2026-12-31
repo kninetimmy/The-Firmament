@@ -12,6 +12,10 @@ public partial record Provision
 
 public sealed partial class World
 {
+    // Optional census hooks. A shelf withdrawal can precede another use of the same food.
+    partial void ObserveWrap(ClayWrap wrap);
+    partial void ObserveShelfExit(Provision food, bool eaten, bool early = false);
+
     // The damp clay buys the same second day as a cool-season roof. Wrapping
     // never resets the clock and cannot rescue fruit after it has gone bad.
     private bool TryCoolFruit(int index, Camp camp, Person worker)
@@ -25,6 +29,7 @@ public sealed partial class World
             PeopleAt(camp.Site).Any(p => !p.Dead && p.Base?.Site == camp.Site && MealDue(p))) return false;
 
         var cooled = food with { Cooling = new(worker.Id, tick, camp.Site) };
+        ObserveWrap(cooled.Cooling);
         var shelf = camp.Reserve.ToArray();
         shelf[0] = shelf[0] with { Food = cooled };
         camps[index] = camp with { Reserve = [.. shelf.OrderBy(s => s.Food.SpoilsAt)] };
@@ -36,6 +41,23 @@ public sealed partial class World
             $"by the water at {BoatPoint(water)}. Evaporation keeps it cool until hour {cooled.SpoilsAt} " +
             $"instead of {food.SpoilsAt}.");
         return true;
+    }
+
+    // The next spoilage pass comes before the next meal. Use the usual
+    // queue, and leave the choice to anyone already due to eat at this roof.
+    private bool LastHourOfWrap(Provision food) =>
+        food.Cooling != null && food.DriedAt == null && food.SpoilsAt == tick + 1L;
+
+    private bool CanEatWrapEarly(Person p)
+    {
+        if (p.Hunger < Hungry - 4 || p.Base?.Site != p.At) return false;
+        var camp = RequiredCamp(p.At);
+        if (camp.Reserve is not [var first, ..] shelf || !LastHourOfWrap(first.Food) || !CanRequest(p, out _))
+            return false;
+        var owner = people[first.GathererId];
+        if (shelf.Length == 1 && owner.Id != p.Id && owner.Base?.Site == p.At && owner.At == p.At &&
+            (camp.Mandate is not { Open: true } vote || AvailableKeeper(camp, vote) == null)) return false;
+        return !PeopleAt(p.At).Any(q => !q.Dead && q.Id != p.Id && q.Base?.Site == p.At && MealDue(q));
     }
 
     private static void ValidateCooling(Snapshot state, Provision? food)

@@ -9,10 +9,10 @@ public sealed partial class World
     private const int SailingSpeed = 4;
     private readonly HashSet<int> catchesThisHour = [];
 
-    private Cell? CaskTimber(Cell launch)
+    private Cell? CaskTimber(Cell launch, Cell? except = null)
     {
         foreach (var site in frontier!.Neighbors(launch))
-            if (frontier.Terrain(site) == 'b' && BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) return site;
+            if (site != except && frontier.Terrain(site) == 'b' && BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) return site;
         return null;
     }
 

@@ -1363,6 +1363,29 @@ Count a trip from `SoughtRebuildTimber` until the same person clears the same si
 
 On `2330`, Sela Brook left at hour 723, found stumps at 729 and 752 and cut a third stem at 756. The [save test](tests/Firmament.Tests/BackgroundCheckpointTests.Housing.cs) reopens at 772 without replay. Sela returned at 777 and cleared the original site at 778. A separate [keyframe test](tests/Firmament.Tests/KeyframeTests.cs) reopens exactly when the sighting of the ruin is 48 hours old.
 
+### What the claim is worth
+
+To enable all six changes, start a disposable world:
+
+```powershell
+dotnet run --project src/Firmament.Host -c Release --no-build -- --shore-caulking --seed 9006 --watch-from 1344
+```
+
+Follow [Ivo Reed](http://127.0.0.1:5080/?person=3) at hours 182 and 212. He turns back to save enough food for the return, then remembers the failed bearing when he reaches shore. At hour 544, [Bela Cove](http://127.0.0.1:5080/?person=56) seconds Vale Cove's proposal to mark the pear tree beside Valewells. At 545 the usual tree has no spare fruit. Bela picks for the shared shelf at the tree the two of them marked. The minutes of the meeting have become a shopping list.
+
+Each row includes the earlier rules. Use the alias or `--rules frontier-N` with the number in the first column. Existing saves keep their recorded rules.
+
+| N | Alias | Decision |
+|---|---|---|
+| 127 | `--passage-estimates` | If doubling the founding time reaches the 336-hour lifetime of dried fruit, the navigator uses the distance estimate. A shorter tally can still raise the allowance. Range and actual stores still matter. |
+| 128 | `--crossing-memory` | Each returning settler avoids the same bearing from that launch for 672 hours. Either crew member can rule it out. Other directions, other sailors and supply runs remain possible. |
+| 129 | `--freight-demand` | Before splitting a spare pole into rails, check that the cart would choose the tree on this approach and could bring back three portions while leaving one. Other claims still resolve first. |
+| 130 | `--common-ground` | To extend a boundary, both voters need to remember a fruit source or covered camp on ground both walked. At the seat, a pledged resident short of surplus at the usual tree can stock the shelf from a marked tree within reach. The resident must see surplus this hour. |
+| 131 | `--last-serving` | With a cooled, undried portion due to spoil next hour, a resident within four hunger points of a meal can ask early. Leave priority to hungry neighbors and children, and respect the contributor's claim and the council's vote. |
+| 132 | `--shore-caulking` | A qualified worker at a beach yard with an idle hull can spend an hour gathering a second pole from nearby driftwood. The first pole stays for the roof. If a local ocean navigator is present, save the last neighboring source for rigging. Other jobs can still use the spare. |
+
+The [technology study](docs/studies/technology/README.md) reports actual loads, the first change to each wrapped portion on the shelf, territorial decisions and sea provisions.
+
 ### Where Briarmouth ends
 
 Start a disposable world with `--territories` (`frontier-126`). Earlier worlds keep their original rules.

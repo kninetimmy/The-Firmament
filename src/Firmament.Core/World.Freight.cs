@@ -20,6 +20,7 @@ public partial record Camp
 public sealed partial class World
 {
     private const int CartLife = 3;
+    private const int FullCartStock = 4;
     private readonly List<(int Driver, int Camp, int Patch, int Capacity, int? Wagonway)> cartOrders = [];
 
     private void ArrangeFreight(Person?[] partners)
@@ -80,19 +81,23 @@ public sealed partial class World
         return $"Used one fallen bough here. {bed.Branches - 1} left.";
     }
 
+    private Patch? CartTree(Cell at)
+    {
+        Patch? tree = null;
+        foreach (int id in VisiblePatches(at, stackalloc int[5]))
+            if (patches[id].Site != at && patches[id].Portions > (tree?.Portions ?? 2))
+                tree = patches[id];
+        return tree;
+    }
+
     // The same one-step trip as a hand gatherer or pack goat. Pay for the
     // work now; the driver has no priority over a hungry person at the tree.
     private bool OrderCart(Person p, int index, Camp camp, FreightYard yard)
     {
         int room = ReserveCapacity - (camp.Reserve?.Length ?? 0);
-        if (room < 2) return false;
-        Patch? tree = null;
-        foreach (int id in VisiblePatches(p.At, stackalloc int[5]))
-            if (patches[id].Site != p.At && patches[id].Portions > (tree?.Portions ?? 2))
-                tree = patches[id];
-        if (tree == null) return false;
+        if (room < 2 || CartTree(p.At) is not { } tree) return false;
 
-        bool full = room >= 3 && tree.Portions >= 4;
+        bool full = room >= 3 && tree.Portions >= FullCartStock;
         int? rails = full && rules.HasWagonways && camp.Roadworks?.WagonwayAt is int laid && laid < tick &&
             camp.Street is { PavedAt: not null, RunoffAt: null } lane && lane.Approach == tree.Site &&
             BlockingWall(camp.Site, lane) == null ? laid : null;
@@ -112,6 +117,9 @@ public sealed partial class World
         return true;
     }
 
+    // Implemented only by the headless census. Count what survived earlier claims.
+    partial void ObserveCartLoad(Cell site, int? rails, int count);
+
     private void FinishFreight()
     {
         foreach (var (driver, index, patch, capacity, rails) in cartOrders)
@@ -121,6 +129,7 @@ public sealed partial class World
             var tree = patches[patch];
             int room = ReserveCapacity - (camp.Reserve?.Length ?? 0);
             int count = Math.Min(capacity, Math.Min(room, Math.Max(0, tree.Portions - 1)));
+            ObserveCartLoad(camp.Site, rails, count);
             if (count == 0)
             {
                 people[driver] = SetGoal(Remember(p, tree), Act.NoSurplus,

@@ -61,8 +61,8 @@ public sealed partial class World
             $"The hull was fitted at hour {port.Freighter!.Hull!.FittedAt}." : "Our stores are low.";
         string reason = $"{need} {people[chart.LeaderId].Name} marked the course back to " +
             $"{BoatPoint(chart.From)} at hour {chart.SettledAt}. We'll look for surplus fruit there.";
-        if (port.PassageLog is { } log)
-            reason += $" {people[log.WorkerId].Name}'s tally allows {2L * (chart.SettledAt - chart.DepartedAt)} hours both ways.";
+        if (port.PassageLog is { } log && LoggedReturnHours(chart) is long hours)
+            reason += $" {people[log.WorkerId].Name}'s tally allows {hours} hours both ways.";
         foreach (var sailor in new[] { p, mate })
             people[sailor.Id] = SetGoal(sailor with { Crossing = ship }, Act.PlannedSupplyRun, reason, fruit.Id, p.At);
         return true;

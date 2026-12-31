@@ -10,7 +10,7 @@
 
 **Next engineering work:** [The mature clock](docs/decision-order.md). In a saved week with 14,188 living residents at open, 43,047 caravan decisions left another 95,737 decisions waiting for resident order. Test whether travellers can plan a private step early while preserving every shared claim, personal observation and incident in order. The control took 25.47 seconds against seven for Historical pace.
 
-**Simulation evidence:** [Ten techniques a neighbor can teach](docs/learned-trades.md) covers a first step in each of 5.15–5.24. A clay wrap can save a summer meal. A paddle wheel can turn a mill. An experiment with a loose lid still leaves the steam engine to invent. The broader milestones below remain open.
+**Simulation evidence:** [Ten techniques a neighbor can teach](docs/learned-trades.md) covers a first step in each of 5.15–5.24. A clay wrap can save a summer meal. A paddle wheel can turn a mill. An experiment with a loose lid still leaves the steam engine to invent. [What the claim is worth](TECHNICAL.md#what-the-claim-is-worth) follows a boundary vote to a meal supply, a failed crossing to the next crew decision, and an idle hull to the beach. The broader milestones below remain open.
 
 ## Tonight
 

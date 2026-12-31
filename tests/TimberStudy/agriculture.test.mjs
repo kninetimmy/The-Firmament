@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 function pair(...options) {
   return run(...options, "--seed", "2339", "--years", "1");
@@ -94,6 +95,43 @@ test("The sowing census follows one history, counting teachers and pupils separa
   assert.ok(c.pupilGrowers <= c.pupils && c.knowers <= c.finds + c.pupils);
   assert.ok(c.rediscoveries <= c.losses && c.occupiedRoofs > 0);
   assert.ok(c.hungryHours > 0 && c.hungryHours < c.personHours);
+});
+
+test("Technology outcomes reconcile with the frontier-126 journal and shelf observations", () => {
+  const [{ census: [c] }] = run("--sowing", "frontier-126", "--seed", "9006", "--years", "3");
+  assert.deepEqual([c.incidents, c.living, c.starved, c.hungryHours], [260207, 237, 9, 12401]);
+  const { cooling, freight, votes, illnesses, sea } = c.outcomes;
+  assert.equal(c.practices.CooledFruit.uses, 177);
+  assert.equal(Object.values(cooling).reduce((a, b) => a + b, 0), 177);
+  assert.deepEqual([cooling.eatenAfter, cooling.expired, cooling.withdrawn], [66, 74, 23]);
+  assert.deepEqual([freight.attempts, freight.deliveries, freight.empty], [22, 22, 0]);
+  assert.deepEqual([freight.lanesUsed, freight.railLoads, freight.fullRailLoads], [1, 3, 3]);
+  assert.equal(freight.portions, 48);
+  assert.deepEqual([sea.voyages, sea.provisions, sea.occupiedPorts], [2, 6, 0]);
+  assert.deepEqual([votes, illnesses], [300, 14]);
+});
+
+test("The published technology comparison includes all pairs and reproduces Finn's world", () => {
+  const folder = new URL("../../docs/studies/technology/", import.meta.url);
+  const rows = readFileSync(new URL("census.jsonl", folder), "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line));
+  const keys = new Set(rows.map(({ rules, seed, year }) => `${rules}/${seed}/${year}`));
+  assert.equal(rows.length, 60);
+  for (const seed of [9006, 2339, 46879613, 2473])
+    for (let version = 126; version <= 132; version++)
+      assert.ok(keys.has(`frontier-${version}/${seed}/40`));
+  for (let seed = 24001; seed <= 24016; seed++)
+    for (const version of [126, 132]) assert.ok(keys.has(`frontier-${version}/${seed}/4`));
+
+  const [history] = run("--sowing", "frontier-132", "--seed", "24001", "--years", "4");
+  const actual = execFileSync(process.execPath, [fileURLToPath(new URL("collect.mjs", folder))], {
+    input: JSON.stringify(history),
+    encoding: "utf8",
+  });
+  const expected = rows.find((row) => row.rules === "frontier-132" && row.seed === 24001);
+  assert.deepEqual(JSON.parse(actual), expected);
 });
 
 test("The four access pairs reconcile with the independent 40-year granary counts", () => {

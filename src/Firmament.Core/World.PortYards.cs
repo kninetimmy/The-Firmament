@@ -33,8 +33,9 @@ public sealed partial class World
         int fast = PassageHours(distance, SailingSpeed);
         if (fast >= Provision.DriedHours) return false;
         long expected = (long)tick + ShipWorkHours + 1 + Math.Min(2 * PassageHours(distance, 1), CaskHours + 2 * fast);
-        if (rules.HasPassageLogs && port.PassageLog != null && port.Origin is { } chart)
-            expected = Math.Max(expected, tick + 2L * (chart.SettledAt - chart.DepartedAt));
+        if (rules.HasPassageLogs && port.PassageLog != null && port.Origin is { } chart &&
+            LoggedReturnHours(chart) is long hours)
+            expected = Math.Max(expected, tick + hours);
         int meals = port.Reserve?.Count(s => s.Food.SpoilsAt > expected) ?? 0;
         if (meals >= 2) return false;
         return meals + (port.Granary?.Stock.Count(s => s.Food.SpoilsAt > expected) ?? 0) < 2;

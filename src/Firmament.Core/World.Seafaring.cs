@@ -44,7 +44,9 @@ public sealed partial class World
         // Capture the crew only after a navigator finds a launch. Capturing
         // loop variables would allocate even for people who cannot sail.
         List<int> nearby = [];
-        Person? FindMate(Person p)
+        var land = frontier!;
+        bool Ocean(Cell c) => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O';
+        (Person? Mate, int Heading) FindMate(Person p, Cell[] adjacent, int first)
         {
             FindNearby(p.At, nearby);
             foreach (int id in nearby)
@@ -52,28 +54,34 @@ public sealed partial class World
                 var q = people[id];
                 if (q.Id != p.Id && Ready(q) && Recall(p, q.Id)?.Refused != true && Recall(q, p.Id)?.Refused != true &&
                     (q.Pressure != null || q.Road != null || q.Detour > 0 || q.Pursuit!.WillTry(Ambition.Explore) ||
-                        q.Pursuit.WillTry(Ambition.Build))) return q;
+                        q.Pursuit.WillTry(Ambition.Build)))
+                {
+                    int heading = first;
+                    while (rules.HasCrossingMemory && heading >= 0 &&
+                        (AvoidsPassage(p, p.At, heading) || AvoidsPassage(q, p.At, heading)))
+                        heading = Array.FindIndex(adjacent, heading + 1, Ocean);
+                    if (heading >= 0) return (q, heading);
+                }
             }
-            return null;
+            return (null, -1);
         }
 
         bool ThirdAdultAtLaunch(Person p, Person mate) => PeopleAt(p.At).Any(q =>
             q.Id != p.Id && q.Id != mate.Id && !q.Dead && Adult(q, tick));
 
-        var land = frontier!;
         Span<int> visible = stackalloc int[5];
         foreach (int sailor in Residents.Living)
         {
             var p = people[sailor];
             if (p.Seamanship < 2 || !Ready(p) || Frontier.Water(land.Terrain(p.At))) continue;
             var adjacent = Valley.Neighbors(p.At, Wraps);
-            int heading = Array.FindIndex(adjacent, c => Frontier.Contains(c, Wraps) && land.Terrain(c) is 'o' or 'O');
-            if (heading < 0 || LaunchWater(p.At) is not Cell source) continue;
+            int first = Array.FindIndex(adjacent, Ocean);
+            if (first < 0 || LaunchWater(p.At) is not Cell source) continue;
             if (rules.HasSeaRoutes && ArrangeSupplyShip(p, source, Ready)) continue;
 
             // Only people in sight count. The extra hands must be willing to
             // leave independently of the navigator's memory of competition.
-            var mate = FindMate(p);
+            var (mate, heading) = FindMate(p, adjacent, first);
             if (mate == null) continue;
             var pressure = p.Pressure ?? mate.Pressure;
             string why;
@@ -241,9 +249,14 @@ public sealed partial class World
                 int index = CampIndex(next);
                 if (camps[index].SupplyRun == ship.Since) camps[index] = camps[index] with { SupplyRun = null };
             }
+            string outcome = ship.SupplyShore == null ? "No new home this time." : "The supply voyage is over.";
+            if (rules.HasCrossingMemory && ship.SupplyShore == null)
+            {
+                p = RememberFailedPassage(p, ship);
+                outcome += $" I'll wait a year before trying to settle along the bearing through {BoatPoint(p.At)} again.";
+            }
             return (BoatGoal(p with { Crossing = null, At = next }, Act.ReturnedShip,
-                $"Back at {BoatPoint(next)} after {tick - ship.Since} hours. " +
-                (ship.SupplyShore == null ? "No new home this time." : "The supply voyage is over."), next), null);
+                $"Back at {BoatPoint(next)} after {tick - ship.Since} hours. {outcome}", next), null);
         }
 
         if (!Frontier.Contains(next, Wraps)) return (TurnShip(p, ship, "No navigable water ahead."), null);

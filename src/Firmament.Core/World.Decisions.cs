@@ -281,6 +281,13 @@ public sealed partial class World
         if (endedSearch != null) return new(() => (person, null));
         if (rules.HasReclamationExpeditions && person.Rebuild is { } trip)
             return new(() => (ContinueRebuild(person, trip), null));
+        if (rules.HasLastServing && CanEatWrapEarly(person) &&
+            !requests.Any(id => people[id].At == person.At))
+            return new(() =>
+            {
+                requests.Add(person.Id);
+                return (person, null);
+            });
         if (rules.HasWellLifecycle && WellWork(person) is { } wellWork) return new(wellWork);
         if (rules.HasTownWork && SeekTownWork(person, thirstCost) is { } work) return new(work, true);
         if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);
@@ -297,11 +304,11 @@ public sealed partial class World
         if (rules.HasFarming && FarmDecision(person, packers) is { } field) return new(field);
         if (rules.HasHusbandry && AnimalDecision(person) is { } animal) return new(animal);
         if (rules.HasJourneys && PlanDeparture(person) is { } departure) return new(departure, true);
-        if (rules.HasFoodStorage && CanPack(person) ||
-            rules.HasCampStores && CanStockCamp(person, packers))
+        int? source = rules.HasFoodStorage && CanPack(person) ? person.Goal.PatchId :
+            rules.HasCampStores ? CampSurplus(person, packers) : null;
+        if (source is int patch)
             return new(() =>
             {
-                int patch = person.Base?.PatchId ?? person.Goal.PatchId!.Value;
                 packers.Add((person.Id, patch));
                 return (rules.HasLivestock && person.Base != null ? LeadPackGoat(person, patch) : person, null);
             });

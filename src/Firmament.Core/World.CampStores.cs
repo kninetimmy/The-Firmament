@@ -25,15 +25,30 @@ public sealed partial class World
 
     // Adoption requires fruit within reach. Picking and stowing it at that
     // same bed costs one hour, after all ordinary meal claims resolve.
-    private bool CanStockCamp(Person p, List<(int Id, int Patch)> packers)
+    private int? CampSurplus(Person p, List<(int Id, int Patch)> packers)
     {
         if (p.Base is not { } home || p.At != home.Site || p.TimberFrom != null || p.Provision != null ||
-            p.Fatigue >= Tired || p.Goal.Code is Act.Sleep or Act.SleepUnderRoof || !Adult(p, tick) ||
-            KnownFruit(p, home.PatchId) is not { Portions: > 1 } fruit || fruit.Tick != tick ||
-            packers.Any(order => people[order.Id].Base?.Site == home.Site)) return false;
+            p.Fatigue >= Tired || p.Goal.Code is Act.Sleep or Act.SleepUnderRoof || !Adult(p, tick)) return null;
+
+        var fruit = KnownFruit(p, home.PatchId);
+        bool usual = fruit.Tick == tick && fruit.Portions > 1;
+        if (!usual && (!rules.HasCommonGround || p.Allegiance?.Seat != home.Site)) return null;
+        if (packers.Any(order => people[order.Id].Base?.Site == home.Site)) return null;
         var camp = RequiredCamp(home.Site);
-        return camp.Shelter!.Covered && (rules.HasReserves
-            ? (camp.Reserve?.Length ?? 0) < ReserveCapacity : camp.Store == null);
+        if (!camp.Shelter!.Covered || (rules.HasReserves
+            ? camp.Reserve?.Length >= ReserveCapacity : camp.Store != null)) return null;
+        if (usual) return home.PatchId;
+
+        // Read the marks at the seat. A mark cannot establish today's harvest.
+        if (camp.Territory is not { } territory) return null;
+        foreach (var sight in p.Memory)
+        {
+            if (sight.Tick != tick || sight.Portions <= 1) continue;
+            var site = patches[sight.PatchId].Site;
+            if (p.At.Distance(site, Wraps) <= 1 && territory.Claims.Any(m => m.Site == site))
+                return sight.PatchId;
+        }
+        return null;
     }
 
     private string Stocking(Camp camp, Provision food) =>
@@ -43,14 +58,21 @@ public sealed partial class World
                 : "If it's the last portion and I'm here, I have first claim. ") + $"Spoils at hour {food.SpoilsAt}."
             : $"Any resident here can eat it before hour {food.SpoilsAt}.");
 
-    private Person StockCamp(Person p, CampBase home)
+    private Person StockCamp(Person p, CampBase home, int patch)
     {
         int index = CampIndex(home.Site);
         var camp = camps[index];
-        var food = new Provision(home.PatchId, tick, tick);
+        var food = new Provision(patch, tick, tick);
         var portion = new CampPortion(p.Id, food);
         Deposit(index, portion, workReserved: p.Goal.Code == Act.LedPackGoat);
-        return SetGoal(p, Act.StockedCamp, Stocking(camp, food), home.PatchId, home.Site);
+        string reason = Stocking(camp, food);
+        if (patch != home.PatchId)
+        {
+            var territory = camp.Territory!;
+            var mark = territory.Claims.First(m => m.Site == patches[patch].Site);
+            reason += $" Our usual tree had no spare fruit. I used {territory.Name}'s claim from hour {mark.MarkedAt}.";
+        }
+        return SetGoal(p, Act.StockedCamp, reason, patch, home.Site);
     }
 
     private void Deposit(int index, CampPortion portion, bool workReserved = false)
@@ -93,15 +115,16 @@ public sealed partial class World
         };
     }
 
-    private Person EatPortion(Person p, Camp camp, CampPortion portion)
+    private Person EatPortion(Person p, Camp camp, CampPortion portion, bool early = false)
     {
         if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
             p = RememberEncounter(p, contributor, Act.ProvidedMeal);
         var (hunger, share, reserved) = DivideStoredMeal(p);
         if (rules.HasNeighborMeals && !share && SaveForNeighbor(p, camp, portion) is { } meal)
             return meal;
+        string why = early ? $" I ate early because the wrap expires at hour {portion.Food.SpoilsAt}." : "";
         return SetGoal(p with { Hunger = hunger }, share ? Act.CampShare : Act.CampMeal,
-            $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
+            $"{FromCamp(camp, portion, share)}{why}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
             portion.Food.PatchId, camp.Site, portion.Food.Crop);
     }
 

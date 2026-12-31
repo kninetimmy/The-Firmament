@@ -47,14 +47,21 @@ public sealed partial class World
             camp.Freight is not { BuiltAt: not null, Loads: < CartLife } ||
             camp.Street is not { PavedAt: int paved, RunoffAt: null } lane || paved >= tick ||
             lane.LastTripAt <= paved && !KnowsPractice(worker, Act.LaidWagonway) ||
-            RoofDue(camp.Shelter!) || BlockingWall(camp.Site, lane) != null ||
-            TakeSpare(index) is not { } pole) return false;
+            RoofDue(camp.Shelter!) || BlockingWall(camp.Site, lane) != null) return false;
+        string cue = "";
+        if (rules.HasFreightDemand)
+        {
+            if (CartTree(worker.At) is not { Portions: >= FullCartStock } tree || tree.Site != lane.Approach)
+                return false;
+            cue = $"I see {Portions(tree.Portions)} at {tree.Name}. We can leave one on the tree. ";
+        }
+        if (TakeSpare(index) is not { } pole) return false;
 
         camps[index] = camps[index] with { Roadworks = road with { WagonwayAt = tick } };
         FinishPractice(index, worker, Act.LaidWagonway,
             $"After {lane.Trips} deliveries, the last at hour {lane.LastTripAt}, I split a spare pole into wooden rails " +
             $"along the lane paved at hour {paved} from {BoatPoint(lane.Approach)}. " +
-            $"One person can pull three portions to the shelf without a horse. {Origin(pole)}");
+            $"{cue}One person can pull three portions to the shelf without a horse. {Origin(pole)}");
         return true;
     }
 

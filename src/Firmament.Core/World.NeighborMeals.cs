@@ -65,6 +65,7 @@ public sealed partial class World
             if (taking < 0) continue;
 
             var portion = stock[taking];
+            ObserveShelfExit(portion.Food, eaten: true);
             camps[index] = camp.Use(tick) with { Reserve = [.. stock[..taking], .. stock[(taking + 1)..]] };
             var fed = giver with { Hunger = AfterMeal(giver, shared: true) };
             people[giver.Id] = MealGoal(fed, Act.FedNeighbor, child, portion.Food.PatchId,

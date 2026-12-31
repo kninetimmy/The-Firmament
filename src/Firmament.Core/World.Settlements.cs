@@ -81,15 +81,26 @@ public sealed partial class World
         if (rules.HasCaravans && frontier!.Terrain(p.At) == 'b' &&
             frontier.Neighbors(p.At).Any(c => frontier.Terrain(c) is 'o' or 'O'))
         {
-            if (bed.Gathered || bed.Branches > 0 || bed.Covered && camp.Woodpile != null) return null;
+            if (bed.Gathered || bed.Branches > 0) return null;
+            bool caulking = bed.Covered && camp.Woodpile != null;
+            bool saveRig = false;
+            if (caulking)
+            {
+                if (!rules.HasShoreCaulking || camp.Woodpile!.Length != 1 || HullToCaulk(camp, p) == null ||
+                    p.Illness != null || p.Provision != null || MealDue(p)) return null;
+                saveRig = PeopleAt(p.At).Any(q => !q.Dead && q.Base?.Site == p.At && q.Seamanship >= 3);
+            }
             foreach (var site in frontier.Neighbors(p.At).Append(p.At))
             {
                 if (frontier.Terrain(site) != 'b' || !BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) continue;
+                // Only a neighboring beach can supply the rig. Leave one such site for the crew.
+                if (saveRig && site != p.At && CaskTimber(p.At, except: site) == null) continue;
+                string purpose = caulking ? "caulking the hull" : "the roof";
                 return () =>
                 {
                     BoatMaterials[site] = tick;
                     var supplied = BoatGoal(p with { Fatigue = p.Fatigue + 2 }, Act.TriedSkill,
-                        $"Collected driftwood from {BoatPoint(site)} for the roof at {BoatPoint(p.At)}.", site);
+                        $"Collected driftwood from {BoatPoint(site)} for {purpose} at {BoatPoint(p.At)}.", site);
                     if (bed.Covered) return (StorePole(supplied, index, site), null);
                     campWork.Add(index, Stock(bed));
                     return (supplied, null);
