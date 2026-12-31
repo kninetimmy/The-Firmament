@@ -35,6 +35,7 @@ public class PortCraftTests
     [InlineData(RuleSet.HullCaulking, 1, false)]
     [InlineData(RuleSet.HullCaulking, 2, true)]
     [InlineData(RuleSet.Wagonways, 2, true)]
+    [InlineData(RuleSet.PassageEstimates, 2, true)]
     public void ASpareBranchAndAnIdleHourSaveOneFittingWatch(RuleSet rules, int branches, bool sealedHull)
     {
         var world = Resume(Yard(rules, branches));
@@ -114,6 +115,94 @@ public class PortCraftTests
             Assert.Null(control.Camps[0].Freighter);
         }
         else Assert.Equal(new Freighter(1, 99), control.Camps![0].Freighter);
+    }
+
+    // Give the original crew a longer founding passage, then let the
+    // navigator measure it at the yard before either sailor needs a meal.
+    private static Snapshot MeasuredYard(RuleSet rules, int hours, bool dry = true, bool distant = false)
+    {
+        const int settled = 354, ready = 384;
+        var start = SeaRouteTests.FoundPort(RuleSet.WellLifecycle);
+        var port = start.Camps!.Single(c => c.Origin != null);
+        var chart = port.Origin! with { DepartedAt = settled - hours, SettledAt = settled };
+        if (distant) chart = chart with { From = port.Site with { X = port.Site.X - 1401 } };
+        port = port with
+        {
+            Founded = chart.SettledAt,
+            Origin = chart,
+            Well = port.Well! with { DugAt = chart.SettledAt - 2 }
+        };
+        var crew = start.People.Select(p => p with { WaterHoles = default }).ToArray();
+        var yard = SeaRouteTests.Harbour(start with { Tick = chart.SettledAt, Camps = [port], People = crew },
+            dry: dry, ready: ready).Observe();
+        var food = new Provision(0, ready - 1, ready) { DriedAt = ready };
+        var full = yard.Camps![0] with { Reserve = [new(0, food), new(1, food)] };
+        var world = Resume(yard with
+        {
+            Rules = rules.Label(),
+            Camps = [full, yard.Camps[1]],
+            People = [yard.People[0] with { Fatigue = 30 }, yard.People[1]]
+        });
+        world.Advance();
+        var measured = world.Observe();
+        var entry = Assert.Single(measured.Events, e => e.Code == Act.MeasuredPassage);
+        Assert.Equal(new PassageLog(1, ready + 1), measured.Camps![0].PassageLog);
+        Assert.Equal(!rules.HasPassageEstimates || hours < 168, entry.Detail.Contains("I'll allow at least"));
+        return measured;
+    }
+
+    [Theory]
+    [InlineData(RuleSet.Territories, 168, true)]
+    [InlineData(RuleSet.Territories, 200, true)]
+    [InlineData(RuleSet.PassageEstimates, 167, true)]
+    [InlineData(RuleSet.PassageEstimates, 168, false)]
+    [InlineData(RuleSet.PassageEstimates, 200, false)]
+    public void ALongFoundingPassageCannotByItselfEmptyAStockedShelf(RuleSet rules, int hours, bool order)
+    {
+        var world = Resume(MeasuredYard(rules, hours));
+        world.Advance();
+        var state = world.Observe();
+        var port = state.Camps![0];
+        Assert.Equal(2, port.Reserve!.Length);
+        Assert.All(port.Reserve, portion => Assert.Equal(state.Tick + 333L, portion.Food.SpoilsAt));
+        Assert.Equal(order, port.Freighter != null);
+        Assert.Equal(order, state.Events.Any(e => e.Code == Act.StartedFreighter));
+    }
+
+    [Theory]
+    [InlineData(RuleSet.Territories, 200, true)]
+    [InlineData(RuleSet.PassageEstimates, 167, true)]
+    [InlineData(RuleSet.PassageEstimates, 168, false)]
+    [InlineData(RuleSet.PassageEstimates, 200, false)]
+    public void OnePortionStillSendsAShipButTheCrewOnlyCitesAUsefulTally(RuleSet rules, int hours, bool cited)
+    {
+        var state = MeasuredYard(rules, hours);
+        var port = state.Camps![0];
+        var shortShelf = port with { Reserve = [port.Reserve![0]] };
+        var world = Resume(state with { Camps = [shortShelf, state.Camps[1]] });
+        // Frame, fit, vote on the last portion, then provision the ship.
+        for (int i = 0; i < 4; i++) world.Advance();
+        var packed = world.Observe();
+        Assert.Single(packed.Events, e => e.Code == Act.ProvisionedShip);
+        var plan = Assert.Single(packed.Events, e => e.Code == Act.PlannedSupplyRun && e.PersonId == 1);
+        Assert.Equal(cited, plan.Detail.Contains($"tally allows {2 * hours} hours"));
+        var back = SeaRouteTests.Cross(world);
+        Assert.Contains(back.Events, e => e.Code == Act.DriedCargo);
+        Assert.Contains(back.Events, e => e.Code == Act.SuppliedPort);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DiscountingALongTallyDoesNotExtendTheRangeOfCargo(bool distant)
+    {
+        var state = MeasuredYard(RuleSet.PassageEstimates, 200, dry: false, distant: distant);
+        var empty = state.Camps![0] with { Reserve = null };
+        var world = Resume(state with { Camps = [empty, state.Camps[1]] });
+        for (int i = 0; i < 4; i++) world.Advance();
+        var waiting = world.Observe();
+        Assert.Equal(!distant, waiting.Camps![0].Freighter?.Hull != null);
+        Assert.DoesNotContain(waiting.Events, e => e.Code == Act.PlannedSupplyRun);
     }
 
     [Fact]

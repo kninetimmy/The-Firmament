@@ -28,6 +28,14 @@ public sealed partial class World
         return true;
     }
 
+    // A founding voyage includes clearing the landing. Doubling it can
+    // make even a shelf filled this hour look empty on every return.
+    private long? LoggedReturnHours(BranchOrigin chart)
+    {
+        long hours = 2L * (chart.SettledAt - chart.DepartedAt);
+        return rules.HasPassageEstimates && hours >= Provision.DriedHours ? null : hours;
+    }
+
     private bool TryMeasurePassage(int index, Camp camp, Person worker)
     {
         if (camp.Origin is not { ReturnHeading: not null } chart || camp.LastClearance != null ||
@@ -36,10 +44,12 @@ public sealed partial class World
             return false;
         int hours = chart.SettledAt - chart.DepartedAt;
         camps[index] = camp with { PassageLog = new(worker.Id, tick) };
+        string estimate = LoggedReturnHours(chart) is long allowance
+            ? $"I'll allow at least {allowance} hours for a return trip."
+            : "No fruit would still be good after twice that long. I'll use the distance instead.";
         FinishPractice(index, worker, Act.MeasuredPassage,
             $"I spent an hour marking the chart. From departure at hour {chart.DepartedAt} to settlement at " +
-            $"hour {chart.SettledAt} took {hours} hours. I'll allow at least {2L * hours} hours for a return trip. " +
-            "That first journey included clearing the landing.");
+            $"hour {chart.SettledAt} took {hours} hours. {estimate} That first journey included clearing the landing.");
         return true;
     }
 
