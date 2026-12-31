@@ -223,6 +223,7 @@ internal sealed class Launch
                         "--last-serving" => RuleSet.LastServing,
                         "--shore-caulking" => RuleSet.ShoreCaulking,
                         "--limited-population" => RuleSet.LimitedPopulation,
+                        "--dry-land-camps" => RuleSet.DryLandCamps,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--population-limit N] [--no-regrowth] [--port N]")
                     });

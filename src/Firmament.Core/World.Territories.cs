@@ -64,7 +64,9 @@ public sealed partial class World
     private (Act Vote, Cell Site, string Why)? BoundaryVote(Camp camp, Person first, Person second)
     {
         if (camp.Territory is not { Claims.Count: > 0 } territory)
-            return (Act.NamedTerritory, camp.Site, $"We share the meeting place opened at hour {camp.Commons!.OpenedAt}.");
+            return AllowsCamp(camp.Site)
+                ? (Act.NamedTerritory, camp.Site, $"We share the meeting place opened at hour {camp.Commons!.OpenedAt}.")
+                : null;
 
         var marks = territory.Claims;
         var last = marks[^1];
@@ -169,7 +171,7 @@ public sealed partial class World
         }
     }
 
-    private static void ValidateTerritories(Snapshot state)
+    private static void ValidateTerritories(Snapshot state, bool allowLegacyHistory)
     {
         var seats = new Dictionary<Cell, Territory>();
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -195,7 +197,8 @@ public sealed partial class World
             land ??= new(state.Seed, true, true);
             foreach (var mark in territory.Claims)
             {
-                if (mark == null || !Frontier.Contains(mark.Site, true) || Frontier.Water(land.Terrain(mark.Site)) ||
+                if (mark == null || !Frontier.Contains(mark.Site, true) ||
+                    Frontier.Water(land.Terrain(mark.Site)) && !LegacyBridgeSeat() ||
                     mark.MarkedAt <= previous || mark.MarkedAt > state.Tick ||
                     !Pair(mark.PersonId, mark.SecondId, mark.MarkedAt) ||
                     mark.MarkedAt == territory.FoundedAt &&
@@ -204,6 +207,14 @@ public sealed partial class World
                     !seen.Add(mark.Site)) throw Error();
                 previous = mark.MarkedAt;
             }
+
+            // Before dry-land camps a council could mark its own bridge deck.
+            // Only authenticated checkpoints or a full replay can attest to it.
+            bool LegacyBridgeSeat() => allowLegacyHistory && !state.Level.HasDryLandCamps && seen.Count == 0 &&
+                Frontier.Fresh(land.Terrain(camp.Site)) &&
+                state.CampRows!.Any(bank => bank.Roadworks?.Bridge is { } span && span.Deck == camp.Site &&
+                    span.BuiltAt < camp.Founded && bank.Site != span.Landing &&
+                    bank.Site.Distance(span.Deck, true) == 1 && span.Landing.Distance(span.Deck, true) == 1);
         }
 
         foreach (var person in state.People)

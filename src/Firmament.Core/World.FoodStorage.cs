@@ -78,13 +78,6 @@ public sealed partial class World
         people[p.Id] = SetGoal(loaded, Act.Packed, Packing(patch), id);
     }
 
-    private Person WalkHomeForFood(Person p, Provision food, Act action, string reason)
-    {
-        var route = Valley.Route(terrain, p, Residence(p), 0, Wraps)
-            ?? throw new InvalidOperationException($"No food route home for {p.Name}.");
-        return SetGoal(p with { At = route.Step }, action, reason, food.PatchId);
-    }
-
     private string Storing(Provision food) =>
         $"Put one portion from {patches[food.PatchId].Name} under my roof. Picked at hour {food.PackedAt}. " +
         $"It will spoil at hour {food.SpoilsAt}.";
@@ -92,8 +85,13 @@ public sealed partial class World
     private Person BringFood(Person p, Provision load)
     {
         if (p.At != Residence(p))
-            return WalkHomeForFood(p, load, Act.CarryingFood,
-                $"Taking one portion from {patches[load.PatchId].Name} home before it spoils at hour {load.SpoilsAt}.");
+        {
+            if (Valley.Route(terrain, p, Residence(p), 0, Wraps) is not { } route)
+                return EatCarriedMeal(p with { Provision = null }, load, "I don't know a way home.");
+            return SetGoal(p with { At = route.Step }, Act.CarryingFood,
+                $"Taking one portion from {patches[load.PatchId].Name} home before it spoils at hour {load.SpoilsAt}.",
+                load.PatchId);
+        }
 
         var stored = load with { StoredAt = tick };
         return SetGoal(p with { Provision = stored }, Act.Stored, Storing(stored), stored.PatchId);
@@ -103,12 +101,16 @@ public sealed partial class World
         $"Ate {(share ? "two thirds of " : "")}the portion from {patches[food.PatchId].Name} " +
         $"stored under my roof at hour {food.StoredAt}.";
 
+    private Choice? StoredMealDecision(Person p, Provision food)
+    {
+        if (p.At == Residence(p)) return new(() => (RetrieveFood(p, food), null), true);
+        if (p.Hunger == 100 || Valley.Route(terrain, p, Residence(p), 0, Wraps) is not { } route) return null;
+        return new(() => (SetGoal(p with { At = route.Step }, Act.ReturningForFood,
+            $"I left one portion at home at hour {food.StoredAt}. Heading back for it.", food.PatchId), null), true);
+    }
+
     private Person RetrieveFood(Person p, Provision food)
     {
-        if (p.At != Residence(p))
-            return WalkHomeForFood(p, food, Act.ReturningForFood,
-                $"I left one portion at home at hour {food.StoredAt}. Heading back for it.");
-
         var (hunger, share, reserved) = DivideStoredMeal(p);
         return SetGoal(p with { Provision = null, Hunger = hunger }, share ? Act.StoredShare : Act.AteStored,
             $"{StoredMeal(food, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.", food.PatchId);

@@ -53,8 +53,9 @@ public sealed partial class World
         var target = ember.Destination;
         if ((p.Base?.Site ?? Residence(p)) == target && p.At != target)
         {
-            var walk = Valley.Route(terrain, p, target, 0, Wraps)
-                ?? throw new InvalidOperationException($"No ember route back for {p.Name}.");
+            if (Valley.Route(terrain, p, target, 0, Wraps) is not { } walk)
+                return SetGoal(p with { Ember = null }, Act.LostEmber,
+                    $"I don't know a way back to {BoatPoint(target)}. I put down the ember.");
             return SetGoal(p with { At = walk.Step }, Act.Carrying, OnTheWay(ember));
         }
         var (action, reason) = LightBough(p, ember, tick);

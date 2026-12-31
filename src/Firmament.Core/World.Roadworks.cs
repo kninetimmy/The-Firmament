@@ -43,6 +43,11 @@ public partial record Camp
 
 public sealed partial class World
 {
+    // Earlier worlds can have a childhood plot off the side of a bridge.
+    // Learning the span can disconnect that plot from the walker's trail.
+    private Person RestAwayFromHome(Person person, Cell bed) => SetGoal(RestOnRoad(person), Act.RestedOnTrail,
+        $"I don't know a way home to {BoatPoint(bed)}. I'll rest here at {BoatPoint(person.At)}.");
+
     private bool ImproveRoute(Person p, int index, Camp camp, FreightYard yard)
     {
         var road = camp.Roadworks;

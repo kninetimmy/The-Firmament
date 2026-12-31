@@ -137,7 +137,8 @@ public enum RuleSet
     CommonGround = 130,
     LastServing = 131,
     ShoreCaulking = 132,
-    LimitedPopulation = 133
+    LimitedPopulation = 133,
+    DryLandCamps = 134
 }
 
 public static class RuleSets
@@ -292,5 +293,6 @@ public static class RuleSets
         public bool HasLastServing => level >= RuleSet.LastServing;
         public bool HasShoreCaulking => level >= RuleSet.ShoreCaulking;
         public bool HasPopulationLimit => level >= RuleSet.LimitedPopulation;
+        public bool HasDryLandCamps => level >= RuleSet.DryLandCamps;
     }
 }

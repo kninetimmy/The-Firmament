@@ -1395,6 +1395,10 @@ Each row includes the earlier rules. Use the alias or `--rules frontier-N` with 
 | 130 | `--common-ground` | To extend a boundary, both voters need to remember a fruit source or covered camp on ground both walked. At the seat, a pledged resident short of surplus at the usual tree can stock the shelf from a marked tree within reach. The resident must see surplus this hour. |
 | 131 | `--last-serving` | With a cooled, undried portion due to spoil next hour, a resident within four hunger points of a meal can ask early. Leave priority to hungry neighbors and children, and respect the contributor's claim and the council's vote. |
 | 132 | `--shore-caulking` | A qualified worker at a beach yard with an idle hull can spend an hour gathering a second pole from nearby driftwood. The first pole stays for the roof. If a local ocean navigator is present, save the last neighboring source for rigging. Other jobs can still use the spare. |
+| 133 | `--limited-population` | A new world has room for 15,000 living residents by default. Set a smaller ceiling at creation with `--population-limit N`. |
+| 134 | `--dry-land-camps` | Travellers can rest on a bridge, but beds and territorial seats need dry land. A parent checks that the walk to a child's plot uses a legal bridge exit. The population ceiling from 133 still applies. |
+
+**Existing bridge settlements.** Earlier worlds keep their recorded decisions. A verified checkpoint or a full replay can establish an old council seat on a bridge built before the camp. Further claims still require land. A resident who knows no way home rests where they are and can settle near food and fresh water. Learning a crossing never gives a walker a shortcut off the side of the deck.
 
 The [technology study](docs/studies/technology/README.md) reports actual loads, the first change to each wrapped portion on the shelf, territorial decisions and sea provisions.
 

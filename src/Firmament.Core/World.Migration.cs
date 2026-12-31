@@ -17,7 +17,7 @@ public sealed partial class World
     private Decision? SettleAfterMeal(Person person)
     {
         if (person.Goal is not { Code: Act.Ate, PatchId: int patch } || Frontier.InVale(person.At) ||
-            !FreeToSettle(person) || rules.HasTownCenters && IsFarmland(person.At) ||
+            !FreeToSettle(person) || !AllowsCamp(person.At) || rules.HasTownCenters && IsFarmland(person.At) ||
             person.Memory.FirstOrDefault(s => s.PatchId == patch && s.Tick == tick) is not { } food)
             return null;
 
@@ -54,17 +54,21 @@ public sealed partial class World
         if (water == null || water.Value.Distance > MaxWaterWalk)
             return (false, $"No known fresh water within {MaxWaterWalk} steps.");
 
-        var home = Valley.Route(terrain, person, Residence(person), 0, Wraps)
-            ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
+        var home = Valley.Route(terrain, person, Residence(person), 0, Wraps);
         int distance = water.Value.Distance;
-        if (2 * distance >= home.Distance) return (false, "A round trip for water takes at least as long as walking home.");
+        if (home is { } walk && 2 * distance >= walk.Distance)
+            return (false, "A round trip for water takes at least as long as walking home.");
         string source = distance == 0 ? "beside the bed" : $"{Steps(distance)} away";
+        string returnTrip = home is { } route ? $"Home is {Steps(route.Distance)} away." : "I don't know a way home.";
         return (true, $"{Portions(food.Portions)} left at {patch.Name}. Fresh water {source}. " +
-            $"Home is {Steps(home.Distance)} away. I'll come back here to sleep.");
+            $"{returnTrip} I'll come back here to sleep.");
     }
 
     private Person ChooseBase(Person person, int patch, string work)
     {
+        if (!AllowsCamp(person.At))
+            return SetGoal(person with { Trek = null }, Act.RestedOnTrail,
+                $"I stopped on the bridge at {BoatPoint(person.At)}. There's no ground for a bed here.");
         if (rules.HasTownCenters && IsFarmland(person.At))
             return SetGoal(person, Act.Camped, "I rested at the edge of the field. I can't clear a bed here.",
                 campSite: person.At);
@@ -123,8 +127,8 @@ public sealed partial class World
         bool forRoof = rules.HasSharedCamps && food.Portions == 0 && !waiting;
         if (person.At != site)
         {
-            var walk = Valley.Route(terrain, person, site, 0, Wraps)
-                ?? throw new InvalidOperationException($"No known route to {person.Name}'s camp.");
+            if (Valley.Route(terrain, person, site, 0, Wraps) is not { } walk)
+                return RestAwayFromHome(person, site);
             var action = forRoof ? Act.ReturnToRoof : Act.ReturnToCamp;
             var walker = person with { At = walk.Step };
             if (KeepsGoal(walker, action, camp.PatchId)) return walker;

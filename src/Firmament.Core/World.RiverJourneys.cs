@@ -155,8 +155,9 @@ public sealed partial class World
         };
     }
 
-    private static string StopDetail(Cell at) =>
-        $"Rested beside fresh water at ({at.X}, {at.Y}). Left a stone ring for another journey.";
+    private string StopDetail(Cell at) => AllowsCamp(at)
+        ? $"Rested beside fresh water at ({at.X}, {at.Y}). Left a stone ring for another journey."
+        : $"Rested on the bridge at {BoatPoint(at)}. There's no ground for a bed here.";
 
     private Person EndJourney(Person p, RiverTrip trip, string why) =>
         SetGoal(p with { Trip = trip with { EndedAt = tick } }, Act.TurnBack, why);
