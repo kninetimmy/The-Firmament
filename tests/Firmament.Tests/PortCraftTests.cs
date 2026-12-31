@@ -132,6 +132,53 @@ public class PortCraftTests
     }
 
     [Fact]
+    public void CaulkingLeavesTheLastNeighboringDriftwoodForTheOceanRig()
+    {
+        var start = Yard(RuleSet.ShoreCaulking, fatigue: 100);
+        var site = start.Camps![0].Site;
+        var world = Resume(start with
+        {
+            Patches = start.Patches.Select(p => p.Site == site ? p with { Portions = 1, RegrowHours = 5 } : p).ToArray()
+        });
+        for (int i = 0; i < 7; i++) world.Advance();
+        var waiting = world.Observe();
+        var port = waiting.Camps![0];
+        Assert.Single(port.Woodpile!);
+        var land = new Frontier(start.Seed, true, true);
+        var beaches = land.Neighbors(port.Site).Where(s => land.Terrain(s) == 'b').ToList();
+        var last = beaches.First(s => s != port.Woodpile![0].Tree);
+        var crew = waiting.People.Select(p => p with
+        {
+            Drying = null,
+            Seamanship = p.Id == 1 ? 3 : 0,
+            Lesson = new(2, null)
+        }).ToArray();
+        world = Resume(waiting with { People = crew });
+        world.RestoreBoatWithdrawals(new([.. beaches.Where(s => s != last).Append(port.Site)
+            .Select(s => new KeyValuePair<Cell, int>(s, waiting.Tick))], []));
+        world.Advance();
+        var ready = world.CaptureKeyframe();
+        var rested = ready.People.Select(p => p with
+        {
+            Goal = new(Act.AtCamp, "Ready for the return trip.", ready.Tick),
+            Fatigue = 0,
+            Hunger = 0,
+            Thirst = 0
+        }).ToArray();
+        var stocked = ready.Patches.Select(p => p.Site == port.Site ? p with { Portions = 4 } : p).ToArray();
+        var sailing = Resume(ready with
+        {
+            People = rested,
+            Patches = stocked,
+            Camps = [ready.Camps![0] with { Reserve = null }, ready.Camps[1]]
+        });
+        for (int i = 0; i < 4 && sailing.Observe().People[1].Crossing == null; i++) sailing.Advance();
+        Assert.Contains(sailing.Observe().Events, e => e.Code == Act.FittedCasks && e.RiverStep == last);
+        Assert.All(sailing.Observe().People, p => Assert.Equal(port.Origin!.From, p.Crossing!.SupplyShore));
+        Assert.Single(ready.Camps![0].Woodpile!);
+    }
+
+    [Fact]
     public void TheMillCanTakeTheSpareButReplayCannotTakeItsDriftwoodAgain()
     {
         var world = Resume(Yard(RuleSet.ShoreCaulking, fatigue: 100));

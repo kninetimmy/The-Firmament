@@ -82,16 +82,20 @@ public sealed partial class World
             frontier.Neighbors(p.At).Any(c => frontier.Terrain(c) is 'o' or 'O'))
         {
             if (bed.Gathered || bed.Branches > 0) return null;
-            string purpose = "the roof";
-            if (bed.Covered && camp.Woodpile != null)
+            bool caulking = bed.Covered && camp.Woodpile != null;
+            bool saveRig = false;
+            if (caulking)
             {
-                if (!rules.HasShoreCaulking || camp.Woodpile.Length != 1 || HullToCaulk(camp, p) == null ||
+                if (!rules.HasShoreCaulking || camp.Woodpile!.Length != 1 || HullToCaulk(camp, p) == null ||
                     p.Illness != null || p.Provision != null || MealDue(p)) return null;
-                purpose = "caulking the hull";
+                saveRig = PeopleAt(p.At).Any(q => !q.Dead && q.Base?.Site == p.At && q.Seamanship >= 3);
             }
             foreach (var site in frontier.Neighbors(p.At).Append(p.At))
             {
                 if (frontier.Terrain(site) != 'b' || !BoatStockReady(BoatMaterials, site, ShoreRecoveryHours)) continue;
+                // Only a neighboring beach can supply the rig. Leave one such site for the crew.
+                if (saveRig && site != p.At && CaskTimber(p.At, except: site) == null) continue;
+                string purpose = caulking ? "caulking the hull" : "the roof";
                 return () =>
                 {
                     BoatMaterials[site] = tick;
