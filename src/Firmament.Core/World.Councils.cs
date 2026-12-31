@@ -117,12 +117,16 @@ public sealed partial class World
     }
 
     // The keeper can apply a mandate only where both the request and stock are visible.
+    private Person? AvailableKeeper(Camp camp, Mandate mandate)
+    {
+        var keeper = people[mandate.KeeperId];
+        return keeper.At == camp.Site && keeper.Base?.Site == camp.Site &&
+            keeper.Goal.Code is not (Act.Sleep or Act.SleepUnderRoof or Act.Resting or Act.OutOfLeads) ? keeper : null;
+    }
+
     private bool ShareLast(Camp camp, CampPortion portion, List<int> waiting, int first)
     {
-        if (camp.Mandate is not { } mandate) return false;
-        var keeper = people[mandate.KeeperId];
-        if (keeper.At != camp.Site || keeper.Base?.Site != camp.Site ||
-            keeper.Goal.Code is Act.Sleep or Act.SleepUnderRoof or Act.Resting or Act.OutOfLeads) return false;
+        if (camp.Mandate is not { } mandate || AvailableKeeper(camp, mandate) is not { } keeper) return false;
         var owner = people[portion.GathererId];
         var claimant = waiting.FirstOrDefault(id => id != owner.Id, -1);
         if (claimant < 0) return false;

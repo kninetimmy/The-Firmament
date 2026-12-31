@@ -133,6 +133,26 @@ public class PracticeTests
     }
 
     [Fact]
+    public void TheContributorCanUseTheLastWrapBeforeAnEarlyRequestWouldBeRefused()
+    {
+        var state = Next(SummerShelf());
+        var home = state.Camps![0];
+        var wrap = Assert.Single(home.Reserve!) with { GathererId = 1 };
+        var vote = new Mandate(1, 200, 0, 2);
+        var waiting = state with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            Camps = [home with { Reserve = [wrap], Mandate = vote, Tally = new(201, vote) }],
+            People = [.. state.People.Select(p => p with { Hunger = World.Hungry - 3 })]
+        };
+        var after = Next(waiting);
+        Assert.Equal(1, Assert.Single(after.Events, e => e.Tick == 226 && e.Code == Act.CampMeal).PersonId);
+        Assert.DoesNotContain(after.Events, e => e.Tick == 226 && e.Code is Act.Refused or Act.Protected);
+        Assert.Null(after.Camps![0].Reserve);
+    }
+
+    [Fact]
     public void AnEarlySupperCannotDisplaceAHungryNeighbor()
     {
         var cooled = Next(SummerShelf());

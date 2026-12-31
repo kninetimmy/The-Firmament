@@ -48,11 +48,17 @@ public sealed partial class World
     private bool LastHourOfWrap(Provision food) =>
         food.Cooling != null && food.DriedAt == null && food.SpoilsAt == tick + 1L;
 
-    private bool CanEatWrapEarly(Person p) =>
-        p.Hunger >= Hungry - 4 && p.Base?.Site == p.At &&
-        RequiredCamp(p.At).Reserve is [{ Food: var food }, ..] && LastHourOfWrap(food) &&
-        CanRequest(p, out _) &&
-        !PeopleAt(p.At).Any(q => !q.Dead && q.Id != p.Id && q.Base?.Site == p.At && MealDue(q));
+    private bool CanEatWrapEarly(Person p)
+    {
+        if (p.Hunger < Hungry - 4 || p.Base?.Site != p.At) return false;
+        var camp = RequiredCamp(p.At);
+        if (camp.Reserve is not [var first, ..] shelf || !LastHourOfWrap(first.Food) || !CanRequest(p, out _))
+            return false;
+        var owner = people[first.GathererId];
+        if (shelf.Length == 1 && owner.Id != p.Id && owner.Base?.Site == p.At && owner.At == p.At &&
+            (camp.Mandate is not { Open: true } vote || AvailableKeeper(camp, vote) == null)) return false;
+        return !PeopleAt(p.At).Any(q => !q.Dead && q.Id != p.Id && q.Base?.Site == p.At && MealDue(q));
+    }
 
     private static void ValidateCooling(Snapshot state, Provision? food)
     {
