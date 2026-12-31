@@ -230,6 +230,7 @@ export function inspectSettlement(
   actions: {
     locate: () => void;
     history: () => void;
+    chapter: () => void;
     records?: () => void;
     person: (id: number) => void;
     revisit: (hour: number, id: number, site?: Cell) => void;
@@ -423,6 +424,8 @@ export function inspectSettlement(
   const { branches } = campConnections(world, camp);
   if (camp.origin || camp.lastClearance?.party || branches.length)
     root.append(node("h3", "Founding journeys"));
+  if (camp.origin?.returnHeading != null)
+    link("The Other Shore", actions.chapter, "Revisit the crossing and the founding of this port.");
   for (const journey of [camp.origin, camp.lastClearance?.party]) {
     if (!journey) continue;
     const { from, departedAt, settledAt, leaderId } = journey;

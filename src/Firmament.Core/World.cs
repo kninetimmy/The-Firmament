@@ -5,12 +5,14 @@ namespace Firmament.Core;
 public sealed partial class World
 {
     public const int DemoSeed = 1407;
+    public const int MaxPopulation = 15_000;
     public const int Hungry = 40;
     private const int MealSize = 60;
     private const int Thirsty = 48;
     private const int Tired = 24;
     private const int RevisitHours = 24;
     private readonly RuleSet rules;
+    private readonly int? populationLimit;
     private readonly int seed;
     private readonly string[] terrain;
     private Patch[] patches;
@@ -22,14 +24,32 @@ public sealed partial class World
     private bool Wraps => rules.Wraps;
     private Season? CurrentSeason => Frontier.SeasonAt(rules, tick);
 
-    public World(int seed = DemoSeed, bool regrowth = true, RuleSet rules = RuleSet.Valley)
-        : this(seed, regrowth, rules, new ReplayIndex()) { }
+    public World(int seed = DemoSeed, bool regrowth = true, RuleSet rules = RuleSet.Valley, int? populationLimit = null)
+        : this(seed, regrowth, rules, new ReplayIndex(), populationLimit ?? DefaultLimit(rules)) { }
 
+    // Headless studies can omit the replay index when starting a fresh world.
     private World(int seed, bool regrowth, RuleSet rules, ReplayIndex? history)
+        : this(seed, regrowth, rules, history, DefaultLimit(rules)) { }
+
+    private static int? DefaultLimit(RuleSet rules) => rules.HasPopulationLimit ? MaxPopulation : null;
+
+    internal static void ValidatePopulationLimit(int seed, RuleSet rules, int? limit)
+    {
+        if (rules.HasPopulationLimit != limit.HasValue)
+            throw new InvalidDataException("Population limit does not match the world's rules.");
+        if (limit is not int count) return;
+        int founders = CoastalVillage.Population(seed);
+        if (count < founders || count > MaxPopulation)
+            throw new InvalidDataException($"Population limit must be between {founders} founders for seed {seed} and {MaxPopulation}.");
+    }
+
+    private World(int seed, bool regrowth, RuleSet rules, ReplayIndex? history, int? populationLimit)
     {
         if (!Enum.IsDefined(rules)) throw new ArgumentOutOfRangeException(nameof(rules));
         this.history = history;
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
+        ValidatePopulationLimit(seed, rules, populationLimit);
+        this.populationLimit = populationLimit;
         bool explore = rules.IsFrontier;
         bool firstWeek = rules == RuleSet.FirstWeek;
         this.seed = seed;
@@ -64,6 +84,7 @@ public sealed partial class World
         [.. patches], [], Journal())
     {
         PersonRows = [.. people],
+        PopulationLimit = populationLimit,
         History = index,
         Footpaths = CaptureFootpaths(),
         Excavations = rules.HasCopper ? [.. workings.Select(pair => new Excavation(pair.Key, pair.Value.Taken))] : null,

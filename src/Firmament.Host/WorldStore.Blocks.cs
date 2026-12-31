@@ -15,7 +15,8 @@ public sealed partial class WorldStore
     private const int Current = -1;
 
     private static byte[] StartingConditions(Snapshot state, bool omitLabels = false) =>
-        JsonSerializer.SerializeToUtf8Bytes(new Header(state.Rules, state.Seed, state.Tick, [state.Patches[0]], state.NewAges),
+        JsonSerializer.SerializeToUtf8Bytes(new Header(state.Rules, state.Seed, state.Tick,
+            [state.Patches[0]], state.NewAges, state.PopulationLimit),
             omitLabels ? StartingFacts : null);
 
     private void WriteBlocks<T>(SqliteTransaction transaction, int hour, T value, bool history)

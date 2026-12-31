@@ -46,7 +46,7 @@ public sealed class KeyframeTests : IDisposable
         Assert.Equal(recent, trail);
         // These worlds keep the whole journal in memory. Supply the part a page log would.
         var events = world.ReadJournal().Events;
-        var resumed = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level);
+        var resumed = new World(state.Seed, state.Patches[0].RegrowHours != 0, state.Level, state.PopulationLimit);
         World.ReplayIndex.Resume(resumed, state with { Events = [.. events.Take(pages * PagedJournal.PageSize), .. state.Events] });
         if (state.Withdrawals is { } taken)
         {
@@ -56,6 +56,17 @@ public sealed class KeyframeTests : IDisposable
             Assert.Equal(taken.Fish, restored.Fish);
         }
         return resumed;
+    }
+
+    [Fact]
+    public void ACheckpointKeepsThePopulationLimitBeforeTheFirstBirth()
+    {
+        var world = new World(2339, rules: RuleSet.LimitedPopulation, populationLimit: 245);
+        for (int i = 0; i < 27; i++) world.Advance();
+        var reopened = Through(world);
+        Assert.Equal(245, reopened.Observe().PopulationLimit);
+        DeepState.SameAhead(world, reopened, 2);
+        Assert.Equal(245, reopened.Observe().People.Length);
     }
 
     [Fact]

@@ -51,7 +51,8 @@ public sealed partial class WorldStore
 
     // Only the starting conditions and recorded founding requests drive replay.
     // All other fields, including the results of each request, must match afterwards.
-    private sealed record Header(string Rules, int Seed, int Tick, Patch[] Patches, NewAge[]? NewAges);
+    private sealed record Header(string Rules, int Seed, int Tick, Patch[] Patches, NewAge[]? NewAges,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? PopulationLimit);
 
     public (World World, ClockMode Mode) Load() => Verify(null);
 
@@ -136,6 +137,7 @@ public sealed partial class WorldStore
         if (header.Tick is < 0 or int.MaxValue || header.Seed < 0 || header.Patches is not [not null, ..] ||
             level.HasAges != (header.NewAges != null))
             throw new InvalidDataException("Invalid checkpoint starting conditions.");
+        World.ValidatePopulationLimit(header.Seed, level, header.PopulationLimit);
         if (compressed)
         {
             command.CommandText = level.HasAges
@@ -158,6 +160,7 @@ public sealed partial class WorldStore
             var earlier = start.World.Observe();
             if (prefix.Identity != identity || prefix.Version != (long)version || prefix.Hour != earlier.Tick ||
                 prefix.Hour > through || prefix.InputId > cursor || earlier.Level != level || earlier.Seed != header.Seed ||
+                earlier.PopulationLimit != header.PopulationLimit ||
                 earlier.Patches[0].RegrowHours != header.Patches[0].RegrowHours ||
                 !ages.AsSpan().StartsWith(earlier.NewAges ?? []) ||
                 prefix.History != (keyed ? RereadHistory(prefix.Hour, prefix.InputId, level.HasAges)
@@ -203,7 +206,7 @@ public sealed partial class WorldStore
         }
 
         progress?.Replay(header.Tick, (int)through, start?.Prefix.Hour);
-        var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level);
+        var world = start?.World ?? new World(header.Seed, header.Patches[0].RegrowHours != 0, level, header.PopulationLimit);
         Archive?.Bind(world.History, RequireStorage);
         var receipts = new Dictionary<int, Keyframes.Receipt>();
         using var upgrades = keyed ? new Keyframes.VisitRepairs(Keyframes!, RequireStorage) : null;

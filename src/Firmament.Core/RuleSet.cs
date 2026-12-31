@@ -136,7 +136,8 @@ public enum RuleSet
     FreightDemand = 129,
     CommonGround = 130,
     LastServing = 131,
-    ShoreCaulking = 132
+    ShoreCaulking = 132,
+    LimitedPopulation = 133
 }
 
 public static class RuleSets
@@ -290,5 +291,6 @@ public static class RuleSets
         public bool HasCommonGround => level >= RuleSet.CommonGround;
         public bool HasLastServing => level >= RuleSet.LastServing;
         public bool HasShoreCaulking => level >= RuleSet.ShoreCaulking;
+        public bool HasPopulationLimit => level >= RuleSet.LimitedPopulation;
     }
 }

@@ -28,6 +28,7 @@ export function plotLink(root: HTMLElement, label: string, choose: () => void, d
   if (detail) button.append(text("span", detail));
   button.onclick = choose;
   root.append(button);
+  return button;
 }
 
 export function plotOccupancy(site: Cell, residents: Person[]) {

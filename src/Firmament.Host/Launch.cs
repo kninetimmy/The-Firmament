@@ -5,6 +5,7 @@ namespace Firmament.Host;
 internal sealed class Launch
 {
     public int? Seed { get; private set; }
+    public int? PopulationLimit { get; private set; }
     public int? Ticks { get; private set; }
     public int? WatchFrom { get; private set; }
     public int Port { get; private set; } = 5080;
@@ -49,6 +50,11 @@ internal sealed class Launch
                     break;
                 case "--no-regrowth":
                     options.Regrowth = false;
+                    break;
+                case "--population-limit":
+                    if (options.PopulationLimit != null || i + 1 >= args.Length || !int.TryParse(args[++i], out int limit))
+                        throw new ArgumentException("Specify --population-limit once with a whole number.");
+                    options.PopulationLimit = limit;
                     break;
                 case "--rules" when i + 1 < args.Length:
                     Select(RuleSets.Parse(args[++i]));
@@ -216,8 +222,9 @@ internal sealed class Launch
                         "--common-ground" => RuleSet.CommonGround,
                         "--last-serving" => RuleSet.LastServing,
                         "--shore-caulking" => RuleSet.ShoreCaulking,
+                        "--limited-population" => RuleSet.LimitedPopulation,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
-                            "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
+                            "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--population-limit N] [--no-regrowth] [--port N]")
                     });
                     break;
             }
@@ -240,8 +247,16 @@ internal sealed class Launch
         }
         if (options.Boot && (!opening || options.Paused))
             throw new ArgumentException("--boot requires --open without --paused.");
-        if (opening && (options.Seed != null || options.Ticks != null || selected != null || !options.Regrowth))
+        if (opening && (options.Seed != null || options.Ticks != null || selected != null ||
+            !options.Regrowth || options.PopulationLimit != null))
             throw new ArgumentException("--open uses the saved seed, hour and rules.");
+        if (options.PopulationLimit != null)
+        {
+            selected ??= RuleSet.LimitedPopulation;
+            if (!selected.Value.HasPopulationLimit)
+                throw new ArgumentException("--population-limit requires frontier-133 or later.");
+            World.ValidatePopulationLimit(options.Seed ?? World.DemoSeed, selected.Value, options.PopulationLimit);
+        }
         if (selected.HasValue) options.Rules = selected.Value;
         return options;
     }

@@ -403,6 +403,7 @@ async function start() {
   const rate = element("rate");
   const suspend = element("suspend") as HTMLButtonElement;
   const back = element("return-live");
+  const chapter = element("return-chapter");
   const inspector = element("inspector");
   let stale = "";
   let awaiting = "";
@@ -530,6 +531,8 @@ async function start() {
           ? "First fire"
           : "Cold ashes";
     back.hidden = !past;
+    if (!past) chapter.onclick = null;
+    chapter.hidden = !chapter.onclick;
     element("playback").hidden = !!past;
     suspend.hidden = !live.saveName;
     speed.value = String(live.secondsPerDay ?? "geological");
@@ -567,11 +570,13 @@ async function start() {
       select(id);
       follow(true);
     },
-    (world, site) => {
+    (world, site, entry) => {
       if (world.seed !== live.world.seed || world.rules !== live.world.rules)
         throw new Error("The world changed. Refresh the viewer.");
+      chapter.onclick = entry?.resume ?? null;
+      if (entry) wanted = entry.personId;
       // A related person's history can arrive before their live details.
-      if (selected !== wanted) show(true);
+      if (entry || selected !== wanted) show(true);
       selected = wanted;
       if (!world.people[selected])
         selected = world.people.find((p) => p.goal.since === world.extinctAt)?.id ?? 0;
