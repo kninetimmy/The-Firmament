@@ -72,9 +72,12 @@ public sealed partial class World
                 throw new InvalidDataException($"Invalid hull caulking at hour {seam.Tick}.");
         }
         foreach (var p in state.People)
+        {
+            ValidateCrossingMemory(p, state);
             if (p.Crossing is { Caulking: { } seam } ship &&
                 (ship.SupplyShore == null || seam.Tick >= ship.Since || ship.Since > state.Tick ||
                 !Experienced(seam.WorkerId, seam.Tick, Act.CaulkedHull)))
                 throw new InvalidDataException($"Invalid voyage with a sealed hull at hour {seam.Tick}.");
+        }
     }
 }

@@ -36,6 +36,7 @@ public class PortCraftTests
     [InlineData(RuleSet.HullCaulking, 2, true)]
     [InlineData(RuleSet.Wagonways, 2, true)]
     [InlineData(RuleSet.PassageEstimates, 2, true)]
+    [InlineData(RuleSet.CrossingMemory, 2, true)]
     public void ASpareBranchAndAnIdleHourSaveOneFittingWatch(RuleSet rules, int branches, bool sealedHull)
     {
         var world = Resume(Yard(rules, branches));
@@ -157,6 +158,7 @@ public class PortCraftTests
     [InlineData(RuleSet.PassageEstimates, 167, true)]
     [InlineData(RuleSet.PassageEstimates, 168, false)]
     [InlineData(RuleSet.PassageEstimates, 200, false)]
+    [InlineData(RuleSet.CrossingMemory, 200, false)]
     public void ALongFoundingPassageCannotByItselfEmptyAStockedShelf(RuleSet rules, int hours, bool order)
     {
         var world = Resume(MeasuredYard(rules, hours));

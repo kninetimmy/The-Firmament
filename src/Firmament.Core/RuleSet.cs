@@ -131,7 +131,8 @@ public enum RuleSet
     SteamTrials = 124,
     Wagonways = 125,
     Territories = 126,
-    PassageEstimates = 127
+    PassageEstimates = 127,
+    CrossingMemory = 128
 }
 
 public static class RuleSets
@@ -280,5 +281,6 @@ public static class RuleSets
         public bool HasWagonways => level >= RuleSet.Wagonways;
         public bool HasTerritories => level >= RuleSet.Territories;
         public bool HasPassageEstimates => level >= RuleSet.PassageEstimates;
+        public bool HasCrossingMemory => level >= RuleSet.CrossingMemory;
     }
 }
