@@ -52,6 +52,9 @@ public sealed partial class World
     private readonly Dictionary<Cell, int> campIndexes = [];
     private CampSight?[] recentCampSightings = [];
 
+    // A bridge permits a walk over water. It doesn't supply ground for a bed.
+    private bool AllowsCamp(Cell site) => !rules.HasDryLandCamps || !Frontier.Water(frontier!.Terrain(site));
+
     private Person MakeCamp(Person person, bool timber = false, bool river = false)
     {
         var site = person.At;
@@ -153,9 +156,9 @@ public sealed partial class World
         {
             var p = people[id];
             if (!UsesCamp(p.Goal.Code) || p.Goal.Since != tick) continue;
-            // Resting at the edge of a field does not clear the grower's plot.
-            if (rules.HasTownCenters && p.Goal.Code is Act.Camped or Act.TimberStop or Act.Waycamp &&
-                IsFarmland(p.At)) continue;
+            // A stop on a bridge or at the edge of a field leaves no bed.
+            if (p.Goal.Code is Act.Camped or Act.TimberStop or Act.Waycamp &&
+                (!AllowsCamp(p.At) || rules.HasTownCenters && IsFarmland(p.At))) continue;
             // A newcomer paid on arrival already used the bed's work slot above.
             if (rules.HasTownWork && p.Goal.Code == Act.Adopt && p.Wage != null) continue;
             UseCamp(p.At, p.Id, tick);

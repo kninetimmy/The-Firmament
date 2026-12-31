@@ -317,8 +317,8 @@ public sealed partial class World
         bool covered = bed?.Covered == true;
         if (person.At != Residence(person))
         {
-            var home = Valley.Route(terrain, person, Residence(person), 0, Wraps)
-                ?? throw new InvalidOperationException($"No route back to {person.Name}'s cover.");
+            if (Valley.Route(terrain, person, Residence(person), 0, Wraps) is not { } home)
+                return RestAwayFromHome(person, Residence(person));
             if (KeepsGoal(person, Act.ReturningToCover))
                 return person with { At = home.Step };
             string reason = person.Fatigue >= Tired

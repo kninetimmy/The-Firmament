@@ -114,7 +114,7 @@ public sealed partial class World
                     replay.workings.Add(cut.Site, (cut.Taken, replay.RichRock(cut.Site)));
             ValidateWorkSightings(saved);
             ValidateFoodTallies(saved);
-            ValidateTownCenters(saved, allowLegacyPortMemories: verified);
+            ValidateTownCenters(saved, allowLegacyHistory: verified);
             ValidateWells(saved);
             if (saved.Footpaths != null)
                 foreach (var path in saved.Footpaths) replay.footpaths.Add((path.From, path.To), path);

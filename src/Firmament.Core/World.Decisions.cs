@@ -347,8 +347,8 @@ public sealed partial class World
         if (rules.HasGranaries && GranaryMealDecision(person) is { } granary) return new(granary);
         if (rules.HasFarming && HarvestDecision(person) is { } harvest) return new(harvest);
         if (rules.HasHusbandry && HuntDecision(person) is { } hunt) return new(hunt);
-        if (person.Provision is { StoredAt: not null } food && (person.At == Residence(person) || person.Hunger < 100))
-            return new(() => (RetrieveFood(person, food), null), true);
+        if (person.Provision is { StoredAt: not null } food && StoredMealDecision(person, food) is { } stored)
+            return stored;
         if (rules.HasFoodTallies && SeekGranary(person) is { } walk) return new(walk, true);
         // A starving forager can eat within reach, but cannot start another trip.
         if (person.Hunger == 100 && !person.Memory.Any(m => m.Tick == tick && m.Portions > 0))

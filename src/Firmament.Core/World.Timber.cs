@@ -155,8 +155,9 @@ public sealed partial class World
     {
         if (person.At != bed)
         {
-            var route = Valley.Route(terrain, person, bed, 0, Wraps)
-                ?? throw new InvalidOperationException($"No timber route back for {person.Name}.");
+            if (Valley.Route(terrain, person, bed, 0, Wraps) is not { } route)
+                return EndSearch(person with { TimberFrom = null },
+                    $"I don't know a way back to {BoatPoint(bed)}. I left the pole from {BoatPoint(source)} here.");
             var carrier = person with { At = route.Step };
             if (KeepsGoal(carrier, Act.HaulingTimber)) return carrier;
             return SetGoal(carrier, Act.HaulingTimber,

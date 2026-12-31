@@ -112,6 +112,10 @@ public sealed partial class World
         HouseholdPlot? best = null;
         bool TakeNow(Cell site, Cell? via = null)
         {
+            // The short reservations below don't run the town's route search.
+            if (rules.HasDryLandCamps && (!parent.AllowsBridgeStep(birthplace, via ?? site) ||
+                via is { } step && !parent.AllowsBridgeStep(step, site) ||
+                !local && !Land(birthplace) && BridgeExit(via ?? site, birthplace) == null)) return false;
             if (births?.Plots.Contains(site) == true) return false;
             if (rules.HasTownCenters && (IsFarmland(site) || OnMainRoad(site))) return false;
             int former = LastHomeAt(site);

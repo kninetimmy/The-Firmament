@@ -6,7 +6,7 @@ public sealed partial class World
 {
     internal const int WoodpileCapacity = 2;
 
-    private static void ValidateTownCenters(Snapshot state, bool allowLegacyPortMemories = false)
+    private static void ValidateTownCenters(Snapshot state, bool allowLegacyHistory)
     {
         ValidateFarmland(state);
         ValidateMills(state);
@@ -16,14 +16,14 @@ public sealed partial class World
         ValidateFootpaths(state);
         ValidateKilns(state);
         ValidateHomes(state);
-        ValidateReclamationExpeditions(state, allowLegacyPortMemories);
+        ValidateReclamationExpeditions(state, allowLegacyHistory);
         ValidateSowing(state);
         ValidatePractices(state);
         ValidateCartCraft(state);
         ValidateSteam(state);
         ValidatePortCraft(state);
         ValidateCaravanReturns(state);
-        ValidateTerritories(state);
+        ValidateTerritories(state, allowLegacyHistory);
     }
 
     private static bool IsTerritoryEvent(Act code) => code is >= Act.NamedTerritory and <= Act.LapsedTerritory;
