@@ -225,6 +225,13 @@ h1 {
 #clock {
   min-width: 106px;
 }
+#return-chapter {
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #clock,
 #return-live {
   min-height: 38px;

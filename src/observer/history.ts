@@ -1,4 +1,4 @@
-import { inspectHome, plotOrchard, type PlotView } from "./close-up-plots";
+import { inspectHome, plotLink, plotOrchard, type PlotView } from "./close-up-plots";
 import { type CropLink, cropHistory } from "./crop-storage";
 import {
   alive,
@@ -12,6 +12,7 @@ import {
   vanished,
   type World,
 } from "./model";
+import { type ChapterVisit, crew, otherShore, type PortHistory } from "./other-shore";
 import { survey } from "./regions";
 import { address, inspectSettlement, settlementList } from "./settlements";
 import { territoryList } from "./territory-journal";
@@ -53,7 +54,7 @@ export function describeChoice(world: World, event: Incident) {
 
 export function openJournal(
   locate: (id: number) => void,
-  revisit: (world: World, site?: Cell) => void,
+  revisit: (world: World, site?: Cell, chapter?: ChapterVisit) => void,
   focusSite: (site: Cell) => void,
 ) {
   const dialog = element("lookup") as HTMLDialogElement;
@@ -204,13 +205,14 @@ export function openJournal(
     }
   }
 
-  function jump(hour: number, site?: Cell) {
+  function jump(hour: number, site?: Cell, chapter?: ChapterVisit) {
     if (!dialog.open) show("Revisit an hour", "");
     element("filters").hidden = true;
     element("dismiss").focus();
     results.replaceChildren();
     void load<World>(`/api/history/${hour}`, `Replaying hour ${hour}…`, (world) => {
-      revisit(world, site);
+      if (chapter) revisit(world, site, chapter);
+      else revisit(world, site);
       dialog.close();
     });
   }
@@ -299,14 +301,54 @@ export function openJournal(
     );
   }
 
+  function ports(world: World, selected?: Camp) {
+    show("The Other Shore", "");
+    void load<PortHistory[]>(
+      `/api/ports?through=${world.tick}`,
+      "Reading the crossings…",
+      (data) => {
+        function directory() {
+          show("The Other Shore", "");
+          count.textContent = data.length
+            ? `Ports founded across the sea · Through H${world.tick}`
+            : `No port foundings in the record through H${world.tick}.`;
+          for (const port of data) {
+            plotLink(
+              results,
+              `${crew(world, port)} · H${port.origin.settledAt}`,
+              () => chapter(port),
+              `From ${address(port.origin.from)} to ${address(port.site)}`,
+            );
+          }
+          plotLink(results, "All settlements", () => settlements(world));
+        }
+        function chapter(port: PortHistory): HTMLButtonElement[] {
+          show(`The Other Shore · ${address(port.site)}`, "");
+          count.textContent = `Observer’s record · H${world.tick}`;
+          element("dismiss").focus();
+          return otherShore(results, world, port, jump, () => chapter(port), directory);
+        }
+        const match =
+          selected &&
+          data.find((p) => p.site.x === selected.site.x && p.site.y === selected.site.y);
+        if (match) chapter(match);
+        else directory();
+      },
+    );
+  }
+
   function settlements(world: World, camp?: Camp, view?: PlotView, records?: Incident[]) {
     if (!records) request?.abort();
     if (!camp) {
       show("Settlements", "Coordinates, founder or resident");
-      list(
-        settlementList(world, (site) => settlements(world, site, view), view),
-        world.tick,
-      );
+      const entries = settlementList(world, (site) => settlements(world, site, view), view);
+      if (world.camps?.some((c) => c.origin?.partnerId != null))
+        entries.unshift({
+          title: "The Other Shore",
+          detail: "Ports founded across the sea",
+          choose: () => ports(world),
+        });
+      list(entries, world.tick);
       return;
     }
     const { site } = camp;
@@ -341,6 +383,7 @@ export function openJournal(
           locate(id);
         },
         revisit: visit,
+        chapter: () => ports(world, camp),
         records: records
           ? undefined
           : () => readRecords((events) => settlements(world, camp, view, events)),

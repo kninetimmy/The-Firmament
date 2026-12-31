@@ -164,6 +164,13 @@ static async Task Run(Launch options, ValleyClock clock)
         return history == null ? Results.NotFound() : Results.Ok(history);
     });
 
+    app.MapGet("/api/ports", (int through, CancellationToken cancellation) =>
+    {
+        var state = Published();
+        if (through < 0 || through > state.Tick) return Results.NotFound();
+        return Results.Ok(PortHistory.Read(state, through, cancellation));
+    });
+
     app.MapGet("/api/migrations", () =>
     {
         var state = Published();

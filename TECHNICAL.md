@@ -821,6 +821,10 @@ dotnet run --project src/Firmament.Host --no-build -- --ocean-passages --seed 14
 
 Open <http://127.0.0.1:51991/?person=11>. **Planned crossing** revisits H15614. Return to the paused hour, choose **Historical** and resume. At H15978 the crew steps onto land. Look for `(2157, 7)` in **Settlements** after H15981. To open directly on the first harvest and vote, use `--watch-from 16010`.
 
+**The Other Shore.** At H16010 open **Settlements → The Other Shore → Lio and Rae**. Follow **Boarded** to H15631. **Back to chapter** reopens the same account, even though the port doesn't exist yet at the hour you're visiting. Follow Rae to the first roof at H15985, then read the council vote at H16005. **Return to paused** brings you back to H16010 if the clock is still paused.
+
+`GET /api/ports?through=16010` joins the navigator's decisions to the first recorded milestones at each landing through that hour. A port needs a `FoundedPort` record. A pair arriving overland or a crew turning back after landfall doesn't qualify. The resident count belongs to the hour you opened the chapter.
+
 `--watch-from H` plays every hour of a temporary world from its seed before starting the paused observer. The history is available while the host runs. Closing the host discards this run. The option cannot be combined with `--new`, `--open` or `--ticks`. For a lasting world use `--new` and [save and resume](#save-and-resume). A `?person=ID` link selects and follows an existing person on this device. The link has no effect on the clock or anyone's decisions.
 
 The six selectors are cumulative. Saved worlds keep the rules they started under.

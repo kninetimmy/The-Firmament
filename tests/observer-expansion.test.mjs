@@ -193,17 +193,62 @@ test("a reclaimed town traces its own births, departures and successful next set
   assert.equal(chosen, destination);
 });
 
-test("freight records load on demand and revisit the worker, not the settlement founder", async (t) => {
+function journalElements(t) {
   function node() {
     return {
       children: [], append(...items) { this.children.push(...items); },
-      replaceChildren() { this.children = []; }, setAttribute() {}, focus() {},
+      replaceChildren() { this.children = []; }, setAttribute() {}, getAttribute() {}, focus() { this.focused = true; },
       showModal() { this.open = true; }, close() { this.open = false; },
     };
   }
   const elements = {};
   globalThis.document = { createElement: node, getElementById: (id) => elements[id] ??= node() };
   t.after(() => delete globalThis.document);
+  return elements;
+}
+
+test("The Other Shore returns from before the port existed and follows a later resident", async (t) => {
+  const elements = journalElements(t);
+  const from = { x: 1, y: -2 }, site = { x: 80, y: -2 };
+  const origin = { from, departedAt: 10, settledAt: 31, leaderId: 1, partnerId: 0 };
+  const camp = { site, origin, builderId: 1, founded: 31, lastUsed: 62, decayHours: 48 };
+  const people = ["Rae", "Lio", "Una"].map((name, id) => ({ id, name, goal: { code: "Rested" } }));
+  const world = { tick: 62, people, camps: [camp], events: [], patches: [] };
+  const events = [
+    { tick: 10, personId: 1, code: "PlannedCrossing", detail: "We need three portions." },
+    { tick: 14, personId: 1, code: "BoardedShip", detail: "We set out." },
+    { tick: 31, personId: 1, code: "FoundedPort", kind: "Founded a port", detail: "We left at hour 10." },
+    { tick: 52, personId: 2, code: "Born", detail: "Born here." },
+  ];
+  const requests = [], visits = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requests.push(url);
+    return { ok: true, json: async () => url.startsWith("/api/ports?")
+      ? [{ origin, site, events }] : { tick: Number(url.split("/").at(-1)) } };
+  });
+  const journal = openJournal(assert.fail, (past, place, chapter) => visits.push([past.tick, place, chapter]));
+  journal.settlements(world);
+  const row = (label) => elements.matches.children.find((c) => c.children[0]?.textContent.startsWith(label));
+  row("The Other Shore").onclick();
+  await new Promise(setImmediate);
+  row("Lio and Rae").onclick();
+  assert.ok(row("Agreed to try · Lio · H10"));
+  assert.equal(row("Founded a port").children[1].textContent, "Lio and Rae cleared a bed here.");
+  assert.ok(elements.matches.children.some(c => c.textContent === "Residents at H62: 0"));
+  elements.matches.scrollTop = 45;
+  row("Boarded · Lio · H14").onclick();
+  await new Promise(setImmediate);
+  visits[0][2].resume();
+  assert.equal(elements.matches.scrollTop, 45);
+  assert.equal(row("Boarded").focused, true);
+  row("First birth · Una · H52").onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ["/api/ports?through=62", "/api/history/14", "/api/history/52"]);
+  assert.deepEqual(visits.map(([hour, place, c]) => [hour, place, c.personId]), [[14, from, 1], [52, site, 2]]);
+});
+
+test("freight records load on demand and revisit the worker, not the settlement founder", async (t) => {
+  const elements = journalElements(t);
 
   const site = { x: 2, y: -4 };
   const camp = {
