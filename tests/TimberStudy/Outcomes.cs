@@ -8,7 +8,7 @@ public sealed partial class World
     private long eatenBefore, eatenAfter, expiredWraps, lostRoof, preserved, withdrawn;
     private long cartAttempts, emptyCarts, cartPortions, railLoads, fullRailLoads;
     private readonly HashSet<(Cell Site, int Laid)> usedRails = [];
-    private long voyages, fromPorts;
+    private long voyages, fromPorts, commonHarvests;
 
     partial void ObserveWrap(ClayWrap wrap) => activeWraps?.Add(wrap);
 
@@ -55,6 +55,8 @@ public sealed partial class World
         // the leader of a surviving crossing actually spent three portions.
         foreach (var e in events)
         {
+            if (e.Code == Act.StockedCamp && people[e.PersonId].Base is { } home && home.PatchId != e.PatchId)
+                commonHarvests++;
             if (e.Code != Act.PlannedCrossing ||
                 people[e.PersonId].Crossing is not { SupplyShore: null } ship ||
                 ship.LeaderId != e.PersonId || ship.Since != tick) continue;
@@ -88,6 +90,7 @@ public sealed partial class World
                 fullRailLoads
             },
             votes = count(Act.BackedBoundary),
+            commonHarvests,
             illnesses = count(Act.FellIll),
             sea = new
             {

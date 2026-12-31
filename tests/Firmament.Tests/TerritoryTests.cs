@@ -100,6 +100,66 @@ public class TerritoryTests
     }
 
     [Fact]
+    public void ASharedTrailAloneNoLongerJustifiesExtendingTheBoundary()
+    {
+        var named = Advance(Meeting(RuleSet.CommonGround)) with { Tick = 39 };
+        var home = named.Camps![0];
+        var next = home.MainRoad!.Course[1];
+        for (int i = 0; i < 2; i++)
+            named.People[i] = named.People[i] with { Trail = [home.Site, next] };
+
+        var old = Advance(named with { Rules = RuleSet.FreightDemand.Label() });
+        Assert.Contains(old.Events, e => e.Code == Act.ExtendedBoundary);
+        Assert.Single(Advance(named).Camps![0].Territory!.Claims);
+
+        var fruit = named.Patches[0] with { Id = 1, Site = next };
+        named.People[0] = named.People[0] with { Memory = [.. named.People[0].Memory, new(1, 4, 38)] };
+        var orchard = named with { Patches = [named.Patches[0], fruit] };
+        Assert.Single(Advance(orchard).Camps![0].Territory!.Claims);
+        named.People[1] = named.People[1] with { Memory = [.. named.People[1].Memory, new(1, 4, 39)] };
+        var extended = Advance(orchard);
+        Assert.Equal(next, extended.Camps![0].Territory!.Claims.Last().Site);
+        Assert.Contains(extended.Events, e => e.Code == Act.ExtendedBoundary && e.Detail.Contains("fruit"));
+    }
+
+    [Fact]
+    public void PledgedResidentsCanStockTheShelfFromAClaimedTreeBesideTheSeat()
+    {
+        var named = Advance(Meeting(RuleSet.CommonGround));
+        var home = named.Camps![0];
+        var site = home.MainRoad!.Course[1];
+        var marks = home.Territory!.Claims.Add(new(site, 40, 0, 1));
+        var camp = home with { Reserve = null, Territory = home.Territory with { Claims = marks } };
+        var bare = named.Patches[0] with { Portions = 0, RegrowHours = 0 };
+        var other = bare with { Id = 1, Site = site, Name = "Bank fruit", Portions = 2 };
+        var state = named with { Tick = 40, Camps = [camp], Patches = [bare, other] };
+        var old = Advance(state with { Rules = RuleSet.FreightDemand.Label() });
+        Assert.DoesNotContain(old.Events, e => e.Code == Act.StockedCamp && e.Tick == 41);
+
+        var stocked = Advance(state);
+        var entry = Assert.Single(stocked.Events, e => e.Code == Act.StockedCamp && e.Tick == 41);
+        Assert.Equal(1, entry.PatchId);
+        Assert.Contains(home.Territory.Name, entry.Detail);
+        Assert.Contains("40", entry.Detail);
+        Assert.Equal(1, stocked.Patches[1].Portions);
+        Assert.Equal(1, Assert.Single(stocked.Camps![0].Reserve!).Food.PatchId);
+        Assert.All(stocked.People, p => Assert.Equal(0, p.Base!.PatchId));
+
+        var parallel = Resume(state, workers: 4);
+        parallel.Advance();
+        Assert.Equal(stocked.Events.ToArray(), parallel.Observe().Events.ToArray());
+        var usual = Advance(state with { Patches = [bare with { Portions = 2 }, other] });
+        Assert.Equal(0, Assert.Single(usual.Camps![0].Reserve!).Food.PatchId);
+
+        var noClaim = Advance(state with { Camps = [camp with { Territory = home.Territory }] });
+        Assert.Null(noClaim.Camps![0].Reserve);
+        var noPledge = Advance(state with { People = [.. state.People.Select(p => p with { Allegiance = null })] });
+        Assert.Null(noPledge.Camps![0].Reserve);
+        var last = Advance(state with { Patches = [bare, other with { Portions = 1 }] });
+        Assert.Null(last.Camps![0].Reserve);
+    }
+
+    [Fact]
     public void ANewMemberCanCarryThePledgeAwayOrLeaveOverTheLocalVote()
     {
         var named = Advance(Meeting(residents: 3)) with { Tick = 39 };

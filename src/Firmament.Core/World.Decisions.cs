@@ -297,11 +297,11 @@ public sealed partial class World
         if (rules.HasFarming && FarmDecision(person, packers) is { } field) return new(field);
         if (rules.HasHusbandry && AnimalDecision(person) is { } animal) return new(animal);
         if (rules.HasJourneys && PlanDeparture(person) is { } departure) return new(departure, true);
-        if (rules.HasFoodStorage && CanPack(person) ||
-            rules.HasCampStores && CanStockCamp(person, packers))
+        int? source = rules.HasFoodStorage && CanPack(person) ? person.Goal.PatchId :
+            rules.HasCampStores ? CampSurplus(person, packers) : null;
+        if (source is int patch)
             return new(() =>
             {
-                int patch = person.Base?.PatchId ?? person.Goal.PatchId!.Value;
                 packers.Add((person.Id, patch));
                 return (rules.HasLivestock && person.Base != null ? LeadPackGoat(person, patch) : person, null);
             });

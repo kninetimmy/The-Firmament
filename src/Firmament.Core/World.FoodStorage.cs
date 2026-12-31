@@ -71,7 +71,7 @@ public sealed partial class World
         }
         if (p.Base is { } camp)
         {
-            people[p.Id] = StockCamp(updated, camp);
+            people[p.Id] = StockCamp(updated, camp, id);
             return;
         }
         var loaded = updated with { Provision = new(id, tick) };
