@@ -134,7 +134,8 @@ public enum RuleSet
     PassageEstimates = 127,
     CrossingMemory = 128,
     FreightDemand = 129,
-    CommonGround = 130
+    CommonGround = 130,
+    LastServing = 131
 }
 
 public static class RuleSets
@@ -286,5 +287,6 @@ public static class RuleSets
         public bool HasCrossingMemory => level >= RuleSet.CrossingMemory;
         public bool HasFreightDemand => level >= RuleSet.FreightDemand;
         public bool HasCommonGround => level >= RuleSet.CommonGround;
+        public bool HasLastServing => level >= RuleSet.LastServing;
     }
 }

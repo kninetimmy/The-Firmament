@@ -96,6 +96,59 @@ public class PracticeTests
     }
 
     [Fact]
+    public void OnlyAnUnclaimedWrapInItsLastHourCanBringSupperForward()
+    {
+        var cooled = Next(SummerShelf(1));
+        var resident = cooled.People[0] with { Hunger = World.Hungry - 2 };
+        var waiting = cooled with { Tick = 225, People = [resident], Rules = RuleSet.LastServing.Label() };
+        var old = Next(waiting with { Rules = RuleSet.CommonGround.Label() });
+        Assert.Single(old.Camps![0].Reserve!);
+        Assert.Contains(Next(old).Events, e => e.Code == Act.CampLoss && e.Tick == 227);
+
+        var served = Next(waiting);
+        Assert.Null(served.Camps![0].Reserve);
+        var meal = Assert.Single(served.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Contains("227", meal.Detail);
+        Assert.Equal(0, served.People[0].Hunger);
+        Assert.Single(Next(waiting with { Tick = 224 }).Camps![0].Reserve!);
+        Assert.Single(Next(waiting with { People = [resident with { Hunger = 0 }] }).Camps![0].Reserve!);
+    }
+
+    [Fact]
+    public void AnEarlyRequestDoesNotTakeFreshFoodBehindTheLastWrap()
+    {
+        var cooled = Next(SummerShelf());
+        var home = cooled.Camps![0];
+        var stock = new CampPortion[] { home.Reserve![0], new(1, new(0, 222, 222)) };
+        var waiting = cooled with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            Camps = [home with { Reserve = stock }],
+            People = [.. cooled.People.Select(p => p with { Hunger = World.Hungry - 5 })]
+        };
+        var one = Next(waiting);
+        Assert.Single(one.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Equal(222, Assert.Single(one.Camps![0].Reserve!).Food.PackedAt);
+    }
+
+    [Fact]
+    public void AnEarlySupperCannotDisplaceAHungryNeighbor()
+    {
+        var cooled = Next(SummerShelf());
+        var waiting = cooled with
+        {
+            Tick = 225,
+            Rules = RuleSet.LastServing.Label(),
+            People = [cooled.People[0] with { Hunger = World.Hungry - 2 }, cooled.People[1] with { Hunger = 50 }]
+        };
+        var after = Next(waiting);
+        var meal = Assert.Single(after.Events, e => e.Code == Act.CampMeal && e.Tick == 226);
+        Assert.Equal(1, meal.PersonId);
+        Assert.DoesNotContain(after.Events, e => e.Code == Act.Refused && e.Tick == 226);
+    }
+
+    [Fact]
     public void OnlyThePupilAtTheDemonstrationCanUseItWithoutAnEarlierLoss()
     {
         var find = Next(SummerShelf(3));

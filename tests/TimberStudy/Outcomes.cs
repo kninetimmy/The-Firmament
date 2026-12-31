@@ -8,13 +8,14 @@ public sealed partial class World
     private long eatenBefore, eatenAfter, expiredWraps, lostRoof, preserved, withdrawn;
     private long cartAttempts, emptyCarts, cartPortions, railLoads, fullRailLoads;
     private readonly HashSet<(Cell Site, int Laid)> usedRails = [];
-    private long voyages, fromPorts, commonHarvests;
+    private long voyages, fromPorts, commonHarvests, earlyMeals;
 
     partial void ObserveWrap(ClayWrap wrap) => activeWraps?.Add(wrap);
 
-    partial void ObserveShelfExit(Provision food, bool eaten)
+    partial void ObserveShelfExit(Provision food, bool eaten, bool early)
     {
         if (food.Cooling is not { } wrap || activeWraps?.Remove(wrap) != true) return;
+        if (early) earlyMeals++;
         if (food.DriedAt != null) preserved++;
         else if (eaten)
         {
@@ -91,6 +92,7 @@ public sealed partial class World
             },
             votes = count(Act.BackedBoundary),
             commonHarvests,
+            earlyMeals,
             illnesses = count(Act.FellIll),
             sea = new
             {

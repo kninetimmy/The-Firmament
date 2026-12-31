@@ -50,9 +50,20 @@ public sealed partial class World
                 }
 
                 var winner = people[waiting[first]];
+                bool early = rules.HasLastServing && winner.Hunger < Hungry &&
+                    ChildOf(winner.Id, tick) is not { Hunger: >= Hungry };
+                if (early && (camp.Reserve == null || !LastHourOfWrap(portion.Food)))
+                {
+                    // A grower can sow the fruit between asking and serving.
+                    people[winner.Id] = SetGoal(winner, Act.PassedReserve,
+                        "The wrap I asked for is gone. I left the fresher food for later.", campSite: camp.Site);
+                    waiting.RemoveAt(first);
+                    if (first == waiting.Count) first = 0;
+                    continue;
+                }
                 if (camp.Reserve == null) camp = BreakPot(camp, winner);
-                else ObserveShelfExit(portion.Food, eaten: true);
-                people[winner.Id] = EatPortion(winner, camp, portion);
+                else ObserveShelfExit(portion.Food, eaten: true, early: early);
+                people[winner.Id] = EatPortion(winner, camp, portion, early);
                 waiting.RemoveAt(first);
                 if (first == waiting.Count) first = 0;
                 stock = stock[1..];

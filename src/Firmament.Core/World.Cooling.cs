@@ -14,7 +14,7 @@ public sealed partial class World
 {
     // Optional census hooks. A shelf withdrawal can precede another use of the same food.
     partial void ObserveWrap(ClayWrap wrap);
-    partial void ObserveShelfExit(Provision food, bool eaten);
+    partial void ObserveShelfExit(Provision food, bool eaten, bool early = false);
 
     // The damp clay buys the same second day as a cool-season roof. Wrapping
     // never resets the clock and cannot rescue fruit after it has gone bad.
@@ -42,6 +42,17 @@ public sealed partial class World
             $"instead of {food.SpoilsAt}.");
         return true;
     }
+
+    // The next spoilage pass comes before the next meal. Use the usual
+    // queue, and leave the choice to anyone already due to eat at this roof.
+    private bool LastHourOfWrap(Provision food) =>
+        food.Cooling != null && food.DriedAt == null && food.SpoilsAt == tick + 1L;
+
+    private bool CanEatWrapEarly(Person p) =>
+        p.Hunger >= Hungry - 4 && p.Base?.Site == p.At &&
+        RequiredCamp(p.At).Reserve is [{ Food: var food }, ..] && LastHourOfWrap(food) &&
+        CanRequest(p, out _) &&
+        !PeopleAt(p.At).Any(q => !q.Dead && q.Id != p.Id && q.Base?.Site == p.At && MealDue(q));
 
     private static void ValidateCooling(Snapshot state, Provision? food)
     {

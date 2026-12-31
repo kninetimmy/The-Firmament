@@ -214,6 +214,7 @@ internal sealed class Launch
                         "--crossing-memory" => RuleSet.CrossingMemory,
                         "--freight-demand" => RuleSet.FreightDemand,
                         "--common-ground" => RuleSet.CommonGround,
+                        "--last-serving" => RuleSet.LastServing,
                         _ => throw new ArgumentException("Usage: Firmament.Host [--new NAME | --open NAME [--boot] [--recovery-cache | --full-audit] | --open NAME --upgrade-copy NEWNAME] " +
                             "[--weekly-checkpoints | --compressed-save] [--seed N] [--ticks N | --paused | --watch-from H] [--rules LABEL | rules alias] [--no-regrowth] [--port N]")
                     });

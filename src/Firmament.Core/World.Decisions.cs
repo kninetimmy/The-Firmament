@@ -281,6 +281,13 @@ public sealed partial class World
         if (endedSearch != null) return new(() => (person, null));
         if (rules.HasReclamationExpeditions && person.Rebuild is { } trip)
             return new(() => (ContinueRebuild(person, trip), null));
+        if (rules.HasLastServing && CanEatWrapEarly(person) &&
+            !requests.Any(id => people[id].At == person.At))
+            return new(() =>
+            {
+                requests.Add(person.Id);
+                return (person, null);
+            });
         if (rules.HasWellLifecycle && WellWork(person) is { } wellWork) return new(wellWork);
         if (rules.HasTownWork && SeekTownWork(person, thirstCost) is { } work) return new(work, true);
         if (rules.HasTowns && JoinTown(person) is { } town) return new(town, true);

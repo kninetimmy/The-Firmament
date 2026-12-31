@@ -115,15 +115,16 @@ public sealed partial class World
         };
     }
 
-    private Person EatPortion(Person p, Camp camp, CampPortion portion)
+    private Person EatPortion(Person p, Camp camp, CampPortion portion, bool early = false)
     {
         if (people[portion.GathererId] is { Dead: false } contributor && contributor.At == camp.Site)
             p = RememberEncounter(p, contributor, Act.ProvidedMeal);
         var (hunger, share, reserved) = DivideStoredMeal(p);
         if (rules.HasNeighborMeals && !share && SaveForNeighbor(p, camp, portion) is { } meal)
             return meal;
+        string why = early ? $" I ate early because the wrap expires at hour {portion.Food.SpoilsAt}." : "";
         return SetGoal(p with { Hunger = hunger }, share ? Act.CampShare : Act.CampMeal,
-            $"{FromCamp(camp, portion, share)}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
+            $"{FromCamp(camp, portion, share)}{why}{reserved} Hunger fell from {p.Hunger} to {hunger}.",
             portion.Food.PatchId, camp.Site, portion.Food.Crop);
     }
 
