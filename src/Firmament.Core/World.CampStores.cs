@@ -143,7 +143,7 @@ public sealed partial class World
     private readonly List<int> campsToTend = [];
 
     // Take one roster in founding order. Until the council meets, upkeep can remove
-    // work but cannot start it. Ruins can still have losses to record or soil to recover.
+    // work but cannot start it. Ruins still need recovery until their soil is rich again.
     private void IndexCampUpkeep()
     {
         campsToTend.Clear();
@@ -151,9 +151,10 @@ public sealed partial class World
         {
             var camp = camps[i];
             if (camp.Store != null || camp.Reserve != null || camp.Pot != null || camp.Mandate != null ||
-                camp.Field != null || camp.Soil != null || camp.TwinSeed != null || camp.Herd != null ||
+                camp.Field != null || camp.TwinSeed != null || camp.Herd != null ||
                 camp.Granary != null || camp.HandMill != null || camp.Hall != null || camp.MainRoad != null ||
-                camp.Farmland != null || camp.Plough != null || camp.SeedHeap != null)
+                camp.Farmland != null || camp.Plough != null || camp.SeedHeap != null ||
+                camp.Soil is { Fertility: < RichSoil } or { Clover: not null })
                 campsToTend.Add(i);
         }
     }
