@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$Scratch,
-    [Parameter(Mandatory)][ValidateSet('historical', 'current')][string]$Suite,
+    [Parameter(Mandatory)][ValidateSet('historical', 'current', 'fetch')][string]$Suite,
     [string]$Seeds = '2339,2326,1432,94832131'
 )
 
@@ -34,6 +34,29 @@ Edit 'World.WellLifecycle.cs' '        return leaningStem is Cell stem ?' @'
 Edit 'World.WellLifecycle.cs' 'h.Until > (long)saved.Tick + 5 * 24' 'h.Until > (long)saved.Tick + (Well.StudyShoring ? Well.StudyShoredDays : 5) * 24'
 Copy-Item (Join-Path $PSScriptRoot 'RepeatedWells.cs') (Join-Path $src 'RepeatedWells.cs')
 
+if ($Suite -eq 'fetch') {
+    Copy-Item (Join-Path $PSScriptRoot 'FetchWellPoles.cs') (Join-Path $src 'FetchWellPoles.cs')
+    Edit 'RepeatedWells.cs' '"base" => false,' '"base" or "fetch" => false,'
+    Edit 'RepeatedWells.cs' '        long livingHours' @'
+        studyFetch = arm == "fetch";
+        using var trace = studyFetch ? OpenFetchTrace() : null;
+        long livingHours
+'@
+    Edit 'RepeatedWells.cs' '            Advance();' @'
+            Advance();
+            if (trace != null) TraceFetches(trace, before);
+'@
+    Edit 'World.WellLifecycle.cs' '        StudyOffered(p);' @'
+        StudyOffered(p);
+        if (studyFetch && fetches.TryGetValue(p.Id, out var trip) && trip.Walking(p, tick - 1))
+            return () => (FollowStem(p, trip), null);
+'@
+    Edit 'World.WellLifecycle.cs' '        return leaningStem is Cell stem ?' @'
+        if (studyFetch && leaningStem == null) return FetchPole(p, well);
+        return leaningStem is Cell stem ?
+'@
+}
+
 $env:DOTNET_PROCESSOR_COUNT = '1'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
@@ -51,5 +74,6 @@ if ($Suite -eq 'historical') {
     dotnet $assembly frontier-108 base $Seeds '108-base-digs.csv' > '108-base.csv'
 } else {
     dotnet $assembly frontier-126 base $Seeds '126-base-digs.csv' > '126-base.csv'
-    dotnet $assembly frontier-126 stone $Seeds '126-stone-digs.csv' > '126-stone.csv'
+    $arm = if ($Suite -eq 'fetch') { 'fetch' } else { 'stone' }
+    dotnet $assembly frontier-126 $arm $Seeds "126-$arm-digs.csv" > "126-$arm.csv"
 }
