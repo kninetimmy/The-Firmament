@@ -95,7 +95,7 @@ At H26880 the `frontier-132` census counted one supply run and no unloads on eac
 - **9006.** At H20337 there were two portions within one step of the charted landing, but only one on each patch. At H20338 Linden Cove took the last shore pear and saved a third for Brin Cove. At H20339 Linden fed Brin. Dara checked the same shore that hour: no pears on patch 0, one portion on orchard 406. The last portion stayed on the tree.
 - **2473.** Ena Briar won the last shore pear at H20770, the first of three claims. At H20771 she gave Yara Reed the third she had saved. By Cora's check at H20772 both the shore pears (patch 0) and orchard 384 were empty. The crew rested at H20773 before sailing back.
 
-Both crews came home to covered, usable shelves. [The journal and inventories](supply.txt) show the failure at loading, not spoilage or lack of room. The [return routine](../../../src/Firmament.Core/World.Seafaring.cs) never called for an unload: neither navigator had cargo. These two visits say nothing about how often a later crew might find surplus.
+Both crews came home to covered, usable shelves. [The journal and inventories](supply.txt) show that both holds stayed empty from loading through the return trip. The [return routine](../../../src/Firmament.Core/World.Seafaring.cs) only calls for an unload when the navigator has cargo. Two visits are too few to tell how often crews will find surplus.
 
 ## Reproduce
 
@@ -126,7 +126,7 @@ if (Compare-Object $rows $actual -SyncWindow 0 -CaseSensitive) { throw 'Census m
 
 From the repository root in PowerShell 7, use Git, tar, .NET 10 and Node 24. This adds [one observation](Supply.cs) after each hour in a disposable copy of TimberStudy. Its `--sowing` command starts at founding with regrowth, one decision worker and no outside inputs. Both final rows at H26880 must match the published census; the trace comparison should print no differences.
 
-The probe follows the navigator and mate on the crossing at `ProvisionedShip`, not every resident reporting `NoSurplus`. It rejects cargo on either sailor, any loading, drying, loss or delivery event, or a missing partner at return. Patch rows show end-of-hour stock/capacity from the charted cell while the navigator is within one step, with selected meal and sharing records beneath. Shelf rows show used places/capacity at the end of the return hour, including adjacent camps. These are observer counts, not reports the crew had before setting out.
+The probe identifies the navigator and mate at `ProvisionedShip` so it can distinguish their `NoSurplus` records from other residents' reports. It rejects cargo on either sailor, any loading, drying, loss or delivery event, or a missing partner at return. Patch rows show end-of-hour stock/capacity from the charted cell while the navigator is within one step, with selected meal and sharing records beneath. Shelf rows show used places/capacity at the end of the return hour, including adjacent camps. Only the observer sees these counts.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
