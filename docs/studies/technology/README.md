@@ -30,7 +30,7 @@ These are cumulative rules. Compare adjacent rows to see what changed after each
 | 131 | 11 / 10 | 17 | 5 | 189 | 2 / 0 | 1 | 0 |
 | 132 | 10 / 10 | 19 | 10 | 201 | 2 / 2 | 2 | 0 |
 
-There was no consistent survival gain. On `2339`, starvation deaths rose from 72 to 98 between 126 and 132, and the last history founded no port. The three other worlds had fewer starvation deaths. Under 132 the two fitted hulls were both caulked, but neither of the two supply runs unloaded food. Consumption of settlement provisions rose from 153 to 201 portions across the full sequence of changes.
+There was no consistent survival gain. On `2339`, starvation deaths rose from 72 to 98 between 126 and 132, and the last history founded no port. The three other worlds had fewer starvation deaths. Under 132 the two fitted hulls were both caulked, but [neither supply run unloaded food](#why-both-holds-came-back-empty). Consumption of settlement provisions rose from 153 to 201 portions across the full sequence of changes.
 
 Comparing the freight rule alone (128 to 129), builders spent 20 poles on rails instead of 190. Full rail trips fell from 41 to 15, while all carts together delivered 2,096 portions, up from 1,707. The histories diverge, so those totals cannot tell us what a particular driver would have hauled on the old road.
 
@@ -83,6 +83,20 @@ The four-year trials below started from `frontier-126`. Cells give **wraps / dir
 
 To repeat, add one condition before `var cooled` in `TryCoolFruit`, rebuild the study and use `--years 4`. For the second-wrap trial, skip when another undried wrap is on the shelf, nobody else is present and the worker will have to wait until at least the fruit's original deadline for a meal. For the other trial, wait when more than one hour remains and a resident here will be hungry before that deadline. Both estimates use `tick + Hungry - p.Hunger` before the hour's needs rise.
 
+## Why both holds came back empty
+
+At H26880 the `frontier-132` census counted one supply run and no unloads on each of these seeds. Both navigators found the charted shore. Neither found **two portions on one patch**. [Loading](../../../src/Firmament.Core/World.SeaRoutes.cs) comes after local claims and earlier freight orders. The navigator can take up to six portions from a single patch at the landing or one step away, but must leave one behind. The two meals packed at the port feed the crew; they aren't cargo.
+
+| Seed | Navigator + mate (person IDs) | Packed / boarded | Landfall / `NoSurplus` | First sail home / returned | Free places on the port shelf at return |
+|---|---|---|---|---|---:|
+| `9006` | Dara Reed (4) + Zev Cove (54) | H20255 / H20271 | H20338 / H20339 | H20340 / H20408 | 3 of 3 |
+| `2473` | Cora Reed (2) + Brin Reed (230) | H20665 / H20681 | H20771 / H20772 | H20774 / H20862 | 1 of 3 |
+
+- **9006.** At H20337 there were two portions within one step of the charted landing, but only one on each patch. At H20338 Linden Cove took the last shore pear and saved a third for Brin Cove. At H20339 Linden fed Brin. Dara checked the same shore that hour: no pears on patch 0, one portion on orchard 406. The last portion stayed on the tree.
+- **2473.** Ena Briar won the last shore pear at H20770, the first of three claims. At H20771 she gave Yara Reed the third she had saved. By Cora's check at H20772 both the shore pears (patch 0) and orchard 384 were empty. The crew rested at H20773 before sailing back.
+
+Both crews came home to covered, usable shelves. [The journal and inventories](supply.txt) show that both holds stayed empty from loading through the return trip. The [return routine](../../../src/Firmament.Core/World.Seafaring.cs) only calls for an unload when the navigator has cargo. Two visits are too few to tell how often crews will find surplus.
+
 ## Reproduce
 
 Use the locked dependencies from the repository root. These headless runs never open a saved world. The rules number selects behavior; use the source at this revision for every row.
@@ -106,4 +120,34 @@ $actual = $rows | ForEach-Object {
     dotnet $study --sowing $row.rules --seed $row.seed --years $row.year
 } | node $collect
 if (Compare-Object $rows $actual -SyncWindow 0 -CaseSensitive) { throw 'Census mismatch' }
+```
+
+### Repeat just the two supply runs
+
+From the repository root in PowerShell 7, use Git, tar, .NET 10 and Node 24. This adds [one observation](Supply.cs) after each hour in a disposable copy of TimberStudy. Its `--sowing` command starts at founding with regrowth, one decision worker and no outside inputs. Both final rows at H26880 must match the published census; the trace comparison should print no differences.
+
+The probe identifies the navigator and mate at `ProvisionedShip` so it can distinguish their `NoSurplus` records from other residents' reports. It rejects cargo on either sailor, any loading, drying, loss or delivery event, or a missing partner at return. Patch rows show end-of-hour stock/capacity from the charted cell while the navigator is within one step, with selected meal and sharing records beneath. Shelf rows show used places/capacity at the end of the return hour, including adjacent camps. Only the observer sees these counts.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$docs = 'docs/studies/technology'
+$root = (New-Item -Type Directory (Join-Path F:\Firmament\Studies ([guid]::NewGuid()))).FullName
+git archive --format=tar --output="$root/source.tar" 09187aab9fdce1d304e0e54ecfd835c481854676 Directory.Build.props global.json src/Firmament.Core tests/TimberStudy
+tar -xf "$root/source.tar" -C $root
+$study = "$root/tests/TimberStudy"
+Copy-Item "$docs/Supply.cs" $study
+$food = "$study/Food.cs"
+(Get-Content -Raw $food).Replace('Advance();', "Advance();`n            TraceSupply();") | Set-Content -NoNewline $food
+$cache = (New-Item -Type Directory "$root/cache").FullName
+dotnet build $study -c Release -p:RestoreLockedMode=true -p:RestoreSources="$cache" -warnaserror
+$app = "$study/bin/Release/net10.0/TimberStudy.dll"
+$rows = Get-Content "$docs/census.jsonl"
+foreach ($seed in 9006,2473) {
+    dotnet $app --sowing frontier-132 --seed $seed --years 40 2> "$root/$seed.txt" > "$root/$seed.json"
+    $actual = Get-Content "$root/$seed.json" | node "$docs/collect.mjs"
+    if ($actual -cnotin $rows) { throw "Census mismatch for $seed" }
+}
+Get-Content "$root/9006.txt","$root/2473.txt" | Set-Content "$root/supply.txt"
+git diff --no-index --ignore-space-at-eol "$docs/supply.txt" "$root/supply.txt"
 ```

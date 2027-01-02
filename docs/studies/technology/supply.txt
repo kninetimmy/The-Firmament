@@ -1,0 +1,60 @@
+9006 frontier-132 H20255 4+54 (-20408, 2101) to (-20191, 2101)
+H20255 4 Dara Reed ProvisionedShip Took the ship fitted at hour 18331. Packed two crew meals from Orchard (-20408, 2101). Left 2 portions. Zev Cove sealed the seams at hour 18391. We can skip a fitting watch.
+H20271 4 Dara Reed BoardedShip Stowed 96 drinks each in casks at (-20408, 2101). Set out from (-20408, 2101).
+H20271 54 Zev Cove BoardedShip Stowed 96 drinks each in casks at (-20408, 2101). Set out from (-20408, 2101).
+H20287 4 Dara Reed SeaMeal Ate my portion dried at hour 20256.
+H20287 54 Zev Cove SeaMeal Ate my portion dried at hour 20256.
+H20336 #0 Shore pears (-20190, 2101) 1/6
+H20336 #406 Orchard (-20191, 2101) 1/4
+H20337 #0 Shore pears (-20190, 2101) 1/6
+H20337 #406 Orchard (-20191, 2101) 1/4
+H20338 4 Dara Reed MadeLandfall Stepped ashore at (-20191, 2101) after 216 steps at sea. We need water and a bed.
+H20338 54 Zev Cove MadeLandfall Stepped ashore at (-20191, 2101) after 216 steps at sea. We need water and a bed.
+H20338 #0 Shore pears (-20190, 2101) 0/6
+  181 Linden Cove SavedShare Took one portion at Shore pears (-20190, 2101). Set aside a third for Brin Cove. Hunger fell from 54 to 14.
+H20338 #406 Orchard (-20191, 2101) 1/4
+H20339 4 Dara Reed CheckedCargo We've reached (-20191, 2101). We'll leave the last portion and wait for the local meal claims.
+H20339 54 Zev Cove CheckedCargo We've reached (-20191, 2101). We'll leave the last portion and wait for the local meal claims.
+H20339 4 Dara Reed NoSurplus No fruit left to spare at the charted shore. We'll sail home empty.
+H20339 #0 Shore pears (-20190, 2101) 0/6
+  181 Linden Cove Feed Spent this hour feeding Brin Cove the third of a portion I saved.
+H20339 #406 Orchard (-20191, 2101) 1/4
+H20340 4 Dara Reed Sailed Sailed back along our course to (-20195, 2101).
+H20340 54 Zev Cove Sailed Sailed back along our course to (-20195, 2101).
+H20341 4 Dara Reed CrewRest Stopped for an hour to rest.
+H20341 54 Zev Cove CrewRest Stopped for an hour to rest.
+H20408 4 Dara Reed ReturnedShip Back at (-20408, 2101) after 153 hours. The supply voyage is over.
+H20408 54 Zev Cove ReturnedShip Back at (-20408, 2101) after 153 hours. The supply voyage is over.
+H20408 (-20408, 2101) covered=True ruin=False shelf=0/3
+H20408 (-20408, 2102) covered=False ruin=True shelf=0/3
+H20408 (-20409, 2101) covered=False ruin=True shelf=0/3
+2473 frontier-132 H20665 2+230 (30474, -3152) to (30474, -3431)
+H20665 2 Cora Reed ProvisionedShip Took the ship fitted at hour 16391. Packed two crew meals from Orchard (30474, -3152). Left 2 portions. Cora Reed sealed the seams at hour 17116. We can skip a fitting watch.
+H20681 2 Cora Reed BoardedShip Stowed 96 drinks each in casks at (30474, -3152). Set out from (30474, -3152).
+H20681 230 Brin Reed BoardedShip Stowed 96 drinks each in casks at (30474, -3152). Set out from (30474, -3152).
+H20682 2 Cora Reed SeaMeal Ate my portion dried at hour 20666.
+H20682 230 Brin Reed SeaMeal Ate my portion dried at hour 20666.
+H20770 #0 Shore pears (30474, -3432) 0/6
+  95 Ena Briar Offer Took the last portion at Shore pears (30474, -3432). Set aside a third for Yara Reed. Hunger fell from 42 to 2. Claim 1 of 3.
+H20770 #384 Orchard (30474, -3431) 0/4
+H20771 2 Cora Reed MadeLandfall Stepped ashore at (30474, -3431) after 278 steps at sea. We need water and a bed.
+H20771 230 Brin Reed MadeLandfall Stepped ashore at (30474, -3431) after 278 steps at sea. We need water and a bed.
+H20771 #0 Shore pears (30474, -3432) 0/6
+  95 Ena Briar Gave Spent this hour giving Yara Reed the third of a portion I saved.
+H20771 #384 Orchard (30474, -3431) 0/4
+H20772 2 Cora Reed CheckedCargo We've reached (30474, -3431). We'll leave the last portion and wait for the local meal claims.
+H20772 230 Brin Reed CheckedCargo We've reached (30474, -3431). We'll leave the last portion and wait for the local meal claims.
+H20772 2 Cora Reed NoSurplus No fruit left to spare at the charted shore. We'll sail home empty.
+H20772 #0 Shore pears (30474, -3432) 0/6
+H20772 #384 Orchard (30474, -3431) 0/4
+H20773 2 Cora Reed CrewRest Stopped for an hour to rest.
+H20773 230 Brin Reed CrewRest Stopped for an hour to rest.
+H20773 #0 Shore pears (30474, -3432) 0/6
+H20773 #384 Orchard (30474, -3431) 0/4
+H20774 2 Cora Reed Sailed Sailed back along our course to (30474, -3427).
+H20774 230 Brin Reed Sailed Sailed back along our course to (30474, -3427).
+H20862 2 Cora Reed ReturnedShip Back at (30474, -3152) after 197 hours. The supply voyage is over.
+H20862 230 Brin Reed ReturnedShip Back at (30474, -3152) after 197 hours. The supply voyage is over.
+H20862 (30474, -3152) covered=True ruin=False shelf=2/3
+H20862 (30474, -3151) covered=False ruin=True shelf=0/3
+H20862 (30473, -3152) covered=False ruin=True shelf=0/3
