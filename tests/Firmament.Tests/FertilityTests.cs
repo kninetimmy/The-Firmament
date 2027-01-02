@@ -42,6 +42,35 @@ public class FertilityTests
     }
 
     [Fact]
+    public void RestedGroundKeepsItsHistoryAndDoesNotHideAFieldLoss()
+    {
+        var world = new World(2339, rules: RuleSet.DryLandCamps);
+        var start = world.Observe();
+        start.People[0] = start.People[0] with { Sowing = new(Thin, 16, new(0, 10, 12)) };
+        var soil = new Soil(3, new(0, 44), BareSince: 118, Recovery: new(Act.FallowRecovery, new(0, 118)));
+        Camp Uncovered(Cell site) => new(site, 0, 1, 46, 1, 48)
+        {
+            Shelter = new(site, [], 0, false, []),
+            Soil = soil
+        };
+        var bare = Uncovered(Rotation);
+        var planted = Uncovered(Thin) with
+        {
+            LastUsed = 189,
+            Soil = soil with { BareSince = null },
+            Field = new(0, 0, 184, 208, 2)
+        };
+        World.ReplayIndex.Resume(world, start with { Tick = 189, Camps = [bare, planted] });
+
+        world.Advance();
+        var after = world.Observe();
+        Assert.Equal(soil, Plot(after, bare.Site).Soil);
+        Assert.Null(Plot(after, planted.Site).Field);
+        Assert.Equal(soil with { BareSince = 190 }, Plot(after, planted.Site).Soil);
+        Assert.Single(after.Events, e => e.Code == Act.CropFailed && e.CampSite == planted.Site);
+    }
+
+    [Fact]
     public void AThirdCropLosesOnePortionAndAnUntendedSeedlingDoesNotSpendTheLastNutrients()
     {
         var world = new World(2339, rules: RuleSet.Fertility);
